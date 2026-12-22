@@ -29,7 +29,7 @@ export interface TeamSceneData {
 /**
  * YOUR TEAM, on P anywhere in the harbour (`ui/teamView.ts` says what and why):
  * the next raid's team, picked from every box, in a side panel over the paused
- * harbour - YOUR THINGS's shape.
+ * harbour - BAG's shape.
  *
  * It writes one thing, `raidProgress.lastBench`, through
  * `SaveManager.chooseBench`, which is the list the Raid Arena's bench opens on

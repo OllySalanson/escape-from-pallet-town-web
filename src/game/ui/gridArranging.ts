@@ -67,8 +67,6 @@ export interface ForeignDrop {
   readonly body?: string;
   /** Classes the ghost wears to draw its thing as a block of that shape draws it (`is-big`, `is-turned`). */
   readonly className?: string;
-  /** A piece already there that leaves its own square for this one: drawn as a carried piece is. */
-  readonly leaving?: GridPieceRef;
 }
 
 /** What a key means while a container is being arranged. */
@@ -208,7 +206,7 @@ export class GridArranging {
     | { readonly grid: HTMLElement; readonly x: number; readonly y: number; readonly drop: ForeignDrop | null }
     | undefined;
   /** What `overForeign` drew to answer it, taken down when the answer changes. */
-  private foreignMarks: { readonly ghost?: HTMLElement; readonly lit?: HTMLElement; readonly leaving?: HTMLElement; readonly away?: HTMLElement } = {};
+  private foreignMarks: { readonly ghost?: HTMLElement; readonly lit?: HTMLElement; readonly away?: HTMLElement } = {};
   /** The press under way is a mouse's, on a screen where a mouse only drags. */
   private mousePress = false;
   /** Screens whose release anywhere has been wired, so a re-render wires none twice. */
@@ -727,20 +725,15 @@ export class GridArranging {
       ghost.innerHTML = drop.body;
     }
     layer.append(ghost);
-    const leaving = drop.leaving
-      ? (target.querySelector<HTMLElement>(`[data-grid-piece="${cssEscape(pieceRefKey(drop.leaving))}"]`) ?? undefined)
-      : undefined;
-    leaving?.classList.add('is-leaving');
     const away = this.ownGhost(this.gridsByName.get(held.owner));
     away?.classList.add('is-away');
-    this.foreignMarks = { ghost, leaving, away };
+    this.foreignMarks = { ghost, away };
   }
 
   private clearForeignMarks(): void {
     const marks = this.foreignMarks;
     marks.lit?.classList.remove('is-drop-target');
     marks.ghost?.remove();
-    marks.leaving?.classList.remove('is-leaving');
     marks.away?.classList.remove('is-away');
     this.foreignMarks = {};
   }
@@ -1035,8 +1028,7 @@ function sameDrop(a: ForeignDrop | null, b: ForeignDrop | null): boolean {
     a.height === b.height &&
     a.valid === b.valid &&
     a.body === b.body &&
-    a.className === b.className &&
-    (a.leaving ? pieceRefKey(a.leaving) : '') === (b.leaving ? pieceRefKey(b.leaving) : '')
+    a.className === b.className
   );
 }
 

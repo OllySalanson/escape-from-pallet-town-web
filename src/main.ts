@@ -50,9 +50,10 @@ const developmentScenes = import.meta.env.DEV && isTestLabRequested()
 // The phone or the controller in the player's hands buzzes with the sound of the same moment.
 audioManager.onAsked = (name, { taken }) => void rumbleWith(name, taken);
 
-if (import.meta.env.DEV) {
+if (import.meta.env.DEV || requestedTestMode() !== 'off') {
   // What has sounded, readable from the console (`__audio.recentlyPlayed`), so
-  // "did that play twice?" is a question with an answer on a development build.
+  // "did that play twice?" is a question with an answer on a development build,
+  // and what a film of the game was heard as (`tools/playtest/feel/clip.mjs`).
   (window as unknown as { __audio: typeof audioManager }).__audio = audioManager;
 }
 

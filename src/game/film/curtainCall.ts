@@ -6,7 +6,7 @@ import { errandKeeperSaid } from '../hub/errands';
 import { itemIconName } from '../ui/icons';
 import type { RaidProgress } from '../save/SaveManager';
 import { standFollower, standPerson, stepping, type Facing } from './figures';
-import { shotInSteps, type FilmPainter, type FilmSetting, type FilmSheet, type Shot } from './film';
+import { shotInSteps, type FilmPainter, type FilmSetting, type FilmSheet, type FilmSound, type Shot } from './film';
 import { LETTERBOX, letterbox, setLine, stampedWords, stampRound, TITLE_LETTERING } from './letters';
 import { PIKACHU_SHEET } from './loot';
 import { bar, blank, chance, clamp, easeIn, easeOut, flash, glow, ink, lay, layTurned, lerp, share, smooth, wash, type Picture } from './pixels';
@@ -77,11 +77,17 @@ const BURST_AT = [
   { at: 7700, x: 0.08, y: 0.42 },
 ] as const;
 
-export const CALL_SOUNDS = [
-  { atMs: 60, effect: 'crowdCheer' },
+/** PIKACHU's own bow, last of all of them: it was the first thing heard as they took the town (`robbery.ts`), and here it is home. */
+const PIKACHU_BOWS = 5160;
+
+export const CALL_SOUNDS: readonly FilmSound[] = [
+  { atMs: 60, effect: 'crowdCheer' } as const,
+  // The town claps everybody in it, all the way along, and again once the words are up.
+  ...[420, 1980, 3540, 5100, THANKS + 970].map((atMs) => ({ atMs, effect: 'applause' }) as const),
   ...BURST_AT.map(({ at }) => ({ atMs: at, effect: 'firework' }) as const),
-  { atMs: THANKS, effect: 'everyGymBeaten' },
-].sort((a, b) => a.atMs - b.atMs) as readonly { readonly atMs: number; readonly effect: 'crowdCheer' | 'firework' | 'everyGymBeaten' }[];
+  { atMs: PIKACHU_BOWS, effect: 'cry', species: 25 } as const,
+  { atMs: THANKS, effect: 'everyGymBeaten' } as const,
+].sort((a, b) => a.atMs - b.atMs);
 
 export interface CallTold {
   readonly progress: RaidProgress;

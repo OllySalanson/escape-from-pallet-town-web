@@ -175,10 +175,10 @@ describe('a screen named by its key in a sentence, on the touch pad', () => {
     // its haul in "YOUR THINGS (B at base)", a letter there is no key for. The
     // result names no key at all now (27 Nov), and an aside is still dropped
     // from any sentence that writes one.
-    expect(touchWording('The things are in YOUR THINGS (B at base) and the Pokémon on YOUR TEAM (P at base), ready for your next raid.')).toBe(
-      'The things are in YOUR THINGS and the Pokémon on YOUR TEAM, ready for your next raid.',
+    expect(touchWording('The things are in your BAG (B at base) and the Pokémon on YOUR TEAM (P at base), ready for your next raid.')).toBe(
+      'The things are in your BAG and the Pokémon on YOUR TEAM, ready for your next raid.',
     );
-    expect(touchWording(READ_IN_A_RAID)).toBe('Read it from YOUR THINGS anywhere at base, or pack it and read it from your pack in a raid.');
+    expect(touchWording(READ_IN_A_RAID)).toBe('Read it at your BAG, or pack it and read it in a raid.');
   });
 
   /**

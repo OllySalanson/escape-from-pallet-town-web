@@ -25,8 +25,8 @@ export const ENDING: Film<EndingTold> = {
   needs: [...SIGN_SHEETS, ...CALL_SHEETS],
   sounds: [
     ...SIGN_SOUNDS,
-    ...CALL_SOUNDS.map(({ atMs, effect }) => ({ atMs: CALL_FROM + atMs, effect })),
-    ...ORBIT_SOUNDS.map(({ atMs, effect }) => ({ atMs: ORBIT_FROM + atMs, effect })),
+    ...CALL_SOUNDS.map((sound) => ({ ...sound, atMs: CALL_FROM + sound.atMs })),
+    ...ORBIT_SOUNDS.map((sound) => ({ ...sound, atMs: ORBIT_FROM + sound.atMs })),
   ],
   words: [...SIGN_WORDS, ...CALL_WORDS, ...ORBIT_WORDS],
   endsIn: 'black',

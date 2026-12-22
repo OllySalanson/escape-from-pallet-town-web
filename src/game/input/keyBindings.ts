@@ -65,7 +65,7 @@ export type YardKeyId = 'walk' | 'look' | 'favours' | 'things' | 'team' | 'dex' 
 export const POKEDEX_KEY = 'X';
 
 /**
- * YOUR THINGS is on B, the raid's pack key, because it is the same question
+ * BAG is on B, the raid's pack key, because it is the same question
  * asked at home: what have I got (`scenes/ThingsScene.ts`). YOUR TEAM is on P,
  * the raid's party key, for the same reason: who am I taking (`scenes/TeamScene.ts`).
  */
@@ -73,7 +73,7 @@ export const YARD_KEY_WORDS: readonly (readonly [YardKeyId, string, string])[] =
   ['walk', 'ARROWS', 'WALK'],
   ['look', RAID_KEY_LETTERS.look, 'LOOK'],
   ['favours', RAID_KEY_LETTERS.objectives, 'FAVOURS'],
-  ['things', RAID_KEY_LETTERS.bag, 'THINGS'],
+  ['things', RAID_KEY_LETTERS.bag, 'BAG'],
   ['team', RAID_KEY_LETTERS.party, 'TEAM'],
   ['dex', POKEDEX_KEY, 'DEX'],
   ['map', RAID_KEY_LETTERS.map, 'MAP'],

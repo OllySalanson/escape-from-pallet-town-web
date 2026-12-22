@@ -28,9 +28,13 @@ const GONE = INSIDE + 3520;
 export const ORBIT_SHOT_MS = INSIDE + 3700;
 export const ORBIT_WORDS = ["We can't leave orbit!"] as const;
 export const ORBIT_SOUNDS = [
-  { atMs: 60, effect: 'spin' },
+  { atMs: ROUND[0], effect: 'roundTheWorld' },
+  { atMs: INSIDE + 60, effect: 'adrift' },
   { atMs: THEY_SAY[0], effect: 'textAdvance' },
-  { atMs: SHUTS[0], effect: 'diveWind' },
+  { atMs: INSIDE + 1620, effect: 'adrift' },
+  { atMs: SHUTS[0], effect: 'irisShuts' },
+  { atMs: BLINKS[0], effect: 'catBlinks' },
+  { atMs: GONE - 240, effect: 'catMews' },
 ] as const;
 
 const DARK = ink('#05040b');

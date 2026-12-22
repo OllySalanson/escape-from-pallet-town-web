@@ -75,7 +75,7 @@ export const MOVE_AFTER_MS = 380;
 
 const mix = (a: number, b: number, share: number): number => a + (b - a) * share;
 /** The same scatter every time: no dice, so nothing a raid is seeded by is spent on a picture. */
-const scatter = (index: number, spread: number): number => (((index * 7 + 3) % 11) / 10 - 0.5) * 2 * spread;
+export const scatter = (index: number, spread: number): number => (((index * 7 + 3) % 11) / 10 - 0.5) * 2 * spread;
 
 /** Things thrown one after another: the first is there as the blow lands. */
 function thrown(since: number, lands: number, to: Spot, count: number, gap: number, flight: number, each: (index: number, share: number, x: number, y: number) => MoveBit | null, there: (index: number, after: number) => MoveBit | null): MoveBit[] {

@@ -428,6 +428,17 @@ describe('Stash', () => {
     expect(stash.itemCount('potion')).toBe(0);
     expect(stash.itemCount('mooring-rope')).toBe(0);
   });
+
+  it('brings home a find of a kind the raid also brought, beside what was safe of it', () => {
+    const stash = new Stash({ items: { potion: 3, 'great-ball': 1 } });
+    stash.addPokemon(new Pokemon(BULBASAUR, 5), 'first');
+    // Two of the three Potions were safe, and a third found out there took the square left; the Great Ball was only found.
+    stash.applyWipeLoss(['first'], [{ itemId: 'potion', quantity: 2 }], {
+      items: [{ itemId: 'potion', quantity: 3 }, { itemId: 'great-ball', quantity: 1 }],
+    });
+    expect(stash.itemCount('potion')).toBe(4);
+    expect(stash.itemCount('great-ball')).toBe(2);
+  });
 });
 
 describe('THE CHEST keeps one order, and no boxes', () => {

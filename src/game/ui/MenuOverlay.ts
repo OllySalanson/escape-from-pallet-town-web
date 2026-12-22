@@ -7,7 +7,8 @@ import { columnTracks, isLeastRoom, isLowRoom, isShallowRoom, isShortRoom, planC
 import { areaHopIndex, CURSOR_CONTROLS, firstMatching, focusKeyOf, READING_PANES } from './menuFocus';
 import { followsAnother, movesAsScreen, playArrival, playLeaving } from './menuMotion';
 import { claimOverlayKeyboard } from './overlayKeyboard';
-import { POINTABLE, PointerPreview } from './pointerPreview';
+import { followPointer, POINTABLE, pointerHasMoved, PointerPreview } from './pointerPreview';
+import { ignorePressBegunElsewhere } from './pressBegan';
 import {
   detailStepIndex,
   focusDirectionForKey,
@@ -23,7 +24,7 @@ export class MenuOverlay {
   private readonly artworkErrorHandler: (event: Event) => void;
   private readonly clickSoundHandler: (event: Event) => void;
   private readonly focusHandler: (event: Event) => void;
-  private readonly hoverHandler: (event: Event) => void;
+  private readonly hoverHandler: (event: MouseEvent) => void;
   private readonly leaveHandler: () => void;
   private readonly pointer: PointerPreview<HTMLElement>;
   private readonly resizeHandler: () => void;
@@ -150,6 +151,8 @@ export class MenuOverlay {
         audioManager.play('select');
       }
     }, window, () => this.ownKeys);
+    // First, so a press that is not this screen's neither sounds nor does anything.
+    ignorePressBegunElsewhere(this.root);
     // Capture, so the baseline sounds before the button's own handler runs and
     // that handler's more specific effect is the one left standing.
     this.clickSoundHandler = (event) => {
@@ -205,13 +208,14 @@ export class MenuOverlay {
         return active instanceof HTMLElement && this.root.contains(active) ? active : null;
       },
     });
+    followPointer();
     this.hoverHandler = (event) => {
       // While a thing is dragged (`ui/menuDrag.ts`) the look stays on it: the
       // Day-Care's pen kept showing whoever the pointer crossed on its way.
       if (!this.root.classList.contains('pixel-ui') || this.root.classList.contains(MENU_DRAGGING)) {
         return;
       }
-      this.pointer.moved(event.target instanceof HTMLElement ? event.target : null);
+      this.pointer.moved(event.target instanceof HTMLElement ? event.target : null, !pointerHasMoved(event));
     };
     this.leaveHandler = () => {
       if (!this.root.classList.contains(MENU_DRAGGING)) {
@@ -838,10 +842,6 @@ export class MenuOverlay {
       if (unit > 0 && settledScrollTop(pane, unit) !== pane.scrollTop) {
         pane.scrollTop = settledScrollTop(pane, unit);
       }
-      if (pane.hasAttribute('data-squares')) {
-        markSquaresPane(pane, unit);
-        return;
-      }
       const scrolled = unit > 0 && pane.scrollTop > 0.5;
       const more = unit > 0 && hasMoreBelow(pane, unit);
       if (pane.hasAttribute('data-reads')) {
@@ -962,39 +962,6 @@ export class MenuOverlay {
     // the stylesheet leaves the bar's own width drawn.
     pane.style.setProperty('--above-bar', `${Math.max(0, pane.offsetWidth - pane.clientWidth)}px`);
   }
-}
-
-/**
- * A pane of squares - THE CHEST's - says it has more below on a strip under
- * it, never on one over it. A list's strip is raised to cover a row it would
- * cut, and its top edge hides a row it cuts; over squares that hid a whole row
- * of the very squares a thing is put down on, and scrolled it back again: a
- * thing let go on the chest's bottom row grew it a row, the strip went up over
- * that row, and scrolling down one brought it back and scrolling up took it
- * away (the captain, 12 Dec 2026). So every square of the pane is drawn
- * whatever it is scrolled to, cut by the pane's edge as a square in a box is,
- * and the strip is drawn by the pane's own window (`[data-squares-more]`),
- * which keeps its room under the pane whether or not there is more below - a
- * strip that came only once the chest outgrew its pane shrank the pane as a
- * thing landed on its last row, and cut that very thing in half on a phone.
- */
-export function markSquaresPane(pane: HTMLElement, unit: number): void {
-  pane.removeAttribute('data-above');
-  pane.removeAttribute('data-more');
-  pane.style.removeProperty('--more-cover');
-  const window = pane.parentElement;
-  if (!window) {
-    return;
-  }
-  if (unit <= 0 || pane.hasAttribute('data-flush') || !hasMoreBelow(pane, unit)) {
-    window.setAttribute('data-squares-more', '');
-    return;
-  }
-  const fold = pane.getBoundingClientRect().bottom;
-  const entries = [...pane.querySelectorAll<HTMLElement>(SCROLL_ENTRIES)].map((entry) => ({
-    bottom: entry.getBoundingClientRect().bottom,
-  }));
-  window.setAttribute('data-squares-more', moreLabel(entries, fold));
 }
 
 /**
@@ -1204,7 +1171,7 @@ function elementBox(element: HTMLElement): RowBox {
   // Only text that is drawn: an icon's name for a screen reader is clipped to
   // nothing, but its line box still hangs below the icon, and counted as ink
   // it made every row with an icon reach half a row lower than it does - so a
-  // pocket heading scrolled to the top of YOUR THINGS was masked as cut.
+  // pocket heading scrolled to the top of BAG was masked as cut.
   const text: number[] = [];
   const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {

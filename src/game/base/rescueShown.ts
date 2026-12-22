@@ -1,6 +1,5 @@
 import { capRider } from '../hub/capRider';
 import type { DeploymentFlow } from '../hub/deploymentFlow';
-import { isFoundOnly } from '../items';
 import { FALLBACK_PACK_ID } from '../items/packs';
 import type { StashedPokemon } from '../stash';
 import { itemIconName } from '../ui/icons';
@@ -74,9 +73,7 @@ export function rescueShown(flow: DeploymentFlow): RescueShown {
     bag: {
       name: flow.packName.toUpperCase(),
       icon: itemIconName(flow.packItemId ?? FALLBACK_PACK_ID),
-      safe: flow.securedItems
-        .filter(({ itemId }) => !isFoundOnly(itemId))
-        .map(({ itemId, quantity }) => ({ icon: itemIconName(itemId), quantity })),
+      safe: flow.securedItems.map(({ itemId, quantity }) => ({ icon: itemIconName(itemId), quantity })),
       offered: secured.length > 0 && flow.packsMedicine,
     },
   };

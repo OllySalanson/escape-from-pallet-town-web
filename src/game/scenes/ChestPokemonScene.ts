@@ -102,7 +102,7 @@ export class ChestPokemonScene extends Phaser.Scene implements ProvidesFeedbackC
   /** The tab as it was last drawn, which its keys line is named from as the cursor moves. */
   private keysState: ChestPokemonState | undefined;
   private status: string | undefined;
-  private title = 'Your things';
+  private title = 'Team';
   private toThings: (() => void) | undefined;
   private toSwap: (() => void) | undefined;
   private carried: Carried | null = null;
@@ -137,7 +137,7 @@ export class ChestPokemonScene extends Phaser.Scene implements ProvidesFeedbackC
     this.pausedBase = data.pausedBase;
     this.hallFlow = data.flow;
     this.view = data.view;
-    this.title = data.chest ? 'The chest' : 'Your things';
+    this.title = data.chest ? 'The chest' : 'Team';
     this.toThings = data.openThings;
     this.toSwap = data.openSwap;
     this.giveOnOpen = data.give;

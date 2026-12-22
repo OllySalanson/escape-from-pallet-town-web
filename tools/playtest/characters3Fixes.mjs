@@ -137,11 +137,12 @@ try {
   }
 
   if (wanted('stone')) {
-    // Lesser 2: a Thunder Stone on a Pikachu from YOUR THINGS.
+    // Lesser 2: a Thunder Stone on a Pikachu from BAG.
     await gameWith(`(save) => { ${hasBeenOut} ${partnerIs('pikachu', 20)} save.stash.items['thunder-stone'] = 1; }`);
     await press('KeyB');
-    await until(`${sceneIs('things')} && !!document.querySelector('[data-thing="thunder-stone"]')`, 'YOUR THINGS');
-    await page.evaluate(`document.querySelector('[data-thing="thunder-stone"]').click()`);
+    await until(`${sceneIs('things')} && !!document.querySelector('[data-grid-piece="cargo:thunder-stone"]')`, 'BAG');
+    await page.evaluate(`document.querySelector('[data-grid-piece="cargo:thunder-stone"]').focus()`);
+    await press('KeyU');
     await until(`!!document.querySelector('[data-target="0"]')`, 'who it goes to');
     // A press within RELEASE_ARMING_MS (500ms) of the list appearing evolves nobody.
     await wait(600);

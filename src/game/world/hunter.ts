@@ -1534,5 +1534,5 @@ export const isHunterEligibleForFirstContract = (
 ): boolean => contractMapId === undefined || mapId === contractMapId || hasVisitedFieldStation;
 
 /** Keeps hunter defeats on the exact secure-slot run-resolution path. */
-export const resolveHunterBattleLoss = (session: ActiveRunSession): RunResult =>
-  session.manager.resolveWipe();
+export const resolveHunterBattleLoss = (session: ActiveRunSession, carriedOut?: Readonly<Record<string, number>>): RunResult =>
+  session.manager.resolveWipe(undefined, carriedOut);

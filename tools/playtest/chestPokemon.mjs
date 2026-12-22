@@ -137,79 +137,9 @@ try {
   await press('Escape');
   await wait(200);
   await press('Space');
-  await until(`${sceneIs('things')} && Boolean(document.querySelector('#screens [data-chest-tab="pokemon"]'))`, 'the chest with its tabs');
+  await until(`${sceneIs('things')} && Boolean(document.querySelector('#screens .bag-room [data-team-open]'))`, 'the chest');
   await wait(400);
   await shoot('01-things-tab');
-
-  // THINGS with a real mouse: hovering is the look, a click nothing, a drag the move.
-  {
-    const things = `#screens [data-grid="stash"]`;
-    const cardName = () => page.evaluate(`document.querySelector('#screens [data-hand-card] .things-hand-words')?.textContent?.trim() ?? ''`);
-    const cursorAt = () => page.evaluate(`document.activeElement?.dataset?.gridPiece ?? document.activeElement?.className ?? null`);
-    const pieces = await page.evaluate(`[...document.querySelectorAll('${things} [data-grid-piece]')].map((piece) => piece.dataset.gridPiece)`);
-    if (pieces.length < 2) fail(`the stash has ${pieces.length} things to look at`);
-    const cursor = await cursorAt();
-    const restingCard = await cardName();
-    const other = pieces.find((piece) => piece !== cursor);
-    const otherAt = await centre(`${things} [data-grid-piece="${other}"]`);
-    await mouse('mouseMoved', { ...otherAt, buttons: 0 });
-    await step(3);
-    const hoveredCard = await cardName();
-    if (hoveredCard === restingCard) fail(`hovering ${other} left the card on "${restingCard}"`);
-    await shoot('things-01-hovered');
-    const away = await centre('#screens .px-title');
-    await mouse('mouseMoved', { ...away, buttons: 0 });
-    await step(3);
-    if ((await cardName()) !== hoveredCard) fail(`off the stash the card says "${await cardName()}", not the hovered "${hoveredCard}"`);
-    await shoot('things-02-off-stays');
-    const savedBefore = JSON.stringify((await saved()).raidProgress);
-    await mouse('mouseMoved', otherAt);
-    await mouse('mousePressed', otherAt);
-    await mouse('mouseReleased', otherAt);
-    await wait(200);
-    if ((await cursorAt()) !== cursor) fail(`a click on ${other} moved the cursor to ${await cursorAt()}`);
-    if (await page.evaluate(`Boolean(document.querySelector('#screens .px-grid-ghost, #screens .is-carried'))`)) fail('a click picked a thing up');
-    const putIn = await centre('#screens [data-hand-card] [data-hand="pack"]');
-    if (putIn) {
-      await mouse('mouseMoved', putIn);
-      await mouse('mousePressed', putIn);
-      await mouse('mouseReleased', putIn);
-      await wait(200);
-    }
-    if (JSON.stringify((await saved()).raidProgress) !== savedBefore) fail('a mouse click changed the save');
-    // Dragged into the pack: packed, and nothing carried after.
-    const berry = pieces.find((piece) => piece !== 'cargo:thunder-stone' && piece.startsWith('cargo:'));
-    const kind = berry?.slice('cargo:'.length);
-    const packedBerries = () => page.evaluate(`document.querySelectorAll('#screens [data-grid="pack"] [data-grid-piece$=":${kind}"]').length`);
-    const packedBefore = await packedBerries();
-    const berryAt = await centre(`${things} [data-grid-piece="${berry}"]`);
-    const packAt = await page.evaluate(`(() => { const cells = [...document.querySelectorAll('#screens [data-grid="pack"] .px-grid-cells > i')]; const r = cells[cells.length - 1].getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()`);
-    if (!berryAt) fail('nothing in the stash to drag');
-    await mouse('mouseMoved', berryAt);
-    await mouse('mousePressed', berryAt);
-    for (let i = 1; i <= 8; i += 1) {
-      await mouse('mouseMoved', { x: berryAt.x + ((packAt.x - berryAt.x) * i) / 8, y: berryAt.y + ((packAt.y - berryAt.y) * i) / 8 });
-      await step(1);
-    }
-    await mouse('mouseReleased', packAt);
-    await wait(200);
-    if ((await packedBerries()) !== packedBefore + 1) fail(`dragging ${kind} into the pack left ${await packedBerries()} there`);
-    if (await page.evaluate(`Boolean(document.querySelector('#screens .px-grid-ghost, #screens .is-carried'))`)) fail('a thing is still carried after the drag');
-    await shoot('things-02-dragged-into-pack');
-    // Let go off every container: put back, nothing carried.
-    const stoneAt = await centre(`${things} [data-grid-piece="cargo:thunder-stone"]`);
-    await mouse('mouseMoved', stoneAt);
-    await mouse('mousePressed', stoneAt);
-    for (let i = 1; i <= 8; i += 1) {
-      await mouse('mouseMoved', { x: stoneAt.x + ((away.x - stoneAt.x) * i) / 8, y: stoneAt.y + ((away.y - stoneAt.y) * i) / 8 });
-      await step(1);
-    }
-    await mouse('mouseReleased', away);
-    await wait(200);
-    if (await page.evaluate(`Boolean(document.querySelector('#screens .px-grid-ghost, #screens .is-carried'))`)) fail('a drag let go off the containers left the thing carried');
-    if (!(await centre(`${things} [data-grid-piece="cargo:thunder-stone"]`))) fail('the Thunder Stone let go off the containers is not back in the stash');
-    console.log(`chestPokemon: THINGS hovers, ignores clicks, and drags ${kind} into the pack`);
-  }
 
   await press('KeyP');
   await until(`${sceneIs('chest-pokemon')} && Boolean(document.querySelector('#screens .chest-mon-grid'))`, 'the POKéMON tab');
@@ -417,9 +347,9 @@ try {
   if ((await holds('machop-91')) !== null) fail('dragging the Sitrus Berry off Machop did not take it back');
   await shoot('11-taken-back');
 
-  // B: back to the chest's THINGS.
+  // B: back to the chest.
   await press('KeyB');
-  await until(`${sceneIs('things')} && /the chest/i.test(document.querySelector('#screens .px-title h1')?.textContent ?? '')`, 'THINGS again');
+  await until(`${sceneIs('things')} && /chest/i.test(document.querySelector('#screens .bag-sign')?.textContent ?? '')`, 'the chest again');
   await wait(300);
   await press('Escape');
   await until(baseReady, 'the front room again');
