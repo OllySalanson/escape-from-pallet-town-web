@@ -13,7 +13,7 @@ import { getIdleFrame } from '../playerFrames';
 import { flyAcross } from '../ui/bagFlight';
 import { fromMouse } from '../ui/gridArranging';
 import { iconTextureKey, itemIconName } from '../ui/icons';
-import { KitRoomStage } from '../ui/kitRoomStage';
+import { KitRoomStage, LOOK_MS } from '../ui/kitRoomStage';
 import { pressesTheRail } from '../ui/kitRoomView';
 import { MenuDrag, type DragRef, type DropAnswer } from '../ui/menuDrag';
 import { playRefusal, screensMove } from '../ui/menuMotion';
@@ -111,6 +111,7 @@ export class RescueScene extends Phaser.Scene implements ProvidesFeedbackContext
       }
     });
     this.overlay.stickyPreview = true;
+    this.overlay.pointerRests = LOOK_MS;
     this.overlay.onPointed = (control) => {
       if (this.drag?.dragging) {
         return false;

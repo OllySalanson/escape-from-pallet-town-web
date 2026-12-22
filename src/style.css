@@ -4007,50 +4007,6 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   padding: calc(var(--u) * 2) 0;
   margin: calc(var(--u) * 2) 0;
 }
-/* What this vault cannot pay yet, in the ink a risk is written in. The element
-   selector is load-bearing: `.pixel-ui small` is soft ink at a higher
-   specificity than a bare class, so a price part marked short inside a `small`
-   came out the same grey as the parts that are covered. */
-:where(.pixel-ui) .cost-short,
-:where(.pixel-ui) small.cost-short {
-  color: var(--red);
-}
-
-/* --- A shelf: the thing on the left, the price on the right ------------- */
-/* Brock's ladder and Bill's two lists. A row's own line says
-   what the thing *does* - it used to say the price instead until the thing was
-   bought, which hid what it was at exactly the moment the player was deciding
-   whether to buy it - so the price needs a place of its own that still reads as
-   a price. That is a column on the right, which is what a shelf has always
-   done. See `ui/shopDetail.ts` for the whole of the reasoning. */
-:where(.pixel-ui) .px-row.px-priced {
-  grid-template-columns: minmax(0, 1fr) auto auto;
-}
-:where(.pixel-ui) .px-row.px-priced.has-icon {
-  grid-template-columns: auto minmax(0, 1fr) auto auto;
-}
-:where(.pixel-ui) .px-price {
-  display: grid;
-  justify-items: end;
-  text-align: right;
-  color: var(--ink-soft);
-  white-space: nowrap;
-}
-/* A price is read against the name beside it, so it hangs from the same line
-   the name does rather than centring itself against a wrapped sentence. */
-:where(.pixel-ui) .px-tall > .px-price {
-  align-self: start;
-}
-:where(.pixel-ui) .px-price.is-paid {
-  color: var(--gold-ink);
-}
-:where(.pixel-ui) .shop-does {
-  flex: 1 1 0;
-  min-width: 0;
-  display: grid;
-  gap: var(--u);
-  align-content: start;
-}
 
 /* --- A deal asked again before it is struck ----------------------------- */
 /* The row becomes the question and two buttons, with the cursor on the one

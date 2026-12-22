@@ -9,7 +9,7 @@ import type { WorkshopVault } from '../hub/workshop';
 import { touchPlay } from '../input/touchPlay';
 import { getIdleFrame } from '../playerFrames';
 import { withHisHammer } from '../ui/brockAtWork';
-import { KitRoomStage } from '../ui/kitRoomStage';
+import { KitRoomStage, LOOK_MS } from '../ui/kitRoomStage';
 import { pressesTheRail } from '../ui/kitRoomView';
 import { machinePictures, type MachinePictures } from '../ui/machinePicture';
 import { playRefusal } from '../ui/menuMotion';
@@ -34,8 +34,6 @@ export interface WorkshopSceneData {
 
 const MACHINES = '[data-machine]';
 const machineOf = (id: string): string => `[data-machine="${CSS.escape(id)}"]`;
-/** How long a mouse stays on a machine before it is the one looked at. */
-const LOOK_MS = 110;
 /** Between two parts on the floor (`.part-tags`). */
 const CHIP_GAP = 3;
 
