@@ -1,9 +1,18 @@
 # Somebody hears you pick it up
 
-On the first two missions a hunter has always come running as you lift the thing. From OAK's PARCEL on nobody did. Now
+Lift JOY's MEDICINE BAG or the BOLTHOLE KEY and a hunter has always come running. From OAK's PARCEL on nobody did. Now
 somebody does on every one, and never the same way twice running (`src/game/world/liftChase.ts`).
 
-PICTURES
+The same raid, eight steps after the pick-up. Before on the left, after on the right:
+
+| | |
+|---|---|
+| OAK's PARCEL, laptop (1280x720): BLUE, from behind | ![Nobody, and BLUE](parcel-laptop.png) |
+| BROCK's CRATE, laptop: LORELEI, from the side | ![Nobody, and LORELEI](crate-laptop.png) |
+| COVE's TACKLE BOX, laptop: LANCE, over the bridge | ![Nobody, and LANCE](tackle-box-laptop.png) |
+| OAK's PARCEL, phone (412x915) | ![Nobody, and BLUE, on a phone](parcel-phone.png) |
+| The first look at LANCE, phone | ![Nobody, and LANCE close up](tackle-box-phone.png) |
+| OAK's PARCEL, small phone (375x667) | ![Nobody, and BLUE, on a small phone](parcel-small.png) |
 
 | | Who comes |
 |---|---|
