@@ -2092,10 +2092,7 @@ export class BaseScene extends Phaser.Scene {
     this.followingIn = null;
     this.joysBagWaits = false;
     this.brocksShowWaits = false;
-    this.railMeeting = undefined;
-    this.filmEndedIn = 'black';
-    // Drawn in the scene before: left here, they still hold the tile they had.
-    this.shoreKeeper = null;
+    this.forgetWhoStoodHere();
     this.brocksShow = null;
     this.atJoysCounter = false;
     this.counterBalls = [];
@@ -4714,6 +4711,13 @@ export class BaseScene extends Phaser.Scene {
     }
     const next = data.nextAtTheRail || standsAtTheRail ? keeperAtTheShore(this.savedGame.raidProgress) : null;
     return next && this.standAtTheRail(next) && data.nextAtTheRail ? 'next' : undefined;
+  }
+
+  /** Whoever stood here was drawn in the scene before this one: left, they would still hold the tile they had. */
+  private forgetWhoStoodHere(): void {
+    this.railMeeting = undefined;
+    this.filmEndedIn = 'black';
+    this.shoreKeeper = null;
   }
 
   /** Stands a keeper beside the player at the rail, where the last to stand there was if they can. Says whether there was a place free. */
