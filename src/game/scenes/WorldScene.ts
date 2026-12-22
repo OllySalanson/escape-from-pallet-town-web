@@ -370,7 +370,7 @@ import type { BagFinds, WaitingFind } from './BagScene';
 import { HunterEdgeGlow } from '../ui/HunterEdgeGlow';
 import { ColourDrain } from '../ui/ColourDrain';
 import { WAY_OUT_GLOW, colourGone, lastSeconds, stepHeard, wayOutGlowAt, wayOutLight } from '../feel/lastSeconds';
-import { ZERO_HOUR, zeroHour } from '../feel/zeroHour';
+import { ONLY_YOU, ZERO_HOUR, zeroHour } from '../feel/zeroHour';
 import { DangerDark } from '../ui/DangerDark';
 import { HunterEdge } from '../ui/HunterEdge';
 import { LeftOnTheGround } from '../ui/LeftOnTheGround';
@@ -10195,10 +10195,12 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.wayOutLights.slice(open.length).forEach((glow) => glow.setVisible(false));
     const view = this.cameras.main.worldView;
     const zoom = this.cameras.main.zoom ?? 1;
+    // It stays closed in until he has come, or it sprang back for the one frame before he did.
+    const round = held?.round ?? (this.zeroHour === null && this.owesHisWord() ? ONLY_YOU : 1);
     // BLUE and who he brought are the other colour in it, from when he has been seen to keep his word.
     const his = this.runSession?.rivalAceCame === true && this.aceAtHeel?.sprite.visible ? this.npcSprites.get(this.aceAtHeel.hunterId) : undefined;
     const kept = [
-      { x: (this.player.x + TILE_SIZE / 2 - view.x) * zoom, y: (this.player.y + this.player.height / 2 - view.y) * zoom, radius: KEPT_ROUND_THE_PLAYER_PX * zoom * (held?.round ?? 1) },
+      { x: (this.player.x + TILE_SIZE / 2 - view.x) * zoom, y: (this.player.y + this.player.height / 2 - view.y) * zoom, radius: KEPT_ROUND_THE_PLAYER_PX * zoom * round },
       ...open.map(({ x, y }) => ({ x: (x - view.x) * zoom, y: (y - view.y) * zoom, radius: (WAY_OUT_GLOW.width / 2) * zoom })),
     ];
     // The nearest three: more than that are never on one screen.

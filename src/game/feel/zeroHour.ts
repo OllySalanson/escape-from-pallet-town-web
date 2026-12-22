@@ -21,7 +21,7 @@ export const COLOUR_GOES_MS = 900;
 /** And then nothing. */
 export const NOTHING_MS = 500;
 /** What is left round the player at the end of it, of the ground that kept its colour: the two of them, and none of the valley. */
-const ONLY_YOU = 0.36;
+export const ONLY_YOU = 0.36;
 
 export interface LastOfTheColour {
   /** How near the end it looks, as `lastSeconds` says it. */

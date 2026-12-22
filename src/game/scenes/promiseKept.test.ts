@@ -53,7 +53,8 @@ function atZero({ hunters = [somebody('blue', 'waiting')], said = true, firstRai
     raidEnding: number;
     eyesDue: string | null;
     moment: unknown;
-    runSession: { rivalAceCame?: boolean };
+    runSession: { rivalAceCame?: boolean; manager: { snapshot(): unknown } };
+    drawLastSeconds(snapshot: unknown, painted: object): void;
     advanceHunterPack(clockMs: number, elapsedMs: number): void;
     waitAtZero(held: object, deltaMs: number): boolean;
     seeHimKeepHisWord(): void;
@@ -118,6 +119,14 @@ describe('0:00 in a raid where BLUE said he would come', () => {
     expect(new Set(drawn.slice(-10).map(({ gone, round }) => `${gone} ${round}`)).size).toBe(1);
     scene.advanceHunterPack(16, 150_000);
     expect(sent).toHaveBeenCalledTimes(1);
+    // Nothing opens out again in the frame he is sent in, only once he has been seen.
+    const closed = drawn.at(-1)!.round;
+    scene.drawLastSeconds(scene.runSession.manager.snapshot(), {});
+    expect(drawn.at(-1)!.round).toBe(closed);
+    scene.runSession.rivalAceCame = true;
+    scene.drawLastSeconds(scene.runSession.manager.snapshot(), {});
+    expect(drawn.at(-1)!.round).toBeGreaterThan(closed * 2);
+    scene.runSession.rivalAceCame = undefined;
     // And it is once.
     pack.enrageAnswered = false;
     scene.advanceHunterPack(16, 150_000);
