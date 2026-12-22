@@ -1477,9 +1477,10 @@ the three screens only reachable inside a raid, `--resize` drags one screen
 through every window size without reloading, and `--scrollbars` gives Chromium
 its scrollbars back so a pane's own track can be seen.
 
-`cameHome.mjs <url> <dir> [--phone=portrait|small|desktop] [--missions=1,2]` comes home with each
+`cameHome.mjs <url> <dir> [--phone=portrait|small|desktop] [--missions=1,2] [--reward]` comes home with each
 mission's thing and says how much of the place won back was in the picture, and for how long
-(`docs/screens/won-back-in-view/`).
+(`docs/screens/won-back-in-view/`); `--reward` goes on to whoever wanted it and pictures what they
+give (`docs/screens/paid-every-time/`).
 
 `newPhoneThree.mjs <url> <dir> [--device=portrait|small|laptop]` plays three things a new
 phone player tripped on: BROCK's screen with nothing put by, TEAM at the pit while the team is

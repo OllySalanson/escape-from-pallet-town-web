@@ -2,7 +2,7 @@
 // of it in the picture before the player is let go (`whereToSeeIt` in
 // `src/game/base/harbourCloud.ts`)?
 //
-//   node tools/playtest/cameHome.mjs <pixels build url> <out dir> [--phone=portrait|small|desktop] [--missions=1,2,...] [--clip=2] [--before]
+//   node tools/playtest/cameHome.mjs <pixels build url> <out dir> [--phone=portrait|small|desktop] [--missions=1,2,...] [--clip=2] [--reward] [--before]
 //
 // For each mission a save with its thing home is come back to with CONTINUE.
 // OAK's walk and every box on it are played, the film of the piece coming home
@@ -11,6 +11,8 @@
 // how long, and keeps a picture of the harbour as the film ends (`-a`), with the
 // place a moment into its sparkle (`-b`), and given back (`-c`).
 // `--clip` keeps every frame of those missions as well, in a folder each.
+// `--reward` goes on through OAK's walk to whoever wanted the thing, and keeps the
+// line that says what they gave (`-d`), printed too.
 // Fails on a place that is never all in the picture, or a camera that does not
 // come back; `--before` is an older build, looked at and not judged.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -136,6 +138,23 @@ try {
     }
     await shoot(join(out, `${name}-c.png`));
     console.log(`${name}: ${Math.round(first.seen * 100)}% of it in the picture as the film ends, ${Math.round(Math.max(0, best.seen) * 100)}% as it sparkles, all of it for ${wholeMs}ms, given back after ${at}ms${last.player ? '' : ' WITHOUT THE PLAYER'}`);
+    if (args.includes('--reward')) {
+      const box = () => page.evaluate(`(() => { const box = ${BASE}.dialogBox; return { up: box.visible, whole: box.isCurrentMessageComplete, text: box.visible ? box.textObject.text.replace(/\\s+/g, ' ').trim() : '' }; })()`);
+      let given = null;
+      for (let guard = 0; guard < 900 && given === null; guard += 1) {
+        const now = await box();
+        if (now.text.startsWith('You received')) {
+          if (now.whole) given = now.text;
+          else await step(100);
+        } else if (now.up) await press();
+        else await step(100);
+      }
+      // Across from them, caught and held up.
+      await step(1200);
+      await shoot(join(out, `${name}-d.png`));
+      console.log(`${name}: ${given ?? 'nothing was given'}`);
+      if (given === null) failures.push(`${name}: nobody said what they gave`);
+    }
     if (wholeMs < 700) failures.push(`${name} is all in the picture for ${wholeMs}ms`);
     if (!last.player || last.away) failures.push(`${name}: the camera does not come back to the player`);
   }
