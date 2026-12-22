@@ -13,6 +13,7 @@ import {
   FOUND_OUT_MS,
   FREEZES_AT_MS,
   HOPPED_OFF_MS,
+  HOP_HIGH,
   HOP_MS,
   PERCHES,
   hopping,
@@ -140,7 +141,10 @@ export class PlanetScarecrowsView {
         const [her, him] = this.figures;
         // Hers as she says it, and both of theirs as they go: from the middle of them.
         const x = this.foundMs === null ? her.x : (her.x + him.x) / 2;
-        seatWords(this.bubble, { x: x - TILE_SIZE / 2, y: (this.options.crows.position.y + 1) * TILE_SIZE - PLANET_SCARECROWS_CELL.frameHeight - CHARACTER_HEAD_PIXEL_Y }, eye, clearOf, (this.options.crows.position.y + 1) * TILE_SIZE + 2);
+        const ground = (this.options.crows.position.y + 1) * TILE_SIZE;
+        // Over the hats of them at the top of a hop.
+        const hats = ground - PLANET_SCARECROWS_CELL.frameHeight - (this.foundMs === null || this.options.still ? 0 : HOP_HIGH);
+        seatWords(this.bubble, { x: x - TILE_SIZE / 2, y: hats - CHARACTER_HEAD_PIXEL_Y }, eye, clearOf, ground + 2);
       }
     }
   }
