@@ -15,7 +15,7 @@ export default async ({ page, GAME, press, until, wait, sceneIs, film }) => {
   await until(`${sceneIs('base')} && localStorage.getItem('${SAVE_KEY}') !== null`, 'the harbour');
   await page.evaluate(`(() => {
     const save = JSON.parse(localStorage.getItem('${SAVE_KEY}'));
-    Object.assign(save.raidProgress, { cloudEarned: 0, cloudLifted: 0, errands: [{ id: 'medicine-bag', status: 'started', found: 0, lossesHeard: 0 }] });
+    Object.assign(save.raidProgress, { cloudEarned: 0, cloudLifted: 0, errands: [] });
     localStorage.setItem('${SAVE_KEY}', JSON.stringify(save));
     return 1;
   })()`);
