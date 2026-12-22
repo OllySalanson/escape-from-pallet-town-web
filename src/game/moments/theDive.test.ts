@@ -107,6 +107,22 @@ describe('the dive', () => {
     const high = diveCamera(0, MIDDLE, SCREEN);
     expect(high.focal / high.back).toBeLessThan(0.5);
   });
+
+  it('opens looking at what the last raid left behind, whichever way it lies, and is on the raid’s own map all the same', () => {
+    const HOT = 0xfff8ffff;
+    const hot = (inks: Uint32Array): number[] => [...inks.keys()].filter((at) => inks[at] === HOT);
+    for (const [across, down] of [[0, -9], [9, 0], [-9, 3], [2, 9]]) {
+      const dive = new DivePainter(kit({ spark: { x: FOOT.x + across * 16, y: FOOT.y + down * 16 } }));
+      const high = hot(painted(dive, -200));
+      expect(high.length, `${across},${down}`).toBeGreaterThan(0);
+      // Low down it is off the screen, and its light is at the edge that is its way.
+      const [at] = hot(painted(dive, 380));
+      const [x, y] = [at % SCREEN.width, Math.floor(at / SCREEN.width)];
+      expect(Math.sign(across === 2 ? 0 : across) * (x - SCREEN.width / 2), `${across},${down}`).toBeGreaterThanOrEqual(0);
+      expect(Math.sign(down === 3 ? 0 : down) * (y - SCREEN.height / 2), `${across},${down}`).toBeGreaterThanOrEqual(0);
+      expect([...painted(dive, TOUCH_DOWN_MS)]).toEqual([...painted(new DivePainter(kit()), TOUCH_DOWN_MS)]);
+    }
+  });
 });
 
 describe('a stretch of the map stood up', () => {

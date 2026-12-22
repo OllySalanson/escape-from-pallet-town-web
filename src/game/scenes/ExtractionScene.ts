@@ -53,7 +53,8 @@ export interface ExtractionSceneData {
    * What a raid that got out stands in front of: home, as the ride there ended
    * (`RideHomeScene`), or where nobody rode - reduced motion, a map maker's
    * try - the world's last frame, the place it got out of
-   * (`WorldScene.handOverWithThePlace`). Absent, the stage stands on black.
+   * (`WorldScene.handOverWithThePlace`). A lost raid's is the valley it was
+   * lifted out of (`moments/theRise.ts`). Absent, the stage stands on wood.
    */
   readonly place?: HTMLImageElement | HTMLCanvasElement;
 }
@@ -82,6 +83,8 @@ const PLACE_TEXTURE = 'raid-result-place';
  * listener refuses until the same moment.
  */
 const INPUT_LOCK_MS = 900;
+/** A loss seen from the air (`moments/theRise.ts`) has stood between the last battle line and this already: the way back is theirs at once. */
+const AFTER_THE_RISE_LOCK_MS = 250;
 
 /** The longest the stage waits for its pictures before it plays anyway. */
 const MOMENT_PICTURE_WAIT_MS = 500;
@@ -220,18 +223,18 @@ export class ExtractionScene extends Phaser.Scene {
     }
     this.overlay = new MenuOverlay(this, 'extraction-menu', (event) => this.handleKey(event));
     this.overlay.root.setAttribute('aria-label', 'Raid result');
-    this.showReport(INPUT_LOCK_MS);
+    this.showReport(this.place && this.report.outcome === 'WIPED' ? AFTER_THE_RISE_LOCK_MS : INPUT_LOCK_MS);
   }
 
   /**
-   * Draws the place the raid got out of over the whole canvas, exactly where
+   * Draws the place the raid got out of, or was lifted out of, over the whole canvas, exactly where
    * the world drew it, so the result's screen dims it rather than replacing it
    * with black, and over the whole canvas again whenever it is resized
    * (`coverPicture`). False when no picture was handed over.
    */
   private standInThePlace(): boolean {
     const place = this.place;
-    if (!place || this.report.outcome !== 'ESCAPED' || place.width === 0) {
+    if (!place || place.width === 0) {
       return false;
     }
     if (this.textures.exists(PLACE_TEXTURE)) {
@@ -270,6 +273,11 @@ export class ExtractionScene extends Phaser.Scene {
   /** The moment this screen is showing, or null while it shows an account: the full report, a map maker's try, a raid settled elsewhere. */
   private momentToShow(): ResultMoment | null {
     return this.fullReport || currentTry() || this.report.settledElsewhere ? null : resultMoment(this.report);
+  }
+
+  /** Lost with somebody at base fit to go: the way back is on to the edge they jumped from, and says what for. */
+  private get goAgain(): boolean {
+    return this.report.fitToRaid === true && this.lossToShow() !== null;
   }
 
   /** The card a lost raid opens on (`run/lossMoment.ts`), or null while the screen shows an account, as `momentToShow`. */
@@ -818,13 +826,13 @@ export class ExtractionScene extends Phaser.Scene {
       title: '',
       helpDefault: escapeHtml(this.lossNote()),
       hints: this.resultKeys(true),
-      body: `<main class="px-body extraction-moment-layout"><section class="moment-stage is-loss${loss.timer ? ' is-clock-out' : ''}" data-moment-stage data-loss-stage style="--drops: ${drops}"><div class="moment-deed"><strong class="bold-moment-headline" data-moment-headline>${escapeHtml(
+      body: `<main class="px-body extraction-moment-layout"><section class="moment-stage is-loss${this.place ? ' is-in-place' : ''}${loss.timer ? ' is-clock-out' : ''}" data-moment-stage data-loss-stage style="--drops: ${drops}"><div class="moment-deed"><strong class="bold-moment-headline" data-moment-headline>${escapeHtml(
         loss.headline,
       )}</strong>${beaten}</div><div class="moment-scene" style="--air: ${airOver(loss.team)}">${team.length > 0 ? `<div class="moment-team" style="--mates: ${team.length}" data-moment-team>${team.join('')}${house}</div>` : ''}${this.spillMarkup(loss)}</div><div class="moment-way">${
         card ? this.nextCardMarkup(card) : ''
       }<div class="moment-actions">${footer ? `<strong class="moment-warning">${escapeHtml(footer)}</strong>` : ''}<div class="moment-buttons"><button class="px-window px-button" data-full-report>${keycapMarkup(
         'Full report [L]',
-      )}</button><button class="px-window px-button is-primary" data-continue>Back to the Arena</button></div></div></div></section></main>`,
+      )}</button><button class="px-window px-button is-primary" data-continue>${this.goAgain ? 'Try again' : 'Back to the Arena'}</button></div></div></div></section></main>`,
     });
   }
 
@@ -1273,7 +1281,7 @@ export class ExtractionScene extends Phaser.Scene {
    * found TAB only by trying keys (usability tests, 12 and 15 Dec 2026).
    */
   private resultKeys(reportToOpen: boolean): string {
-    const on = currentTry() ? 'back to the maker' : 'back to the Arena';
+    const on = currentTry() ? 'back to the maker' : this.goAgain ? 'try again' : 'back to the Arena';
     return reportToOpen ? `ENTER ${on} · L full report` : `ARROWS read · TAB next card · ENTER ${on}`;
   }
 

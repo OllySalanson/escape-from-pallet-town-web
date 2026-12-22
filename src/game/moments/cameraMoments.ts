@@ -4,7 +4,7 @@
  * (`SaveManager.sawMoment`). Each is a file of its own beside this one, with its own
  * switch at the top. No imports.
  */
-export const CAMERA_MOMENTS = ['dive', 'eyes', 'ship', 'bird'] as const;
+export const CAMERA_MOMENTS = ['dive', 'eyes', 'ship', 'bird', 'rise'] as const;
 
 /**
  * How long the camera is left alone between two of them, on the raid's clock. The

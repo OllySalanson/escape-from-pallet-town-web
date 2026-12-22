@@ -121,6 +121,9 @@ import type { SoundEffectName } from '../audio/soundEffects';
 import { getWorldMap } from '../worldMap';
 import { DEFAULT_RAID_PROGRESS, SaveManager, serializePokemon } from '../save/SaveManager';
 import { lostHaulOf } from '../run/lostHaul';
+import { isSkipKey } from '../cutscene/skipPresses';
+import type { RaidMoment } from '../moments/raidMoment';
+import { goUp, type WayUp } from '../moments/riseView';
 import type { RaidFoe } from '../run/raidLog';
 import { favoursInHand } from '../hub/errands';
 import { RunPhase } from '../run/RunManager';
@@ -353,6 +356,9 @@ const BATTLE_FONT = GAME_FONT;
 const STARTING_POKE_BALLS = 5;
 /** Long enough for the wipe flash and shake to read before the result screen. */
 const RUN_RESULT_DELAY_MS = 700;
+/** The blow lands, and they are lifted out of it (`moments/theRise.ts`). */
+const RISE_DELAY_MS = 420;
+const RISE_DEPTH = 1_000;
 /**
  * One leg of an attacker's lunge. It goes out and back twice, and the blow
  * lands as it reaches its target the second time, three legs after the line
@@ -454,6 +460,12 @@ export interface BattleSceneData extends Partial<RaidCarriage> {
    * absent by day, in a room and in any fight for sport.
    */
   wash?: HarbourWash | null;
+  /**
+   * The place the fight started in, to be seen from the air if the raid is lost
+   * in it (`moments/theRise.ts`). Absent indoors, for less motion, in any fight
+   * for sport and in one taken up after a reload.
+   */
+  wayUp?: WayUp;
   /**
    * This fight is being taken up after the page it was in went
    * (`run/raidResume.ts`): the other side as the last resolved turn left it,
@@ -946,6 +958,9 @@ export class BattleScene extends Phaser.Scene {
   private readonly metThisFight = new Set<number>();
   private readonly activatedPoiIds = new Set<string>();
   private returnLocation: BattleSceneData['returnLocation'];
+  private wayUp: WayUp | undefined;
+  /** The raid is lost, and they are on their way up out of it. */
+  private goingUp: RaidMoment | undefined;
   private returnScene: BattleSceneData['returnScene'];
   private exhibition: BattleSceneData['exhibition'];
   /**
@@ -1190,6 +1205,8 @@ export class BattleScene extends Phaser.Scene {
     this.rivalAceShown = data.rivalAceShown === true;
     this.packedCatch = null;
     this.returnLocation = data.returnLocation;
+    this.wayUp = data.wayUp;
+    this.goingUp = undefined;
     this.returnScene = data.returnScene;
     this.exhibition = data.exhibition;
     setFightForShow(data.exhibition !== undefined);
@@ -1579,6 +1596,10 @@ export class BattleScene extends Phaser.Scene {
   }
 
   public update(time: number, delta: number): void {
+    if (this.goingUp) {
+      this.goingUp.update();
+      return;
+    }
     // A race the player is in goes on while they fight: the racer does not stop
     // (`world/races.ts`), and the fight's own game time is what it costs.
     chargeFight(this.runSession?.race, delta, this.trainer === undefined);
@@ -6901,8 +6922,22 @@ export class BattleScene extends Phaser.Scene {
       saved,
       ...elsewhereFacts(settledElsewhere, session.raidId, new SaveManager()),
     });
-    this.time.delayedCall(RUN_RESULT_DELAY_MS, () => {
+    const { wayUp } = this;
+    this.time.delayedCall(wayUp && !settledElsewhere ? RISE_DELAY_MS : RUN_RESULT_DELAY_MS, () => {
       if (this.scene.manager.keys.extraction) {
+        if (wayUp && !settledElsewhere) {
+          const kept = wipe.securedItems.map(({ itemId }) => itemIconName(itemId));
+          const leaves = (place: HTMLCanvasElement | null): unknown => this.scene.start('extraction', place ? { report, place } : { report });
+          this.goingUp = goUp(this, wayUp, { depth: RISE_DEPTH, left: lostHaul !== undefined, dark: false, kept, leaves });
+          const hurried = (): void => this.goingUp?.hurry();
+          this.input.on('pointerdown', hurried);
+          this.input.keyboard?.on('keydown', (event: KeyboardEvent) => {
+            if (isSkipKey(event)) {
+              hurried();
+            }
+          });
+          return;
+        }
         this.scene.start('extraction', { report });
         return;
       }

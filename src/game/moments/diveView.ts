@@ -23,6 +23,8 @@ export interface DiveOptions {
   /** The partner beside the player, and the sheet of whoever rides on their cap. */
   readonly partner: Phaser.GameObjects.Sprite | null;
   readonly cap: string | null;
+  /** The tile what the last raid lost lies on. */
+  readonly spark: GridPosition | null;
 }
 
 /** The dive (`theDive.ts`) over a raid that has just opened, from its own map as it stands. */
@@ -33,7 +35,7 @@ export class DiveView {
   private readonly painter: DivePainter;
   private readonly foot: Spot;
 
-  public constructor(scene: Phaser.Scene, { place, tile, whole, depth, player, partner, cap }: DiveOptions) {
+  public constructor(scene: Phaser.Scene, { place, tile, whole, depth, player, partner, cap, spark }: DiveOptions) {
     this.scene = scene;
     this.whole = whole;
     ensureTexture(scene, JUMP_CLOUD_TEXTURE, cloudSheet);
@@ -52,6 +54,7 @@ export class DiveView {
       you: { foot: this.foot, from: (facing) => reader.inks(player.texture.key, getIdleFrame(facing)) },
       partner: partner ? { foot: foot(partner), from: steps(partner.texture.key) } : null,
       cap: cap === null ? null : steps(cap),
+      spark: spark && { x: (spark.x + 0.5) * TILE, y: (spark.y + 1) * TILE },
       others: standingAbout(scene, reader, place, this.foot, reach * TILE, [player, partner]),
     });
   }

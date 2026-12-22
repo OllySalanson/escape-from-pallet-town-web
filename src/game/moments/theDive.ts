@@ -3,9 +3,11 @@ import { ink, unit } from '../homeward/homewardInks';
 import { chance } from '../homeward/homewardTown';
 import type { Direction } from '../movement/gridMovement';
 import { ARRIVAL_MS, TOUCH_DOWN_MS, arrivalPose, ringShows } from '../world/raidArrival';
+import { paintSpark, sparkAt } from './goldSpark';
 import type { Inked } from './inks';
-import { LandPainter, cameraFor, eased, mapView, viewBetween, type LandCamera, type LandFigure, type LandView, type Screen, type Spot } from './landPaint';
+import { LandPainter, cameraFor, eased, mapView, viewBetween, wayTo, type LandCamera, type LandFigure, type LandView, type Screen, type Spot } from './landPaint';
 import type { StandingLand } from './landStanding';
+import { TornCloud } from './tornCloud';
 
 /**
  * The dive: the jump into a raid never cuts. The cloud tears open high over the
@@ -49,10 +51,10 @@ export function divePress(elapsedMs: number, isOk: boolean): 'landing' | 'ends' 
   return isOk && ringShows(elapsedMs) ? 'landing' : 'ends';
 }
 
-/** How wide the bright edge of the torn cloud is, of the half-height of the screen. */
-const RIM = 0.24;
 /** How long the cloud takes to tear open. */
 const TEARS_MS = { whole: 620, short: 300 } as const;
+/** How big the hole in it is once it is all gone, of the half-height of the screen. */
+const TORN_WIDE = 2.2;
 /** How high above its tile the partner still is as the player touches down: it lands a beat later, as it always has. */
 export const PARTNER_FALLS_FROM = 56;
 /** How far to the side of the player the partner falls, on the screen. */
@@ -68,11 +70,16 @@ const between = (ms: number, from: number, to: number): number => unit((ms - fro
 /** How much of the whole fall is behind them this far into the landing, 0 to 1. */
 const fallen = (elapsedMs: number): number => unit(1 - (TOUCH_DOWN_MS - elapsedMs) / DIVE_MS);
 
-/** The view this far through the fall, 0 to 1: out of the cloud looking over the valley, and down to the raid's own map. */
-export function diveCamera(t: number, middle: Spot, screen: Screen): LandCamera {
-  const from: LandView = { x: middle.x, y: middle.y - 40, yaw: -0.7, size: 0.3, row: screen.height * 0.74, tilt: 0.46, back: 700 };
+/** Which way the view looks as the cloud opens, with nothing down there of theirs. */
+const LOOKS = -0.7;
+/** How far to one side of what they left behind it looks when there is something, or whoever is falling would be in front of it. */
+const PAST_THEM = 0.32;
+
+/** The view this far through the fall, 0 to 1: out of the cloud looking over the valley - this way of it - and down to the raid's own map. */
+export function diveCamera(t: number, middle: Spot, screen: Screen, looks = LOOKS): LandCamera {
+  const from: LandView = { x: middle.x, y: middle.y - 40, yaw: looks, size: 0.3, row: screen.height * 0.74, tilt: 0.46, back: 700 };
   const view = viewBetween(from, mapView(middle, screen), t ** 1.7);
-  return cameraFor({ ...view, yaw: -0.7 * (1 - eased(t * 1.15)) });
+  return cameraFor({ ...view, yaw: looks * (1 - eased(t * 1.15)) });
 }
 
 /** Somebody falling: where the bottom of their picture is once they are down, and what they look like from each side at each step. */
@@ -94,45 +101,36 @@ export interface DiveKit {
   readonly cap: Faller['from'] | null;
   /** Everybody and everything else that is out on the map. */
   readonly others: readonly LandFigure[];
+  /** Where what the last raid lost lies (`goldSpark.ts`): the cloud opens looking that way. */
+  readonly spark?: Spot | null;
 }
 
 export class DivePainter {
   private readonly kit: DiveKit;
   private readonly painter: LandPainter;
-  /** The cloud's own shape, worked out once: how far out each pixel is, and which way, in 256ths of a turn. */
-  private readonly out: Float32Array;
-  private readonly way: Uint8Array;
+  private readonly cloud: TornCloud;
 
   public constructor(kit: DiveKit) {
     this.kit = kit;
     this.painter = new LandPainter(kit.screen, kit.land, kit.sky);
-    const { width, height } = kit.screen;
-    this.out = new Float32Array(width * height);
-    this.way = new Uint8Array(width * height);
-    for (let y = 0, at = 0; y < height; y += 1) {
-      const dy = (y - height / 2) / (height / 2);
-      for (let x = 0; x < width; x += 1, at += 1) {
-        const dx = (x - width / 2) / (width / 2);
-        this.out[at] = Math.sqrt(dx * dx + dy * dy);
-        this.way[at] = (Math.atan2(dy, dx) / (Math.PI * 2)) * 256;
-      }
-    }
+    this.cloud = new TornCloud(kit.screen, kit.cloud);
   }
 
   /** Where on the screen the player is to land, this far into the landing. */
   public lands(elapsedMs: number, middle: Spot): Spot {
     const { screen, you } = this.kit;
-    return this.painter.seen(diveCamera(fallen(elapsedMs), middle, screen), you.foot) ?? { x: screen.width / 2, y: screen.height / 2 };
+    return this.painter.seen(this.camera(fallen(elapsedMs), middle), you.foot) ?? { x: screen.width / 2, y: screen.height / 2 };
   }
 
   /** The picture this far into the landing, with this point of the map in the middle of the screen. */
   public paint(inks: Uint32Array, elapsedMs: number, middle: Spot): void {
     const { kit, painter } = this;
-    const { screen, whole, you, partner } = kit;
+    const { whole, you, partner } = kit;
     const t = fallen(elapsedMs);
     const ms = t * DIVE_MS;
-    const camera = diveCamera(t, middle, screen);
+    const camera = this.camera(t, middle);
     painter.paint(inks, camera, kit.others);
+    this.theirs(camera, ms, t);
     this.wind(ms, t);
     const lands = this.lands(elapsedMs, middle);
     if (partner) {
@@ -141,7 +139,27 @@ export class DivePainter {
     }
     this.falls(you, t, lands, 0, ms, kit.cap);
     const open = whole ? ms : ms - (DIVE_MS - SHORT_MS);
-    this.cloud(inks, 1 - eased(open, 60, whole ? TEARS_MS.whole : TEARS_MS.short), open);
+    const torn = eased(open, 60, whole ? TEARS_MS.whole : TEARS_MS.short);
+    if (torn < 1) {
+      this.cloud.paint(inks, torn * TORN_WIDE, open);
+    }
+  }
+
+  private camera(t: number, middle: Spot): LandCamera {
+    const { screen, spark, you } = this.kit;
+    const way = spark ? wayTo(you.foot, spark) : null;
+    return diveCamera(t, middle, screen, way === null ? LOOKS : way + (way > 0 ? -PAST_THEM : PAST_THEM));
+  }
+
+  /** What they left behind last time, shining: at the edge of the screen that is its way once they are too low to see it, and gone as they are down. */
+  private theirs(camera: LandCamera, ms: number, t: number): void {
+    const { spark, screen, you } = this.kit;
+    if (spark) {
+      const way = wayTo(you.foot, spark) - camera.yaw;
+      // Behind the view there is only the way to it.
+      const at = this.painter.seen(camera, spark) ?? { x: screen.width / 2 + Math.sin(way) * 1e5, y: screen.height / 2 - Math.cos(way) * 1e5, scale: 0 };
+      paintSpark(this.painter, sparkAt({ x: at.x, y: at.y - 6 * at.scale }, screen), ms, 1 - between(t, 0.93, 1));
+    }
   }
 
   /** Wind and scraps of cloud going up past them. */
@@ -190,37 +208,6 @@ export class DivePainter {
       const out = 4 + (t - 0.78) * 90;
       const angle = (each / 8) * Math.PI * 2;
       this.painter.dot(x + Math.cos(angle) * out, y - 8 + Math.sin(angle) * out, 2, ink(255, 232, 144));
-    }
-  }
-
-  /** The cloud the jump ends in, tearing open from its middle. */
-  private cloud(inks: Uint32Array, amount: number, ms: number): void {
-    if (amount <= 0) {
-      return;
-    }
-    const { out, way } = this;
-    const [bright, pale] = [ink(248, 248, 248), ink(192, 208, 240)];
-    // It drifts as it did when they went into it (`arenaDiveView.ts`), from the same place.
-    const sheet = this.kit.cloud;
-    const { width, height } = this.kit.screen;
-    const across = Math.round(ms / 4);
-    const down = Math.round(ms / 2);
-    const torn = Float32Array.from({ length: 256 }, (_, turn) => {
-      const angle = (turn / 256) * Math.PI * 2;
-      return 1 + 0.12 * Math.sin(angle * 5 + ms / 240) + 0.09 * Math.abs(Math.sin(angle * 8 - ms / 190));
-    });
-    // Whole till it begins to go, rim and all.
-    const hole = (1 - amount) * 2.2 - RIM;
-    for (let y = 0, at = 0; y < height; y += 1) {
-      const row = sheet ? ((y + down) % sheet.height) * sheet.width : 0;
-      for (let x = 0; x < width; x += 1, at += 1) {
-        const inside = out[at] * torn[way[at]] - hole;
-        if (inside >= RIM && sheet) {
-          inks[at] = sheet.inks[row + ((x + across) % sheet.width)];
-        } else if (inside >= 0) {
-          inks[at] = inside > 0.1 ? bright : pale;
-        }
-      }
     }
   }
 }

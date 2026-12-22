@@ -2,10 +2,11 @@
 // `RAIDS=0` is a save's very first, `DIVES=3` one that has had its whole dives and gets
 // the short one, `MISSIONS=n` how much of the vale is out of the cloud, `LANDING=<id>` which
 // way in, `HOUR=day|dusk|night` the sky, `PRESS=<ms>:<key>` a press on the way down, and
-// `HUNTER=1` puts a hunter by the landing who sees the player as they stand up from it.
+// `HUNTER=1` puts a hunter by the landing who sees the player as they stand up from it, and
+// `LEFT=<across>,<down>` has what the last raid lost lying that many tiles from the landing.
 import { SAVE_KEY, atTheEdge } from '../../deploy.mjs';
 
-const { RAIDS = '3', DIVES = '0', MISSIONS = '3', LANDING, HOUR = 'day', PRESS = '', HUNTER = '', LASTS = '6900' } = process.env;
+const { RAIDS = '3', DIVES = '0', MISSIONS = '3', LANDING, HOUR = 'day', PRESS = '', HUNTER = '', LEFT = '', LASTS = '6900' } = process.env;
 const AT_THE_EDGE = 'at the edge';
 export default async ({ page, GAME, deploy, press, world, film }) => {
   // The driver's own way there, up to the press that jumps.
@@ -29,6 +30,8 @@ export default async ({ page, GAME, deploy, press, world, film }) => {
     w.create = (data) => {
       const plan = data?.runSession?.plan;
       if (plan) Object.assign(plan, { night: ${JSON.stringify(HOUR)} === 'night', conditions: { ...plan.conditions, hour: ${JSON.stringify(HOUR)} } });
+      const [across, down] = ${JSON.stringify(LEFT)}.split(',').map(Number);
+      if (plan && ${LEFT !== ''}) data.runSession.lostHaul = { mapId: plan.insertion.mapId, position: { x: plan.insertion.position.x + across, y: plan.insertion.position.y + down }, items: [{ itemId: 'nugget', quantity: 1 }], pokemon: [] };
       return create(data);
     };
     const timed = (name, keep) => { const was = w[name]?.bind(w); if (was) w[name] = (...args) => { const from = performance.now(); const back = was(...args); keep(performance.now() - from, args); return back; }; };

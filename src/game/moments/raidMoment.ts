@@ -10,6 +10,10 @@ export interface PlayedMoment {
   readonly sounds?: (was: number, ms: number) => void;
   /** Once it is over, however it ended, with the raid's own map back under it. */
   readonly over?: () => void;
+  /** For one the raid does not come back from: its last frame is left up, however it ended, and handed on, or null on a screen that changed its shape. */
+  readonly leaves?: (last: HTMLCanvasElement | null) => void;
+  /** A press sooner than this was meant for what came before it. */
+  readonly deafMs?: number;
 }
 
 /**
@@ -23,6 +27,7 @@ export class RaidMoment {
   private readonly moment: PlayedMoment;
   private ms = 0;
   private hurried = false;
+  private left = false;
 
   public constructor(scene: Phaser.Scene, depth: number, moment: PlayedMoment) {
     this.scene = scene;
@@ -32,20 +37,29 @@ export class RaidMoment {
 
   /** Somebody would sooner be playing. */
   public hurry(): void {
-    this.hurried = true;
+    this.hurried ||= this.ms >= (this.moment.deafMs ?? 0);
   }
 
   /** A frame of it, and whether there is more to come. */
   public update(): boolean {
+    if (this.left) {
+      return true;
+    }
     const was = this.ms;
     this.ms += this.canvas.frameMs();
-    if (this.hurried || this.ms >= this.moment.lasts || !this.canvas.fits) {
-      this.canvas.destroy();
-      this.moment.over?.();
-      return false;
-    }
     const { scrollX, scrollY, width, height } = this.scene.cameras.main;
     const middle = { x: Math.round(scrollX) + width / 2, y: Math.round(scrollY) + height / 2 };
+    if (this.hurried || this.ms >= this.moment.lasts || !this.canvas.fits) {
+      const { leaves, over, lasts, paint } = this.moment;
+      if (leaves) {
+        this.left = true;
+        leaves(this.canvas.fits ? this.canvas.last((inks) => paint(inks, lasts, middle)) : null);
+        return true;
+      }
+      this.canvas.destroy();
+      over?.();
+      return false;
+    }
     this.canvas.show((inks) => this.moment.paint(inks, this.ms, middle));
     this.moment.sounds?.(was, this.ms);
     return true;
