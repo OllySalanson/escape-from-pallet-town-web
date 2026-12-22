@@ -7,7 +7,7 @@ import { formatRecoveryClock } from '../hub/recovery';
 import type { GridPosition } from '../movement/gridMovement';
 import { friendRoom } from '../raidRoom/friendRoom';
 import type { Pokemon } from '../pokemon';
-import { landingPlace, requireInsertion, type RunInsertion } from '../run/runGeneration';
+import { landingPlace, requireInsertion, type RunInsertion, type RunInsertionId } from '../run/runGeneration';
 import { raidsDeployed } from '../save/SaveManager';
 import type { StashedPokemon } from '../stash';
 import { heldRoomMapId, offeredInsertions, type ArenaKit } from './arenaKit';
@@ -51,6 +51,43 @@ export function edgeWays(kit: EdgeKit): readonly RunInsertion[] {
   const ways = offeredInsertions(kit.game.raidProgress).filter(({ mapId }) => !held || mapId === held);
   const maps = [...new Set(ways.map(({ mapId }) => mapId))];
   return ways.sort((a, b) => maps.indexOf(a.mapId) - maps.indexOf(b.mapId) || a.position.x - b.position.x || a.position.y - b.position.y);
+}
+
+/** The way in the hall was last jumped from, and the mission that was in hand then, if one was. */
+export interface LastLanding {
+  readonly id: RunInsertionId;
+  readonly errandId: string | undefined;
+}
+
+/** What is jumped with now, for the hall's next opening. */
+export const landingJumpedFrom = (kit: EdgeKit): LastLanding => ({
+  id: kit.flow.insertionId,
+  errandId: new RaidOutlook(kit.game, kit.picks).missionAt(kit.flow.insertionId)?.errandId,
+});
+
+/**
+ * The way in the hall opens on. For a mission not yet gone out for, the one
+ * nearest the thing, so the light is beside Oak's ribbon and JUMP is a good
+ * answer: a newcomer's third raid opened on the far one of two, the ribbon
+ * plainly over the other (22 Dec 2026, finding 14). Out for the same thing
+ * again, or for none, it is the one they last went by, which they may have
+ * chosen; and with neither, the first there is.
+ */
+export function landingToOpenOn(kit: EdgeKit, last: LastLanding | null): RunInsertionId {
+  const { flow, game } = kit;
+  const ways = offeredInsertions(game.raidProgress);
+  const mission = new RaidOutlook(game, kit.picks).missionAt(flow.insertionId);
+  const again = last && ways.some(({ id }) => id === last.id) ? last : null;
+  if (again && (!mission || again.errandId === mission.errandId)) {
+    return again.id;
+  }
+  const lies = mission && missionLies(mission, kit);
+  const near = lies ? ways.filter(({ mapId }) => mapId === mission.errand.mapId) : [];
+  if (!lies || near.length === 0) {
+    return again?.id ?? flow.insertionId;
+  }
+  const away = ({ position }: RunInsertion): number => Math.hypot(position.x - lies.x, position.y - lies.y);
+  return near.reduce((best, way) => (away(way) < away(best) ? way : best)).id;
 }
 
 export function edgeShown(kit: EdgeKit, floor: EdgeFloor, now: Date = new Date()): EdgeShown {
@@ -120,16 +157,23 @@ function goalOf(outlook: RaidOutlook, kit: EdgeKit, floor: EdgeFloor): EdgeGoal 
   const mapId = requireInsertion(chosen).mapId;
   const on = (tile: GridPosition | undefined): Point | null => (tile && mapId === floor.mapId ? floor.point(tile) : null);
   if (aim.kind === 'mission') {
-    const { errand, inTheLostHaul } = aim.mission as MissionAt;
-    const title = missionTitle(errand)?.title ?? errandThing(errand).toUpperCase();
-    const area = errandDistrict(errand)?.areas[0];
-    const lies = area && { x: Math.floor(area.x + area.width / 2), y: Math.floor(area.y + area.height / 2) };
-    return { kind: 'mission', name: title, at: on(inTheLostHaul ? kit.game.raidProgress.lostHaul?.position : lies) };
+    const mission = aim.mission as MissionAt;
+    const title = missionTitle(mission.errand)?.title ?? errandThing(mission.errand).toUpperCase();
+    return { kind: 'mission', name: title, at: on(missionLies(mission, kit)) };
   }
   if (aim.kind === 'job') {
     return { kind: 'job', name: aim.contract.name.toUpperCase(), at: on(aim.contract.markers[0]?.position) };
   }
   return { kind: 'none', name: 'NO JOB', at: null };
+}
+
+/** Where a mission's thing is shown to be: where the last raid fell with it, or the middle of the place it is lost in. */
+function missionLies({ errand, inTheLostHaul }: MissionAt, kit: EdgeKit): GridPosition | undefined {
+  if (inTheLostHaul) {
+    return kit.game.raidProgress.lostHaul?.position;
+  }
+  const area = errandDistrict(errand)?.areas[0];
+  return area && { x: Math.floor(area.x + area.width / 2), y: Math.floor(area.y + area.height / 2) };
 }
 
 /** What this pack cannot do: carry a catch home, or make one. */

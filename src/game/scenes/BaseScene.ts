@@ -412,6 +412,7 @@ import { ArenaView } from '../base/arenaView';
 import { SLIDE_AFTER_MS, slideRound } from '../base/arenaWalk';
 import { ValeOverviewView } from '../base/valeOverviewView';
 import { SeaTelescopeView } from '../base/seaTelescopeView';
+import { landingJumpedFrom, landingToOpenOn, type LastLanding } from '../base/edgeShown';
 import { everyGymBeatenDue, everyGymBeatenLines, valeBadges } from '../base/everyGymBeaten';
 import { CheerView, everyGymBeatenShow, harbourAwakeShow, type CheerShow } from '../base/cheerView';
 import { HARBOUR_AWAKE_LINES, harbourAwakeDue } from '../base/harbourAwake';
@@ -613,8 +614,8 @@ const FIGURE_HEIGHT = CHARACTER_FEET_PIXEL_Y - CHARACTER_HEAD_PIXEL_Y + 1;
 
 /** The rim tile this page last jumped from: where a raid's ending puts the player back. */
 let lastJumpedFrom: GridPosition | null = null;
-/** The way in this page last went by: chosen again when the hall is next walked into, while it is still one. */
-let lastLandedBy: RunInsertionId | null = null;
+/** The way in this page last went by, and what for: what the hall next opens on (`landingToOpenOn`). */
+let lastLandedBy: LastLanding | null = null;
 /** What the keys do at the edge, for the controls bar (`base/atTheEdge.ts`). */
 const EDGE_HINT = '[SPACE] JUMP   [P] TEAM   [B] THINGS   [ESC] BACK';
 const NO_EDGE_PRESSES: EdgePresses = { left: false, right: false, up: false, down: false, jump: false, back: false, team: false, things: false };
@@ -3167,7 +3168,8 @@ export class BaseScene extends Phaser.Scene {
    * pit shows the room's map and only its ways in, whatever else this save has.
    */
   private openTheHall(game: RestoredGame): ArenaView {
-    const flow = flowAcrossABout ?? flowForGame(game);
+    const acrossABout = flowAcrossABout;
+    const flow = acrossABout ?? flowForGame(game);
     flowAcrossABout = null;
     flow.packSomebodyIfBenchEmpty();
     const held = heldRoomMapId();
@@ -3177,8 +3179,8 @@ export class BaseScene extends Phaser.Scene {
         flow.chooseInsertion(there.id);
       }
       friendRoom()?.atLab();
-    } else if (lastLandedBy !== null && offeredInsertions(game.raidProgress).some(({ id }) => id === lastLandedBy)) {
-      flow.chooseInsertion(lastLandedBy);
+    } else if (!acrossABout) {
+      flow.chooseInsertion(landingToOpenOn({ game, flow, picks: {} }, lastLandedBy));
     }
     this.kit = {
       game,
@@ -3889,7 +3891,7 @@ export class BaseScene extends Phaser.Scene {
     arena.rememberBelow();
     // Home again they stand before the gate and not in it: in it, the edge is what they are looking at.
     lastJumpedFrom = isGateTile(this.currentTile) ? { x: this.currentTile.x, y: this.currentTile.y + 1 } : { ...this.currentTile };
-    lastLandedBy = this.kit?.flow.insertionId ?? null;
+    lastLandedBy = this.kit ? landingJumpedFrom(this.kit) : null;
     const fence = fenceBeside(this.currentTile) ?? nextTileFromDirection(this.currentTile, this.facing);
     this.facing = facingTowards(this.currentTile, fence);
     this.standStill();
