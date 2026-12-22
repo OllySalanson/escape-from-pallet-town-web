@@ -11,7 +11,7 @@ import { statusAbbreviation, type PrimaryStatus } from '../pokemon/battle/status
 export { partyStatusBadge } from '../pokemon/battle/status';
 import { isCurrency, itemAmountFor, itemCountTag } from '../items';
 import type { DialogFit } from '../ui/DialogBox';
-import { DIALOG_FONT_SIZE } from '../ui/screenType';
+import { CHIP_FONT_SIZE, DIALOG_FONT_SIZE } from '../ui/screenType';
 import { BIG_SPEECH, speaksBig, speechRow } from '../ui/speechBox';
 import { BASE_STAGE_HEIGHT, BASE_STAGE_WIDTH, MAX_STAGE_HEIGHT, MAX_STAGE_WIDTH, baseCompositionOffset } from '../display/stage';
 
@@ -412,6 +412,78 @@ export const PARTY_SLOT_PARTS = {
   health: { right: 142, y: 32 },
 } as const;
 
+/** The party screen as it is drawn on one screen: its slots, and where a slot's parts stand in it. */
+export interface PartyCards {
+  readonly slot: (index: number) => { readonly x: number; readonly y: number; readonly width: number; readonly height: number };
+  readonly parts: {
+    readonly icon: { readonly x: number; readonly y: number };
+    readonly name: { readonly x: number; readonly y: number };
+    readonly level: { readonly x: number; readonly y: number };
+    readonly bar: { readonly x: number; readonly y: number; readonly width: number };
+    /** The badge's paper; its letters are two in from its left. */
+    readonly status: { readonly x: number; readonly y: number; readonly top: number; readonly height: number };
+    readonly health: { readonly right: number; readonly y: number };
+  };
+  readonly fontSize: string;
+  /** Whether a status stands where the level does, as FireRed's party screen sets one, for want of a row. */
+  readonly statusForLevel: boolean;
+  /** How far in from a slot's edge the gold one's stands. */
+  readonly goldInset: number;
+}
+
+const COMPOSED_PARTY_CARDS: PartyCards = {
+  slot: (index) => ({ ...partySlotLayout(index), ...PARTY_SLOT }),
+  parts: { ...PARTY_SLOT_PARTS, status: { ...PARTY_SLOT_PARTS.status, top: PARTY_SLOT_PARTS.status.y + 1, height: 11 } },
+  fontSize: CHIP_FONT_SIZE,
+  statusForLevel: false,
+  goldInset: 4,
+};
+
+/** What an upright phone, with a sky to spare over them, adds between the two rows of a party card. */
+const BIG_ROWS_APART = 4;
+/** A phone's slot: two rows of `BIG_SPEECH` and the bar along its foot, three slots to the panel's top. */
+const BIG_PARTY_SLOT = { height: 54, pitch: 56, top: 3, margin: 4, most: 196 } as const;
+
+/**
+ * The party screen's cards: as they are composed, or on a phone (`speaksBig`)
+ * with everything on them in `BIG_SPEECH`, across the whole of the screen.
+ * Who can still fight is what is being chosen by, and it was the smallest
+ * type in the fight (Olly, 22 Dec 2026).
+ */
+export function partyCards(screen: { readonly width: number; readonly height: number; readonly zoom?: number }): PartyCards {
+  if (!speaksBig(screen.zoom)) {
+    return COMPOSED_PARTY_CARDS;
+  }
+  const { margin, most } = BIG_PARTY_SLOT;
+  const apart = battleDepth(screen).rise > 0 ? BIG_ROWS_APART : 0;
+  const height = BIG_PARTY_SLOT.height + apart;
+  const pitch = BIG_PARTY_SLOT.pitch + apart;
+  // Up from the panel, so what an upright phone adds is taken from its sky.
+  const top = BIG_PARTY_SLOT.top - apart * 3;
+  const width = Math.min(most, Math.floor((screen.width - margin * 3) / PARTY_COLUMNS));
+  const left = Math.floor((screen.width - width * 2 - margin) / 2) - battleCompositionOffset(screen).x;
+  return {
+    slot: (index) => ({
+      x: left + (index % PARTY_COLUMNS) * (width + margin),
+      y: top + Math.floor(index / PARTY_COLUMNS) * pitch,
+      width,
+      height,
+    }),
+    // A line of `BIG_SPEECH` draws its letters seven rows down and fourteen tall: five rows of paper, a name, five more, the level.
+    parts: {
+      icon: { x: 17, y: 21 + apart / 2 },
+      name: { x: 31, y: -2 },
+      level: { x: 37, y: 17 + apart },
+      bar: { x: 8, y: 42 + apart, width: width - 16 },
+      status: { x: 35, y: 17 + apart, top: 22 + apart, height: 18 },
+      health: { right: width - 7, y: 17 + apart },
+    },
+    fontSize: BIG_SPEECH,
+    statusForLevel: true,
+    goldInset: 2,
+  };
+}
+
 /** A slot's health, as numbers under its bar. */
 export const partySlotHealth = (pokemon: { readonly currentHp: number; readonly maxHp: number }): string =>
   `${pokemon.currentHp}/${pokemon.maxHp}`;
@@ -584,6 +656,21 @@ export interface PlateLayout {
   readonly barWidth: number;
   /** The double battle's compact plate: small type, and its HP beside the bar. */
   readonly showsTyping: boolean;
+  /** What the name and the level are set at, and everything else on it. */
+  readonly nameSize: string;
+  readonly smallSize: string;
+  /** How far in from its sides its words start and end. */
+  readonly inset: number;
+  /** Where a status stands beside the name, when the name leaves it room; nowhere on a phone's, where it always stands in for "HP:". */
+  readonly tagX: number;
+  readonly tagY: number;
+  /** Where the words beside the bar stand: "HP:", and a status in its place. */
+  readonly labelY: number;
+  /** The right end of the player's HP numbers, and their row. */
+  readonly numbersX: number;
+  readonly numbersY: number;
+  /** Whether it has a row to name what its Pokemon holds on. */
+  readonly namesGear: boolean;
 }
 
 const SINGLE_ENEMY_PLATE: PlateLayout = {
@@ -598,6 +685,15 @@ const SINGLE_ENEMY_PLATE: PlateLayout = {
   hpLabelX: 15,
   barWidth: 88,
   showsTyping: false,
+  nameSize: DIALOG_FONT_SIZE,
+  smallSize: CHIP_FONT_SIZE,
+  inset: 9,
+  tagX: 82,
+  tagY: 8,
+  labelY: 25,
+  numbersX: 127,
+  numbersY: 43,
+  namesGear: true,
 };
 
 /**
@@ -619,6 +715,9 @@ const SINGLE_PLAYER_PLATE: PlateLayout = {
   nameY: 6,
   barY: 23,
   detailY: 34,
+  tagY: 7,
+  labelY: 22,
+  numbersY: 33,
 };
 
 /** The double battle's plate: two of these a side, side by side. */
@@ -724,6 +823,98 @@ export const statusPlateLayout = (
     // were drawn on top of each other.
     barWidth: side === 'player' ? 60 : 88,
     showsTyping: true,
+    nameSize: CHIP_FONT_SIZE,
+    smallSize: CHIP_FONT_SIZE,
+    inset: 9,
+    tagX: 82,
+    tagY: 6,
+    labelY: 19,
+    numbersX: DOUBLE_PLATE_WIDTH - 9,
+    numbersY: 19,
+    namesGear: true,
+  };
+};
+
+/** A phone's plate: wide enough for the longest name there is beside "Lv 100", both in `BIG_SPEECH`. */
+const BIG_PLATE_WIDTH = 196;
+/** A double battle's, two of them across a phone. */
+const BIG_DOUBLE_PLATE_WIDTH = 174;
+/** From a plate to the edge of the screen, and between two. */
+const BIG_PLATE_MARGIN = 4;
+/** The columns a player's picture is drawn in end here, and a plate never starts before. */
+const PLAYER_PIC_RIGHT = 130;
+/**
+ * The foot of the player's plate on a phone held upright: over the end of the
+ * player's own platform, which a plate this wide would cover, where the field
+ * is deep enough to stand it.
+ */
+const BIG_PLATE_FOOT_UPRIGHT = 150;
+
+/**
+ * A fight's plate on a phone (`speaksBig`): the name, the level and the HP in
+ * `BIG_SPEECH`, twice what they were, because whose HP is running out is the
+ * one thing a fight has to say at every moment (Olly, 22 Dec 2026, of the
+ * lettering on every screen). Two rows, the name over the bar, with the
+ * player's numbers beside the bar; what a Pokemon holds has no row here, and
+ * the team list says it. It stands in the room a phone has either side of the
+ * composition, so it is wider than a laptop's and covers no Pokemon.
+ */
+export const bigPlateLayout = (
+  side: 'player' | 'enemy',
+  slot: number,
+  unitCount: number,
+  screen: { readonly width: number; readonly height: number },
+  rise = 0,
+): PlateLayout => {
+  const left = -battleCompositionOffset(screen).x;
+  const right = left + screen.width;
+  const double = unitCount > 1;
+  const inset = double ? 7 : 9;
+  const height = side === 'player' ? 51 : 48;
+  // 704/704, a CHANSEY's at Lv 100, is the widest there is.
+  const numbers = side === 'player' ? 75 : 0;
+  const barX = inset + 39;
+  const place = (): { readonly x: number; readonly y: number; readonly width: number } => {
+    if (double) {
+      const width = Math.min(BIG_DOUBLE_PLATE_WIDTH, Math.floor((screen.width - BIG_PLATE_MARGIN * 3) / 2));
+      const start = left + Math.floor((screen.width - width * 2 - BIG_PLATE_MARGIN) / 2);
+      return {
+        x: start + slot * (width + BIG_PLATE_MARGIN),
+        y: side === 'enemy' ? DOUBLE_ENEMY_BAND_Y : DOUBLE_PLAYER_BAND_Y + DOUBLE_PLATE_HEIGHT - height,
+        width,
+      };
+    }
+    if (side === 'enemy') {
+      return { x: Math.max(left + BIG_PLATE_MARGIN, -20), y: SINGLE_ENEMY_PLATE.y - rise, width: BIG_PLATE_WIDTH };
+    }
+    const end = Math.min(right - BIG_PLATE_MARGIN, BATTLE_SCREEN_WIDTH + 36);
+    const width = Math.min(BIG_PLATE_WIDTH, end - PLAYER_PIC_RIGHT);
+    const foot = SINGLE_PLAYER_PLATE.y + SINGLE_PLAYER_PLATE.height;
+    return { x: end - width, y: Math.max(SINGLE_PLAYER_PLATE.y - rise, Math.min(foot, rise > 0 ? BIG_PLATE_FOOT_UPRIGHT : foot) - height), width };
+  };
+  const { x, y, width } = place();
+  return {
+    x,
+    y,
+    width,
+    height,
+    // The letters stand seven rows down a line of `BIG_SPEECH`, so the name's are six under the plate's edge.
+    nameY: -1,
+    barY: 30,
+    detailY: 20,
+    barX,
+    hpLabelX: inset,
+    barWidth: width - barX - inset - numbers,
+    showsTyping: false,
+    nameSize: BIG_SPEECH,
+    smallSize: BIG_SPEECH,
+    inset,
+    tagX: Number.POSITIVE_INFINITY,
+    tagY: -1,
+    labelY: 20,
+    numbersX: width - inset,
+    numbersY: 20,
+    namesGear: false,
   };
 };
 
