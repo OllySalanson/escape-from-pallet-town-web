@@ -648,14 +648,16 @@ it also holds the compass to what Oak has just said: the ride he calls as the
 bag is picked up, and the player's own things as the next raid lands
 (`docs/screens/compass-follows-oak/`).
 
-`lossCard.mjs <test-mode build url> <dir> [--port=N] [--phone=portrait] [--window=WxH] [--live]`
+`lossCard.mjs <test-mode build url> <dir> [--port=N] [--phone=portrait] [--window=WxH] [--live] [--home]`
 plays a lost raid as a new player meets it (`run/lossMoment.ts`): a new save's
 first raid with Joy's medicine bag picked up and the team on 1 HP, lost to
 whatever finds it first, then every screen from the last battle line to the
 harbour photographed, with the presses it took to get back and the words each
 screen put in front of the player (`loss-card.json`), failing if the result
 never comes or ENTER does not lead home. It clears the origin's save first;
-`--live` leaves the game on its own clock, the real-speed pass. `lossFrames.mjs
+`--live` leaves the game on its own clock, the real-speed pass; `--home` sets
+out with nothing safe, so the bag comes home, and its mission has to be stamped
+HOME clear of everything else, there and on the fullest card. `lossFrames.mjs
 <url> <report.json> <dir> [--phone=…] [--every=ms] [--for=ms]` opens the card
 straight from the title on a report and photographs it as it plays, printing
 whether it is playing, landed and fitted at each frame; `npx vite-node

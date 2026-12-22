@@ -239,6 +239,7 @@ try {
   };
   await checkMission('the card');
   if (home) {
+    await shot('mission-home');
     // And the fullest card there is: the longest name on a ribbon, more in the chest, and more waiting where they fell.
     await page.evaluate(`(() => { const s = ${GAME}.scene.getScene('extraction'); const r = JSON.parse(JSON.stringify(s.report));
       s.scene.start('extraction', { again: true, report: { ...r, missionsHome: [{ number: 12, title: "ANGLER'S TACKLE BOX", itemId: 'tackle-box' }],
