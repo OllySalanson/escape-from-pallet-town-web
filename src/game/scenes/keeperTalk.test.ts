@@ -94,6 +94,7 @@ function room(manager: SaveManager, answers: readonly boolean[] = []) {
     sayFavourIfAny: scene.sayFavourIfAny,
     oweFavour: scene.oweFavour,
     sayFavour: scene.sayFavour,
+    showTheBoss: scene.showTheBoss,
     askFavour: scene.askFavour,
     answerFavour: scene.answerFavour,
     sayFirstWords: scene.sayFirstWords,
