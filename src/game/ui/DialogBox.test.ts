@@ -45,6 +45,10 @@ class FakeText {
     this.y = y;
     return this;
   }
+  /** Where a text seated by its bottom right corner is drawn, as the box's prompt is. */
+  public getBounds(): { left: number; right: number; top: number; bottom: number } {
+    return { left: this.x - this.width, right: this.x, top: this.y - this.height, bottom: this.y };
+  }
   public visible = true;
   public setVisible(value: boolean): this {
     this.visible = value;
@@ -240,5 +244,23 @@ describe('DialogBox', () => {
     setTouchPlay(false);
     expect(box.promptWords).toBe('▼');
     resetTouchPlay();
+  });
+});
+
+describe('a tap on the words in the corner of a box', () => {
+  it('is on them with room for a finger, and nowhere once they are gone', () => {
+    const fight = new DialogBox(sceneStandIn() as never, { width: 232, height: 56, padding: 10 });
+    Object.assign(fight, { visible: true });
+    const note = 'BACK: STOP EVOLVING';
+    fight.holdWithNote(note);
+    // The stand-in's prompt is seated at its own nought, and drawn up and left of it.
+    const across = -note.length * 6;
+    expect(fight.promptHolds(across / 2, -4)).toBe(true);
+    expect(fight.promptHolds(across - 9, 9)).toBe(true);
+    expect(fight.promptHolds(across - 40, -4)).toBe(false);
+    expect(fight.promptHolds(across / 2, -60)).toBe(false);
+
+    Object.assign(fight, { visible: false });
+    expect(fight.promptHolds(across / 2, -4)).toBe(false);
   });
 });
