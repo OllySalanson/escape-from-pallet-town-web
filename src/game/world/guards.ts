@@ -1,10 +1,12 @@
 import { PLAYER_ACTOR, type Cutscene, type CutsceneAction } from '../cutscene/cutscene';
 import type { ItemId } from '../items';
+import { isEvolutionStone } from '../items/items';
 import type { Direction, GridPosition } from '../movement/gridMovement';
 import { markWouldCoverThePlayer } from './cutscenes';
 import { withArticle } from '../ui/article';
 import { spaceHint } from '../ui/hintLine';
 import { pokemonName, type FigureSpeciesId } from './pokemonFigures';
+import type { FindTier } from './trainerBags';
 
 /**
  * The highest wild level a first job's road may cross: a fresh starter's 5 and
@@ -295,19 +297,29 @@ export function guardHint(guard: Pick<Guard, 'species' | 'level' | 'guards'>): s
 }
 
 /** A cache's pay-out as a stack list, as a landmark carries it. */
-type Reward = readonly { readonly itemId: string; readonly quantity: number }[];
+type Reward = readonly { readonly itemId: string; readonly quantity: number; readonly find?: FindTier }[];
 
 /**
  * What a guarded landmark pays this raid: all of it, or - once this save has
  * banked its guard's hoard - all but the hoard, which is had once. The map file
  * refuses a hoard the landmark pays anyway (`MapFilePokemon.sitsOn`), so the
  * one stack of that item is the hoard.
+ *
+ * A stone fought for is a rare find, as the one in a trainer's bag is: the
+ * light, the ink, the sound and the stands all follow from that word
+ * (`cacheSearch.ts`, `isPrizeFind`). The LEAF STONE a DODUO had stood over came
+ * up in the same black as the PARTS CRATE above it, and a player who had put
+ * four things down to have it said "Oh. OK." (a veteran, 22 Dec 2026). A gentle
+ * guard's Great Ball is a Great Ball, as it is in a bag.
  */
 export function rewardThisRaid(reward: Reward, hoard: string | undefined, banked: boolean): Reward {
-  if (hoard === undefined || !banked) {
+  if (hoard === undefined) {
     return reward;
   }
-  return reward.filter((entry) => entry.itemId !== hoard);
+  if (banked) {
+    return reward.filter((entry) => entry.itemId !== hoard);
+  }
+  return isEvolutionStone(hoard) ? reward.map((entry) => (entry.itemId === hoard ? { ...entry, find: 'rare' as const } : entry)) : reward;
 }
 
 /**

@@ -3,6 +3,7 @@ import { MUTE_KEY } from '../input/keyBindings';
 import { aimedThere } from '../input/pointerAim';
 import { canvasDips, dipCanvas } from '../ui/canvasDip';
 import { audioManager } from '../audio/AudioManager';
+import { planetLogo } from '../film/titleShot';
 import { DEFAULT_RAID_PROGRESS, SaveManager, type SaveSummary } from '../save/SaveManager';
 import { owesResetNotice } from '../save/betaReset';
 import { getStarterSpecies } from '../stash';
@@ -65,6 +66,7 @@ import {
   OVERLINE_FILL,
   OVERLINE_SIZE,
 } from '../ui/titleLettering';
+import { TitleOrbit } from '../ui/titleOrbit';
 import { mooring, TitleOvercast } from '../ui/titleOvercast';
 import { TITLE_TOWN_BAND } from '../ui/titleTown';
 import { characterDesignTextureKey, getCharacterDesign } from '../world/characterDesigns';
@@ -79,8 +81,7 @@ import { passThroughCloud } from '../ui/cloudPass';
 import { forgetPrebuiltExcept, prebuildPitFloor, prebuildStandingBoard, whenPrebuiltSettle } from '../world/prebuiltCompositions';
 
 /**
- * The first screen anyone sees, and the living version of the front page's
- * banner (`docs/readme/hero.svg`): Viridian City drifting by at dusk under a
+ * The first screen anyone sees: Viridian City drifting by at dusk under a
  * sky's worth of sparkles, the name lit gold with a shine crossing it, a
  * trainer legging it along the foot of the screen with their partner at their
  * heel and Blue right behind - and the menu, on the game's own windows.
@@ -93,6 +94,8 @@ import { forgetPrebuiltExcept, prebuildPitFloor, prebuildStandingBoard, whenPreb
  * `ui/titleScenery.ts`, which is pure and tested; this only draws it.
  */
 
+/** While another tab plays the save's raid, how often the title asks whether it still is. */
+const ASK_THE_OTHER_TAB_MS = 3000;
 const DUSK = 0x0a1428;
 /** The menus' ink: the prompt's plate and the buttons' shadow are menu, not dusk. */
 const PLATE_INK = 0x121011;
@@ -216,6 +219,7 @@ export class TitleScene extends Phaser.Scene {
   private townSpan = 0;
   /** TEAM PLANET's cloud and ship, over the town of a save that has not won it all back. */
   private overcast: TitleOvercast | null = null;
+  private orbit: TitleOrbit | null = null;
   private townStart = 0;
   private sky!: Phaser.GameObjects.Graphics;
   private glint!: Phaser.GameObjects.Graphics;
@@ -344,6 +348,8 @@ export class TitleScene extends Phaser.Scene {
       this.naming = null;
       this.overcast?.destroy();
       this.overcast = null;
+      this.orbit?.destroy();
+      this.orbit = null;
       this.sitting += 1;
       this.scale.off?.(Phaser.Scale.Events.RESIZE, relayout);
       this.events.off(Phaser.Scenes.Events.PAUSE, cover);
@@ -420,6 +426,7 @@ export class TitleScene extends Phaser.Scene {
       (object as unknown as Phaser.GameObjects.Components.Visible).setVisible(!covered);
     }
     this.overcast?.setVisible(!covered);
+    this.orbit?.setVisible(!covered);
   }
 
   /** Drawn to the live screen size, on whole pixels. */
@@ -443,7 +450,9 @@ export class TitleScene extends Phaser.Scene {
     const again = this.overcast !== null;
     this.overcast?.destroy();
     this.overcast = null;
-    const home = this.summary.kind === 'game' ? this.summary.piecesHome : undefined;
+    this.orbit?.destroy();
+    this.orbit = this.summary.kind === 'game' && this.summary.ended && !this.still ? new TitleOrbit(this, { width, height }) : null;
+    const home = this.shipOverhead();
     if (home !== undefined) {
       const [top] = layoutTitleMenu(this.menuNow(), width, height, this.titleBottom).rows;
       this.overcast = new TitleOvercast(this, { width, height }, mooring({ width, height }, this.titleBottom, top), home);
@@ -610,6 +619,37 @@ export class TitleScene extends Phaser.Scene {
    * into a canvas the shine can re-light without redrawing anything else.
    */
   private makeLogo(): Logo {
+    // For as long as their ship is over the town, it is theirs, and the sign says so.
+    return this.shipOverhead() === undefined ? this.townLogo() : this.theirLogo();
+  }
+
+  /** PLANET TOWN, as TEAM PLANET left it (`film/titleShot.ts`). */
+  private theirLogo(): Logo {
+    const { picture, faces, name } = planetLogo();
+    const canvas = document.createElement('canvas');
+    canvas.width = picture.width;
+    canvas.height = picture.height;
+    const context = canvas.getContext('2d', { willReadFrequently: true })!;
+    context.putImageData(new ImageData(new Uint8ClampedArray(picture.data.buffer as ArrayBuffer), picture.width, picture.height), 0, 0);
+    return this.hangLogo(canvas, context.getImageData(0, 0, canvas.width, canvas.height), faces, name);
+  }
+
+  private hangLogo(canvas: HTMLCanvasElement, base: ImageData, fill: Uint8Array, name: Logo['name']): Logo {
+    const key = 'title-logo';
+    if (this.textures.exists(key)) {
+      this.textures.remove(key);
+    }
+    this.textures.addCanvas(key, canvas);
+    this.shineAt = null;
+    return { key, canvas, base, fill, name };
+  }
+
+  /** How much of its ring the ship over the town is without, or nothing with no ship there. */
+  private shipOverhead(): number | undefined {
+    return this.summary.kind === 'game' ? this.summary.piecesHome : undefined;
+  }
+
+  private townLogo(): Logo {
     const name = letteringMask(this, 'PALLET TOWN', `${NAME_SIZE}px`);
     const overline = letteringMask(this, 'ESCAPE FROM', `${OVERLINE_SIZE}px`);
     const pad = LOGO_PAD;
@@ -657,13 +697,7 @@ export class TitleScene extends Phaser.Scene {
         }
       }
     }
-    const key = 'title-logo';
-    if (this.textures.exists(key)) {
-      this.textures.remove(key);
-    }
-    this.textures.addCanvas(key, canvas);
-    this.shineAt = null;
-    return { key, canvas, base, fill: fillPixels, name: { x: nameX, y: nameY, width: name.width, height: name.height } };
+    return this.hangLogo(canvas, base, fillPixels, { x: nameX, y: nameY, width: name.width, height: name.height });
   }
 
   /** Re-lights the name for a shine whose foot is on `column`, or puts it back. */
@@ -740,6 +774,7 @@ export class TitleScene extends Phaser.Scene {
       layer.setX(-drift);
     }
     this.overcast?.update(since);
+    this.orbit?.update(since);
     this.drawSky(since);
     this.placeChase(since);
     if (this.logo) {
@@ -992,29 +1027,50 @@ export class TitleScene extends Phaser.Scene {
     }
   }
 
-  /** The menu as the save stands now: a raid still out can be given up, unless another window is playing it. */
+  /** The menu as the save stands now: a raid still out can be given up, unless another tab is playing it, which is said instead. */
   private menuNow(): TitleMenu {
     const raid = this.summary.kind === 'game' ? this.summary.raidOut : undefined;
-    return titleMenu(this.summary, this.restarted, raid !== undefined && !raidHeartbeat.liveElsewhere(raid));
+    return titleMenu(this.summary, this.restarted, raid === undefined ? null : raidHeartbeat.liveElsewhere(raid) ? 'elsewhere' : 'out');
   }
 
   /**
    * A tab closed a moment ago still reads as one playing its raid, by its last
    * pulse: the browser is asked whether it is really there, and the raid is
-   * offered to be given up once it says not.
+   * offered to be given up once it says not. While it is there it is asked
+   * again, so the title does not go on saying so (`saidSo`) once that raid is over.
    */
-  private askWhetherTheRaidIsLeft(): void {
+  private askWhetherTheRaidIsLeft(saidSo = false): void {
     const raid = this.summary.kind === 'game' ? this.summary.raidOut : undefined;
     if (raid === undefined || !raidHeartbeat.liveElsewhere(raid)) {
+      if (saidSo) {
+        this.lookAtTheSaveAgain();
+      }
       return;
     }
     const sitting = this.sitting;
     void raidHeartbeat.stillLiveElsewhere(raid).then((live) => {
-      if (live || sitting !== this.sitting || this.hasStarted || this.menu.question) {
+      if (sitting !== this.sitting || this.hasStarted) {
         return;
       }
-      this.showMenu(this.menuNow(), this.choice);
+      if (live) {
+        this.time.delayedCall(ASK_THE_OTHER_TAB_MS, () => {
+          if (sitting === this.sitting && !this.hasStarted) {
+            this.askWhetherTheRaidIsLeft(true);
+          }
+        });
+      } else {
+        this.lookAtTheSaveAgain();
+      }
     });
+  }
+
+  /** The menu drawn again off the save as it is now, the cursor where it was; a question being asked is left alone. */
+  private lookAtTheSaveAgain(): void {
+    if (this.menu.question) {
+      return;
+    }
+    this.summary = this.saveManager.describe();
+    this.showMenu(this.menuNow(), this.choice);
   }
 
   /** Escape on a second question is the answer that changes nothing. */

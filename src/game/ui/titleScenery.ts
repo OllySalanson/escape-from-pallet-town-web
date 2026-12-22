@@ -1,9 +1,7 @@
 /**
  * What moves on the title screen, as data and pure functions of the clock.
  *
- * The title is the living version of the front page's banner
- * (`docs/readme/hero.svg`, drawn by `tools/readme/drawArt.mjs`): Viridian City
- * drifting by at dusk, a sky's worth of sparkles over it, and every so often a
+ * Viridian City drifting by at dusk, a sky's worth of sparkles over it, and every so often a
  * trainer legging it across the bottom of the screen with their partner at
  * their heel and Blue a few steps behind. Everything here answers in whole
  * pixels, because the screen is drawn one game pixel to the pixel and anything

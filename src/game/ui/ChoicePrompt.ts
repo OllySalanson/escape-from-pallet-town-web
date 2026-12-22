@@ -27,6 +27,13 @@ import { canvasDips, dipCanvas } from './canvasDip';
  * RAID ARENA's pit, `BaseScene.lookDown`, where the pit itself is what is shown).
  */
 
+export interface ChoicePicture {
+  readonly draw: (room: { readonly x: number; readonly y: number; readonly width: number; readonly height: number }) => readonly Phaser.GameObjects.GameObject[];
+  readonly says: string;
+}
+
+const isOnePicture = (picture: ChoicePicture | readonly ChoicePicture[]): picture is ChoicePicture => 'draw' in picture;
+
 export interface ChoicePromptOptions {
   /** The question's box: where the dialogue box stands. The answers stand on top of its right end. */
   readonly x: number;
@@ -54,11 +61,10 @@ export interface ChoicePromptOptions {
    * there are none): `draw` is handed the room in the box's own space and
    * returns what it put there. `says` is the picture in words, for whatever
    * reads rather than looks - test mode's `describe()` and a driver's log.
+   * A list of them is one for each answer, what that answer comes to, shown
+   * while the cursor is on it.
    */
-  readonly picture?: {
-    readonly draw: (room: { readonly x: number; readonly y: number; readonly width: number; readonly height: number }) => readonly Phaser.GameObjects.GameObject[];
-    readonly says: string;
-  };
+  readonly picture?: ChoicePicture | readonly ChoicePicture[];
   readonly onChoose: (index: number) => void;
 }
 
@@ -106,6 +112,8 @@ export class ChoicePrompt extends Phaser.GameObjects.Container {
   private readonly optionTexts: Phaser.GameObjects.Text[];
   private readonly onChoose: (index: number) => void;
   private readonly questionLines: readonly string[];
+  /** What is asked as a picture: one for every answer, each held together to be shown and hidden, or the one for them all. */
+  private readonly pictures: { readonly says: string; readonly held?: Phaser.GameObjects.Container }[] = [];
   private readonly marks: Phaser.GameObjects.Graphics;
   /** Each answer's row in the container's space, so the lit row and the cursor are drawn where it is. */
   private readonly rows: { x: number; y: number; width: number }[];
@@ -129,7 +137,7 @@ export class ChoicePrompt extends Phaser.GameObjects.Container {
     const answerRow = touchPlay() ? TOUCH_ANSWER_ROW : ANSWER_ROW;
     this.answerRow = answerRow;
     this.onChoose = options.onChoose;
-    this.questionLines = options.picture && options.lines.length === 0 ? [options.picture.says] : options.lines;
+    this.questionLines = options.lines;
     this.selectedIndex = options.selected ?? 0;
     const paper = options.lines.length > 0 || options.picture !== undefined;
     this.boxBounds = paper ? { width: options.width, height: options.height } : null;
@@ -163,7 +171,17 @@ export class ChoicePrompt extends Phaser.GameObjects.Container {
     if (options.picture) {
       const top = options.lines.length === 0 ? FRAME_DEPTH : padding + options.lines.length * LINE_HEIGHT;
       const room = { x: padding, y: top, width: options.width - padding * 2, height: options.height - FRAME_DEPTH - top };
-      options.picture.draw(room).forEach((thing) => this.add(thing));
+      if (isOnePicture(options.picture)) {
+        options.picture.draw(room).forEach((thing) => this.add(thing));
+        this.pictures.push({ says: options.picture.says });
+      } else {
+        for (const { draw, says } of options.picture) {
+          // Hidden as one: what is in it may be coming up a thing at a time (`kitPlates.ts`).
+          const held = scene.add.container(0, 0, [...draw(room)]);
+          this.add(held);
+          this.pictures.push({ says, held });
+        }
+      }
     }
 
     this.optionTexts = options.options.map((label) =>
@@ -286,7 +304,13 @@ export class ChoicePrompt extends Phaser.GameObjects.Container {
 
   /** What is being asked, as the lines above the answers read: for test mode's `describe()`. */
   public get question(): readonly string[] {
-    return this.questionLines;
+    const picture = this.pictures[this.pictureShown];
+    return this.questionLines.length === 0 && picture ? [picture.says] : this.questionLines;
+  }
+
+  /** Which picture the cursor's answer has: its own, or the one for them all. */
+  private get pictureShown(): number {
+    return Math.min(this.selectedIndex, this.pictures.length - 1);
   }
 
   /** The answers as the player reads them: for test mode's `describe()`. */
@@ -331,6 +355,9 @@ export class ChoicePrompt extends Phaser.GameObjects.Container {
    * moment a row is lit is as it is `given`.
    */
   private render(given = false): void {
+    if (!given) {
+      this.pictures.forEach(({ held }, index) => held?.setVisible(index === this.pictureShown));
+    }
     this.marks.clear();
     const row = this.rows[this.selectedIndex];
     if (row) {

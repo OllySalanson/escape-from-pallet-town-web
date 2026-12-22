@@ -8,6 +8,7 @@ import {
   moveTitleChoiceAcross,
   needsEraseConfirmation,
   playtestMenu,
+  RAID_ELSEWHERE,
   RESTART_NOTICE,
   sandboxMenu,
   SANDBOX_QUESTION,
@@ -93,7 +94,7 @@ describe('the title menu', () => {
   });
 
   it('offers a raid still out to be given up beside NEW GAME, and says on CONTINUE that it goes back into it', () => {
-    const menu = titleMenu(GAME, false, true);
+    const menu = titleMenu(GAME, false, 'out');
 
     expect(menu.initial).toBe('continue');
     expect(menu.choices.map((choice) => choice.id)).toEqual(['continue', 'new', 'give-up-raid', 'maker', 'playtest']);
@@ -104,9 +105,18 @@ describe('the title menu', () => {
     expect(moveTitleChoice(menu, 'continue', 1)).toBe('new');
     expect(moveTitleChoiceAcross(menu, 'new', 1)).toBe('give-up-raid');
     // No raid out, or no game to have one in, is the menu it always was.
-    expect(titleMenu(GAME, false, false)).toEqual(titleMenu(GAME));
-    expect(titleMenu(BROKEN, false, true)).toEqual(titleMenu(BROKEN));
-    expect(titleMenu(NONE, false, true)).toEqual(titleMenu(NONE));
+    expect(titleMenu(GAME, false, null)).toEqual(titleMenu(GAME));
+    expect(titleMenu(BROKEN, false, 'out')).toEqual(titleMenu(BROKEN));
+    expect(titleMenu(NONE, false, 'out')).toEqual(titleMenu(NONE));
+  });
+
+  it('says a raid is on in another tab, and offers it to nobody here', () => {
+    const menu = titleMenu(GAME, false, 'elsewhere');
+
+    expect(menu.choices[0]).toMatchObject({ id: 'continue', detail: RAID_ELSEWHERE, enabled: true });
+    expect(menu.choices.map((choice) => choice.id)).toEqual(titleMenu(GAME).choices.map((choice) => choice.id));
+    expect(titleMenu(BROKEN, false, 'elsewhere')).toEqual(titleMenu(BROKEN));
+    expect(titleMenu(NONE, false, 'elsewhere')).toEqual(titleMenu(NONE));
   });
 
   it('asks once before a raid is given up, starting on keeping it, and says what it costs', () => {
@@ -212,7 +222,8 @@ describe('the title menu layout', () => {
       titleMenu(NONE),
       titleMenu(NONE, true),
       titleMenu(GAME),
-      titleMenu(GAME, false, true),
+      titleMenu(GAME, false, 'out'),
+      titleMenu(GAME, false, 'elsewhere'),
       titleMenu(BROKEN),
       eraseMenu(),
       giveUpMenu(),

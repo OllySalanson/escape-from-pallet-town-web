@@ -31,7 +31,7 @@ const extraSpots = (option('at') ?? '')
     return { name, at: { x: Number(x), y: Number(y) } };
   });
 const FRAME_MS = 1000 / 60;
-// `--window=1600x1024` is the README's harbour picture (`docs/readme/README.md`); the default is the 3x window.
+// `--window=1600x1024` is a picture to be shown at half its size; the default is the 3x window.
 const sized = /^(\d+)x(\d+)$/.exec(option('window') ?? '');
 const WINDOW = sized ? { width: Number(sized[1]), height: Number(sized[2]) } : PIXEL_WINDOW;
 // `--clock=day|dusk|night` puts the page in a time zone where it is that hour

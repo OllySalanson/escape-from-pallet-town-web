@@ -1,4 +1,5 @@
 import { BOSS } from './boss';
+import { ENDING } from './ending';
 import type { Film } from './film';
 import { HOMECOMING } from './homecoming';
 import { ROBBERY } from './robbery';
@@ -10,6 +11,7 @@ export const FILMS = {
   boss: BOSS,
   homecoming: HOMECOMING,
   turn: TURN,
+  ending: ENDING,
 } as const;
 
 export type FilmId = keyof typeof FILMS;

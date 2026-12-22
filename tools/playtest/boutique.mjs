@@ -193,7 +193,7 @@ try {
   await until(`${baseReady} && !${GAME}.scene.getScene('base').room`, 'the yard');
   await wait(1500);
   const crop = async () => {
-    const r = await page.evaluate(`(() => { const sc = ${GAME}.scene.getScene('base'); const c = sc.game.canvas.getBoundingClientRect(); const cam = sc.cameras.main; const z = c.width / sc.scale.width; return { x: c.left + (sc.player.x - cam.scrollX) * z, y: c.top + (sc.player.y - cam.scrollY) * z, z }; })()`);
+    const r = await page.evaluate(`(() => { const sc = ${GAME}.scene.getScene('base'); const c = sc.game.canvas.getBoundingClientRect(); const cam = sc.cameras.main; const z = c.width / sc.scale.width * cam.zoom; return { x: c.left + (sc.player.x - cam.worldView.x) * z, y: c.top + (sc.player.y - cam.worldView.y) * z, z }; })()`);
     const { data } = await page.send('Page.captureScreenshot', { format: 'png', clip: { x: r.x - 8 * r.z, y: r.y, width: 32 * r.z, height: 32 * r.z, scale: 1 } });
     return Buffer.from(data, 'base64');
   };

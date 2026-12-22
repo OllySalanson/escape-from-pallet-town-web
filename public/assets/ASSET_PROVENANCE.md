@@ -228,12 +228,13 @@ the commit that script names. Each folder carries the game's `LICENSE` and a
   `scripts/draw-site-icons.mjs`; the touch and home-screen icons sit on the title's cream
   (`#f8f5d7`) because iOS paints transparency black. Same authorship and licence
   as the icon. `manifest.webmanifest`, which names the two home-screen icons, was written here.
-- `social-preview.png` is byte-identical to `docs/readme/social-preview.png`,
-  which `tools/readme/drawArt.mjs` draws from the game's own banner parts and
-  sheets and writes to both places; it carries the provenance of the sheets it
-  draws from (the title plate and font as authored here, the figures from
-  `characters/*.png`). It is what a shared link to the published game unfurls
-  as (`index.html`'s `og:image`).
+- `stolen-town.png` is byte-identical to `docs/readme/social-preview.png`,
+  which `tools/readme/art.mts` draws from the game's own parts and writes to
+  both places: the ship, sky and cloud are drawn in code (`src/game/film/`), and
+  it carries the provenance of what else it draws from (the title's lettering as
+  authored here, the houses from the harbour's tilesets, the figures from
+  `characters/protagonist-red.png` and `followers/`). It is what a shared link to
+  the published game unfurls as (`index.html`'s `og:image`).
 
 ## Pixel icons, authored for this repository
 

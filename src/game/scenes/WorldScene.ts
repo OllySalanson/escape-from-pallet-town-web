@@ -223,6 +223,8 @@ import {
 import { COUNTDOWN_WORDS, FINISH_WAIT_MS, GO_SHOWN_MS, countdownWord, formatRaceTime, racerPlace, type RacerPlace } from '../world/raceClock';
 import { RACER_GROUND, knowingLine, raceGround, racerLine } from '../world/raceLine';
 import { evolutionByStone } from '../pokemon/evolution';
+import { roomZoom } from '../display/roomZoom';
+import { ScreenCamera, screenRectOnWorld, viewCorner, worldRectOnScreen, type ViewCorner } from '../display/screenCamera';
 import { SPOTTED_BOXES } from '../world/spottedMark';
 import { ghostPlace, trailTime, trailWith, type RaceTrail } from '../world/raceGhost';
 import { DialogBox } from '../ui/DialogBox';
@@ -1311,6 +1313,8 @@ const placeKey = (tile: GridPosition): number => tile.y * 65_536 + tile.x;
 
 export class WorldScene extends Phaser.Scene implements PausesForWindow {
   private bounds: GridBounds = { width: 0, height: 0 };
+  /** Draws the raid's chips and boxes at their own size while a small room is drawn twice over (`frameArea`). */
+  private readonly screenCamera = new ScreenCamera(this);
   /** The dark round the place the player is in, on a map made of several (`frameArea`). */
   private areaDark: Phaser.GameObjects.Rectangle[] = [];
   private readonly stepStart = new Phaser.Math.Vector2();
@@ -2099,6 +2103,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.birdsAloft = undefined;
     this.lookedUpMs = 0;
     this.lookMs = 0;
+    this.screenCamera.forget();
     // Its graphics went with the scene that started the fight.
     this.battleWipe = undefined;
     this.openingDoors = undefined;
@@ -2463,7 +2468,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       this.scale.off?.(Phaser.Scale.Events.RESIZE, relayout),
     );
     this.events?.once?.(Phaser.Scenes.Events.SHUTDOWN, () => this.clearMap());
-    const streamGround = () => this.streamGround();
+    const streamGround = () => {
+      this.streamGround();
+      this.screenCamera.route();
+    };
     this.events?.on?.(Phaser.Scenes.Events.PRE_RENDER, streamGround);
     this.events?.once?.(Phaser.Scenes.Events.SHUTDOWN, () => this.events.off(Phaser.Scenes.Events.PRE_RENDER, streamGround));
     // Every way the world is paused - the pack, the team,
@@ -4731,7 +4739,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    */
   private callKeepsClear(): Rect[] {
     const view = this.cameras.main.worldView;
-    const pinned = this.screenFurniture().map((chip) => ({ ...chip, x: chip.x + view.left, y: chip.y + view.top }));
+    const pinned = this.screenFurniture().map((chip) => screenRectOnWorld(chip, view, this.cameras.main.zoom ?? 1));
     return [...this.captionPlayer(), ...this.signRects(), ...pinned];
   }
 
@@ -7632,8 +7640,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.reactions?.shakeTree(`tree:${entity.id}`, sprite, crown, BERRY_TREE_LEAVES[berry]);
     // It is off the tree and into the pack, as a find off the ground is. Only
     // a pack that moved the player's things round to take it says so in a box.
-    const camera = this.cameras.main;
-    this.popFind(itemId, 1, fillBefore, { x: Math.round(crown.x - camera.scrollX), y: Math.round(crown.y - camera.scrollY) });
+    this.popFind(itemId, 1, fillBefore, this.onTheGlass(crown.x, crown.y));
     const note = this.reseatNote();
     return note ? [`You picked the ${berryName(berry).toUpperCase()}!${note}`] : [];
   }
@@ -8373,6 +8380,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       Math.round((this.scale.width - DIALOG_WIDTH) / 2),
       this.scale.height - DIALOG_HEIGHT - DIALOG_MARGIN,
     );
+    // A room stands in the middle of the window there is, as many times over as fits it.
+    if (this.currentArea()?.kind === 'inside') {
+      this.configureCamera();
+    }
     this.refreshRunTimerHud();
   }
 
@@ -8475,6 +8486,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    */
   private figuresOnScreen(): Rect[] {
     const view = this.cameras.main.worldView;
+    const zoom = this.cameras.main.zoom ?? 1;
     const things: (Phaser.GameObjects.Sprite | Phaser.GameObjects.Image | Phaser.GameObjects.Container | undefined)[] = [
       this.player,
       this.raceGhostSprite,
@@ -8497,8 +8509,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         continue;
       }
       const bounds = thing.getBounds();
-      const rect = { x: bounds.x - view.left, y: bounds.y - view.top, width: bounds.width, height: bounds.height };
-      if (rect.x + rect.width > 0 && rect.y + rect.height > 0 && rect.x < view.width && rect.y < view.height) {
+      const rect = worldRectOnScreen(bounds, view, zoom);
+      if (rect.x + rect.width > 0 && rect.y + rect.height > 0 && rect.x < view.width * zoom && rect.y < view.height * zoom) {
         seen.push(rect);
       }
     }
@@ -8526,7 +8538,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     }
     const people: Silhouette[] = [];
     for (const sprite of sprites) {
-      const silhouette = spriteSilhouette(sprite, view, near);
+      const silhouette = spriteSilhouette(sprite, view, near, this.cameras.main.zoom ?? 1);
       if (silhouette) {
         people.push(silhouette);
       }
@@ -8593,7 +8605,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    * scene is still drawn.
    */
   public pauseForWindow(): void {
-    this.windowPausePlate = new PausePlate(this, WINDOW_PAUSE_TITLE, WINDOW_PAUSE_LINES, this.player.y - this.cameras.main.worldView.y);
+    this.windowPausePlate = new PausePlate(this, WINDOW_PAUSE_TITLE, WINDOW_PAUSE_LINES, this.onTheGlass(this.player.x, this.player.y).y);
     recordAction('Paused: the window lost focus');
     // At once, not through `this.scene.pause()`: that is queued for the next
     // frame, and a window that has gone to the back may not draw one until it
@@ -9336,9 +9348,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     });
     this.wayOutLights.slice(open.length).forEach((glow) => glow.setVisible(false));
     const view = this.cameras.main.worldView;
+    const zoom = this.cameras.main.zoom ?? 1;
     const kept = [
-      { x: this.player.x + TILE_SIZE / 2 - view.x, y: this.player.y + this.player.height / 2 - view.y, radius: KEPT_ROUND_THE_PLAYER_PX },
-      ...open.map(({ x, y }) => ({ x: x - view.x, y: y - view.y, radius: WAY_OUT_GLOW.width / 2 })),
+      { x: (this.player.x + TILE_SIZE / 2 - view.x) * zoom, y: (this.player.y + this.player.height / 2 - view.y) * zoom, radius: KEPT_ROUND_THE_PLAYER_PX * zoom },
+      ...open.map(({ x, y }) => ({ x: (x - view.x) * zoom, y: (y - view.y) * zoom, radius: (WAY_OUT_GLOW.width / 2) * zoom })),
     ];
     // The nearest three: more than that are never on one screen.
     kept.splice(1, kept.length, ...kept.slice(1).sort((a, b) => Math.hypot(a.x - kept[0].x, a.y - kept[0].y) - Math.hypot(b.x - kept[0].x, b.y - kept[0].y)).slice(0, 3));
@@ -9527,17 +9540,19 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
 
   private configureCamera(): void {
     const area = this.currentArea();
+    let zoom = CAMERA_ZOOM;
     if (area) {
-      this.frameArea(area);
+      zoom = this.frameArea(area);
     } else {
       const worldWidth = this.currentMap.width * TILE_SIZE;
       const worldHeight = this.currentMap.height * TILE_SIZE;
       this.cameras.main.setBounds(0, 0, worldWidth, worldHeight);
     }
     this.panelLean.boundsWereSet();
-    this.cameras.main.setZoom(CAMERA_ZOOM);
+    this.cameras.main.setZoom(zoom);
     this.cameras.main.setRoundPixels(true);
     this.cameras.main.startFollow(this.player, true);
+    this.screenCamera?.fit(zoom);
     // The whole map's figures and marks are on the scene's list; the camera
     // draws the ones it could show (`display/viewCulling.ts`).
     drawOnlyWhatCouldShow(this.cameras);
@@ -9560,12 +9575,16 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    * smaller than the screen stands still in the middle of it the way a FireRed
    * room does (and the way the base's rooms already do), and everything outside
    * it is dark - the places are laid side by side in one grid, and the house
-   * next door must never show through the gap.
+   * next door must never show through the gap. A small room is drawn twice over
+   * (`display/roomZoom.ts`): answers how many times this one is.
    */
-  private frameArea(area: PlacedArea): void {
+  private frameArea(area: PlacedArea): number {
     const camera = this.cameras.main;
-    const view = { width: this.scale.width / CAMERA_ZOOM, height: this.scale.height / CAMERA_ZOOM };
-    const { bounds, slabs } = areaFrame(area.rect, view, area.kind === 'outdoors');
+    const outdoors = area.kind === 'outdoors';
+    const size = { width: area.rect.width * TILE_SIZE, height: area.rect.height * TILE_SIZE };
+    const zoom = outdoors ? CAMERA_ZOOM : CAMERA_ZOOM * roomZoom(size, this.scale);
+    const view = { width: this.scale.width / zoom, height: this.scale.height / zoom };
+    const { bounds, slabs } = areaFrame(area.rect, view, outdoors, zoom > CAMERA_ZOOM ? TILE_SIZE : 0);
     camera.setBackgroundColor(0x000000);
     camera.setBounds(bounds.x, bounds.y, bounds.width, bounds.height);
     this.panelLean.boundsWereSet();
@@ -9578,6 +9597,19 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         .setOrigin(0, 0)
         .setDepth(AREA_DARK_DEPTH),
     );
+    return zoom;
+  }
+
+  /** The corner of the world the screen's own corner is over, and how many times over the world is drawn. */
+  private viewNow(): ViewCorner & { readonly zoom: number } {
+    const camera = this.cameras.main;
+    return { ...viewCorner(camera), zoom: camera.zoom ?? 1 };
+  }
+
+  /** A point of the world, where it is on the screen. */
+  private onTheGlass(x: number, y: number): { readonly x: number; readonly y: number } {
+    const { left, top, zoom } = this.viewNow();
+    return { x: Math.round((x - left) * zoom), y: Math.round((y - top) * zoom) };
   }
 
   /**
@@ -9899,10 +9931,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       margin: DIALOG_MARGIN,
       // Clear of SETTINGS and HELP where they stand over the game's corner.
       top: topRightCornerReserved() + 1,
-      about: about.map((tile) => {
-        const figure = figureRect(tile);
-        return { ...figure, x: figure.x - view.left, y: figure.y - view.top };
-      }),
+      about: about.map((tile) => worldRectOnScreen(figureRect(tile), view, this.cameras.main.zoom ?? 1)),
     });
     this.dialogBox.setY(seat.y);
     this.dialogRaised = seat.edge === 'top';
@@ -12516,8 +12545,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // the box at the bottom hid them for the whole briefing. The camera's own
     // scroll, because `startFollow` set it this frame and its `worldView` is
     // only brought up to date when it is first drawn.
-    const camera = this.cameras.main;
-    this.seatDialog([this.currentTile], { left: camera.scrollX, top: camera.scrollY });
+    this.seatDialog([this.currentTile], this.viewNow());
     this.dialogBox.showMessages([...briefing]);
   }
 
@@ -12740,12 +12768,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    * the actor's head, where the figure is drawn, to wherever the HUD seats it.
    */
   private sendFlying(flight: CutsceneFlight): void {
-    const view = this.cameras.main.worldView;
     const figure = this.npcSprites.get(flight.actor);
     const bounds = figure?.visible && typeof figure.getBounds === 'function' ? figure.getBounds() : null;
-    const from = bounds
-      ? { x: Math.round(bounds.centerX - view.left), y: Math.round(bounds.top - view.top) }
-      : { x: Math.round((flight.from.x + 0.5) * TILE_SIZE - view.left), y: Math.round(flight.from.y * TILE_SIZE - view.top) };
+    const from = bounds ? this.onTheGlass(bounds.centerX, bounds.top) : this.onTheGlass((flight.from.x + 0.5) * TILE_SIZE, flight.from.y * TILE_SIZE);
     if (flight.picture === 'rival-ace') {
       this.aceFlight = { from, atMs: this.time.now, durationMs: flight.durationMs };
     }
@@ -13763,24 +13788,26 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     }
     wiping.elapsedMs += deltaMs;
     const { width, height } = this.scale;
-    const camera = this.cameras.main;
-    const left = Math.round(camera.scrollX);
-    const top = Math.round(camera.scrollY);
+    // A tile as it is on the glass, twice the size in a room drawn twice over.
+    const seen = this.viewNow();
+    const size = TILE_SIZE * seen.zoom;
+    const left = Math.round(seen.left * seen.zoom);
+    const top = Math.round(seen.top * seen.zoom);
     const view = {
-      left: Math.floor(left / TILE_SIZE),
-      top: Math.floor(top / TILE_SIZE),
-      right: Math.floor((left + width - 1) / TILE_SIZE),
-      bottom: Math.floor((top + height - 1) / TILE_SIZE),
+      left: Math.floor(left / size),
+      top: Math.floor(top / size),
+      right: Math.floor((left + width - 1) / size),
+      bottom: Math.floor((top + height - 1) / size),
     };
     const farthest = wipeFarthest(wiping.from, view);
     const graphics = wiping.graphics.clear().fillStyle(WIPE_INK, 1);
     for (let y = view.top; y <= view.bottom; y += 1) {
       for (let x = view.left; x <= view.right; x += 1) {
         const ring = wipeRing(wiping.wipe, x - wiping.from.x, y - wiping.from.y, farthest);
-        const side = wipeSquare(wiping.elapsedMs, ring, farthest, TILE_SIZE);
+        const side = wipeSquare(wiping.elapsedMs, ring, farthest, size);
         if (side > 0) {
-          const inset = (TILE_SIZE - side) / 2;
-          graphics.fillRect(x * TILE_SIZE - left + inset, y * TILE_SIZE - top + inset, side, side);
+          const inset = (size - side) / 2;
+          graphics.fillRect(x * size - left + inset, y * size - top + inset, side, side);
         }
       }
     }
@@ -13972,12 +13999,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     const dialog = this.dialogBox?.visible
       ? [{ x: this.dialogBox.x, y: this.dialogBox.y, width: DIALOG_WIDTH, height: DIALOG_HEIGHT }]
       : [];
-    const furniture = [...this.screenFurniture(), ...dialog].map((chip) => ({
-      x: chip.x + view.left,
-      y: chip.y + view.top,
-      width: chip.width,
-      height: chip.height,
-    }));
+    const furniture = [...this.screenFurniture(), ...dialog].map((chip) => screenRectOnWorld(chip, view, this.cameras.main.zoom ?? 1));
     const surroundings: CaptionSurroundings = {
       bounds,
       furniture,
@@ -14616,8 +14638,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    * where its `worldView` waits for the first draw.
    */
   private headOnScreen(): { readonly x: number; readonly y: number } {
-    const camera = this.cameras.main;
-    return { x: Math.round(this.player.x + TILE_SIZE / 2 - camera.scrollX), y: Math.round(this.player.y - REFUSED_FIND_RISE_PX - camera.scrollY) };
+    return this.onTheGlass(this.player.x + TILE_SIZE / 2, this.player.y - REFUSED_FIND_RISE_PX);
   }
 
   /**
@@ -16390,6 +16411,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     try {
       // The night's wash and the rain are pinned to the screen too, under all of that, and they are the place: without
       // them a raid that got out by night turned to broad day as it was left, with the crowns of its trees still dark.
+      this.screenCamera?.putAway();
       this.cameras.main.ignore(
         this.children.list.filter((child) => {
           const { scrollFactorX, depth = 0 } = child as { scrollFactorX?: number; depth?: number };

@@ -7,7 +7,7 @@ import { DUSK_CLOUD, GOLD_CLOUD, pour } from './cloud';
 import { drawStars, duskSky } from './duskSky';
 import { shotInSteps, type Film, type FilmPainter, type FilmSetting, type FilmSheet, type Shot } from './film';
 import { standFollower, standPerson, stepping } from './figures';
-import { LETTERBOX, letterbox } from './letters';
+import { letterbox } from './letters';
 import { PIKACHU_SHEET, pikachuRiding, RING_SHEETS, ringLoad } from './loot';
 import { bar, blank, chance, clamp, DITHER, drawn, easeIn, easeOut, flash, glow, ink, lay, layTurned, lerp, share, shake, smooth, wash, type Picture } from './pixels';
 import { chunkOf, drawShip, holdsWith, RING_CHUNKS, ringChunk, sparkle, type Riding } from './planetShip';
@@ -118,7 +118,6 @@ function openHomecoming(setting: FilmSetting, told: HomecomingTold): FilmPainter
 function* shipInSteps({ width, height, sheet }: FilmSetting, bank: number): Generator<void, FilmPainter> {
   const upright = height > width;
   const radius = Math.round(upright ? width * 0.42 : Math.min(height * 0.44, width * 0.3));
-  const last = bank === RING_CHUNKS - 1;
   const chunk = chunkOf(bank);
   const held = holdsWith(bank);
   const left = holdsWith(bank + 1);
@@ -145,14 +144,8 @@ function* shipInSteps({ width, height, sheet }: FilmSetting, bank: number): Gene
     const y = middle.y - rises * 0.4 - down + Math.round(Math.sin(struck / 500) * 2);
     const knocked = Math.round(Math.sin(clamp(since / 420) * Math.PI) * radius * 0.09);
     const lit = since === 0 ? 1 : since < 420 ? (chance(Math.floor(since / 55), 71) > 0.5 ? 0.9 : 0.12) : 0.85;
-    // With the last of its ring gone there is nothing left to stay for: off it goes, and is a star.
-    const runs = last ? easeIn(share(ms, SNAPS + 330, FALLS_AFTER[0] + 90)) : 0;
-    const away = { x: width * 0.84, y: LETTERBOX + height * 0.13 };
-    const [sx, sy] = [lerp(middle.x + reel.x + knocked * 0.6, away.x, runs), lerp(y - knocked + reel.y, away.y, runs)];
-    if (runs === 1) {
-      twinkle(screen, away.x, away.y - down * 0.3, ms - FALLS_AFTER[0] - 90);
-    }
-    if (runs < 1) drawShip(screen, sx, sy, Math.max(2, Math.round((radius * (1 - runs)) / 6) * 6), { ms: struck + offset, lit, riding: load, evening: 0.9, holds: ms < SNAPS ? held : left });
+    // With the last of its ring gone it still hangs there: there is one thing more they mean to do about it (`ending.ts`).
+    drawShip(screen, middle.x + reel.x + knocked * 0.6, y - knocked + reel.y, radius, { ms: struck + offset, lit, riding: load, evening: 0.9, holds: ms < SNAPS ? held : left });
 
     // --- the place's cloud, up from under the picture and into the ring
     const coming = easeIn(share(ms, OVER_IT[0], SNAPS));
@@ -461,14 +454,6 @@ function heartOf(bank: number, width: number, height: number): { readonly x: num
     }
   }
   return { x: lerp(at.x, x / tiles, 0.6), y: lerp(at.y, y / tiles, 0.8) };
-}
-
-/** A ping of light, gone as soon as it is there. */
-function twinkle(to: Picture, x: number, y: number, ms: number): void {
-  const reach = Math.round(16 * Math.sin(clamp(ms / 330) * Math.PI));
-  bar(to, x - reach, y, reach * 2 + 1, 1, WHITE);
-  bar(to, x, y - reach, 1, reach * 2 + 1, WHITE);
-  bar(to, x - reach / 3, y - 1, (reach / 3) * 2 + 1, 3, WHITE);
 }
 
 /**

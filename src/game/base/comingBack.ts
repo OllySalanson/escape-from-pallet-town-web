@@ -14,6 +14,7 @@ import { OAK_DESIGN, oakShortTourDue, oakTourDue } from './oakEscort';
  * - `joys-door`, in to her with the partner fainted, or `joy-at-the-shore`, to her at the cloud's edge
  *   while her Center is still under it (`base/faintedPartner.ts`);
  * - `house`, to THE BOLTHOLE's door, its key handed over and never yet turned;
+ * - `workshop`, in after BROCK, his crate home and his workshop not yet shown;
  * - `next-keeper`, on to whoever wants the next thing, who has not said so yet;
  * - `own-want`, nowhere but to his own cloud: the next thing is his parcel;
  * - `first-gym`, every mission done and no gym beaten, to THE RAID ARENA's telescope (`base/firstGym.ts`).
@@ -21,7 +22,7 @@ import { OAK_DESIGN, oakShortTourDue, oakTourDue } from './oakEscort';
 export type OakOwes = 'tour' | 'short-tour' | 'joys-counter' | 'joys-door' | 'joy-at-the-shore' | 'first-gym' | OnFromHere;
 
 /** His walks on from where the last one ended, once nobody needs Joy. */
-export type OnFromHere = 'house' | 'next-keeper' | 'own-want';
+export type OnFromHere = 'house' | 'workshop' | 'next-keeper' | 'own-want';
 
 /**
  * What Oak still owes a save as it is come back to, read off the save, or null
@@ -60,7 +61,7 @@ export function whatOakOwes(game: RestoredGame, free = false): OakOwes | null {
 const wokeLast = (bank: CloudBankId, lifted: number): boolean => lifted === cloudBankIndex(bank) + 1;
 const thingOf = (bank: CloudBankId) => missionOfBank(cloudBankIndex(bank))?.errand;
 
-/** Where Oak's walk had still to go on to when nobody needs Joy: to THE BOLTHOLE's door, to whoever wants the next thing, or his own want. */
+/** Where Oak's walk had still to go on to when nobody needs Joy: to THE BOLTHOLE's door, in to BROCK's workshop, to whoever wants the next thing, or his own want. */
 export function whereHeGoesOnTo(progress: RestoredGame['raidProgress']): OnFromHere | null {
   const lifted = cloudBanksLifted(progress);
   // Its key turning is what first stands anything in it (`BaseScene.theKeyTurns`).
@@ -74,6 +75,10 @@ export function whereHeGoesOnTo(progress: RestoredGame['raidProgress']): OnFromH
   const want = keeper && errandRecord(progress.errands, keeper.errand.id);
   if (!keeper || !want || lifted === 0 || want.told === true || want.found > 0) {
     return null;
+  }
+  // Closed at BROCK's door, the next want came first and his workshop never did (the veteran of 22 Dec 2026, finding 4).
+  if (wokeLast('workshop', lifted) && progress.workshopShown !== true) {
+    return 'workshop';
   }
   return keeper.errand.speaker === OAK_DESIGN ? 'own-want' : 'next-keeper';
 }

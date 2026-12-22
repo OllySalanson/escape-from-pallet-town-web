@@ -22,6 +22,8 @@ import {
   watchingGuard,
   type Guard,
 } from './guards';
+import { isPrizeFind, searchPieces } from './cacheSearch';
+import type { WorldPoi } from './pois';
 
 const open = () => false;
 const GASTLY: Guard = { id: 'vale/pokemon-1', position: { x: 10, y: 10 }, species: 'gastly', level: 12, guards: { poiId: 'vale/landmark-1', key: 'vale/sailors-rest', name: 'Sailors’ Rest' } };
@@ -205,9 +207,17 @@ describe('a guard’s hoard, had once a save', () => {
   ];
 
   it('is in the cache until this save has banked it, and the rest of the cache stays', () => {
-    expect(rewardThisRaid(REST_PAYS, 'water-stone', false)).toEqual(REST_PAYS);
+    expect(rewardThisRaid(REST_PAYS, 'water-stone', false).map(({ itemId }) => itemId)).toEqual(['lamp-oil', 'linen-roll', 'water-stone']);
     expect(rewardThisRaid(REST_PAYS, 'water-stone', true)).toEqual(REST_PAYS.slice(0, 2));
     expect(rewardThisRaid(REST_PAYS, undefined, true)).toEqual(REST_PAYS);
+  });
+
+  // The LEAF STONE a DODUO stood over came up in the same black as the PARTS CRATE above it (a veteran, 22 Dec 2026).
+  it('comes to light as a rare find, a stone fought for, and nothing else in there does', () => {
+    const prizes = searchPieces(rewardThisRaid(REST_PAYS, 'water-stone', false) as WorldPoi['reward']).filter(isPrizeFind);
+    expect(prizes).toEqual([expect.objectContaining({ itemId: 'water-stone', find: 'rare' })]);
+    const hive = [{ itemId: 'potion', quantity: 1 }, { itemId: 'great-ball', quantity: 1 }];
+    expect(rewardThisRaid(hive, 'great-ball', false)).toEqual(hive);
   });
 
   it('is had once its piece is taken, whatever becomes of it on the way home', () => {

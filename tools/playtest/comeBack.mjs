@@ -8,12 +8,13 @@
 //
 //   node tools/playtest/comeBack.mjs <pixels test-mode build url> <storage.json>... <out dir>
 //        [--phone=portrait|small | --window=1280x720] [--boxes=N] [--close-at=<words>]
-//        [--arrive=raid|hall] [--answer=yes|no] [--catch] [--give-up] [--walk-out] [--expect-oak]
-//        [--port=<cdp port>]
+//        [--arrive=raid|hall] [--answer=yes|no] [--catch] [--give-up] [--walk-out] [--walk-up]
+//        [--expect-oak] [--expect=<words>]... [--port=<cdp port>]
 //
 // --boxes=N      reads at most N boxes and stops there (0: only the landing).
 // --close-at=T   closes the tab the first time a box says T, and comes back
-//                again: a line cut off part way. T may be a part of the box.
+//                again: a line cut off part way. T may be a part of the box, or
+//                film:<id> for the middle of a film (which wants `&films` on the url).
 // --arrive=raid  comes home from a raid with this save instead of off CONTINUE, or
 //                (hall) walks in at THE RAID ARENA's door.
 // --answer=yes   answers a question and plays on, rather than stopping at it
@@ -23,6 +24,9 @@
 // --give-up      gives the raid still out up from the title instead: the menu, the question, the
 //                card that says so, and then the harbour it comes home to.
 // --walk-out     out of a room the walk ends in, once nothing more is said there.
+// --walk-up      up to the counter or the bench, left at the door of a room with nothing said.
+// --expect=T     fails unless a box says T, or film:<id> is shown, after the tab was closed
+//                (from the start, with no --close-at). Any number of them.
 // --expect-oak   fails unless Oak is standing beside the player as they land.
 //
 // `<storage.json>` is `{ key: value }`, as `act storage` and the bug hunts keep
@@ -40,7 +44,7 @@ const [url, ...paths] = args.filter((arg) => !arg.startsWith('--'));
 const outRoot = paths.pop();
 const option = (name) => args.find((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3);
 if (!url || paths.length === 0 || !outRoot) {
-  throw new Error('usage: comeBack.mjs <pixels test-mode build url> <storage.json>... <out dir> [--phone=portrait|small | --window=WxH] [--boxes=N] [--close-at=words] [--arrive=raid|hall] [--answer=yes|no] [--catch] [--give-up] [--walk-out] [--expect-oak] [--port=N]');
+  throw new Error('usage: comeBack.mjs <pixels test-mode build url> <storage.json>... <out dir> [--phone=portrait|small | --window=WxH] [--boxes=N] [--close-at=words] [--arrive=raid|hall] [--answer=yes|no] [--catch] [--give-up] [--walk-out] [--walk-up] [--expect-oak] [--expect=words]... [--port=N]');
 }
 const phone = option('phone') ? DEVICES[option('phone')] : undefined;
 if (option('phone') && !phone) throw new Error(`unknown phone ${option('phone')}`);
@@ -52,6 +56,8 @@ const expectOak = args.includes('--expect-oak');
 const arrive = option('arrive');
 const answer = option('answer');
 const walkOut = args.includes('--walk-out');
+const walkUp = args.includes('--walk-up');
+const expected = args.filter((arg) => arg.startsWith('--expect=')).map((arg) => arg.slice('--expect='.length));
 const catches = args.includes('--catch');
 const givesUp = args.includes('--give-up');
 // Test mode hands the game 100ms frames, and everything it times survives them.
@@ -150,6 +156,7 @@ async function playedFrom(storagePath, outDir) {
   /** Where they stand and where Oak is: his walker, his figure at the rail, or him at his own cloud. */
   const seen = () =>
     page.evaluate(`(() => {
+      if (${sceneIs('film')}) return { scene: 'film', film: ${GAME}.scene.getScene('film').showing.film };
       if (${sceneIs('world')}) {
         const said = ${WORLD}.describeForTest();
         return { scene: 'world', tile: said.tile, facing: said.facing, clock: said.raid && Math.round(said.raid.remainingMs / 1000), hint: said.hint, box: said.dialogue?.text ?? null, choice: said.choice?.question ?? null, answers: said.choice?.options?.length ?? 2, selected: said.choice?.selected ?? 0 };
@@ -168,11 +175,13 @@ async function playedFrom(storagePath, outDir) {
     })()`);
   /** Somebody leading them, a box up, or something being watched: not the player's own yet. */
   const TALK = `(${sceneIs('world')} ? ${WORLD} : ${BASE}).dialogBox`;
-  const BUSY = `(() => { if (${sceneIs('world')}) { const w = ${WORLD}; return Boolean(w.arrival || w.dialogBox.visible || w.trainerPrompt || w.describeForTest().busy); }
+  const BUSY = `(() => { if (${sceneIs('film')}) return true; if (${sceneIs('world')}) { const w = ${WORLD}; return Boolean(w.arrival || w.dialogBox.visible || w.trainerPrompt || w.describeForTest().busy); }
     const b = ${BASE}; if (!${sceneIs('base')} || !b.ready || b.leaving) return true;
     return Boolean(b.dialogBox.visible || (b.escort && !(b.walkingWithOak?.())) || b.toJoysDoor || b.rivalAtTheRail || b.hallWalk || b.upTheHall || b.missionStamp || b.cloudLook || b.homecomingHeld || b.escortDue || b.oakGoesToHisShore || b.atJoysCounter || b.targetTile); })()`;
 
   let closed = false;
+  /** Everything said and every film shown since the tab was closed. */
+  let met = [];
   await comeBack(seed);
   const landed = async (name) => {
     // A moment on: the screen faded up, the partner out, and Oak's first line whole.
@@ -188,9 +197,11 @@ async function playedFrom(storagePath, outDir) {
   let boxes = 0;
   let quietMs = 0;
   let walkedOut = false;
+  let walkedUp = false;
   let last = '';
   const closeAndComeBack = async (on) => {
     closed = true;
+    met = [];
     // As a tab going asks the raid to be written down (`setRaidResumeWriter`).
     await page.evaluate(`(window.dispatchEvent(new Event('pagehide')), true)`);
     const left = await storageNow();
@@ -202,6 +213,22 @@ async function playedFrom(storagePath, outDir) {
   };
   while (boxes < BOXES && quietMs < 2500) {
     const now = await seen();
+    if (now.scene === 'film') {
+      quietMs = 0;
+      const film = `film:${now.film}`;
+      if (last !== film) {
+        last = film;
+        met.push(film);
+        await step(1500);
+        console.log(`${film}\n     ${await shoot(now.film)}`);
+        if (closeAt === film && !closed) {
+          await closeAndComeBack(film);
+          continue;
+        }
+      }
+      await step(300);
+      continue;
+    }
     if (now.scene === 'battle') {
       if (!catches) break;
       quietMs = 0;
@@ -232,6 +259,7 @@ async function playedFrom(storagePath, outDir) {
       if (whole.box !== last) {
         last = whole.box;
         boxes += 1;
+        met.push(whole.box);
         const path = await shoot(`box-${boxes}`);
         console.log(`box ${boxes}: ${whole.box}   [${whole.scene ? `${whole.clock}s on the clock` : `oak ${whole.oakSteps ?? '-'} steps`}, at ${whole.tile.x},${whole.tile.y}${whole.room ? ` in ${whole.room}` : ''}]\n     ${path}`);
         if (closeAt && !closed && whole.box.includes(closeAt)) {
@@ -258,6 +286,12 @@ async function playedFrom(storagePath, outDir) {
     const busy = await page.evaluate(BUSY);
     quietMs = busy ? 0 : quietMs + 200;
     last = '';
+    if (walkUp && !walkedUp && quietMs >= 1000 && now.room) {
+      walkedUp = true;
+      quietMs = 0;
+      for (let steps = 0; steps < 8 && !(await seen()).box; steps += 1) await press('ArrowUp').then(() => step(400));
+      continue;
+    }
     if (walkOut && !walkedOut && quietMs >= 2000 && now.room && now.room !== 'raid-arena') {
       walkedOut = true;
       quietMs = 0;
@@ -266,6 +300,11 @@ async function playedFrom(storagePath, outDir) {
       console.log(`walked out: ${JSON.stringify(await seen())}\n     ${await shoot('walked-out')}`);
     }
     await step(200);
+  }
+  for (const words of expected) {
+    const found = met.some((each) => each.includes(words));
+    console.log(`${found ? 'PASS' : 'FAIL'}: ${basename(outDir)}: ${words}`);
+    if (!found) failures.push(`${basename(outDir)}: never met with "${words}"${closed ? ' after the tab was closed' : ''}`);
   }
   const end = await seen();
   console.log(`left with: ${JSON.stringify(end)}\n     ${await shoot('left-with')}`);

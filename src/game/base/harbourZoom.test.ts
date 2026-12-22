@@ -2,12 +2,16 @@ import { describe, expect, it } from 'vitest';
 import { computeTouchLayout } from '../display/touchLayout';
 import { CANOPY_BAND, CAPTION_BAND, FIGURE_BAND } from '../world/depths';
 import { WASH_DEPTH } from './harbourNight';
-import { ROOM_DARK_MARGIN, drawnByTheScreen, harbourZoom, placeSpan, screenRectOnWorld, UPRIGHT_ZOOM, worldRectOnScreen } from './harbourZoom';
+import { drawnByTheScreen, screenRectOnWorld, viewCorner, worldRectOnScreen } from '../display/screenCamera';
+import { ROOM_DARK_MARGIN, harbourZoom, placeSpan, UPRIGHT_ZOOM } from './harbourZoom';
 import { TILE_SIZE } from '../worldMap';
 
-const ROOM = { hall: false };
-const YARD = { hall: false };
-const HALL = { hall: true };
+const ROOM = { hall: false, room: { width: 15 * TILE_SIZE, height: 9 * TILE_SIZE } };
+const LAB = { hall: false, room: { width: 13 * TILE_SIZE, height: 12 * TILE_SIZE } };
+const YARD = { hall: false, room: null };
+const HALL = { hall: true, room: { width: 71 * TILE_SIZE, height: 74 * TILE_SIZE } };
+const PHONE = { width: 360, height: 464 };
+const LAPTOP = { width: 400, height: 240 };
 
 describe('the harbour on a phone held upright', () => {
   it('is drawn twice over in a window taller than wide, rooms and yard alike, but never the hall', () => {
@@ -17,9 +21,10 @@ describe('the harbour on a phone held upright', () => {
       [360, 740],
       [375, 667],
     ] as const) {
-      expect(harbourZoom({ width, height }, ROOM)).toBe(UPRIGHT_ZOOM);
-      expect(harbourZoom({ width, height }, YARD)).toBe(UPRIGHT_ZOOM);
-      expect(harbourZoom({ width, height }, HALL)).toBe(1);
+      for (const place of [ROOM, LAB, YARD]) {
+        expect(harbourZoom({ width, height }, place, PHONE)).toBe(UPRIGHT_ZOOM);
+      }
+      expect(harbourZoom({ width, height }, HALL, PHONE)).toBe(1);
     }
   });
 
@@ -27,20 +32,16 @@ describe('the harbour on a phone held upright', () => {
     const se = { width: 375, height: 667 };
     const { stage } = computeTouchLayout(se.width, se.height, 2, { top: 0, right: 0, bottom: 0, left: 0 });
     expect(stage.width).toBeGreaterThan(stage.height);
-    expect(harbourZoom(se, YARD)).toBe(UPRIGHT_ZOOM);
+    expect(harbourZoom(se, YARD, stage)).toBe(UPRIGHT_ZOOM);
   });
 
-  it('is drawn as it always was on a desktop window and on a phone on its side, rooms and yard alike', () => {
-    for (const [width, height] of [
-      [1280, 720],
-      [1366, 768],
-      [800, 600],
-      [844, 390],
-      [740, 360],
-      [667, 375],
-    ] as const) {
-      expect(harbourZoom({ width, height }, ROOM)).toBe(1);
-      expect(harbourZoom({ width, height }, YARD)).toBe(1);
+  it('draws the yard as it always was on a wide window, and a room by its own size', () => {
+    for (const [width, height] of [[1280, 720], [1366, 768], [800, 600]] as const) {
+      expect(harbourZoom({ width, height }, YARD, LAPTOP)).toBe(1);
+      expect(harbourZoom({ width, height }, HALL, LAPTOP)).toBe(1);
+      expect(harbourZoom({ width, height }, ROOM, LAPTOP)).toBe(2);
+      // OAK'S LAB, twelve tiles tall, would have a third of it off the screen.
+      expect(harbourZoom({ width, height }, LAB, LAPTOP)).toBe(1);
     }
   });
 
@@ -65,6 +66,9 @@ describe('the harbour on a phone held upright', () => {
     expect(onWorld).toEqual({ x: 44, y: 166, width: 112, height: 24 });
     expect(worldRectOnScreen(onWorld, view, 2)).toEqual(box);
     expect(worldRectOnScreen({ x: 56, y: 32, width: 16, height: 16 }, view, 2)).toEqual({ x: 32, y: 32, width: 32, height: 32 });
+    // A camera drawing twice over is scrolled about its middle, not its corner.
+    expect(viewCorner({ scrollX: 40, scrollY: 16, width: 400, height: 240, zoom: 1 })).toEqual({ left: 40, top: 16 });
+    expect(viewCorner({ scrollX: 40, scrollY: 16, width: 400, height: 240, zoom: 2 })).toEqual({ left: 140, top: 76 });
   });
 });
 

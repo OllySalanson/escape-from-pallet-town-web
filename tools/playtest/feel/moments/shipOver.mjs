@@ -1,14 +1,14 @@
 // TEAM PLANET's ship going over a raid: it is made due, and does the rest itself.
-// `SHIPS=3` is a save that has had its long ones, `HOME=0..14` how much of the town has
+// `SHIPS=3` is a save that has had its long ones, `PIECES=0..14` how much of the town has
 // come home (and so is gone from its ring), `HOUR=day|dusk|night` the raid's sky, `AT=x,y`
 // where the player stands and `PRESS=<ms>:<key>` a press while it plays.
 import { SAVE_KEY } from '../../deploy.mjs';
 
-const { SHIPS = '0', HOME = '3', AT = '96,170', HOUR = '', PRESS = '', LASTS = '4600' } = process.env;
+const { SHIPS = '0', PIECES = '3', AT = '96,170', HOUR = '', PRESS = '', LASTS = '4600' } = process.env;
 const [x, y] = AT.split(',').map(Number);
 export default async ({ page, deploy, world, until, sceneIs, wait, film }) => {
   await deploy({ raids: 3, missions: 2, level: 8, starter: 'Charmander' });
-  await page.evaluate(`(() => { const save = JSON.parse(localStorage.getItem('${SAVE_KEY}')); Object.assign(save.raidProgress, { cloudEarned: ${Number(HOME)}, cloudLifted: ${Number(HOME)}, momentsSeen: { ...save.raidProgress.momentsSeen, ship: ${Number(SHIPS)} } }); localStorage.setItem('${SAVE_KEY}', JSON.stringify(save)); })()`);
+  await page.evaluate(`(() => { const save = JSON.parse(localStorage.getItem('${SAVE_KEY}')); Object.assign(save.raidProgress, { cloudEarned: ${Number(PIECES)}, cloudLifted: ${Number(PIECES)}, momentsSeen: { ...save.raidProgress.momentsSeen, ship: ${Number(SHIPS)} } }); localStorage.setItem('${SAVE_KEY}', JSON.stringify(save)); })()`);
   await world(`(() => {
     const { plan } = w.runSession;
     w.runSession.shipAtMs = null;

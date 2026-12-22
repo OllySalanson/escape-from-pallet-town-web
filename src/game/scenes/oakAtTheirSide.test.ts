@@ -19,7 +19,7 @@ import { BASE_SPAWN } from '../base/baseMap';
 import { baseGame } from '../base/baseGames.testkit';
 import { doorNamed } from '../base/doors';
 import { CLOUD_BANK_COUNT } from '../base/harbourCloud';
-import { JOY_HOME, OAK_FREE_TO_EXPLORE, OAK_TO_THE_DOOR, oakComeAndSee, oakTakesYou, oakTakesYouOn, saidBy } from '../base/oakEscort';
+import { BROCK_HOME, brockComeAndSee, JOY_HOME, OAK_FREE_TO_EXPLORE, OAK_TO_THE_DOOR, oakComeAndSee, oakTakesYou, oakTakesYouOn, saidBy } from '../base/oakEscort';
 import { ScriptedWalker } from '../base/scriptedWalker';
 import type { ErrandRecord } from '../hub/errands';
 import type { ItemId } from '../items/items';
@@ -100,6 +100,10 @@ function comeBackTo(progress: Partial<RaidProgress>, holding: readonly ItemId[] 
     isBlocked: () => false,
     standStill: () => undefined,
     breatheTheCloudIn: () => false,
+    // No film's pictures here, except where one is asked for.
+    textures: { exists: () => false },
+    dialogBox: { visible: false },
+    time: { delayedCall: (_ms: number, then: () => void) => then() },
     escortPlan: (_oak: GridPosition, target: GridPosition) => {
       const front = { x: target.x, y: target.y + 1 };
       return { oak: [front], player: [front], front, face: 'up', beside: front, aside: { x: front.x + 1, y: front.y } };
@@ -339,6 +343,97 @@ describe('closed part way through', () => {
     const left = saves.load()!;
     expect(left.raidProgress.errands).toContainEqual(expect.objectContaining({ id: BANK_MISSIONS[0].errand.id, status: 'completed' }));
     expect(left.stash.partner()!.pokemon.currentHp).toBe(left.stash.partner()!.pokemon.maxHp);
+  });
+
+  /** Mission 3 handed over and the lab awake: CONTINUE from any moment after that. */
+  const parcelHome: Partial<RaidProgress> = { cloudEarned: 3, cloudLifted: 3, homeLayout: [], errands: [...done(3), wanted(3)] };
+  /** The same yard with the films' pictures in, and what is shown on a list: each is over when `over` is called. */
+  const withFilms = (progress: Partial<RaidProgress>, fields: Record<string, unknown> = {}) => {
+    const films: string[] = [];
+    let over: () => void = () => undefined;
+    const yard = comeBackTo(progress, [], {
+      textures: { exists: () => true },
+      putThePostersUp: () => undefined,
+      showFilm: (film: string, _told: unknown, then: () => void) => {
+        films.push(film);
+        over = then;
+        return true;
+      },
+      ...fields,
+    });
+    return { ...yard, films, over: () => over() };
+  };
+
+  it('whoever sent TEAM PLANET is seen on the way back in, and then Oak is beside them', () => {
+    const { scene, films, over, placed, said } = withFilms(parcelHome);
+
+    scene.walkOnInTheYard({ continued: true });
+    expect(films).toEqual(['boss']);
+    expect(placed, 'not while it plays').toEqual([]);
+    over();
+    expect(placed).toEqual([theirSide]);
+    heSpeaks(scene);
+    expect(said).toEqual([oakTakesYouOn(BANK_MISSIONS[3].errand), '(off they go)']);
+  });
+
+  it('after the piece of town that is still to come home, and not before it', () => {
+    const { scene, films, over, placed } = withFilms({ ...parcelHome, cloudLifted: 2 }, { breatheTheCloudIn: () => true });
+
+    scene.walkOnInTheYard({ continued: true });
+    expect(films).toEqual([]);
+    scene.afterTheLook();
+    expect(films).toEqual(['boss']);
+    over();
+    // The cloud is written down as lifted by the film this stands in for.
+    expect(placed).toEqual([]);
+  });
+
+  it('once he has been seen he is not shown again, nor over something being read, nor on somebody else\'s island', () => {
+    const seen = withFilms({ ...parcelHome, filmsSeen: ['boss'] });
+    seen.scene.walkOnInTheYard({ continued: true });
+    expect(seen.films).toEqual([]);
+    expect(seen.placed).toEqual([theirSide]);
+
+    const reading = withFilms(parcelHome, { dialogBox: { visible: true } });
+    reading.scene.walkOnInTheYard({ continued: true });
+    expect(reading.films).toEqual([]);
+    expect(reading.placed).toEqual([theirSide]);
+
+    const walkedOut = withFilms(parcelHome);
+    walkedOut.scene.walkOnInTheYard({});
+    expect(walkedOut.films, 'out of a room, not off the title').toEqual([]);
+  });
+
+  it("BROCK is beside them with Oak, and leads them in to his workshop as he was about to", () => {
+    const home = BANK_MISSIONS.findIndex(({ bank }) => bank === 'workshop') + 1;
+    const ledIn = vi.fn();
+    const { scene, placed, said } = comeBackTo({ cloudEarned: home, cloudLifted: home, homeLayout: [], errands: [...done(home), wanted(home)] }, [], { keeperLeadsYouIn: ledIn });
+
+    scene.walkOnInTheYard({ continued: true });
+    expect(placed).toHaveLength(2);
+    expect(new Set(placed.map(({ x, y }) => `${x},${y}`)).size, 'each on a tile of their own').toBe(2);
+    for (const tile of placed) {
+      expect(Math.abs(tile.x - BASE_SPAWN.x) + Math.abs(tile.y - BASE_SPAWN.y), 'beside them').toBe(1);
+    }
+    heSpeaks(scene);
+    expect(ledIn).toHaveBeenCalledWith(scene.escort, BROCK_HOME, brockComeAndSee());
+    expect(said, 'and nothing yet of the next mission').toEqual([]);
+  });
+
+  it("what came back for a thing is said on the way back in, in the giver's name, and never again", () => {
+    const bag = comeBackTo({ cloudEarned: 1, cloudLifted: 1, errands: [...done(1), wanted(1)], giftUntold: { errand: 'medicine-bag', as: 'held' } });
+    const yard = bag.scene as unknown as { giftToTell(): readonly string[]; tellTheGift(lines: readonly string[], then: () => void): void };
+    const gift = yard.giftToTell();
+    expect(gift.join(' ')).toMatch(/LEFTOVERS/);
+    expect(gift.join(' ')).toMatch(/CHARMANDER/);
+    const goOn = vi.fn();
+
+    yard.tellTheGift(gift, goOn);
+
+    expect(bag.said).toEqual(gift);
+    expect(goOn).toHaveBeenCalledOnce();
+    expect(yard.giftToTell()).toEqual([]);
+    expect(bag.saves.load()!.raidProgress.giftUntold).toBeUndefined();
   });
 
   it('the cloud rolling back is written down once it is off the ground, not before a pixel of it has gone', () => {

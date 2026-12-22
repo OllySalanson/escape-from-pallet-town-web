@@ -2,13 +2,14 @@
 // loop is stepped, so a loaded machine only films slower, never a slower game:
 // two 15ms steps to a picture, which is a GIF's own three hundredths of a second.
 //
-//   node tools/playtest/feel/clip.mjs <test-mode pixels build dir> <out dir> --moment=<name>[,<name>] [--window=1280x720] [--device=portrait|small] [--reduced] [--slow=6] [--set=<js>]
+//   node tools/playtest/feel/clip.mjs <test-mode pixels build dir> <out dir> --moment=<name>[,<name>] [--window=1280x720] [--device=portrait|small] [--reduced] [--slow=6] [--look=<head>,<top>,<trousers>] [--set=<js>]
 //
 // Writes <moment>/00000.png ... and <moment>.json: how long each moment ran and
 // what one step of the game cost while it did (update and draw together, on
 // this machine's software WebGL). `--slow` has the page run at one part in so many of
 // this machine's speed while the moment is on, as a weak phone would. `--set` runs
 // an expression in the page before the moment, to try a timing without a build.
+// `--look` is what the player is wearing, by the ids in `src/game/look/wearables.ts`.
 // `loop.mjs` lays two of these side by side as the loop a pull request shows. A
 // moment is a file in `moments/` that gets the game to just before it and films it,
 // so a new one touches no other.
@@ -100,7 +101,7 @@ try {
       page, wait, until, press, click, sleep, GAME,
       world: (expression) => page.evaluate(`(() => { const w = ${GAME}.scene.getScene('world'); return ${expression}; })()`),
       battle: (expression) => page.evaluate(`(() => { const b = ${GAME}.scene.getScene('battle'); return ${expression}; })()`),
-      deploy: (options = {}) => deploy(page, url, { press, click, until, wait, paused: true, ...options }),
+      deploy: (options = {}) => deploy(page, url, { press, click, until, wait, paused: true, look: option('look')?.split(',') ?? [], ...options }),
       sceneIs,
       /** Films `ms` of the game, pressing `keys[at]` as that much of it has run. */
       film: async (ms, keys = {}) => {

@@ -58,7 +58,7 @@ const firstStep = (goals) => `(() => { const b = ${BASE}; if (!b.sys.isActive() 
 
 /** Where on the page a tile of the room is, for the pointer. */
 const tileOnPage = (tile) => `(() => { const b = ${BASE}; const cam = b.cameras.main; const r = b.game.canvas.getBoundingClientRect();
-  const sx = r.width / b.scale.width, sy = r.height / b.scale.height;
+  const sx = r.width / b.scale.width * cam.zoom, sy = r.height / b.scale.height * cam.zoom;
   return { x: r.left + (${tile.x} * 16 + 8 - cam.worldView.x) * sx, y: r.top + (${tile.y} * 16 + 8 - cam.worldView.y) * sy }; })()`;
 
 const fail = (message) => {

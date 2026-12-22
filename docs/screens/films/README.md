@@ -10,6 +10,8 @@ The story's few moments that stop being a map and become a picture (`docs/agents
 
 - `turn/` - THE TURN, once, when half of the ring is home: 7.9 seconds, 22 Dec 2026. The stills are 0.6, 2.7, 3.6, 4.6, 6.3 and 7.3 seconds in. `wall-before.png` and `wall-after.png` are the running game at 1280x720 on THE HARBOUR BOUTIQUE's step, and `read.png` one of the posters read; `phone-*` are the same at 412x915.
 
+- `ending/` - THE ENDING, once, when the last thing is handed over: 22.5 seconds, 22 Dec 2026. The stills are 1.3, 4.7, 5.0, 6.8, 8.0, 11.5, 16.2, 18.5 and 20.3 seconds in. `title-before.png` and `title-after.png` are the running game's title at 1280x720 before the last thing is handed over and after the ending, `title-main.png` the same save's before any of this; `wall.png` is a poster read after it, and `phone-*` are the titles at 412x915.
+
 - `home/` - A PIECE OF TOWN COME HOME, each of the fourteen times one is: 4.4 seconds, 22 Dec 2026. `whole.gif` and the stills (0.5, 1.3, 1.9, 2.5, 3.3 and 4.1 seconds in) are the POKéMON CENTER's, the first; `last.gif` is the last of them, PIKACHU's. What was there before it, and is there still for a player shown no film, is `../softer-cloud/breath-strip.png`. `in-the-game.png` is the running game at 1280x720, BILL'S COTTAGE coming home.
 
 - `title/` - the title screen of a save that has not won it all back yet: TEAM PLANET's cloud over the town, and their ship with a chunk off its ring for every piece home, 22 Dec 2026. Not a film, so these are off the running game: `-before` is a save on the title until then, `-0` the same with nothing home, `-9` with nine of the fourteen, and `whole.gif` the cloud rolling in and the ship coming down as the title opens (four home).

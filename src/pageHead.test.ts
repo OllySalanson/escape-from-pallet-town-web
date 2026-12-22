@@ -54,8 +54,9 @@ describe('the page head', () => {
 
   it('describes a shared link, with a picture at a full address that the build publishes', async () => {
     expect(meta('property', 'og:title')).toBe('Escape from Pallet Town');
-    expect(meta('property', 'og:description')).toMatch(/heist/);
-    expect(meta('name', 'description')).toMatch(/heist/);
+    // The game's one idea, on the card and on the search page alike.
+    expect(meta('property', 'og:description')).toMatch(/stole your whole town/);
+    expect(meta('name', 'description')).toMatch(/stole your whole town/);
     expect(new URL(PUBLISHED).pathname).toBe(GITHUB_PAGES_BASE);
     expect(meta('property', 'og:url')).toBe(PUBLISHED);
     expect(meta('name', 'twitter:card')).toBe('summary_large_image');
@@ -63,7 +64,7 @@ describe('the page head', () => {
     const image = meta('property', 'og:image');
     expect(image?.startsWith(PUBLISHED)).toBe(true);
     const published = await readFile(new URL(`public/${image!.slice(PUBLISHED.length)}`, root));
-    // The repository's own link preview, the same bytes (tools/readme/drawArt.mjs writes both).
+    // The repository's own link preview, the same bytes (tools/readme/art.mts writes both).
     expect(published.equals(await readFile(new URL('docs/readme/social-preview.png', root)))).toBe(true);
     expect([meta('property', 'og:image:width'), meta('property', 'og:image:height')]).toEqual([
       String(published.readUInt32BE(16)),

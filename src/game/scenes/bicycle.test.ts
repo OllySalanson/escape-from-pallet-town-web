@@ -150,7 +150,12 @@ const attachSceneStubs = (scene: WorldScene, controls: Record<string, FakeKey>):
     },
     scale: { width: BASE_STAGE_WIDTH, height: BASE_STAGE_HEIGHT, on: vi.fn(), off: vi.fn() },
     cameras: {
+      // A small room is drawn twice over, and its chips by a camera of their own (`display/screenCamera.ts`).
+      add: vi.fn(() => chainable()),
+      remove: vi.fn(),
       main: {
+        id: 1,
+        fadeEffect: {},
         fadeIn: vi.fn(),
         fadeOut: vi.fn(),
         flash: vi.fn(),
@@ -165,6 +170,7 @@ const attachSceneStubs = (scene: WorldScene, controls: Record<string, FakeKey>):
         worldView: { left: 0, right: BASE_STAGE_WIDTH, top: 0, bottom: BASE_STAGE_HEIGHT },
       },
     },
+    children: { list: [] },
     game: { loop: { frame: 0 } },
     input: {
       keyboard: {
