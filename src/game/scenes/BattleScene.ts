@@ -6848,12 +6848,11 @@ export class BattleScene extends Phaser.Scene {
     }
     this.lowMs += deltaMs;
     const lit = lowBeat(this.lowMs);
-    for (const ref of slotsOf(this.state, 'player')) {
-      const key = plateKey(ref.side, ref.slot);
-      const plate = this.plateFor(ref);
-      const maxHp = this.displayed.get(key)?.maxHp ?? 0;
+    // Optional: a test's stand-in has no plates.
+    for (const [key, plate] of this.plates ?? []) {
+      const maxHp = key.startsWith('player') ? (this.displayed.get(key)?.maxHp ?? 0) : 0;
       const hp = this.displayedHp.get(key) ?? 0;
-      if (!plate || !maxHp) {
+      if (!maxHp) {
         continue;
       }
       if (!plate.lowBeat) {
