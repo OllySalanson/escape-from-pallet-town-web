@@ -1089,6 +1089,12 @@ motion.
 `feel/loop.mjs <out> <before frames> <after frames>` lays two of them side by
 side as one loop, for a pull request.
 
+A stepped film cannot say whether a moment is smooth. `--live` can: given the
+game as it ships (`filmOnline.mjs --plain`), it leaves it on its own clock, times
+the gap between every two frames and keeps what the browser showed. The machine
+draws in software, so read its numbers beside the same moment of the build from
+before, never alone.
+
 A clip keeps the sounds the game asked for as well, in `sounds` in its
 `<moment>.json`, and `npx vite-node tools/film/listen.mts -- --clip=<that file>`
 says where in it there is nothing to hear.
