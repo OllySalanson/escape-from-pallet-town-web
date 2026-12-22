@@ -1684,7 +1684,8 @@ export class BaseScene extends Phaser.Scene {
     if (this.seaGlass) {
       return asExtra(shortcutsInHint(this.seaGlass.padKeys()));
     }
-    const moment = shortcutsInHint(this.hintText?.visible ? sourceText(this.hintText) : this.momentLine);
+    // Decorating, only part of the line is drawn (`decorateHost`).
+    const moment = shortcutsInHint(this.hintText?.visible && !this.decor ? sourceText(this.hintText) : this.momentLine);
     if (this.choosing || this.decor || this.phrasePicker) {
       return asExtra(moment);
     }
@@ -11422,7 +11423,8 @@ export class BaseScene extends Phaser.Scene {
         this.savedGame = this.saveManager.arrangeHome(layout) ?? withLayout(layout);
         this.redrawRoom(this.savedGame);
       },
-      showHint: (text) => this.showHint(text),
+      // Under a finger every key but OK is on the pad by name already, so only what OK does is drawn.
+      showHint: (text) => this.showHint(text, touchPlay() ? (/^\[SPACE\] .*?(?=  |$)/.exec(text)?.[0] ?? '') : true),
     };
   }
 
