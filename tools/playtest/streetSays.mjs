@@ -53,8 +53,10 @@ try {
     );
     await wait(350);
   };
-  /** One moment on: a fight fought, a box read, or `ms` of the street. True when it was the street. */
+  /** One moment on: a fight fought, a box read, or `ms` of the street, with whatever is called out written down. True when it was the street. */
   let fights = 0;
+  const heard = [];
+  let last = '';
   const live = async (ms) => {
     if (await page.evaluate(`${GAME}.scene.isActive('battle')`)) {
       fights += 1;
@@ -65,18 +67,24 @@ try {
       await until(sceneIs('world'), 'the raid again');
       return false;
     }
+    // Nobody calls out, or stands beside anything, on the card a lost raid ends on: that is not a pass.
+    if (!(await page.evaluate(sceneIs('world')))) throw new Error('the raid ended before the check did');
     if (await page.evaluate(`Boolean(${WORLD}.dialogBox?.visible || ${WORLD}.cutscene || ${WORLD}.pendingBattle || ${WORLD}.trainerPrompt)`)) {
       await press('Space');
       await wait(200);
       return false;
     }
     await wait(ms);
+    const now = await page.evaluate(`(() => { const s = ${WORLD}.villageCall?.saying; return s ? s.id + '|' + s.words : ''; })()`);
+    if (now && now !== last) heard.push(now.split('|')[1]);
+    last = now;
     return true;
   };
   /** There, or right beside it when somebody is standing on it. */
   const walkTo = async (goal) => {
     for (let i = 0; i < 700; i += 1) {
-      if (!(await live(100)) || !(await page.evaluate(sceneIs('world')))) continue;
+      // Asked mid-step, the next press goes one tile past.
+      if (!(await live(100)) || (await page.evaluate(`Boolean(${WORLD}.targetTile)`))) continue;
       // The next step of the shortest way there, or to as near as can be stood.
       const { key, off } = await page.evaluate(`(() => { const w = ${WORLD}; const goal = ${JSON.stringify(goal)}; const name = (p) => p.x + ',' + p.y;
         const ways = [['ArrowUp', 0, -1], ['ArrowDown', 0, 1], ['ArrowLeft', -1, 0], ['ArrowRight', 1, 0]];
@@ -103,30 +111,28 @@ try {
   await wait(1500);
   await walkTo(STREET);
 
-  const heard = [];
-  let last = '';
+  const onTheWay = heard.length;
+  let pictured = false;
   for (let ms = 0; ms < LISTEN_MS; ) {
-    if (!(await live(200))) continue;
-    ms += 200;
-    const now = await page.evaluate(`(() => { const s = ${WORLD}.villageCall?.saying; return s ? s.id + '|' + s.words : ''; })()`);
-    if (now && now !== last) {
-      heard.push(now.split('|')[1]);
-      if (heard.length === 1) {
-        await wait(300);
-        await picture('street');
-      }
+    if (await live(200)) ms += 200;
+    // The third time of the same words, or whatever the street is like by the end.
+    if (!pictured && last && heard.filter((words) => words === heard.at(-1)).length === 3) {
+      await wait(300);
+      await picture('street');
+      pictured = true;
     }
-    last = now;
   }
-  await picture('street-later');
+  if (!pictured) await picture('street');
   const times = Object.entries(heard.reduce((all, words) => ({ ...all, [words]: (all[words] ?? 0) + 1 }), {})).sort((one, other) => other[1] - one[1]);
-  console.log(`  ${LISTEN_MS / 1000} seconds, ${fights} fights: ${times.map(([words, count]) => `${count}x "${words}"`).join(', ')}`);
+  console.log(`  ${onTheWay} heard on the way, then ${LISTEN_MS / 1000} seconds, ${fights} fights: ${times.map(([words, count]) => `${count}x "${words}"`).join(', ')}`);
   check(heard.length > 0 && times.every(([, count]) => count === 1), 'nobody says the same thing twice');
 
   // Their own things, where they fell, and who stands right beside them.
   const lies = await page.evaluate(`(() => { const w = ${WORLD}; const s = w.runSession; delete (s.trainerBags ??= {})['bag:lost-haul'];
     s.lostHaul = { mapId: w.currentMap.id, position: ${JSON.stringify(THINGS)}, items: [{ itemId: 'potion', quantity: 2 }], pokemon: [] }; w.layLostHaul(); return s.trainerBags['bag:lost-haul']?.position ?? null; })()`);
   if (!lies) throw new Error('their things were never laid');
+  // The raid's clock is put back to its start: the listening took most of it.
+  await page.evaluate(`${WORLD}.runSession.manager.elapsedMsValue = 0`);
   let beside = 0;
   const watched = 60_000;
   for (let ms = 0; ms < 10_000 + watched; ) {
