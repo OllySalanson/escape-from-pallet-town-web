@@ -437,7 +437,7 @@ describe('the pack opened over what it is making room for', () => {
     const scene = packOver(new Bag(), () => answer, () => [{ row: 2, itemId: 'potion', quantity: 1 }]);
     scene.render();
     scene.takeFind(2);
-    expect(scene.menuOverlay.root.innerHTML).toContain('No room for the Potion yet.');
+    expect(scene.menuOverlay.root.innerHTML).toContain('No room for the POTION yet.');
     expect(scene.close).not.toHaveBeenCalled();
 
     answer = 'over';

@@ -35,6 +35,7 @@ import { bikeAction } from '../world/bicycle';
 import { openMoveChooser } from '../ui/MoveChooserOverlay';
 import { itemIcon } from '../ui/icons';
 import { MenuOverlay } from '../ui/MenuOverlay';
+import { fireRedCaps } from '../ui/fireRedCaps';
 import { fromMouse, GridArranging } from '../ui/gridArranging';
 import { dragSource, dropTarget, MenuDrag, type DragRef, type DropAnswer } from '../ui/menuDrag';
 import { dockSidePanel, type SidePanelView } from '../ui/sidePanel';
@@ -719,7 +720,7 @@ export class BagScene extends Phaser.Scene {
         const item = ITEMS[itemId];
         const squares = this.squares(itemId);
         const fits = this.bag.wouldTakeFind(itemId);
-        const help = `${item.displayName}, ${squares} ${squares === 1 ? 'square' : 'squares'}. ${fits ? 'ENTER takes it.' : 'No room for it yet.'}`;
+        const help = `${fireRedCaps(item.displayName)}, ${squares} ${squares === 1 ? 'square' : 'squares'}. ${fits ? 'ENTER takes it.' : 'No room for it yet.'}`;
         return pixelItemTile(item, itemCountTag(itemId, quantity), `data-take="${row}" data-help="${escapeAttribute(help)}" ${dragSource('find', row)}`, fits ? [] : ['no-room']);
       })
       .join('');
@@ -738,7 +739,7 @@ export class BagScene extends Phaser.Scene {
       return;
     }
     if (answer === 'refused') {
-      this.status = `No room for the ${ITEMS[find.itemId].displayName} yet.`;
+      this.status = `No room for the ${fireRedCaps(ITEMS[find.itemId].displayName)} yet.`;
     }
     this.render([`[data-take="${row}"]`, '[data-take]']);
     if (answer === 'taken') {
@@ -1140,7 +1141,7 @@ export class BagScene extends Phaser.Scene {
   private dropAnswer(source: DragRef, target: DragRef): DropAnswer | null {
     if (source.kind === 'find') {
       const find = this.finds?.left().find(({ row }) => row === Number(source.id));
-      return find && target.kind === 'pack' ? (this.bag.wouldTakeFind(find.itemId) ? { ok: true } : { ok: false, why: `No room for the ${ITEMS[find.itemId].displayName} yet.` }) : null;
+      return find && target.kind === 'pack' ? (this.bag.wouldTakeFind(find.itemId) ? { ok: true } : { ok: false, why: `No room for the ${fireRedCaps(ITEMS[find.itemId].displayName)} yet.` }) : null;
     }
     const item = source.kind === 'item' ? this.itemById(source.id) : undefined;
     const pokemon = target.kind === 'mon' ? this.party.pokemon[Number(target.id)] : undefined;
