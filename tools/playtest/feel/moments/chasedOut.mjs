@@ -18,7 +18,7 @@ export default async ({ page, deploy, world, press, wait, film }) => {
         }
         for (const [key, dx, dy] of ways) {
           const tile = { x: at.x - dx, y: at.y - dy }, name = tile.x + ',' + tile.y;
-          if (home.has(name) || w.collisionData[tile.y]?.[tile.x] !== false || w.currentMap.warps.some(({ source }) => source.x === tile.x && source.y === tile.y)) continue;
+          if (home.has(name) || w.collisionData[tile.y]?.[tile.x] !== false || w.isBlocked(tile) || w.currentMap.warps.some(({ source }) => source.x === tile.x && source.y === tile.y)) continue;
           home.set(name, { key, steps: at.steps + 1, next: at.x + ',' + at.y, ...tile });
           queue.push(home.get(name));
         }
@@ -51,10 +51,11 @@ export default async ({ page, deploy, world, press, wait, film }) => {
     if (key) await page.keyDown(key);
     held = key;
   };
-  const note = async () => said.push(await world(`(w.hunterStepsAway?.() ?? '-') + '@' + Math.round(w.runSession.manager.snapshot().remainingMs / 100) / 10`));
+  // Where they are, so a walk that was stopped says where.
+  const note = async () => said.push(await world(`w.currentTile.x + ',' + w.currentTile.y + ' ' + (w.hunterStepsAway?.() ?? '-') + '@' + Math.round(w.runSession.manager.snapshot().remainingMs / 100) / 10`));
   const keys = {};
   for (let at = 600; at < 5400; at += 30) keys[at] = at % 600 === 0 ? async () => { await note(); await steer(); } : steer;
   await film(5400, keys);
   if (held) await page.keyUp(held);
-  console.log(JSON.stringify(from), 'steps away @ clock:', said.join(' '));
+  console.log(JSON.stringify(from), 'steps away @ clock:', said.join(' | '));
 };
