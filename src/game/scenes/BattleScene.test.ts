@@ -2036,7 +2036,7 @@ describe('a level reached in the middle of a trainer battle', () => {
     const played: unknown[] = [];
     const later: { ms: number; run: () => void }[] = [];
     const internals = scene as unknown as { onMessagesComplete(): void; time: unknown; movePictures: unknown };
-    internals.movePictures = { play: (look: string, lands: number, from: { x: number }, at: { x: number }) => played.push({ look, across: at.x > from.x, lands: lands > 0 }), update: () => undefined };
+    internals.movePictures = { play: (look: string, lands: number, from: { x: number }, at: { x: number }) => played.push({ look, across: at.x > from.x, lands: lands > 0 }), also: () => undefined, still: () => undefined, update: () => undefined };
     dialog.isCurrentMessageComplete = true;
     for (let step = 0; step < 40 && dialog.shownMessages.at(-1) !== 'SQUIRTLE learned BUBBLE!'; step += 1) {
       later.length = 0;
