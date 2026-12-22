@@ -6,7 +6,7 @@ import { getSpeciesById } from '../pokemon/species';
 import type { Stash } from '../stash';
 import { createStartingStash } from '../stash';
 import { inTheArch, kitRoom, paintKitRoom } from './kitRoomArt';
-import { HOP_MS, THE_BAG, acrossRescue, hopAt, opensOn, rescueShown, rescueSpots, rescueWords } from './rescueShown';
+import { HOP_MS, SAGS_MS, THE_BAG, acrossRescue, bouncedBy, hopAt, opensOn, rescueShown, rescueSpots, rescueWords } from './rescueShown';
 
 /** A loadout as the hall opens it, on a save whose partner is a Charmander, with these others going. */
 function flowWith(others: readonly (readonly [string, string, number])[], items: Readonly<Record<string, number>> = { potion: 3 }, capacity?: ConstructorParameters<typeof DeploymentFlow>[2]): DeploymentFlow {
@@ -43,7 +43,7 @@ describe('RESCUE, where a friend goes up on the cap', () => {
 
     expect(opensOn(shown)).toBe('pidgey-1');
     expect(rescueWords(shown, 'pidgey-1', fitsOnTheCap)).toEqual({ name: 'PIDGEY  Lv.6', fate: 'SAFE', press: 'HOP DOWN', not: null });
-    expect(rescueWords(shown, 'meowth-1', fitsOnTheCap)).toMatchObject({ fate: 'AT RISK', press: 'RIDE ON MY CAP' });
+    expect(rescueWords(shown, 'meowth-1', fitsOnTheCap)).toMatchObject({ fate: 'AT RISK', press: 'HOP UP' });
   });
 
   it('keeps the partner safe on the floor, with nothing to press', () => {
@@ -171,6 +171,12 @@ describe('where everybody stands at RESCUE', () => {
     expect(hopAt(0, floor, cap)).toEqual({ share: 0, over: 0 });
     expect(hopAt(HOP_MS, floor, cap)).toEqual({ share: 1, over: 0 });
     expect(hopAt(HOP_MS / 2, floor, cap).over).toBeGreaterThan(26);
+  });
+
+  it('one too big bounces whoever is up there, and they are down again after it', () => {
+    expect(bouncedBy(HOP_MS)).toBe(0);
+    expect(bouncedBy(HOP_MS + SAGS_MS / 2)).toBe(30);
+    expect(bouncedBy(HOP_MS * 2 + SAGS_MS)).toBe(0);
   });
 });
 

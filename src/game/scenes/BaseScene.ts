@@ -621,7 +621,7 @@ let lastLandedBy: LastLanding | null = null;
 /** What the keys do at the edge, for the controls bar (`base/atTheEdge.ts`). */
 const EDGE_HINT = '[SPACE] JUMP   [P] TEAM   [B] THINGS   [ESC] BACK';
 /** And at RESCUE (`base/atRescue.ts`). */
-const RESCUE_HINT = '[SPACE] KEEP SAFE   [P] TEAM   [B] THINGS   [ESC] BACK';
+const RESCUE_HINT = '[SPACE] KEEP SAFE   [P] TEAM   [B] BAG   [ESC] BACK';
 const NO_EDGE_PRESSES: EdgePresses = { left: false, right: false, up: false, down: false, jump: false, back: false, team: false, things: false };
 /**
  * The room whose keeper has a favour to say as the player comes back into it

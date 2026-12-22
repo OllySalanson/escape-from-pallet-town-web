@@ -212,7 +212,7 @@ async function play(stage, size) {
     const team = SAVES[stage].team.map(({ id, pokemon }) => ({ id, who: pokemon.speciesId }));
     const rider = first.friends.find(({ onTheCap }) => onTheCap)?.who;
     const other = team.find(({ who }) => who !== rider && !first.friends.find((each) => each.who === who).tooBig && !first.friends.find((each) => each.who === who).safe);
-    check(rider !== undefined, `somebody is up there already (${rider})`);
+    check(first.friends.some(({ partner, safe }) => safe && !partner), `somebody is kept safe already (${rider ?? 'nobody on the cap'})`);
     if (other) {
       if (args.includes('--hop')) {
         await pressOn(other.id, other.who);
@@ -264,7 +264,9 @@ async function play(stage, size) {
     await until(still, `RESCUE again after ${on}`);
   }
   check(true, 'TEAM and BAG open and come back to it');
-  const chosen = JSON.stringify((await rescue()).friends);
+  // Room to spare is filled for the next raid by whoever fits it, so there may be one more by then: never one fewer.
+  const safeNow = async () => (await rescue()).friends.filter(({ safe }) => safe).map(({ who, onTheCap }) => `${who}${onTheCap ? ' on the cap' : ''}`);
+  const chosen = await safeNow();
   if (phone) await tapOn('back');
   else await key('Escape');
   await until(`${GAME}.scene.getScene('base').rescue === null`, 'the hall again');
@@ -275,5 +277,6 @@ async function play(stage, size) {
   await toTheStation();
   await key('Space');
   await until(still, 'RESCUE after a reload');
-  check(JSON.stringify((await rescue()).friends) === chosen, 'and it is all as it was left after a reload');
+  const after = await safeNow();
+  check(chosen.every((each) => after.includes(each)), `and after a reload they are safe still (${chosen}; now ${after})`);
 }

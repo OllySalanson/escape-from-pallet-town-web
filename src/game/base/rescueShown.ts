@@ -146,7 +146,7 @@ export interface RescueWords {
   /** What becomes of it if the raid is lost, in the jump's own two words (`base/heldBreath.ts`). */
   readonly fate: 'SAFE' | 'AT RISK';
   /** What a press does, or null where it does nothing. */
-  readonly press: 'RIDE ON MY CAP' | 'HOP DOWN' | 'KEEP SAFE' | 'LET GO' | null;
+  readonly press: 'HOP UP' | 'HOP DOWN' | 'KEEP SAFE' | 'LET GO' | null;
   /** Why a press does nothing, where it is worth a word. */
   readonly not: 'TOO BIG' | null;
 }
@@ -168,7 +168,7 @@ export function rescueWords(shown: RescueShown, chosen: string, fitsOnCap: (spec
   if (friend.tooBig) {
     return { name, fate: 'AT RISK', press: null, not: 'TOO BIG' };
   }
-  return { name, fate: 'AT RISK', press: fitsOnCap(friend.species) ? 'RIDE ON MY CAP' : 'KEEP SAFE', not: null };
+  return { name, fate: 'AT RISK', press: fitsOnCap(friend.species) ? 'HOP UP' : 'KEEP SAFE', not: null };
 }
 
 // -- how they move -----------------------------------------------------------------
@@ -184,4 +184,14 @@ export function hopAt(elapsedMs: number, from: { readonly y: number }, to: { rea
   // Up on to something needs the height at the end of it, and down off it at the start: clear of both by the same.
   const height = 26 + Math.abs(from.y - to.y) * 0.18;
   return { share, over: Math.round(Math.sin(share * Math.PI) * height) };
+}
+
+/** How far whoever is up there already is bounced while one too big tries, so the two are never one muddle: up as it lands, down again as it goes. */
+export function bouncedBy(triesMs: number): number {
+  const landed = triesMs - HOP_MS;
+  if (landed <= 0) {
+    return 0;
+  }
+  const share = landed < SAGS_MS ? Math.min(1, landed / 80) : Math.max(0, 1 - (landed - SAGS_MS) / 140);
+  return Math.round(share * 30);
 }

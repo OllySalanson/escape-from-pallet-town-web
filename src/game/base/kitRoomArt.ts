@@ -60,8 +60,9 @@ export function kitRoom(width: number, height: number, over: number, under: numb
   // Room between them for the bag, or it hides the player's legs.
   const stood = front - between(room * 0.13, 34, 58);
   const wallFoot = stood - between(room * 0.16, 30, 62);
-  const half = between(width * 0.14, 46, 54);
-  const top = Math.max(over + 7, wallFoot - between(room * 0.62, 88, 190));
+  // A phone held upright has far more wall: the arch is wider and taller there, and the rail and its boards with it.
+  const half = between(width * 0.14 + (room - 186) * 0.05, 46, 64);
+  const top = Math.max(over + 7, wallFoot - between(room * 0.64, 88, 246));
   const rail = Math.max(over + 1, top - 2);
   const apart = between(width * 0.41, 132, 164);
   const fire = wallFoot - 34;

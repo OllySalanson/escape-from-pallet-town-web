@@ -23,6 +23,7 @@ import {
   THE_BAG,
   acrossRescue,
   bagIsSafe,
+  bouncedBy,
   hopAt,
   opensOn,
   rescueSpots,
@@ -465,6 +466,7 @@ export class RescueView {
 
   private drawFigures(room: KitRoom, head: { readonly x: number; readonly y: number }, stands: boolean): void {
     const spots = this.spots;
+    const trying = this.figures.find(({ hop }) => hop?.tries)?.hop;
     this.figures.forEach((figure, index) => {
       const friend = this.shown.friends[index];
       const [under] = BATTLE_PIC_COORDS[friend.dexId] ?? [0, 0, 0, 0];
@@ -482,7 +484,8 @@ export class RescueView {
       } else {
         const hops = figure.pleasedMs < 300 ? Math.round(Math.sin((figure.pleasedMs / 300) * Math.PI) * 9) : 0;
         const breath = this.host.still ? 0 : Math.floor((this.ms + spot.x * 7) / 460) % 2;
-        at = { x: at.x, y: at.y - hops - (hops === 0 ? breath : 0) };
+        const bounced = friend.rides && trying ? bouncedBy(trying.ms) : 0;
+        at = { x: at.x, y: at.y - hops - bounced - (hops === 0 && bounced === 0 ? breath : 0) };
       }
       if (!up) {
         this.shadow(spot.x, spot.y - 1, 17);
@@ -492,7 +495,7 @@ export class RescueView {
         .setPosition(at.x, at.y)
         // They look in towards the player, whichever side of them they are on.
         .setFlipX(!friend.rides && spot.x < room.middle)
-        .setDepth(up ? UP_DEPTH : FIGURE_DEPTH + (spot.y - room.stood) * 0.02 - index * 0.001);
+        .setDepth(hop?.tries ? UP_DEPTH + 0.1 : up ? UP_DEPTH : FIGURE_DEPTH + (spot.y - room.stood) * 0.02 - index * 0.001);
     });
   }
 
