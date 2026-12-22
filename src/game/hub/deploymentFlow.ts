@@ -116,6 +116,9 @@ export const BASE_LOADOUT_CAPACITY: LoadoutCapacity = {
  */
 export type SecureFit = 'fits' | 'grow' | 'never';
 
+/** What RESCUE's press on a friend or the bag did: up, down, too big to, or nothing at all. */
+export type RescueAnswer = 'up' | 'down' | 'too-big' | 'no';
+
 /**
  * Why a Pokemon fits no container, as the middle of a sentence. It is nearly
  * always its height: a third stage is three squares tall and the container is
@@ -222,6 +225,8 @@ export class DeploymentFlow {
    * screen arguing with the person using it.
    */
   private secureTouched = false;
+  /** Things a friend took the room of at RESCUE, to go back when it hops down (`rescueFriend`). */
+  private readonly stoodAside = new Map<ItemId, number>();
   /**
    * The seats the player chose in each container, carried in from the save and
    * out again on deploy. Empty means nothing has been arranged, which is the
@@ -1202,6 +1207,66 @@ export class DeploymentFlow {
     }
     this.securedPokemonIds = previous;
     return this.noRoomForPokemonMessage(id);
+  }
+
+  /**
+   * RESCUE's one press on a friend (`../base/atRescue.ts`): up on to the
+   * player's cap, so it comes home whatever happens, or down off it again.
+   *
+   * A friend takes the room it needs rather than being refused it: whatever
+   * things were in its way step out, and step back in when it hops down. With
+   * nobody up there the medicine in the bag is what is kept, as it always is
+   * when no Pokemon is (`autofillSecureSlot`), until a catch wants the place
+   * (`../run/catchKeptSafe.ts`).
+   */
+  public rescueFriend(id: string): RescueAnswer {
+    if (!this.party.some((stored) => stored.id === id) || this.isPartnerPlace(id)) {
+      return 'no';
+    }
+    const kept = this.securedPokemon.map((stored) => stored.id);
+    if (kept.includes(id)) {
+      this.keepOnly(kept.filter((other) => other !== id));
+      return 'down';
+    }
+    if (this.secureFit(id) !== 'fits') {
+      return 'too-big';
+    }
+    // The one just asked for first: whoever will not go in beside it makes way.
+    this.keepOnly([id, ...[...kept].reverse()]);
+    return 'up';
+  }
+
+  /** RESCUE's press on the bag: everybody down, and what heals in it kept instead. */
+  public rescueBag(): RescueAnswer {
+    if (this.securedPokemon.length === 0) {
+      return 'no';
+    }
+    this.keepOnly([]);
+    return 'up';
+  }
+
+  /** Keeps these, the first of them first, and then as many of the things kept before them as still go in. */
+  private keepOnly(pokemonIds: readonly string[]): void {
+    for (const { itemId, quantity } of this.securedItems) {
+      this.stoodAside.set(itemId, Math.max(quantity, this.stoodAside.get(itemId) ?? 0));
+    }
+    const fill = autofillSecureSlot(
+      this.party
+        .filter(({ id }) => pokemonIds.includes(id))
+        .map((stored) => ({ id: stored.id, level: stored.pokemon.level, cargo: pokemonCargo(stored.id, stored.pokemon) })),
+      { pokemon: true, pokemonIds, items: [...this.stoodAside].map(([itemId, quantity]) => ({ itemId, quantity })) },
+      this.secureGrid,
+      this.securePokemonSlots,
+      (itemId) => this.itemQuantity(itemId),
+      this.packedMedicine,
+    );
+    this.secureTouched = true;
+    this.securedPokemonIds = [...fill.pokemonIds];
+    this.securedItemCounts.clear();
+    for (const { itemId, quantity } of fill.items) {
+      this.securedItemCounts.set(itemId as ItemId, quantity);
+    }
+    this.holdLayouts();
   }
 
   /**

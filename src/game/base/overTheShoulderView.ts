@@ -17,6 +17,7 @@ import type { ArenaDiveView } from './arenaDiveView';
 import { shipBob } from './planetHeist';
 import { PlanetShipView } from './planetShipView';
 import { PARTNER_FEET_PIXEL_Y, PARTNER_FRAME, followerAssetPath, followerTextureKey, partnerFrame } from './partner';
+import { drawSafeHouse, SAFE_HOUSE_ICON } from './safeHouse';
 import {
   FLOOR_MIDDLE,
   GOES_OUT_MS,
@@ -758,13 +759,9 @@ export class OverTheShoulderView {
         foot = bar.y - 1;
       }
       if (back.member.safe) {
-        const x = Math.round(middle) - 10;
-        const y = foot - 21;
-        drawPixelWindow(g, { x, y, width: 20, height: 19 }, { fill: 0xffffff });
-        g.fillStyle(0xffffff, 1).fillRect(x + 8, y + 18, 4, 1).fillRect(x + 9, y + 19, 2, 1);
-        g.fillStyle(0x171717, 1).fillRect(x + 7, y + 18, 1, 1).fillRect(x + 12, y + 18, 1, 1).fillRect(x + 8, y + 19, 1, 1).fillRect(x + 11, y + 19, 1, 1).fillRect(x + 9, y + 20, 2, 1);
-        const icon = (this.houses[house] ??= this.host.scene.add.image(0, 0, iconTextureKey('home')).setOrigin(0, 0).setScrollFactor(0).setDepth(SAYS_DEPTH + 0.1));
-        icon.setVisible(true).setPosition(x + 2, y + 1);
+        const at = drawSafeHouse(g, middle, foot);
+        const icon = (this.houses[house] ??= this.host.scene.add.image(0, 0, SAFE_HOUSE_ICON).setOrigin(0, 0).setScrollFactor(0).setDepth(SAYS_DEPTH + 0.1));
+        icon.setVisible(true).setPosition(at.x, at.y);
         house += 1;
       }
     }

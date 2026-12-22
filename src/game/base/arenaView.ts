@@ -174,7 +174,8 @@ const LIGHT_TEXTURE = 'arena-landing-light';
 const haloTexture = (light: WindowLight): string => `arena-landing-halo-${light}`;
 const LIFTING_TEXTURE = 'arena-lifting-cloud';
 const MIST_TEXTURE = 'arena-mist';
-const FLAME_TEXTURE = 'arena-flame';
+/** The hall's own fire, a frame to each lick of it by number: whatever else burns in it burns with this. */
+export const FLAME_TEXTURE = 'arena-flame';
 const HALO_TEXTURE = 'arena-halo';
 const POOL_TEXTURE = 'arena-pool';
 const FLARE_TEXTURE = 'arena-flare';
@@ -264,6 +265,7 @@ const FLAME_FRAMES: readonly (readonly string[])[] = [
     '....rrrr...',
   ],
 ];
+export const FLAME_FRAME_COUNT = FLAME_FRAMES.length;
 
 const FLAME_INKS: Readonly<Record<string, readonly [number, number, number]>> = {
   r: [216, 56, 24],
