@@ -3408,7 +3408,8 @@ export class BaseScene extends Phaser.Scene {
       // way in's name plate over the pit stood behind the ball's card on a
       // phone, its last three letters peeking out (newcomer bug hunt, 6 Dec 2026).
       this.aimed = null;
-    } else if (this.edge || (!this.targetTile && beforeTheGate(this.currentTile) && !this.homecomingHeld)) {
+    } else if (this.edge || this.arenaPanel === 'rim' || (!this.targetTile && beforeTheGate(this.currentTile) && !this.homecomingHeld)) {
+      // At the edge, or on the way up to it with the moves somebody could learn asked first (`askTheMoves`).
       this.aimed = arena.share.landings.find((landing) => landing.id === kit.flow.insertionId) ?? null;
       this.railTileRead = this.currentTile;
     } else if (this.dialogBox.visible) {

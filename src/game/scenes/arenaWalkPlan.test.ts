@@ -119,7 +119,7 @@ describe('calling off a walk the pointer asked for', () => {
   });
 });
 
-describe('a way in chosen before the rim has been explained', () => {
+describe('a way in chosen on the way to the edge', () => {
   const share = shareTheRim(
     insertionsOn('greystone-vale').map((insertion) => ({ id: insertion.id, tile: insertion.position })),
     pitFrameFor(384, 384),
@@ -141,6 +141,7 @@ describe('a way in chosen before the rim has been explained', () => {
       kit: { flow },
       telescope: null,
       arenaPanel: null,
+      edge: null,
       fogLift: null,
       targetTile: null,
       aimed: null,
@@ -151,13 +152,19 @@ describe('a way in chosen before the rim has been explained', () => {
     return { scene, flow, frame };
   }
 
-  it('is still chosen while the marshal explains it, and when the panel opens', () => {
+  /** What is up between choosing and jumping: the view over their shoulder, and the moves to learn asked before it (`askTheMoves`). */
+  const UP_AT_THE_RAIL = [
+    ['the view over their shoulder', { edge: {} }, { edge: null }],
+    ['the moves somebody could learn', { arenaPanel: 'rim' }, { arenaPanel: null }],
+  ] as const;
+
+  it.each(UP_AT_THE_RAIL)('is still chosen while the marshal talks, and with %s up', (_what, up) => {
     const { scene, flow, frame } = atTheRail(true);
     frame();
     frame();
     expect(flow.insertionId).toBe(elsewhere.id);
     (scene.dialogBox as { visible: boolean }).visible = false;
-    scene.arenaPanel = 'rim';
+    Object.assign(scene, up);
     frame();
     expect(flow.insertionId).toBe(elsewhere.id);
     expect(scene.aimed).toBe(elsewhere);
@@ -169,11 +176,11 @@ describe('a way in chosen before the rim has been explained', () => {
     expect(flow.insertionId).toBe(under.id);
   });
 
-  it('is still chosen after the card is put away, until the player takes a step', () => {
+  it.each(UP_AT_THE_RAIL)('is still chosen after %s is put away, until the player takes a step', (_what, up, away) => {
     const { scene, flow, frame } = atTheRail(false);
-    scene.arenaPanel = 'rim';
+    Object.assign(scene, up);
     frame();
-    scene.arenaPanel = null;
+    Object.assign(scene, away);
     frame();
     frame();
     expect(flow.insertionId).toBe(elsewhere.id);
