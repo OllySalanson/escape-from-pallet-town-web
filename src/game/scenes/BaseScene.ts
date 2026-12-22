@@ -1101,6 +1101,8 @@ export class BaseScene extends Phaser.Scene {
   private stepCarryMs: number | null = null;
   /** The fewest steps the player has been from whoever has still to ask for the next thing, out in the yard (`wentPastThem`). */
   private nearestToThem: number | undefined = undefined;
+  /** The "!" over the player as somebody they walked past calls and comes running (`theyComeAfterYou`). */
+  private startled: Phaser.GameObjects.Graphics | undefined = undefined;
   private pushingAgainst: Direction | null = null;
   private lookMs = 0;
   private leaving = false;
@@ -2038,6 +2040,7 @@ export class BaseScene extends Phaser.Scene {
     this.stepCarryMs = null;
     this.pushingAgainst = null;
     this.nearestToThem = undefined;
+    this.startled = undefined;
     this.lookMs = 0;
     this.hintShown = '';
     this.hintPlate = null;
@@ -8937,7 +8940,7 @@ export class BaseScene extends Phaser.Scene {
         [...(this.harbourLife?.standing('person') ?? []), ...(this.harbourLife?.standing('pokemon') ?? [])].some(
           (tile) => sameTile(tile, above),
         ));
-    this.playerHeadMark.setVisible(!covered && this.runnerWayMarks?.overThePlayer !== true && !this.headMarkOnAThought());
+    this.playerHeadMark.setVisible(!covered && this.startled === undefined && this.runnerWayMarks?.overThePlayer !== true && !this.headMarkOnAThought());
   }
 
   /** Where the player's head mark is drawn, in the world. A Graphics has no bounds of its own: the chevron's are its painted rectangles. */
@@ -11321,7 +11324,8 @@ export class BaseScene extends Phaser.Scene {
     const beside = this.besideThePlayer(true);
     const inTheHall = this.place.room !== null;
     const ask = (walker: ScriptedWalker | null): void => {
-      heard?.destroy();
+      this.startled?.destroy();
+      this.startled = undefined;
       if (walker) {
         this.turnToward(walker.tile);
         walker.face(facingToward(walker.tile, this.currentTile));
@@ -11339,13 +11343,12 @@ export class BaseScene extends Phaser.Scene {
         }
       });
     };
-    let heard: Phaser.GameObjects.Graphics | null = null;
     this.say([saidBy(name, COMES_AFTER_YOU)], [], () => {
       if (!beside) {
         ask(null);
         return;
       }
-      heard = drawEmoteBubble(this, 'exclaim').setPosition(
+      this.startled = drawEmoteBubble(this, 'exclaim').setPosition(
         Math.round(this.player.x + TILE_SIZE / 2 - BUBBLE_WIDTH / 2),
         Math.round(this.player.y + CHARACTER_HEAD_PIXEL_Y + lookHeadDrop(this.playerTexture) - BUBBLE_HEIGHT),
       );
@@ -11356,6 +11359,7 @@ export class BaseScene extends Phaser.Scene {
       this.dropShoreKeeper();
       const walker = ScriptedWalker.standing(this, errand.speaker, seen[0], facingToward(seen[0], this.currentTile), COMES_AFTER_YOU_STEP_MS);
       this.walkers.push(walker);
+      this.turnToward(seen[0]);
       walker.walk(seen, () => ask(walker));
     });
     return true;
