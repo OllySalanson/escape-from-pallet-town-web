@@ -1,9 +1,10 @@
 import type Phaser from 'phaser';
 import { iconTextureKey } from '../ui/icons';
-import { PLANET_SHIP, PLANET_SHIP_TEXTURE, PLANET_THINGS_TEXTURE, stillTaken, THINGS_TAKEN, thingOnRing } from './planetHeist';
+import { followerTextureKey, partnerFrame } from './partner';
+import { PIKACHU_TAKEN, PLANET_SHIP, PLANET_SHIP_TEXTURE, PLANET_THINGS_TEXTURE, RIDING, RING_STARTS_MS, stillTaken, thingOnRing } from './planetHeist';
 
 /** How far round the ring has turned: one ship, wherever it is drawn, so the hall drawn afresh or seen over a shoulder has it turn on. */
-let ringMs = 0;
+let ringMs = RING_STARTS_MS;
 
 /**
  * TEAM PLANET's ship with the town's things going round its ring, those that
@@ -16,17 +17,25 @@ export class PlanetShipView {
   private readonly still: boolean;
   private readonly hull: Phaser.GameObjects.Image;
   private readonly ring: { readonly back: Phaser.GameObjects.Image; readonly front: Phaser.GameObjects.Image };
-  /** The town's things still on the ring, each at its place round it, as its icon and as the small picture of it far off. */
+  /** The town's things still on the ring, each at its place round it, as its icon - PIKACHU as he walks - and as the small picture of it far off. */
   private readonly things: readonly { readonly place: number; readonly near: Phaser.GameObjects.Image; readonly far: Phaser.GameObjects.Image }[];
 
   public constructor(scene: Phaser.Scene, still: boolean, missionsHome: number) {
     this.still = still;
     cutShip(scene);
-    const image = (texture: string, frame?: string): Phaser.GameObjects.Image => scene.add.image(0, 0, texture, frame).setOrigin(0.5, 0.5);
+    const image = (texture: string, frame?: string | number): Phaser.GameObjects.Image => scene.add.image(0, 0, texture, frame).setOrigin(0.5, 0.5);
     this.ring = { back: image(PLANET_SHIP_TEXTURE, 'near.back'), front: image(PLANET_SHIP_TEXTURE, 'near.front') };
     this.hull = image(PLANET_SHIP_TEXTURE, 'near.hull');
-    this.things = THINGS_TAKEN.flatMap((thing, place) =>
-      stillTaken(thing, missionsHome) ? [{ place, near: image(iconTextureKey(thing.icon)), far: image(PLANET_THINGS_TEXTURE, thing.icon) }] : [],
+    this.things = RIDING.flatMap((thing) =>
+      stillTaken(thing, missionsHome)
+        ? [
+            {
+              place: thing.place,
+              near: thing.name === PIKACHU_TAKEN.species ? image(followerTextureKey(PIKACHU_TAKEN.species), partnerFrame('down', 0)) : image(iconTextureKey(thing.name)),
+              far: image(PLANET_THINGS_TEXTURE, thing.name),
+            },
+          ]
+        : [],
     );
     this.container = scene.add.container(0, 0, [this.ring.back, this.hull, this.ring.front, ...this.things.flatMap(({ near, far }) => [near, far])]);
   }
@@ -75,7 +84,7 @@ function cutShip({ textures }: Phaser.Scene): void {
       name(PLANET_SHIP_TEXTURE, `${size}.${part}`, PLANET_SHIP[size][part]);
     }
   }
-  for (const { icon, small } of THINGS_TAKEN) {
-    name(PLANET_THINGS_TEXTURE, icon, small);
+  for (const { name: thing, small } of RIDING) {
+    name(PLANET_THINGS_TEXTURE, thing, small);
   }
 }
