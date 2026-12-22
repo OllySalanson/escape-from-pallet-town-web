@@ -533,7 +533,7 @@ export const SOUND_EFFECTS = {
   },
   planetLooms: {
     channel: 'hall',
-    moment: "In a film: TEAM PLANET's ship comes down over the town",
+    moment: "TEAM PLANET's ship comes down over the town in a film, or goes over a raid (`moments/shipOver.ts`)",
     // Two low notes a hair apart, so they beat against each other: something very big, very near.
     tones: [sweep(saw(82, 1.5, 0.055), 92), sweep(saw(86, 1.5, 0.05), 97), sweep(noise(160, 1.4, 0.05), 420)],
   },

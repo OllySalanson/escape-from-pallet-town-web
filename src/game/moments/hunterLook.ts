@@ -29,20 +29,23 @@ export interface LookOptions {
   readonly over: () => void;
 }
 
+/** The bottom of somebody's picture, which is where they stand. */
+export const footOf = ({ x, y, displayWidth, displayHeight, originX, originY }: Phaser.GameObjects.Sprite): Spot => ({ x: x + displayWidth * (0.5 - originX), y: y + displayHeight * (1 - originY) });
+
+export const standingAs = (reader: PixelReader, { sprite, facing, frame }: Seen): Standing => ({ foot: footOf(sprite), facing, from: (side, step) => reader.inks(sprite.texture.key, frame(side, step)) });
+
 /** The view through a hunter's eyes (`hunterEyes.ts`), over the raid as it stands. */
 export function hunterLook(scene: Phaser.Scene, { place, tile, whole, hunter, you, partner, over }: LookOptions): PlayedMoment {
   const reader = new PixelReader(scene.textures);
-  const foot = ({ x, y, displayWidth, displayHeight, originX, originY }: Phaser.GameObjects.Sprite): Spot => ({ x: x + displayWidth * (0.5 - originX), y: y + displayHeight * (1 - originY) });
-  const standing = ({ sprite, facing, frame }: Seen): Standing => ({ foot: foot(sprite), facing, from: (side, step) => reader.inks(sprite.texture.key, frame(side, step)) });
-  const about = standing(you);
+  const about = standingAs(reader, you);
   const painter = new LookPainter({
     screen: { width: scene.scale.width, height: scene.scale.height },
     whole,
     land: raidLand(reader, place, tile, REACH),
     sky: place.light,
-    hunter: standing(hunter),
+    hunter: standingAs(reader, hunter),
     you: about,
-    partner: partner && standing(partner),
+    partner: partner && standingAs(reader, partner),
     others: standingAbout(scene, reader, about.foot, REACH * TILE, [hunter.sprite, you.sprite, partner?.sprite]),
   });
   return {
