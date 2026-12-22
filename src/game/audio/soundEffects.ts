@@ -819,6 +819,17 @@ export const SOUND_EFFECTS = {
     moment: 'The ball shakes',
     tones: [sq(196, 0.04, 0.06), tri(147, 0.07, 0.07, 0.04)],
   },
+  ballLastShake: {
+    channel: 'battle',
+    moment: 'The last shake a ball can have, in slow motion: once for each way it leans',
+    // The shake's own knock, lower and drawn out.
+    tones: [sq(131, 0.05, 0.05), tri(131, 0.2, 0.08, 0.03), tri(98, 0.16, 0.06, 0.14)],
+  },
+  ballClick: {
+    channel: 'battle',
+    moment: 'The ball clicks shut on a catch',
+    tones: [noise(6000, 0.012, 0.09), sq(1568, 0.02, 0.05, 0.008), noise(3000, 0.03, 0.07, 0.05), tri(523, 0.06, 0.07, 0.05)],
+  },
   ballBreak: {
     channel: 'battle',
     moment: 'The Pokemon breaks free',

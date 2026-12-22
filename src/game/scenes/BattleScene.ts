@@ -74,6 +74,7 @@ import { DialogBox } from '../ui/DialogBox';
 import { flashScreen } from '../ui/screenFlash';
 import { prefersReducedMotion } from '../ui/reducedMotion';
 import { BIG_HIT_KNOCK_MS, BIG_HIT_KNOCK_PX, BIG_HIT_SHAKE, HIT_STOP, HIT_STOP_MS, HitStop, isBigHit } from '../feel/hitStop';
+import { LAST_WOBBLE, LAST_WOBBLE_COUNT, SECOND_LEAN_MS, clickStars, darkRoundThePool, lastWobbleLineMs, wobblePose } from '../feel/lastWobble';
 import { RainOverlay } from '../ui/rainOverlay';
 import { BACKDROP_FOOT, BACKDROP_SIDE, BACKDROP_SKY, deepenedBackdrop, doubleBattleBackdrop, FIELD_BEHIND, FIELD_BETWEEN, singleBattleBackdrop, washedBackdrop, widenedBackdrop } from './battleBackdrop';
 import { ICON_SIZE, iconTextureKey, itemIconName } from '../ui/icons';
@@ -830,6 +831,15 @@ export class BattleScene extends Phaser.Scene {
   private readonly cursorGutters = new Map<string, number>();
   /** The ball on the field during a throw, and which ball it is. */
   private ballSprite?: Phaser.GameObjects.Image;
+  /** The third wobble in slow motion, while it is going on (`feel/lastWobble.ts`). */
+  private lastWobble: {
+    elapsedMs: number;
+    readonly caught: boolean;
+    readonly rest: { readonly x: number; readonly y: number };
+    readonly dark: Phaser.GameObjects.Graphics;
+    readonly stars: readonly Phaser.GameObjects.Image[];
+    clicked: boolean;
+  } | undefined;
   /**
    * The rain over the field (`ui/rainOverlay.ts`), and the weather the screen
    * is showing: the engine resolves a turn before it is read, so the rain
@@ -1121,6 +1131,7 @@ export class BattleScene extends Phaser.Scene {
     this.foesFacedBy.clear();
     this.struggleLines = new Map();
     this.ballSprite = undefined;
+    this.lastWobble = undefined;
     this.thrownBallId = undefined;
     this.victoryRewardsGranted = false;
     this.party = data.party ?? new PokemonParty([new Pokemon(CHARMANDER, 10)]);
@@ -1540,6 +1551,7 @@ export class BattleScene extends Phaser.Scene {
     this.bobChooser(time);
     if (!held) {
       this.updateRain(delta);
+      this.advanceLastWobble(delta);
     }
     // A press is an answer to the line as it stood when the frame began. Typed
     // first, a line whose last letters landed in the frame of the press counted
@@ -1811,6 +1823,81 @@ export class BattleScene extends Phaser.Scene {
         }
       },
     });
+  }
+
+  /** Whether this is the wobble that is played slowly: the last a ball can have, to whoever has not asked for less motion. */
+  private slowWobble(event: BattleEvent): boolean {
+    return LAST_WOBBLE && event.type === 'catch-shake' && event.count >= LAST_WOBBLE_COUNT && this.ballSprite !== undefined && !prefersReducedMotion();
+  }
+
+  /**
+   * The third wobble (`feel/lastWobble.ts`): the field dark under the ball and
+   * over everybody on it, the plates and the box left lit. What the next line
+   * says is known already, and the ball does not show it until it is upright.
+   */
+  private beginLastWobble(): void {
+    const ball = this.ballSprite;
+    if (!ball) {
+      return;
+    }
+    this.endLastWobble();
+    this.tweens.killTweensOf(ball);
+    this.lastWobble = {
+      elapsedMs: 0,
+      caught: this.pendingCombatMessages.some((pending) => pending.event?.type === 'caught'),
+      rest: { x: ball.x, y: ball.y },
+      dark: this.darkRound(ball),
+      stars: [0, 1, 2].map(() => this.add.image(0, 0, SHINY_SPARKLE_TEXTURE, 'glint').setDepth(ball.depth + 0.1).setVisible(false)),
+      clicked: false,
+    };
+  }
+
+  /** The field dark but for a pool of light on the ball, reaching past every edge a phone turned over mid-wobble could have. */
+  private darkRound(ball: Phaser.GameObjects.Image): Phaser.GameObjects.Graphics {
+    const dark = this.add.graphics().setDepth(ball.depth - 0.1).setAlpha(0);
+    for (const { x, y, width, height, share } of darkRoundThePool(MAX_STAGE_WIDTH + MAX_UPRIGHT_STAGE_HEIGHT)) {
+      dark.fillStyle(0x000000, share).fillRect(Math.round(ball.x) + x, Math.round(ball.y) + y, width, height);
+    }
+    return dark;
+  }
+
+  private advanceLastWobble(deltaMs: number): void {
+    const wobble = this.lastWobble;
+    const ball = this.ballSprite;
+    if (!wobble || !ball) {
+      return;
+    }
+    if (wobble.elapsedMs < SECOND_LEAN_MS && wobble.elapsedMs + deltaMs >= SECOND_LEAN_MS) {
+      audioManager.play('ballLastShake');
+    }
+    wobble.elapsedMs += deltaMs;
+    const pose = wobblePose(wobble.elapsedMs, wobble.caught);
+    ball.setPosition(wobble.rest.x + pose.x, wobble.rest.y + pose.y).setAngle(pose.angle);
+    wobble.dark.setAlpha(pose.dark);
+    if (pose.clicked && !wobble.clicked) {
+      wobble.clicked = true;
+      audioManager.play('ballClick');
+    }
+    const stars = clickStars(wobble.elapsedMs, wobble.caught);
+    wobble.stars.forEach((star, index) => {
+      const at = stars[index];
+      star.setVisible(at !== undefined);
+      if (at) {
+        star.setPosition(wobble.rest.x + at.x, wobble.rest.y + at.y);
+      }
+    });
+  }
+
+  /** The line after it is up, on time or pressed on to: the ball lies as it lay and the field is lit. */
+  private endLastWobble(): void {
+    const wobble = this.lastWobble;
+    if (!wobble) {
+      return;
+    }
+    this.lastWobble = undefined;
+    this.ballSprite?.setPosition(wobble.rest.x, wobble.rest.y).setAngle(0);
+    wobble.dark.destroy();
+    wobble.stars.forEach((star) => star.destroy());
   }
 
   /**
@@ -5842,7 +5929,9 @@ export class BattleScene extends Phaser.Scene {
       // before the ball had landed (fresh-player playtest, 2 Dec 2026). A
       // press still moves it on sooner; the timer moves on only the line it
       // was set for, and only once that line is whole.
-      this.moveOnBySelf(next.event.type === 'ball-thrown' ? BALL_THROWN_LINE_MS : CATCH_SHAKE_LINE_MS);
+      this.moveOnBySelf(
+        next.event.type === 'ball-thrown' ? BALL_THROWN_LINE_MS : this.lastWobble ? lastWobbleLineMs(this.lastWobble.caught) : CATCH_SHAKE_LINE_MS,
+      );
     }
   }
 
@@ -6024,19 +6113,24 @@ export class BattleScene extends Phaser.Scene {
     }
     const cue = battleEventSound(event);
     if (cue?.at === 'line') {
-      audioManager.play(cue.name);
+      audioManager.play(this.slowWobble(event) ? 'ballLastShake' : cue.name);
     }
     if (event.type === 'ball-thrown') {
       this.throwBallSprite();
       return;
     }
     if (event.type === 'catch-shake') {
+      if (this.slowWobble(event)) {
+        this.beginLastWobble();
+        return;
+      }
       if (this.ballSprite) {
         this.tweens.add({ targets: this.ballSprite, angle: { from: -24, to: 24 }, duration: 110, yoyo: true, repeat: 1 });
       }
       return;
     }
     if (event.type === 'broke-free') {
+      this.endLastWobble();
       this.ballSprite?.destroy();
       this.ballSprite = undefined;
       const enemy = slotRef('enemy', 0);
@@ -6045,6 +6139,7 @@ export class BattleScene extends Phaser.Scene {
     }
 
     if (event.type === 'caught') {
+      this.endLastWobble();
       // The pack is the next place it is drawn, as a menu's `<img>`: its sprite
       // is held from now, the shiny one too, which boot does not hold.
       const kept = this.state.enemy.pokemon;

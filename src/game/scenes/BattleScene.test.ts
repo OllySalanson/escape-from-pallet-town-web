@@ -369,6 +369,7 @@ function createBattleSceneHarness(options: HarnessOptions = {}): {
         ...spriteStub(),
         setDepth: vi.fn().mockReturnThis(),
         setAngle: vi.fn().mockReturnThis(),
+        setVisible: vi.fn().mockReturnThis(),
         destroy: vi.fn(),
       })),
       graphics: vi.fn(() => ({
@@ -378,6 +379,9 @@ function createBattleSceneHarness(options: HarnessOptions = {}): {
         lineStyle: vi.fn().mockReturnThis(),
         strokeRect: vi.fn().mockReturnThis(),
         setDepth: vi.fn().mockReturnThis(),
+        // The dark round a ball's last wobble comes up, and goes (`feel/lastWobble.ts`).
+        setAlpha: vi.fn().mockReturnThis(),
+        destroy: vi.fn(),
       })),
       text: vi.fn((x: number, y: number, raw: string, style: Record<string, unknown>) => {
         const text = raw.replace(/\u2004/g, ' ');
@@ -3696,6 +3700,26 @@ describe('a ball that opens', () => {
 
     expect(shown.filter((message) => /^[123]\.\.\.$/.test(message))).toHaveLength(shakes);
     expect(shown).toContain(line);
+  });
+
+  it('goes dark for the third shake and no other, and is lit again by the line after it', () => {
+    const { scene } = createBattleSceneHarness({ party: new PokemonParty([new Pokemon(SQUIRTLE, 8)]) });
+    const field = scene as unknown as {
+      throwBallSprite(): void;
+      presentCombatEvent(event: BattleEvent): void;
+      lastWobble: { readonly dark: { readonly destroy: ReturnType<typeof vi.fn> } } | undefined;
+    };
+    field.throwBallSprite();
+    for (const count of [1, 2]) {
+      field.presentCombatEvent({ type: 'catch-shake', count });
+      expect(field.lastWobble).toBeUndefined();
+    }
+    field.presentCombatEvent({ type: 'catch-shake', count: 3 });
+    const dark = field.lastWobble?.dark;
+    expect(dark?.destroy).not.toHaveBeenCalled();
+    field.presentCombatEvent({ type: 'broke-free', name: 'PIDGEY' });
+    expect(field.lastWobble).toBeUndefined();
+    expect(dark?.destroy).toHaveBeenCalledOnce();
   });
 });
 
