@@ -20,10 +20,9 @@ The hunter arrives like a film, and then it was most of a minute of pressing one
 
 ## How these were made
 
-A test-mode build of `main` and one of this change, walked with real keys a step at a time, on one seed so both lay the same raid:
+A test-mode build of `main` and one of this change, the same command on each:
 
     VITE_EPTW_TEST_MODE=pixels npx vite build --base=/ --outDir <build>
-    node tools/playtest/fightLength.mjs <build url> <out> --hunter=blue --level=5 --film [--phone=portrait|small]
-    node tools/playtest/fightLength.mjs <build url> <out> --hunter=blue --level=5 --film --before
+    node tools/playtest/fightLength.mjs <build url> <out> --hunter=blue --level=5 --film [--device=phone|small]
 
 `TZ=` in front of it names the hour, such as `TZ=Etc/GMT-3`. The dice are seeded, so both builds fight the same fight. BLUE himself is drawn by `scripts/draw-blue-watching.mjs`.
