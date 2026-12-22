@@ -15,7 +15,8 @@ interface Stays {
   /** Where they stand, behind their Pokemon. */
   readonly x: number;
   readonly says: HunterSays;
-  takesTheirPlace(scene: Phaser.Scene, stands: FightTurns['stands'], still: boolean): HunterInFight;
+  /** `stands` is how the fight is as they do, and `nearly` that it is nearly done already: a fight come back to. */
+  takesTheirPlace(scene: Phaser.Scene, stands: FightTurns['stands'], still: boolean, nearly: boolean): HunterInFight;
 }
 
 /**
@@ -43,6 +44,6 @@ export const WHO_STAYS: Readonly<Partial<Record<string, Stays>>> = {
     sheet: BRUNO_UNMOVED_SHEET.key,
     x: BRUNO_SITS_X,
     says: { ahead: 'brunoLooks', nearly: 'brunoThumps', last: 'brunoMoved' },
-    takesTheirPlace: (scene, stands, still) => new BrunoSits(scene, new BrunoSitting(stands, still)),
+    takesTheirPlace: (scene, stands, still, nearly) => new BrunoSits(scene, new BrunoSitting(stands, still, nearly)),
   },
 };
