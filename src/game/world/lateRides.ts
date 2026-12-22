@@ -13,14 +13,14 @@ import type { ExtractionPoint } from './extractionPoints';
  * took their time finds it in, and is home in ten steps after all.
  */
 export interface LateRide {
-  /** The way out, by the name it has on its map. */
+  /** The way out, by its label: a map file's name for it, in capitals. */
   readonly exit: string;
   readonly comesAtMs: number;
 }
 
 /** By the errand and never by its number, which moves whenever the ladder grows. */
 const LATE_RIDES: Readonly<Record<string, LateRide>> = {
-  'pattern-book': { exit: 'Mere Path', comesAtMs: 150_000 },
+  'pattern-book': { exit: 'MERE PATH', comesAtMs: 150_000 },
 };
 
 /** The ride that is late on the raid out for this errand's thing, if one is. */
