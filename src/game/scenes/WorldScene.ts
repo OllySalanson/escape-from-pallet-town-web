@@ -366,6 +366,8 @@ import { HunterEdgeGlow } from '../ui/HunterEdgeGlow';
 import { ColourDrain } from '../ui/ColourDrain';
 import { WAY_OUT_GLOW, colourGone, lastSeconds, stepHeard, wayOutGlowAt, wayOutLight } from '../feel/lastSeconds';
 import { DangerDark } from '../ui/DangerDark';
+import { HunterFrost } from '../ui/HunterFrost';
+import { IceOnTheGround } from '../ui/IceOnTheGround';
 import { DANGER_HEART, Heart } from '../feel/heartbeat';
 import { prefersReducedMotion } from '../ui/reducedMotion';
 import { DOORS_OPEN } from '../feel/doorOpens';
@@ -380,8 +382,10 @@ import { ABOARD_MS } from '../homeward/rideHome';
 import { ridingHome } from '../homeward/ridingHome';
 import { CAMERA_RESTS_MS } from '../moments/cameraMoments';
 import { DiveView } from '../moments/diveView';
+import { HUNTER_ENTRANCES, type OwnEntrance } from '../moments/hunterEntrance';
 import { HUNTER_EYES, LOOKS_AS_FAR_AS, WHOLE_LOOKS } from '../moments/hunterEyes';
 import { hunterLook } from '../moments/hunterLook';
+import { HUNTER_SIGNS, HUNTER_SIGN_RESTS_MS, signFrom } from '../world/hunterSigns';
 import { LEGEND_LANDS, WHOLE_LANDINGS, birdDoes } from '../moments/legendLands';
 import { legendLanding } from '../moments/legendView';
 import { standsUp, type RaidPlace } from '../moments/raidLand';
@@ -1360,6 +1364,12 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   private moment?: RaidMoment | null;
   /** The hunter who has just seen the player, till the end of that frame (`lookThroughTheirEyes`). */
   private eyesDue?: string | null;
+  /** LORELEI's frost on the edge of the screen, and what their ice left on the ground (`world/hunterSigns.ts`). */
+  private hunterFrost?: HunterFrost;
+  private iceOnGround?: IceOnTheGround;
+  /** The hunters whose sign has been given for as near as they now are, and when each was last heard. */
+  private hunterSigned?: Map<string, number>;
+  private readonly signsGiven = new Set<string>();
   /** The legendary birds still to come down on to their perches this raid (`bringTheBirdDown`). */
   private birdsAloft?: readonly WorldEntity[];
   /** The raid's clock as the camera last came back to the map from one of its big moments: the fall into the raid is the first. */
@@ -2112,6 +2122,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   private resetStateFromPreviousRaid(): void {
     this.moment = null;
     this.eyesDue = null;
+    this.hunterFrost = undefined;
+    this.iceOnGround = undefined;
+    this.hunterSigned = undefined;
+    this.signsGiven.clear();
     this.birdsAloft = undefined;
     this.lookedUpMs = 0;
     this.lookMs = 0;
@@ -2808,6 +2822,11 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     if (this.eyesDue) {
       this.lookThroughTheirEyes();
     }
+    this.hunterFrost?.update(this.time.now);
+    if (this.iceOnGround && !this.iceOnGround.update(this.time.now)) {
+      this.iceOnGround.destroy();
+      this.iceOnGround = undefined;
+    }
     this.lookUpAtTheirShip();
     this.bringTheBirdDown();
   }
@@ -2933,6 +2952,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    * (`moments/hunterEyes.ts`). Asked once they are on the screen, the frame
    * after their sting; the raid waits, and their "!" goes up as it ends, so the
    * start you have on them is all still yours.
+   *
+   * A hunter with a way in of their own (`moments/hunterEntrance.ts`) has it the first
+   * time they ever see you, whoever else has looked this raid, and never stops you
+   * again: after it, or where there is no room for it, there is only their sign.
    */
   private lookThroughTheirEyes(): void {
     const id = this.eyesDue;
@@ -2941,18 +2964,28 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     const hunter = id === null ? undefined : this.hunterPackHere()?.hunters.find((each) => each.id === id);
     const sprite = hunter && this.npcSprites.get(hunter.id);
     const looks = hunter && this.npcAppearances.get(hunter.id);
-    if (!HUNTER_EYES || !hunter || !sprite?.visible || !looks || !session || session.hunterLooked || session.manager.isEnraged || !this.mayLookUp() || !this.cameraHasRested()) {
+    if (!hunter || !session) {
       return;
     }
+    const saves = new SaveManager();
+    const seen = saves.load()?.raidProgress.momentsSeen;
+    const own = hunter.rivalId in HUNTER_ENTRANCES ? (hunter.rivalId as OwnEntrance) : null;
     const apart = Math.hypot(hunter.position.x - this.currentTile.x, hunter.position.y - this.currentTile.y);
-    if (apart < 2 || apart > LOOKS_AS_FAR_AS || !clearLine(hunter.position, this.currentTile, this.packWorld())) {
+    if (
+      !HUNTER_EYES || !sprite?.visible || !looks || (own ? (seen?.[own] ?? 0) > 0 : session.hunterLooked) || session.manager.isEnraged || !this.mayLookUp() || !this.cameraHasRested() ||
+      apart < 2 || apart > LOOKS_AS_FAR_AS || !clearLine(hunter.position, this.currentTile, this.packWorld())
+    ) {
+      this.giveSign(hunter, null);
       return;
     }
     session.hunterLooked = true;
-    const saves = new SaveManager();
-    const whole = (saves.load()?.raidProgress.momentsSeen?.eyes ?? 0) < WHOLE_LOOKS;
+    const whole = own !== null || (seen?.eyes ?? 0) < WHOLE_LOOKS;
     if (whole) {
-      saves.sawMoment('eyes', WHOLE_LOOKS);
+      saves.sawMoment(own ?? 'eyes', own ? 1 : WHOLE_LOOKS);
+    }
+    if (own) {
+      (this.hunterSigned ??= new Map()).set(hunter.id, this.time.now);
+      this.signsGiven.add(hunter.id);
     }
     const partner = this.partner?.place.out ? this.partner : null;
     this.moment = new RaidMoment(
@@ -2965,7 +2998,14 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         hunter: { sprite, facing: hunter.facing, frame: (facing) => worldCharacterIdleFrame(looks, facing) },
         you: { sprite: this.player, facing: this.facing, frame: (facing) => this.playerIdleFrame(facing) },
         partner: partner && { sprite: partner.figure, facing: partner.place.facing, frame: (facing, step) => partnerFrame(facing, step === 0 ? 0 : 1) },
-        over: () => {
+        first: own,
+        open: (x, y) => this.collisionData[y]?.[x] === false,
+        over: (entrance) => {
+          if (entrance) {
+            this.iceOnGround?.destroy();
+            this.iceOnGround = new IceOnTheGround(this, entrance.left, this.time.now);
+            this.hunterFrost?.go(this.time.now);
+          }
           const marked = this.packMarks.get(hunter.id);
           if (marked) {
             this.packMarks.set(hunter.id, { ...marked, atMs: this.time.now });
@@ -2974,6 +3014,42 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         },
       }),
     );
+  }
+
+  /**
+   * Who is near, said by what is only theirs, before you have seen them
+   * (`world/hunterSigns.ts`): once as they come near, from the side they are on.
+   */
+  private tendHunterSigns(): void {
+    for (const hunter of this.hunterPackHere()?.hunters ?? []) {
+      if (!(hunter.rivalId in HUNTER_SIGNS)) {
+        continue;
+      }
+      const [x, y] = [hunter.position.x - this.currentTile.x, hunter.position.y - this.currentTile.y];
+      const { gives, given } = signFrom(this.signsGiven.has(hunter.id), isAbroad(hunter) ? Math.abs(x) + Math.abs(y) : Infinity);
+      if (gives) {
+        this.giveSign(hunter, { x, y });
+      }
+      if (given) {
+        this.signsGiven.add(hunter.id);
+      } else {
+        this.signsGiven.delete(hunter.id);
+      }
+    }
+  }
+
+  /** A hunter's own sign, from over there or from all round: their edge of the screen always, and their sound unless it has only just been heard. */
+  private giveSign(hunter: PackHunter, towards: { readonly x: number; readonly y: number } | null): void {
+    const sign = HUNTER_SIGNS[hunter.rivalId];
+    if (!sign) {
+      return;
+    }
+    this.hunterFrost?.come(this.time.now, towards);
+    this.hunterSigned ??= new Map();
+    if (this.time.now - (this.hunterSigned.get(hunter.id) ?? -Infinity) >= HUNTER_SIGN_RESTS_MS) {
+      this.hunterSigned.set(hunter.id, this.time.now);
+      audioManager.play(sign.sound);
+    }
   }
 
   /**
@@ -8624,6 +8700,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.wayOutLights = [];
     this.raidEnding = 0;
     this.dangerDark = new DangerDark(this);
+    this.hunterFrost = new HunterFrost(this);
     this.heart = new Heart();
     this.heartAtMs = this.time.now;
     this.searchPanel = new SearchPanel(this);
@@ -9144,6 +9221,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.surveyGround();
     this.notePrizesInView();
     this.warnOfHardHunter();
+    this.tendHunterSigns();
     this.listenForOakNews(snapshot.remainingMs, snapshot.contractSteps);
 
     if (manager.isEnraged) {
@@ -9531,6 +9609,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.hunterGlow = undefined;
     this.dangerDark?.destroy();
     this.dangerDark = undefined;
+    this.hunterFrost?.destroy();
+    this.hunterFrost = undefined;
     this.searchPanel?.destroy();
     this.searchPanel = undefined;
   }
