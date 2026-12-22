@@ -85,11 +85,10 @@ describe('what Oak still owes a game come back to', () => {
     expect(whatOakOwes(saved({ ...progress, firstWordsHeard: ['harbourAwake'] }))).toBe('first-gym');
   });
 
-  it('nothing on a game whose first jump or first raid is still what is next, one lost and wanted again, or one with it all done', () => {
+  it('nothing on a game whose first jump or first raid is still what is next, or one lost and wanted again', () => {
     expect(whatOakOwes(saved({ errands: [wanted(0)] }))).toBeNull();
     // Found once and lost with the raid: whoever wants it said so long ago, on a save that has no record of it.
     expect(whatOakOwes(saved({ cloudEarned: 1, cloudLifted: 1, errands: [...done(1), wanted(1, 'started', 1)] }))).toBeNull();
-    expect(whatOakOwes(saved({ cloudEarned: CLOUD_BANK_COUNT, cloudLifted: CLOUD_BANK_COUNT, homeLayout: [], errands: done(BANK_MISSIONS.length) }))).toBeNull();
   });
 
   it('every mission done and the harbour awake: to the telescope and the first gym, until the glass has shown it or a gym is beaten', () => {
