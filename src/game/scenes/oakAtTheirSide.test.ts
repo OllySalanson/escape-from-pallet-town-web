@@ -17,11 +17,13 @@ vi.mock('phaser', () => ({
 import { BANK_MISSIONS, keeperAtTheShore } from '../base/bankMissions';
 import { BASE_SPAWN } from '../base/baseMap';
 import { baseGame } from '../base/baseGames.testkit';
-import { OAK_FREE_TO_EXPLORE, OAK_TO_THE_DOOR, oakComeAndSee, oakTakesYou, oakTakesYouOn, saidBy } from '../base/oakEscort';
+import { doorNamed } from '../base/doors';
+import { JOY_HOME, OAK_FREE_TO_EXPLORE, OAK_TO_THE_DOOR, oakComeAndSee, oakTakesYou, oakTakesYouOn, saidBy } from '../base/oakEscort';
 import { ScriptedWalker } from '../base/scriptedWalker';
 import type { ErrandRecord } from '../hub/errands';
 import type { ItemId } from '../items/items';
 import type { Direction, GridPosition } from '../movement/gridMovement';
+import { PIDGEY, Pokemon } from '../pokemon';
 import { SaveManager, type RaidProgress, type StorageLike } from '../save/SaveManager';
 import { BaseScene } from './BaseScene';
 
@@ -228,6 +230,66 @@ describe('CONTINUE with Oak owed', () => {
 
     expect(waits).toHaveBeenCalledWith('tour');
     expect(placed).toEqual([]);
+  });
+});
+
+/**
+ * A fainted partner is walked to Joy however it is come back to, not only
+ * straight home from the raid (the softlock-picker's night, 3 Dec 2026,
+ * finding 2; Olly, 22 Dec: "do all your picks on the half finished stuff").
+ */
+describe('come back to with the partner fainted', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  const needsJoy = 'OAK: "CHARMANDER needs JOY first. I\'ll walk you!"';
+  /** The same yard, with the partner down and a PIDGEY standing. */
+  const comeBackFainted = (progress: Partial<RaidProgress>, fields: Record<string, unknown> = {}) => {
+    const yard = comeBackTo(progress, [], fields);
+    const game = yard.saves.load()!;
+    game.stash.partner()!.pokemon.currentHp = 0;
+    game.stash.addPokemon(new Pokemon(PIDGEY, 4));
+    yard.saves.save(game);
+    Object.assign(yard.scene as object, { savedGame: yard.saves.load() });
+    // Off the title, with nothing of an earlier sitting's kept.
+    (yard.scene as unknown as { whereItOpens(opened: { continued: true }): unknown }).whereItOpens({ continued: true });
+    return yard;
+  };
+
+  it("he is beside them and walks them to JOY's door, before the POLICEMAN's want", () => {
+    const { scene, said, placed } = comeBackFainted({ cloudEarned: 1, cloudLifted: 1, errands: [...done(1), wanted(1)] });
+
+    scene.walkOnInTheYard({ continued: true });
+    expect(placed).toEqual([theirSide]);
+    heSpeaks(scene);
+
+    expect(said).toEqual([needsJoy]);
+    expect(scene.escort).toBeNull();
+    expect((scene as unknown as { toJoysDoor: { doorway: GridPosition } }).toJoysDoor.doorway).toEqual(doorNamed(JOY_HOME)!.tiles[0]);
+  });
+
+  it("with her Center still under the cloud, he walks them to her at its edge, and she mends the team there", () => {
+    const { scene, said, placed } = comeBackFainted({ errands: [wanted(0)] });
+
+    scene.walkOnInTheYard({ continued: true });
+    expect(placed).toEqual([theirSide]);
+    heSpeaks(scene);
+
+    expect(said).toEqual([needsJoy, '(off they go)']);
+    expect(scene.escort).toMatchObject({ mendingOnly: true, meets: true });
+  });
+
+  it('walking up to him at the rail, he takes them - and once JOY has asked, whoever said NOT NOW may jump without', () => {
+    const { scene } = comeBackFainted({ cloudEarned: 1, cloudLifted: 1, errands: [...done(1), wanted(1)] });
+    const hall = scene as unknown as { oakTakesYouTo(data: { arrival?: 'raid' }): string | null; joyOffers(about: readonly GridPosition[]): void };
+    expect(hall.oakTakesYouTo({})).toBe('center');
+
+    Object.assign(scene as object, { favourHere: () => undefined, askInBox: () => undefined });
+    hall.joyOffers([]);
+
+    expect(hall.oakTakesYouTo({})).toBeNull();
+    // Home from the next raid with them down again, he does.
+    expect(hall.oakTakesYouTo({ arrival: 'raid' })).toBe('center');
+    expect(hall.oakTakesYouTo({})).toBe('center');
   });
 });
 

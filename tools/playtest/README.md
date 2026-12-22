@@ -640,7 +640,7 @@ partner between them (the key is his). Every claim is checked; `--before` names
 the pictures for a build from before the fixes, where the claims fail
 (`docs/screens/fresh-player-beats/`).
 
-`comeBack.mjs <pixels test-mode build url> <storage.json>... <out dir> [--phone=portrait|small | --window=1280x720] [--boxes=N] [--close-at=<words>] [--expect-oak] [--port=N]`
+`comeBack.mjs <pixels test-mode build url> <storage.json>... <out dir> [--phone=portrait|small | --window=1280x720] [--boxes=N] [--close-at=<words>] [--arrive=raid|hall] [--answer=yes|no] [--walk-out] [--expect-oak] [--port=N]`
 comes back to any save as a player does: the storage seeded before the page
 loads (one a tab left behind, `act storage`'s or the driver's own
 `end.storage.json`), CONTINUE pressed, and where they stand, how far off Oak
@@ -648,6 +648,10 @@ is and every box said printed and photographed until nobody is leading them.
 `--close-at` closes the tab on the first box that says those words and comes
 back again, `--expect-oak` fails unless he is beside them, and several saves go
 through one browser, about ten seconds each (`docs/screens/oak-beside-on-continue/`).
+`--arrive=raid` comes home from a raid with the save instead of off CONTINUE and
+`--arrive=hall` walks in at THE RAID ARENA's door; `--answer` answers Joy's
+question and `--walk-out` leaves the room a walk ends in, to see who is outside
+(`docs/screens/fainted-partner-to-joy/`).
 
 `oakToJoy.mjs <test-mode build url> <dir> [--port=N] [--before]` plays Oak
 taking the player to Joy home from the first raid (`base/oakEscort.ts`): a
@@ -758,7 +762,7 @@ is measured by (`docs/screens/joy-road-meeting/`).
 
 `oakToJoysDoor.mjs <test-mode build url> <dir> [--port=N] [--before]` plays
 Oak walking the player to Joy's door when the partner comes home fainted from
-a later raid (`oakWalksYouToJoysDoor`). The raid starts with the square
+a later raid (`joyForTheFaintedPartner`). The raid starts with the square
 already out of the cloud. The player goes out by the first open exit, and the
 partner comes home fainted. The script checks each step and takes a picture of
 it, and fails if any step goes wrong:

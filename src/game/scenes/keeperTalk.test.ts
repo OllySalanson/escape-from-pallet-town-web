@@ -103,6 +103,7 @@ function room(manager: SaveManager, answers: readonly boolean[] = []) {
     dressPlayer: () => undefined,
     readTheBoard: scene.readTheBoard,
     joyOffers: scene.joyOffers,
+    showTheWayOutToOak: () => undefined,
     freshGame: scene.freshGame,
     openWorkshop: scene.openWorkshop,
     billOffersHisList: scene.billOffersHisList,
