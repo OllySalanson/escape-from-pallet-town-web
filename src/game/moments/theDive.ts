@@ -203,7 +203,7 @@ export class DivePainter {
     const [bright, pale] = [ink(248, 248, 248), ink(192, 208, 240)];
     // It drifts as it did when they went into it (`arenaDiveView.ts`), from the same place.
     const sheet = this.kit.cloud;
-    const { width } = this.kit.screen;
+    const { width, height } = this.kit.screen;
     const across = Math.round(ms / 4);
     const down = Math.round(ms / 2);
     const torn = Float32Array.from({ length: 256 }, (_, turn) => {
@@ -212,13 +212,15 @@ export class DivePainter {
     });
     // Whole till it begins to go, rim and all.
     const hole = (1 - amount) * 2.2 - RIM;
-    for (let at = 0; at < inks.length; at += 1) {
-      const inside = out[at] * torn[way[at]] - hole;
-      if (inside >= 0) {
-        inks[at] =
-          inside <= 0.1 ? pale
-          : inside < RIM || !sheet ? bright
-          : sheet.inks[((((at / width) | 0) + down) % sheet.height) * sheet.width + (((at % width) + across) % sheet.width)];
+    for (let y = 0, at = 0; y < height; y += 1) {
+      const row = sheet ? ((y + down) % sheet.height) * sheet.width : 0;
+      for (let x = 0; x < width; x += 1, at += 1) {
+        const inside = out[at] * torn[way[at]] - hole;
+        if (inside >= RIM && sheet) {
+          inks[at] = sheet.inks[row + ((x + across) % sheet.width)];
+        } else if (inside >= 0) {
+          inks[at] = inside > 0.1 ? bright : pale;
+        }
       }
     }
   }
