@@ -4,7 +4,7 @@ import type { WildEncounterTable } from '../pokemon/encounters';
 import { errandLoot, type Errand } from '../hub/errands';
 import { linkKey, type GridPosition } from '../movement/gridMovement';
 import { STEP_DURATION_MS } from '../movement/stepClock';
-import { RAID_DURATION_MS } from '../run/raidClock';
+import { OPENING_RAID_DURATION_MS, RAID_DURATION_MS } from '../run/raidClock';
 import { frontDoorFor, generateRunPlan, requireInsertion, type RunInsertion, type RunInsertionId, type RunPlan } from '../run/runGeneration';
 import { getWorldMap, type WorldMapDefinition } from '../worldMap';
 import { compassStepCosts } from './compassRoute';
@@ -195,7 +195,8 @@ export function missionRaid(number: number, landingId: RunInsertionId, seed: num
     undefined,
     [],
     {
-      raidClockMs: RAID_DURATION_MS,
+      // The first two missions are the short raids' (`hub/firstRaid.ts` `raidClockFor`).
+      raidClockMs: number <= 2 ? OPENING_RAID_DURATION_MS : RAID_DURATION_MS,
       guidedMission: { errandId: errand.id, held: isHeld(number) },
       missionsHome,
       ...(number === 1 ? { firstRaid: true, catchLesson: true } : {}),

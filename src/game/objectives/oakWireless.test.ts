@@ -312,6 +312,9 @@ describe("Oak's wireless", () => {
     expect(you({ hurt: true })).toBe('Your team is hurt. Be careful!');
     expect(you({ packFull: true })).toBe('Your bag is full. Come home!');
     expect(you({ remainingMs: 110_000 })).toBe('Two minutes left. Head for home!');
+    // On a first raid's 2:30 that is half a minute in, and nothing to go home for.
+    expect(you({ remainingMs: 110_000, shortClock: true, packEmpty: true })).toBe('Your bag is empty. Go and explore!');
+    expect(you({ remainingMs: 45_000, shortClock: true })).toBe('Under a minute left. Get home!');
     expect(you({ packEmpty: true })).toBe('Your bag is empty. Go and explore!');
   });
 

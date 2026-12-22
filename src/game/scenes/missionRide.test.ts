@@ -29,7 +29,7 @@ interface Driven {
 const WESTWARD: ExtractionPoint = { mapId: 'greystone-vale', position: { x: 10, y: 10 }, label: 'WESTWARD ROAD', unlockAtMs: 0, requirement: { kind: 'always' } };
 
 /** The world scene in a raid out for Joy's bag (`RunPlan.guidedMission`), or one that is not. */
-function inARaid(guided: boolean | 'followed' = true) {
+function inARaid(guided: boolean | 'followed' = true, durationMs = 300_000) {
   const said: string[][] = [];
   const runSession = {
     exitsOpened: [] as string[],
@@ -41,7 +41,7 @@ function inARaid(guided: boolean | 'followed' = true) {
         : guided
           ? { guidedMission: { errandId: 'medicine-bag', itemId: 'medicine-bag', held: true } }
           : {},
-    manager: { phase: RunPhase.InRun, snapshot: () => ({ elapsedMs: 30_000 }) },
+    manager: { phase: RunPhase.InRun, snapshot: () => ({ elapsedMs: 30_000, durationMs }) },
   };
   const scene = Object.create(WorldScene.prototype) as WorldScene;
   Object.assign(scene as object, {
@@ -100,6 +100,18 @@ describe('the ride home on a guided mission (the guided-missions plan, mission 1
     expect(raid.runSession.enrageWarned).toBe(true);
     raid.scene.callTheMissionRideAtTheMinute(50_000);
     expect(raid.said).toHaveLength(1);
+  });
+
+  // A minute of a first raid's 2:30 is a minute and a half in, as five new
+  // players were just reaching the thing (usability test, 15 Dec 2026).
+  it('waits until half a minute on the short clock of a first raid', () => {
+    const raid = inARaid(true, 150_000);
+    raid.scene.callTheMissionRideAtTheMinute(60_000);
+    raid.scene.callTheMissionRideAtTheMinute(31_000);
+    expect(raid.said).toEqual([]);
+    raid.scene.callTheMissionRideAtTheMinute(30_000);
+    expect(raid.said[0][0]).toMatch(/^OAK: Leave it - get home safe!/);
+    expect(raid.scene.isExtractionOpen(WESTWARD)).toBe(true);
   });
 
   // The missions first-hour playtest, 6 Dec 2026: waiting on WESTWARD ROAD
