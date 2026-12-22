@@ -13,6 +13,7 @@ import {
   getWorkshopUpgrade,
   hasBeacon,
   WORKSHOP_UPGRADES,
+  nearestBuild,
   workshopOffers,
   spendableSupply,
   buildDropInBriefing,
@@ -109,7 +110,7 @@ import { drawFixtureScaled, fixtureArt, fixtureDivisor } from '../ui/fixturePict
 import { canBeMoved } from '../base/fixtures';
 import { drawRoomPicture, fitRoomPictures, roomPictureMark, roomPictureMarkup, watchRoomPictures } from '../ui/roomPicture';
 import { workshopEffectPicture } from '../ui/workshopEffect';
-import { partTag, partTags, shopCardPane } from '../ui/shopCard';
+import { partFill, partTag, partTags, shopCardPane } from '../ui/shopCard';
 import { buildRoom, roomNamed, type BuiltRoom } from '../base/rooms';
 import { roomPosterPicture } from '../base/roomPosters';
 import { goodsOnShow } from '../base/billGoods';
@@ -2609,8 +2610,13 @@ export class HubScene extends Phaser.Scene {
     const ladder = this.workshopLadder;
     const first =
       ladder.find((offer) => offer.upgrade.id === this.workshopStartsOn) ??
-      ladder.find((offer) => offer.affordable) ??
+      nearestBuild(ladder) ??
       ladder.find((offer) => offer.state !== 'built');
+    // Until the first build stands, and while none can be paid for, one card
+    // of the row is lit and the rest stand back: the one the player is
+    // nearest to, so seven machines nobody has a part for are one thing to
+    // go and find (a new phone player, 22 Dec 2026).
+    const lit = this.builtUpgradeIds.length === 0 && !ladder.some((offer) => offer.affordable) ? nearestBuild(ladder) : undefined;
     const rows = ladder
       .map((offer) => {
         const { upgrade } = offer;
@@ -2671,8 +2677,8 @@ export class HubScene extends Phaser.Scene {
         const start = offer === first && this.workshopArmed === undefined;
         // The card is what the build is, as it stands in the room
         // (`ui/fixturePicture.ts`): in its colours once built, a grey blueprint
-        // before. Under it its price as the parts' own icons, counted, crossed
-        // and grey where the base is short - or, for a build that waits on
+        // before. Under it its price as the parts' own icons, counted, and grey
+        // where the base is short - or, for a build that waits on
         // another, the lock and what it waits for.
         const parts = built ? this.priceAsPaid(upgrade) : this.pricedAgainstVault(offer);
         const cost =
@@ -2683,16 +2689,17 @@ export class HubScene extends Phaser.Scene {
             : parts
                 .map((part) => {
                   const count = /^(\d+)×/.exec(part.ask)?.[1];
-                  // A part the base is short of is a red chip of what it has
+                  // A part the base is short of is a chip of what it has
                   // against what it takes - "1 of 4" - where a drawn cross before
-                  // the icon and "x4" after it read as a multiply twice (row 22).
+                  // the icon and "x4" after it read as a multiply twice (row 22),
+                  // grey until there is one of them (`partTag`).
                   const have = /^(\d+)/.exec(part.held ?? '')?.[1];
                   const words = part.short && have !== undefined && count ? `${have} of ${count}` : count ? `×${count}` : part.ask;
-                  return `<span class="workshop-cost${part.short ? ' is-short' : ''}">${part.icon ?? ''}<small>${words}</small></span>`;
+                  return `<span class="workshop-cost${part.short ? ' is-short' : ''}"${part.short ? partFill(Number(count), Number(have)) : ''}>${part.icon ?? ''}<small>${words}</small></span>`;
                 })
                 .join('');
         const state = built ? 'is-built' : offer.affordable ? 'is-ready' : offer.state === 'locked' ? 'is-locked' : 'is-short';
-        return `<button class="px-window px-card workshop-card ${state}" ${wiring}${start ? ' data-cursor-start' : ''} data-shows="${upgrade.id}" data-help="${escapeAttribute(help)}"><span class="workshop-stage">${picture}</span><strong class="px-name">${cardNameKept(upgrade.name)}</strong><small class="px-wrap workshop-effect">${upgrade.effect}</small><span class="workshop-costs">${cost}</span>${tag}</button>`;
+        return `<button class="px-window px-card workshop-card ${state}${offer === lit ? ' is-lit' : ''}" ${wiring}${start ? ' data-cursor-start' : ''} data-shows="${upgrade.id}" data-help="${escapeAttribute(help)}"><span class="workshop-stage">${picture}</span><strong class="px-name">${cardNameKept(upgrade.name)}</strong><small class="px-wrap workshop-effect">${upgrade.effect}</small><span class="workshop-costs">${cost}</span>${tag}</button>`;
       })
       .join('');
     const shown = (this.workshopArmed !== undefined ? ladder.find((offer) => offer.upgrade.id === this.workshopArmed) : undefined) ?? first ?? ladder[0];
@@ -2710,7 +2717,7 @@ export class HubScene extends Phaser.Scene {
     // the strip's height is what lets the room above be drawn whole.
     // A build asked about once more marks the screen, so a short window's card
     // beside the room can make room for the deeper row (style.css, `.is-arming`).
-    return `<main class="px-body workshop-layout${this.workshopArmed !== undefined ? ' is-arming' : ''}"><div class="workshop-top">${room}${info}</div>${pixelWindow(
+    return `<main class="px-body workshop-layout${this.workshopArmed !== undefined ? ' is-arming' : ''}${lit ? ' has-one-lit' : ''}"><div class="workshop-top">${room}${info}</div>${pixelWindow(
       `<div class="workshop-skyline px-scroll">${rows}</div>`,
       { className: 'objectives-panel workshop-ladder' },
     )}</main>`;

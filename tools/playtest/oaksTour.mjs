@@ -255,7 +255,7 @@ const EXPECTED = ownWay && mission === LADDER.length ? OWN_WAY_ENDING : {
     /^OAK: "The BOLTHOLE KEY! Let's give it back\."$/,
     /^OAK: "OFFICER! Look what turned up\."$/,
     /^You handed over the BOLTHOLE KEY\.$/,
-    /^OAK: "Well\? Let's see it open!"$/,
+    /^OAK: "Well\? Let's see your house open!"$/,
     /^OAK: "In you go - it's yours!"$/,
     // Said as they come back out of the house to him, not before they go in;
     // his parcel waits for them at his lab's cloud.
@@ -269,7 +269,7 @@ const EXPECTED = ownWay && mission === LADDER.length ? OWN_WAY_ENDING : {
         /^OAK: "BROCK asking for help\? That's a first!"$/,
         /^BROCK: "TEAM PLANET took my tools! BROCK'S CRATE/,
         // His signposts wait until the crate is home: one job at a time.
-        /^OAK: "Back to my lab, then\. Well done!"$/,
+        /^OAK: "I'm off back to my lab\. Well done!"$/,
       ],
   4: [
     /^OAK: "You've got BROCK'S CRATE! Come on, this way!"$/,
@@ -277,17 +277,15 @@ const EXPECTED = ownWay && mission === LADDER.length ? OWN_WAY_ENDING : {
     // His workshop awake, he takes them in to show them what he builds (the captain, 16 Dec 2026).
     /^BROCK: "Come in\. I'll show you\."$/,
     /^OAK: "Down to the cove! The ANGLER's waiting\."$/,
-    /^ANGLER: "The cloud came down/,
-    // His signposts, and where the job is pinned.
-    /^OAK: "Oh, and my SIGNPOSTS are up all over the vale!"$/,
-    /^OAK: "Touch each one, then come home\. That's THREE POSTS!"$/,
-    /^OAK: "That job's on my board in the lab\. Come and see me!"$/,
+    /^ANGLER: "TEAM PLANET pinched my TACKLE BOX/,
+    // His board, once and in one line.
+    /^OAK: "There's a job on my board too, whenever you like\."$/,
   ],
 }[mission] ?? (ownWay ? [/^OAK: "You've got .*! Come on, this way!"$/, /^OAK: "Off you go, then! I know the way\."$/] : [
   /^OAK: "You've got .*! Come on, this way!"$/,
   /^You handed over /,
   ...(mission < LADDER.length
-    ? [/^OAK: "(?!Back to my lab, then)[^"]*"$/, /^OAK: "Back to my lab, then\. Well done!"$/]
+    ? [/^OAK: "(?!I'm off back to my lab)[^"]*"$/, /^OAK: "I'm off back to my lab\. Well done!"$/]
     : [/^OAK: "That was the last of the cloud! The whole harbour, awake again\."$/, /^OAK: "And every one of them has you to thank\. (?:Now, to the telescope!|I'll be in my lab!)"$/]),
 ]);
 
@@ -374,8 +372,8 @@ try {
       // one raid the driver plays left the harbour showing a newcomer the way to the
       // arena, its red arrow at the screen's edge all through the walk (\`showsTheWayToTheArena\`).
       p.raidRecord = { 'greystone-vale': { deployed: ${mission}, extracted: ${mission}, wiped: 0 } };
-      // Past the third walk, Oak has said what his signposts are (\`oakGoodbye\`).
-      if (${mission} > 3) { p.firstWordsHeard = [...new Set([...(p.firstWordsHeard ?? []), 'stakes'])]; }
+      // Past the fourth walk, Oak has said there is a job on his board (\`oakGoodbye\`).
+      if (${mission} > 4) { p.firstWordsHeard = [...new Set([...(p.firstWordsHeard ?? []), 'oaksBoard'])]; }
       if (${toldBefore} > 0) p.arenaTaleTold = ${toldBefore};
       ladder.slice(0, ${mission - 1}).forEach((id) => { errand(id, 'completed'); delete save.stash.items[id]; });
       errand(ladder[${mission - 1}], 'started');

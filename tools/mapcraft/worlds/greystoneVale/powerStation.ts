@@ -486,25 +486,25 @@ export function powerStation(): MapcraftResult {
         // where he did, so the picket is spoken to from the forecourt.
         { x: 36, y: 25, species: 'mr-mime', level: 22, secret: 'the-silent-picket' },
         { x: 5, y: 46, species: 'magnemite', level: 12 },
-        { x: 48, y: 48, species: 'magnemite' },
-        { x: 13, y: 6, species: 'voltorb' },
+        { x: 48, y: 48, species: 'magnemite', level: 12 },
+        { x: 13, y: 6, species: 'voltorb', level: 12 },
         // The switchyard's: on the last of the current, a Magnemite to a bank.
-        { x: 23, y: 36, species: 'magnemite', beat: { everyMs: 1300, roam: [[1, 0], [2, 0]] } },
+        { x: 23, y: 36, species: 'magnemite', level: 12, beat: { everyMs: 1300, roam: [[1, 0], [2, 0]] } },
         { x: 35, y: 36, species: 'magnemite', level: 12, beat: { everyMs: 1600, roam: [[0, 1]] } },
         { x: 30, y: 35, species: 'voltorb', level: 12 },
-        { x: 25, y: 41, species: 'voltorb', beat: { everyMs: 1900, roam: [[1, 0]] } },
+        { x: 25, y: 41, species: 'voltorb', level: 12, beat: { everyMs: 1900, roam: [[1, 0]] } },
         { x: 37, y: 37, species: 'pikachu', level: 11, beat: { everyMs: 1500, roam: [[0, 1]] } },
         // The tip's own, and the bird that follows the Rag Man about.
         { x: 20, y: 45, species: 'grimer', level: 12 },
         { x: 16, y: 46, species: 'koffing' },
-        { x: 21, y: 44, species: 'rattata', beat: { everyMs: 1400, roam: [[-1, 0]] } },
+        { x: 21, y: 44, species: 'rattata', level: 12, beat: { everyMs: 1400, roam: [[-1, 0]] } },
         // The reservoir's shore, the tailrace and the pond: what warm water brings.
         { x: 18, y: 5, species: 'pidgey', beat: { everyMs: 1700, roam: [[1, 0]] } },
         { x: 26, y: 13, species: 'psyduck', level: 11 },
-        { x: 50, y: 5, species: 'poliwag', beat: { everyMs: 1500, roam: [[1, 0]] } },
+        { x: 50, y: 5, species: 'poliwag', level: 12, beat: { everyMs: 1500, roam: [[1, 0]] } },
         { x: 48, y: 33, species: 'slowpoke', level: 12 },
         { x: 50, y: 37, species: 'poliwag' },
-        { x: 44, y: 46, species: 'grimer', beat: { everyMs: 2300, roam: [[1, 0]] } },
+        { x: 44, y: 46, species: 'grimer', level: 12, beat: { everyMs: 2300, roam: [[1, 0]] } },
         { x: 50, y: 44, species: 'koffing', level: 11 },
         // The road, the hamlet and the wood's clearings.
         { x: 17, y: 37, species: 'meowth', beat: { everyMs: 2100, roam: [[1, 0]] } },
@@ -516,7 +516,7 @@ export function powerStation(): MapcraftResult {
         { x: 25, y: 56, species: 'pidgey' },
         // Inside: a Magnemite on the dead turbine, and what the hideout below
         // left behind it - a Koffing and a Grimer on B2F, a Voltorb on B3F.
-        { area: 'turbine-hall', x: 22, y: 4, species: 'magnemite' },
+        { area: 'turbine-hall', x: 22, y: 4, species: 'magnemite', level: 12 },
         // Zapdos, where FireRed keeps it: the power station, drinking what is
         // left of the current between the dead generators - and Mewtwo in the
         // war room at the bottom of the Bunker, behind the Card Key, the
@@ -524,14 +524,14 @@ export function powerStation(): MapcraftResult {
         { area: 'turbine-hall', x: 12, y: 6, species: 'zapdos', level: 50, legendary: true },
         { area: 'bunker-b4f', x: 17, y: 11, species: 'mewtwo', level: 70, legendary: true },
         { area: 'bunker-b2f', x: 25, y: 18, species: 'koffing', level: 13 },
-        { area: 'bunker-b2f', x: 24, y: 16, species: 'grimer' },
+        { area: 'bunker-b2f', x: 24, y: 16, species: 'grimer', level: 13 },
         { area: 'bunker-b3f', x: 30, y: 6, species: 'voltorb', level: 13 },
-        { area: 'bunker-b1f', x: 18, y: 5, species: 'rattata' },
-        { area: 'bunker-b2f', x: 9, y: 19, species: 'koffing' },
+        { area: 'bunker-b1f', x: 18, y: 5, species: 'rattata', level: 12 },
+        { area: 'bunker-b2f', x: 9, y: 19, species: 'koffing', level: 13 },
         // In the Falls Cave's two halls, clear of the boulders: a Machop in the
         // west one that has been shoving rocks about, a Geodude in the east.
         { area: 'falls-cave', x: 8, y: 17, species: 'machop', level: 12 },
-        { area: 'falls-cave', x: 40, y: 16, species: 'geodude' },
+        { area: 'falls-cave', x: 40, y: 16, species: 'geodude', level: 12 },
       ],
       berryTrees: [{ x: 16, y: 40, berry: 'aspear' }, { x: 48, y: 3, berry: 'cheri' }, { x: 57, y: 41, berry: 'pecha' }],
       // The Falls Cave rides in both its districts' files, so each passes

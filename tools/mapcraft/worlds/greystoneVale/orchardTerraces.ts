@@ -276,7 +276,7 @@ export function orchardTerraces(): MapcraftResult {
         // set out with a berry in the pack (`world/secrets.ts`, THE STICKY TONGUE).
         { x: 55, y: 26, species: 'lickitung', level: 24, secret: 'the-sticky-tongue' },
         { x: 48, y: 38, species: 'tauros', level: 9 },
-        { x: 32, y: 46, species: 'tauros' },
+        { x: 32, y: 46, species: 'tauros', level: 10 },
         { x: 37, y: 41, species: 'tauros', beat: { everyMs: 3100, roam: [[1, 0]] } },
         { x: 29, y: 13, species: 'doduo', beat: { everyMs: 1400, glances: ['right', 'up'] } },
         // A guard (`world/guards.ts`): the cock of the yard, stood on the
@@ -292,9 +292,9 @@ export function orchardTerraces(): MapcraftResult {
         // `docs/screens/mission-walk-guards/`).
         { x: 32, y: 13, species: 'doduo', level: 7, guards: 'Apple Cart', sitsOn: 'leaf-stone' },
         { x: 20, y: 16, species: 'doduo', beat: { everyMs: 1300, glances: ['right', 'up'] } },
-        { x: 16, y: 7, species: 'meowth', beat: { everyMs: 2000, roam: [[0, 1]] } },
+        { x: 16, y: 7, species: 'meowth', level: 8, beat: { everyMs: 2000, roam: [[0, 1]] } },
         { x: 10, y: 9, species: 'caterpie' },
-        { x: 41, y: 10, species: 'pidgey' },
+        { x: 41, y: 10, species: 'pidgey', level: 8 },
         { x: 46, y: 11, species: 'caterpie', level: 6 },
         { x: 24, y: 27, species: 'tauros', beat: { everyMs: 3300, roam: [[1, 0]] } },
         { x: 25, y: 28, species: 'tauros', level: 10 },
@@ -303,7 +303,7 @@ export function orchardTerraces(): MapcraftResult {
         { x: 13, y: 44, species: 'rattata', beat: { everyMs: 1500, roam: [[0, 1]] } },
         { x: 44, y: 26, species: 'bellsprout', level: 8 },
         { x: 51, y: 29, species: 'rattata', level: 7, beat: { everyMs: 1300, roam: [[1, 0]] } },
-        { x: 56, y: 33, species: 'rattata', beat: { everyMs: 1400, roam: [[1, 0]] } },
+        { x: 56, y: 33, species: 'rattata', level: 8, beat: { everyMs: 1400, roam: [[1, 0]] } },
         { x: 43, y: 38, species: 'psyduck', level: 8 },
         { x: 14, y: 51, species: 'krabby', beat: { everyMs: 1200, roam: [[1, 0]] } },
         { x: 10, y: 56, species: 'shellder', level: 10 },

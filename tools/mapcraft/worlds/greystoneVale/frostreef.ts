@@ -209,10 +209,10 @@ export function frostreef(): MapcraftResult {
         { x: LAPRAS[0], y: LAPRAS[1], species: 'lapras', level: 10 },
         // A Seel hauled out by the landing, and a Jynx at the foot of the berg.
         { x: 19, y: 18, species: 'seel', level: 12 },
-        { x: 14, y: 18, species: 'seel', beat: { everyMs: 1350, roam: [[-1, 0]] } },
+        { x: 14, y: 18, species: 'seel', level: 13, beat: { everyMs: 1350, roam: [[-1, 0]] } },
         { x: 17, y: 17, species: 'dewgong', level: 15 },
         { x: 22, y: 16, species: 'shellder', beat: { everyMs: 1650, roam: [[1, 0]] } },
-        { x: 36, y: 24, species: 'slowpoke' },
+        { x: 36, y: 24, species: 'slowpoke', level: 13 },
         { x: 16, y: 28, species: 'psyduck' },
         { x: 10, y: 33, species: 'seel', level: 13 }, // by the lagoon's cave mouth, in the corner no slide reaches
         { x: 34, y: 28, species: 'jynx', level: 14 },
@@ -221,7 +221,7 @@ export function frostreef(): MapcraftResult {
         { x: 47, y: 44, species: 'articuno', level: 50, legendary: true },
         // Under the berg, on the stone floors the ice runs off, where no slide
         // can meet it: a Cloyster at the foot of B1F.
-        { area: 'berg-cave-b1f', x: 5, y: 14, species: 'cloyster' },
+        { area: 'berg-cave-b1f', x: 5, y: 14, species: 'cloyster', level: 15 },
       ],
     },
   });

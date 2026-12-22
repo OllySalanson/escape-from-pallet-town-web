@@ -156,17 +156,19 @@ the typeface every battle line, HUD banner and field-guide heading is set in
   the old build's was 4. No attribution is required; the credit above is
   voluntary.
 
-### `battle/orange-kid-signs.otf` - the three signs Orange Kid lacks, and three figures of our own
+### `battle/orange-kid-signs.otf` - the three signs Orange Kid lacks, three figures and a letter of our own
 
 Orange Kid has no Pokedollar sign (U+20BD) and no female or male sign (U+2640,
 U+2642, in NIDORAN♀ and NIDORAN♂), and its 6 and 9 read as its 0 and its 3 as
-its 8, so this is a six-glyph OpenType face drawn here by
+its 8, and the games write POKéMON with a small é however the words round it are
+capitalised, so this is a seven-glyph OpenType face drawn here by
 `scripts/draw-orange-kid-signs.mjs` and joined to the Orange Kid family for those
 characters alone by `unicode-range` in `src/style.css`. The Pokedollar
 is Orange Kid's own P, cell for cell on its grid, with the stem moved in a cell
 and two bars through it; the female and male signs are its O's ring on the same
 grid, with a cross under it and an arrow out of it; the 3, the 6 and the 9 are
-drawn new on that grid, no wider than the ones they stand in for. The vertical
+drawn new on that grid, no wider than the ones they stand in for; and the capital
+É (U+C9) is drawn as Orange Kid's own small é. The vertical
 metrics, alignment zones and stem widths are copied from Orange Kid's tables;
 the file is written by hand in the script, so it is byte-stable and has no other
 source. It was `battle/pokedollar.ttf`, the Pokedollar alone, until 9 Dec 2026,
@@ -997,6 +999,19 @@ accepted knowingly.
 - **Licence.** This project's own work. The needle, the pins, the sweep and the
   lit key are painted at run time by the same painter and are no file; the pictures
   on its keys are the game's own icons and figures, which have their own entries.
+
+### `planet-hole.png` - the hole TEAM PLANET dug for the player, and the two of them in it
+
+- **What it is.** The hole on the raids out for BILL's amber (`world/planetHole.ts`):
+  its cover of sticks and leaves fallen in, the heap of earth and the spade, the
+  bait, their radio, their hands, and VENUS and PLUTO from the hats down to where
+  the edge hides them, four ways each. 128x112.
+- **Who made it.** Drawn for this game, every pixel, by `scripts/draw-planet-hole.mjs`
+  with the colours, hats and shading `scripts/planet-ink.mjs` holds for all of
+  TEAM PLANET's pictures. Nothing is taken from any other source. Edit the script
+  and run it again; never the picture.
+- **Licence.** This project's own work. The two stars in the dark, the dust and the
+  string are painted at run time and are no file.
 
 ### `trainers/planet-pair.png`, `trainers/planet-pair-beaten.png`, `planet-launch.png` - VENUS and PLUTO in a fight, and after it
 

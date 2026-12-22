@@ -74,6 +74,7 @@ function searchingWithTheHunterNear() {
     up: key(), down: key(), left: key(), right: key(),
     w: key(), a: key(), s: key(), d: key(),
     interact: [key()],
+    back: key(),
     phrases: [key(), key(), key(), key(), key(), key()],
   };
   const clock = { elapsedMs: 90_000 };
@@ -160,6 +161,17 @@ describe('searching a cache in a raid', () => {
     for (const { itemId } of cache.reward) {
       expect(bag.count(itemId)).toBe(0);
     }
+  });
+
+  it('holds the raid clock while a name is asked for, as the naming screen does', () => {
+    const { scene, clock } = searchingWithTheHunterNear();
+    (scene as unknown as { beingNamed: unknown }).beingNamed = {};
+    const before = clock.elapsedMs;
+    frames(scene, 1_600);
+    expect(clock.elapsedMs).toBe(before);
+    (scene as unknown as { beingNamed: unknown }).beingNamed = undefined;
+    frames(scene, 1_600);
+    expect(clock.elapsedMs).toBeGreaterThan(before);
   });
 
   it('is the player\'s own time: the raid clock runs through it and the hunter keeps coming', () => {
@@ -301,6 +313,24 @@ describe('searching a cache in a raid', () => {
     controls.left.isDown = true;
     press(controls.left);
     expect(scene.search).toBeNull();
+  });
+
+  it('closes on BACK where the player stands, as every other box does, and takes nothing', () => {
+    // A new phone player, 22 Dec 2026: at their own lost bag BACK did nothing.
+    const { scene, press, controls, bag, cache } = searchingWithTheHunterNear();
+    const at = { ...(scene as unknown as { currentTile: { x: number; y: number } }).currentTile };
+    scene.tryActivatePoiAt(cache.position);
+    frames(scene, searchDurationMs(searchPieces(cache.reward)));
+
+    expect(press(controls.back)).toBe(true);
+
+    expect(scene.search).toBeNull();
+    for (const { itemId } of cache.reward) {
+      expect(bag.count(itemId)).toBe(0);
+    }
+    // Nor does one stood on open again by itself under a player who has just shut it.
+    expect((scene as unknown as { currentTile: unknown }).currentTile).toEqual(at);
+    expect((scene as unknown as { searchShutAt: unknown }).searchShutAt).toEqual(at);
   });
 
   it('closes when the player walks away, keeps what was taken, and carries on when they come back', () => {

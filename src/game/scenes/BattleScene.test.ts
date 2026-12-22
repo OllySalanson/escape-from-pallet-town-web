@@ -72,6 +72,7 @@ import { createActiveRunSession } from '../run/RunSession';
 import type { RunPlan } from '../run/runGeneration';
 import { FIRST_CONTRACT } from '../objectives/contracts';
 import type { ExtractionReport } from '../run/extractionReport';
+import { heldTrainerId } from '../world/heldThings';
 import { HUNTER_SEARCH_MS, createHunterState } from '../world/hunter';
 import { SaveManager } from '../save/SaveManager';
 import { BALL_THROWN_LINE_MS, BattleScene, CATCH_SHAKE_LINE_MS, UNSEEN_TEXTURE } from './BattleScene';
@@ -917,6 +918,23 @@ describe('escaping the hunter', () => {
       .hunterState;
     expect(hunterState.searchRemainingMs).toBe(HUNTER_SEARCH_MS);
     expect(hunterState.pendingBreakaway).toBe(true);
+  });
+
+  /** GIOVANNI's hurt MEOWTH came back a minute later unhurt and seven levels down (a veteran, 22 Dec 2026). */
+  it('leaves the hunter as hurt as the fight did, for the next time they are met', () => {
+    const runSession = startedRunSession();
+    const { scene } = createBattleSceneHarness({ hunterBattle: true, runSession });
+    const fight = scene as unknown as { trainer: { party: Pokemon[] }; foesFought: Pokemon[]; state: { enemy: object }; fleeFromHunter(): void };
+    const [lead] = fight.trainer.party;
+    runSession.hunterTeams = { blue: { best: false, party: fight.trainer.party, gotAway: false } };
+    fight.foesFought = [...fight.trainer.party];
+    fight.state = { ...fight.state, enemy: { ...fight.state.enemy, currentHp: 3 } };
+    Object.assign(scene as object, { returnToWorld: vi.fn() });
+
+    fight.fleeFromHunter();
+
+    expect(lead.currentHp).toBe(3);
+    expect(runSession.hunterTeams.blue).toEqual({ best: false, party: [lead], gotAway: true });
   });
 
   it('hands the disengaged hunter back to the world so pursuit resumes from the fallback tile', () => {
@@ -5114,8 +5132,8 @@ describe('prize money for a win', () => {
     payer.prizeMoney = 1_000;
     payer.returnLocation = { mapId: 'greystone-vale', position: { x: 3, y: 4 } };
     expect(payer.payPrizeMoney().map(({ message }) => message)).toEqual([
-      'You got ₽250 for winning!',
-      'Your pack had room for ₽250. The other ₽750 is on the ground.',
+      'You got ₽1000 for winning!',
+      '₽750 is on the ground. No room!',
     ]);
     expect(bag.count('money')).toBe(250);
     expect(runSession.droppedOnTheGround?.['greystone-vale']).toMatchObject([
@@ -5124,6 +5142,32 @@ describe('prize money for a win', () => {
     // Counted as found in full, and the part on the ground as put down.
     expect(runSession.manager.snapshot().foundItems).toEqual([{ itemId: 'money', quantity: 1_000 }]);
     expect(runSession.manager.snapshot().droppedItems).toEqual([{ itemId: 'money', quantity: 750 }]);
+  });
+
+  it('leaves the room for what they hold too, so the ground is one sum', () => {
+    // A square free and a half-full one, and a belt they hand over next that
+    // needs a square of its own: the money beside it is put down now, not twice.
+    const bag = new Bag({ potion: 17 });
+    const runSession = startedRunSession();
+    const { scene } = createBattleSceneHarness({ authoredTrainer: true, bag, runSession });
+    const payer = scene as unknown as Payer & { trainer: { id: string } };
+    const plan = {
+      ...runSession.plan,
+      loot: {
+        'greystone-vale': [
+          { id: 'errand-belt', itemId: 'great-ball', quantity: 1, position: { x: 3, y: 4 }, heldBy: { name: 'RUFUS' } } as never,
+        ],
+      },
+    };
+    Object.assign(runSession, { plan });
+    payer.trainer = { ...payer.trainer, id: heldTrainerId('errand-belt') };
+    payer.prizeMoney = 1_000;
+    payer.returnLocation = { mapId: 'greystone-vale', position: { x: 3, y: 4 } };
+    expect(payer.payPrizeMoney().map(({ message }) => message)).toEqual([
+      'You got ₽1000 for winning!',
+      '₽1000 is on the ground. No room!',
+    ]);
+    expect(bag.wouldTakeFind('great-ball', 1)).toBe(true);
   });
 
   it('says why a trainer who paid before pays nothing, once', () => {

@@ -287,25 +287,25 @@ export function moorChapel(): MapcraftResult {
       // Who keeps the churchyard by night: a Gastly at the fell's edge, and
       // the gravedigger who has stopped minding it.
       pokemon: [
-        { x: 9, y: 20, species: 'gastly' },
+        { x: 9, y: 20, species: 'gastly', level: 14 },
         // The night's company on the fell: bats off the crags, moths round the
         // lantern, the drovers' dog at the bothy, the hearse's Ponyta, a
         // Cubone come out of the churchyard, and a Gastly that drifts up and
         // down outside its wall as if it cannot find the gate.
-        { x: 26, y: 12, species: 'zubat', beat: { everyMs: 1150, roam: [[1, 0], [2, 0]] } },
+        { x: 26, y: 12, species: 'zubat', level: 14, beat: { everyMs: 1150, roam: [[1, 0], [2, 0]] } },
         { x: 38, y: 13, species: 'zubat', level: 14, beat: { everyMs: 1350, roam: [[1, 0]] } },
-        { x: 41, y: 14, species: 'venonat', beat: { everyMs: 1750, roam: [[1, 0]] } },
+        { x: 41, y: 14, species: 'venonat', level: 14, beat: { everyMs: 1750, roam: [[1, 0]] } },
         { x: 46, y: 29, species: 'growlithe', beat: { everyMs: 1450, roam: [[0, 1]] } },
         { x: 28, y: 41, species: 'ponyta', level: 15 },
         { x: 16, y: 36, species: 'gastly', level: 14, beat: { everyMs: 2050, roam: [[0, -1]] } },
         { x: 15, y: 30, species: 'cubone' },
-        { x: 13, y: 20, species: 'poliwag' },
+        { x: 13, y: 20, species: 'poliwag', level: 14 },
         { x: 43, y: 33, species: 'venonat', level: 14 },
         { x: 17, y: 42, species: 'oddish', level: 14, beat: { everyMs: 1650, roam: [[1, 0]] } },
         // Under the chapel: a Haunter at the head of the crypt, the one the
         // channeler upstairs can feel, and a Cubone among the west graves.
         { area: CRYPT.id, x: 14, y: 4, species: 'haunter', level: 14 },
-        { area: CRYPT.id, x: 3, y: 10, species: 'cubone' },
+        { area: CRYPT.id, x: 3, y: 10, species: 'cubone', level: 14 },
         // The shadow on the floor at the foot of the gold graves, with nothing
         // to cast it: a Gengar, there every raid until it is had,
         // getting up only for a Ghost type in front (`world/secrets.ts`).
