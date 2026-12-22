@@ -212,10 +212,12 @@ describe('what is seen over the player\'s shoulder', () => {
     /** A save with OAK'S PARCEL in hand, home from the two missions before it: MILL SQUARE, and THE CROSSING it walked through on the second. */
     const parcel = (): Kit =>
       kitOn({ ...raided(2), cloudEarned: 2, cloudLifted: 2, firstContractExtracted: true, reachedInsertions: ['greystone-vale-stepping-stones'], errands: [...home('medicine-bag', 'bolthole-key'), out('oaks-parcel')] });
-    /** How far the view draws each way in from the ribbon. */
+    /** How far the view draws each of the vale's ways in from the ribbon: one onto another map is not on this floor. */
     const fromTheRibbon = (kit: Kit) => {
       const { places, goal } = edgeShown(kit, VALE, NOON);
-      return places.map(({ id, at }) => ({ id, away: Math.hypot(at!.x - goal.at!.x, at!.y - goal.at!.y) })).sort((a, b) => a.away - b.away);
+      return places
+        .flatMap(({ id, at }) => (at ? [{ id, away: Math.hypot(at.x - goal.at!.x, at.y - goal.at!.y) }] : []))
+        .sort((a, b) => a.away - b.away);
     };
 
     // A newcomer's third raid opened on the far one of two, twice (22 Dec 2026, finding 14).
