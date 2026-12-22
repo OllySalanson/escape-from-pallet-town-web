@@ -280,7 +280,7 @@ export async function walkIntoBase(page, door, options = {}) {
 
 /**
  * In THE RAID ARENA's hall, a walk to one of its panels and the key that opens
- * it: `bench`, `rack` or `locker` from the floor in front of it, `rim` from the
+ * it: `bench`, `rack` or `locker` (which is RESCUE) from the floor in front of it, `rim` from the
  * nearest tile with the fence beside it, which is the view over their shoulder
  * with its JUMP up (`atTheEdge`). Everything it reads off the scene, so a
  * refurnished hall moves the walk with it. A panel already up is closed first.
@@ -290,16 +290,18 @@ export async function openHallPanel(page, panel, options = {}) {
   const until = options.until ?? ((expression, what) => page.waitFor(expression, { what }));
   const settle = options.wait ?? sleep;
   const settleMs = options.settleMs ?? 180;
-  // The bench is YOUR TEAM and the rack and the locker are YOUR THINGS, on the
-  // hall's own choices (\`BaseScene.openHallPanel\`).
+  // The bench is YOUR TEAM, the rack YOUR THINGS and the looking glass RESCUE,
+  // on the hall's own choices (\`BaseScene.openHallPanel\`).
   const showing =
     panel === 'bench'
       ? sceneIs('team')
-      : panel === 'rack' || panel === 'locker'
+      : panel === 'rack'
         ? `${sceneIs('things')} && Boolean(document.querySelector('#screens .things-menu'))`
-        : panel === 'rim'
-          ? atTheEdge
-          : `${sceneIs('hub')} && ${GAME}.scene.getScene('hub').view === ${JSON.stringify(panel)}`;
+        : panel === 'locker'
+          ? `Boolean(${GAME}.scene.getScene('base')?.rescue?.describeForTest().ready)`
+          : panel === 'rim'
+            ? atTheEdge
+            : `${sceneIs('hub')} && ${GAME}.scene.getScene('hub').view === ${JSON.stringify(panel)}`;
   for (let guard = 0; guard < 160; guard += 1) {
     if (await page.evaluate(showing)) {
       return;
@@ -313,6 +315,7 @@ export async function openHallPanel(page, panel, options = {}) {
       `(() => { const b = ${GAME}.scene.getScene('base'); if (!b.sys.isActive() || !b.ready || b.leaving || b.targetTile) return { wait: true };
         // Stood at the edge already: step back from it for anywhere else in the hall.
         if (b.edge) return ${JSON.stringify(panel)} !== 'rim' && b.edge.describeForTest().ready ? { key: 'Escape' } : { wait: true };
+        if (b.rescue) return ${JSON.stringify(panel)} !== 'locker' && b.rescue.describeForTest().ready ? { key: 'Escape' } : { wait: true };
         if (b.dialogBox.visible) return { key: 'Space' };
         // A catch who has never been is offered a place first (\`BaseScene.lookDown\`).
         if (b.boxQuestion) return { key: b.boxQuestion.prompt.selected === 0 ? 'Space' : 'ArrowUp' };
@@ -637,7 +640,7 @@ export async function deploy(page, url, { press, click, until, wait, paused = fa
   return enterRaid(page, { press, click, until, wait, insertion, starter, lead, team, pack, secure });
 }
 
-/** From the harbour into a raid: the Raid Arena, the bench, the rack, the locker, the rim. */
+/** From the harbour into a raid: the Raid Arena, the bench, the rack, RESCUE, the rim. */
 async function enterRaid(page, { press, click, until, wait, insertion, starter, lead, team, pack, secure }) {
   // The lobby is a town now, and everything before a raid is on the floor of
   // the Raid Arena: this walks through its door and up to the bench.

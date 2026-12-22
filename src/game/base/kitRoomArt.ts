@@ -57,7 +57,8 @@ export function kitRoom(width: number, height: number, over: number, under: numb
   const floor = height - under;
   const room = floor - over;
   const front = floor - 7;
-  const stood = front - between(room * 0.13, 16, 58);
+  // Room between them for the bag, or it hides the player's legs.
+  const stood = front - between(room * 0.13, 34, 58);
   const wallFoot = stood - between(room * 0.16, 30, 62);
   const half = between(width * 0.14, 46, 54);
   const top = Math.max(over + 7, wallFoot - between(room * 0.62, 88, 190));

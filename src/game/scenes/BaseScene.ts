@@ -3875,7 +3875,12 @@ export class BaseScene extends Phaser.Scene {
     if (id === 'rack') {
       return `${flow.packName} · ${flow.bagCells.used}/${flow.bagCells.total} squares`;
     }
-    return `${flow.secureCells.used}/${flow.secureCells.total} squares safe`;
+    const [friend, other] = flow.securedPokemon;
+    if (friend) {
+      return other ? `${flow.securedPokemon.length} friends safe` : `${friend.pokemon.name.toUpperCase()} is safe`;
+    }
+    const things = flow.securedItems.reduce((sum, { quantity }) => sum + quantity, 0);
+    return things > 0 ? `${things} ${things === 1 ? 'thing' : 'things'} safe` : 'Nobody yet';
   }
 
   private sayStationNotes(): void {

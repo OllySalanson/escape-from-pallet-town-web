@@ -617,7 +617,9 @@ export class RescueView {
     g.fillStyle(GOLD, 1).fillRect(x + 8, room.rail + 1, 1, 9).fillRect(x + width - 9, room.rail + 1, 1, 9);
     drawPixelWindow(g, { x, y, width, height }, { fill: BOARD.fill, border: INK });
     g.fillStyle(BOARD.lit, 1).fillRect(x + 1, y + 1, width - 2, 1);
-    g.fillStyle(BOARD.deep, 1).fillRect(x + 1, y + height - 2, width - 2, 1).fillRect(x + 22, y + 6, width - 30, 1).fillRect(x + 4, y + height - 6, width - 14, 1);
+    g.fillStyle(BOARD.deep, 1).fillRect(x + 1, y + height - 2, width - 2, 1);
+    // Its grain, clear of the word.
+    g.fillRect(x + 6, y + 3, width - 19, 1).fillRect(x + 14, y + height - 4, width - 20, 1);
     this.icon(`board-${on}`, iconTextureKey(picture)).setPosition(x + 4, y + Math.round((height - 16) / 2));
     line.container.setVisible(true).setPosition(x + 23, y + Math.round((height - line.height) / 2));
     const spare = touch ? Math.max(0, FINGERTIP - height) / 2 : 0;
