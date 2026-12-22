@@ -41,6 +41,12 @@ export interface WildEncounter {
    */
   guard?: string;
   /**
+   * Whose Pokemon it is, when it is somebody's and no trainer stands by it:
+   * mission 2's MEOWTH works for TEAM PLANET, as the POLICEMAN has just said,
+   * and it opened "Wild MEOWTH appeared!" (a veteran, 22 Dec 2026).
+   */
+  whose?: string;
+  /**
    * The standing Pokemon this is, by its entity id, when it is neither a
    * guard, a legend, a secret nor the first raid's catch: beaten or caught,
    * the fight records it met and it is gone for the raid; run from, it stays

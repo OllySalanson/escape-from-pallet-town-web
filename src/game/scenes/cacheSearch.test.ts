@@ -162,6 +162,17 @@ describe('searching a cache in a raid', () => {
     }
   });
 
+  it('holds the raid clock while a name is asked for, as the naming screen does', () => {
+    const { scene, clock } = searchingWithTheHunterNear();
+    (scene as unknown as { beingNamed: unknown }).beingNamed = {};
+    const before = clock.elapsedMs;
+    frames(scene, 1_600);
+    expect(clock.elapsedMs).toBe(before);
+    (scene as unknown as { beingNamed: unknown }).beingNamed = undefined;
+    frames(scene, 1_600);
+    expect(clock.elapsedMs).toBeGreaterThan(before);
+  });
+
   it('is the player\'s own time: the raid clock runs through it and the hunter keeps coming', () => {
     const { scene, clock, cache, stepsToHunter } = searchingWithTheHunterNear();
     const before = stepsToHunter();
