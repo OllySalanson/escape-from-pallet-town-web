@@ -23,10 +23,13 @@ export class HeelPuffs {
   private readonly colours = new Map<number, readonly [number, number, number] | null>();
   private reader: CanvasRenderingContext2D | null | undefined;
 
-  constructor(
-    private readonly scene: Phaser.Scene,
-    private readonly sources: readonly TileSource[],
-  ) {}
+  private readonly scene: Phaser.Scene;
+  private readonly sources: readonly TileSource[];
+
+  constructor(scene: Phaser.Scene, sources: readonly TileSource[]) {
+    this.scene = scene;
+    this.sources = sources;
+  }
 
   /** A step off a tile drawn as `tile`, the heel at `x`, `y`. */
   kick(nowMs: number, step: number, x: number, y: number, heading: { readonly x: number; readonly y: number }, tile: number): void {
