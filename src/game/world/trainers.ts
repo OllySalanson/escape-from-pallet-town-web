@@ -706,6 +706,10 @@ export const createRunTrainerEncounters = (): readonly RunTrainerEncounter[] => 
     // raids out of five (AI playtest 2, 22 Nov 2026), Lee's Pidgey 5 and
     // Squirtle 6 beating a lone level 5 starter 99 fights in 100. Measured
     // in `firstJobTrainers.test.ts`.
+    //
+    // Since foes stopped wasting turns (22 Dec 2026) the Pidgey is a level
+    // down: a level-8 starter with only its first move beat the two in
+    // 88/88/92 of a hundred before that, 74/86/83 after, and 100/99/100 now.
     firstContractParty: [new Pokemon(getSpeciesById('pidgey')!, 3), new Pokemon(getSpeciesById('squirtle')!, 3)],
     trainer: createTrainer(
       'grass-scout-lee',
@@ -789,6 +793,12 @@ export const createRunTrainerEncounters = (): readonly RunTrainerEncounter[] => 
       // (22 Nov 2026), because this is the team every hiker and breaker on the
       // vale fields and a FireRed Hiker is Rock and Ground: 99/99/100% at the
       // same seed, with the pack, where the Rattata was 89/99/91%.
+      //
+      // The Geodude stands at 4 since foes stopped wasting turns (22 Dec 2026):
+      // it no longer curls up when it can curl no tighter. A level-8 starter
+      // that knows only its first move, which is how a newcomer fights HIKER
+      // PELL, beat the 6 in 51/71/81 of a hundred before that and 7/23/23
+      // after; it beats the 4 in 80/72/85. Foes get smarter, never harder.
       [new Pokemon(DIGLETT, 7), new Pokemon(getSpeciesById('geodude')!, 4)],
       'Level is yours. Mind the pit - it is deeper than it looks.',
     ),
@@ -945,7 +955,8 @@ export const createRunTrainerEncounters = (): readonly RunTrainerEncounter[] => 
       // has nothing but Tackle and a resisted Bubble, and with FireRed's kits
       // a level-8 starter with the pack won 93/97/29% (Bulbasaur/Charmander/
       // Squirtle). The orchard's other pest, a Caterpie off the trees, is
-      // 90/98/87%.
+      // 90/98/87%. It is a level down since foes stopped wasting turns (22 Dec
+      // 2026): a starter with only its first move wins 86/92/96, from 84/90/94.
       [new Pokemon(getSpeciesById('caterpie')!, 6), new Pokemon(MEOWTH, 8)],
       'Go on then. Mind the gates on your way down.',
     ),
@@ -973,7 +984,9 @@ export const createRunTrainerEncounters = (): readonly RunTrainerEncounter[] => 
       // FireRed's kits a level-8 starter with the pack won 2/79/2%
       // (Bulbasaur/Charmander/Squirtle) - it was already 18/77/65% before
       // them. Route 1's own Rattata and Pidgey at 6, under Quick Attack and
-      // over nothing typed, are 74/100/74%.
+      // over nothing typed, are 74/100/74%. The Rattata is a level down since
+      // foes stopped wasting turns (22 Dec 2026): a starter with only its
+      // first move wins 94/94/94, from 82/94/93.
       [new Pokemon(RATTATA, 5), new Pokemon(PIDGEY, 6)],
       'Paid in full. Watch the bank, it gives.',
     ),
@@ -996,7 +1009,9 @@ export const createRunTrainerEncounters = (): readonly RunTrainerEncounter[] => 
       // pack won 18/98/100% (Bulbasaur/Charmander/Squirtle). The burn keeps
       // its Vulpix - it is why the Fire Stone is here - two levels down, and
       // the Diglett three: 67/100/100%, the one toll that is a type matchup
-      // and the reason the band allows a spread of 35.
+      // and the reason the band allows a spread of 35. The Diglett is one more
+      // down since foes stopped wasting turns (22 Dec 2026): a starter with
+      // only its first move wins 83/100/94, from 77/100/92.
       [new Pokemon(getSpeciesById('vulpix')!, 5), new Pokemon(DIGLETT, 4)],
       'Road out is east, in the rock. Draw the kiln first or it stays shut.',
     ),

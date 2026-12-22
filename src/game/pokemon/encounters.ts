@@ -303,9 +303,9 @@ export const ROUTE_WATER_MEADOW_WILDLIFE = wildlife(0.09, [
 // it is the one map that is mostly Bug - which is what Viridian Forest is.
 
 export const FOREST_EDGE_WILDLIFE = wildlife(0.09, [
-  { speciesId: 'caterpie', minLevel: 6, maxLevel: 8, weight: 4 },
+  { speciesId: 'caterpie', minLevel: 6, maxLevel: 7, weight: 4 },
   { speciesId: 'weedle', minLevel: 6, maxLevel: 8, weight: 3 },
-  { speciesId: 'pidgey', minLevel: 6, maxLevel: 8, weight: 3 },
+  { speciesId: 'pidgey', minLevel: 6, maxLevel: 7, weight: 3 },
 ]);
 
 export const FOREST_FIRE_TOWER_WILDLIFE = wildlife(0.1, [
@@ -720,7 +720,7 @@ export const VIRIDIAN_RANGER_WILDLIFE = wildlife(0.09, [
  * above the floor `districtEncounters.test.ts` holds the later maps to.
  */
 export const POWER_PLANT_WILDLIFE = wildlife(0.1, [
-  { speciesId: 'voltorb', minLevel: 7, maxLevel: 9, weight: 7 },
+  { speciesId: 'voltorb', minLevel: 7, maxLevel: 8, weight: 7 },
   { speciesId: 'magnemite', minLevel: 7, maxLevel: 8, weight: 5 },
   { speciesId: 'pikachu', minLevel: 7, maxLevel: 8, weight: 4 },
   { speciesId: 'electabuzz', minLevel: 8, maxLevel: 8, weight: 1 },
@@ -743,9 +743,9 @@ export const ICEFALL_WILDLIFE = wildlife(0.1, [
   { speciesId: 'shellder', minLevel: 7, maxLevel: 8, weight: 6 },
   { speciesId: 'seel', minLevel: 6, maxLevel: 6, weight: 5 },
   { speciesId: 'zubat', minLevel: 7, maxLevel: 8, weight: 4 },
-  { speciesId: 'psyduck', minLevel: 7, maxLevel: 8, weight: 3 },
-  { speciesId: 'slowpoke', minLevel: 7, maxLevel: 8, weight: 3 },
-  { speciesId: 'jynx', minLevel: 7, maxLevel: 7, weight: 1 },
+  { speciesId: 'psyduck', minLevel: 7, maxLevel: 7, weight: 3 },
+  { speciesId: 'slowpoke', minLevel: 7, maxLevel: 7, weight: 3 },
+  { speciesId: 'jynx', minLevel: 6, maxLevel: 6, weight: 1 },
 ]);
 
 /**
@@ -766,8 +766,8 @@ export const ICEFALL_WILDLIFE = wildlife(0.1, [
  * Water starter's ground, as a volcano should be.
  */
 export const VOLCANO_WILDLIFE = wildlife(0.1, [
-  { speciesId: 'ponyta', minLevel: 9, maxLevel: 10, weight: 8 },
-  { speciesId: 'spearow', minLevel: 9, maxLevel: 10, weight: 5 },
+  { speciesId: 'ponyta', minLevel: 8, maxLevel: 9, weight: 8 },
+  { speciesId: 'spearow', minLevel: 8, maxLevel: 9, weight: 5 },
   { speciesId: 'geodude', minLevel: 9, maxLevel: 11, weight: 5 },
   { speciesId: 'machop', minLevel: 10, maxLevel: 11, weight: 4 },
   { speciesId: 'magmar', minLevel: 10, maxLevel: 10, weight: 1 },
@@ -781,8 +781,8 @@ export const VOLCANO_WILDLIFE = wildlife(0.1, [
  * these levels is fifteen below the level a Poliwag becomes one.
  */
 export const VOLCANO_NIGHT_WILDLIFE = wildlife(0.1, [
-  { speciesId: 'ponyta', minLevel: 9, maxLevel: 10, weight: 8 },
-  { speciesId: 'rattata', minLevel: 9, maxLevel: 10, weight: 5 },
+  { speciesId: 'ponyta', minLevel: 8, maxLevel: 9, weight: 8 },
+  { speciesId: 'rattata', minLevel: 8, maxLevel: 9, weight: 5 },
   { speciesId: 'geodude', minLevel: 9, maxLevel: 11, weight: 5 },
   { speciesId: 'machop', minLevel: 10, maxLevel: 11, weight: 4 },
   { speciesId: 'magmar', minLevel: 10, maxLevel: 10, weight: 1 },
@@ -835,8 +835,8 @@ export const SAFARI_ZONE_WILDLIFE = wildlife(0.1, [
  * storm is the place's price, and the Water starter's ground.
  */
 export const SUMMIT_WILDLIFE = wildlife(0.1, [
-  { speciesId: 'spearow', minLevel: 8, maxLevel: 9, weight: 7 },
-  { speciesId: 'mankey', minLevel: 8, maxLevel: 9, weight: 5 },
+  { speciesId: 'spearow', minLevel: 8, maxLevel: 8, weight: 7 },
+  { speciesId: 'mankey', minLevel: 8, maxLevel: 8, weight: 5 },
   { speciesId: 'geodude', minLevel: 8, maxLevel: 10, weight: 5 },
   { speciesId: 'machop', minLevel: 9, maxLevel: 10, weight: 4 },
   { speciesId: 'onix', minLevel: 10, maxLevel: 10, weight: 1 },
@@ -868,14 +868,14 @@ export const SUMMIT_WILDLIFE = wildlife(0.1, [
 export const LOST_GARDEN_WILDLIFE = wildlife(0.1, [
   { speciesId: 'oddish', minLevel: 6, maxLevel: 7, weight: 16 },
   { speciesId: 'bellsprout', minLevel: 6, maxLevel: 7, weight: 16 },
-  { speciesId: 'paras', minLevel: 7, maxLevel: 9, weight: 28 },
+  { speciesId: 'paras', minLevel: 5, maxLevel: 7, weight: 28 },
   { speciesId: 'venonat', minLevel: 6, maxLevel: 8, weight: 24 },
-  { speciesId: 'exeggcute', minLevel: 6, maxLevel: 7, weight: 12 },
-  { speciesId: 'tangela', minLevel: 8, maxLevel: 9, weight: 8 },
+  { speciesId: 'exeggcute', minLevel: 5, maxLevel: 5, weight: 12 },
+  { speciesId: 'tangela', minLevel: 6, maxLevel: 7, weight: 8 },
   // The captain's call (13 Oct): a starter met in the wild, once in a hundred
   // of the garden's encounters - the one place in the game a Bulbasaur grows
   // wild, and the station master's garden is where it would.
-  { speciesId: 'bulbasaur', minLevel: 7, maxLevel: 8, weight: 1 },
+  { speciesId: 'bulbasaur', minLevel: 6, maxLevel: 7, weight: 1 },
 ]);
 
 /**
@@ -888,7 +888,7 @@ export const LOST_GARDEN_WILDLIFE = wildlife(0.1, [
  * and no night swap touches a ghost, so it is the night's table as it stands.
  */
 export const HAUNTED_WILDLIFE = wildlife(0.07, [
-  { speciesId: 'gastly', minLevel: 10, maxLevel: 13, weight: 90 },
+  { speciesId: 'gastly', minLevel: 9, maxLevel: 12, weight: 90 },
   { speciesId: 'cubone', minLevel: 11, maxLevel: 12, weight: 9 },
   { speciesId: 'haunter', minLevel: 25, maxLevel: 25, weight: 1 },
 ]);
@@ -910,8 +910,8 @@ export const HAUNTED_WILDLIFE = wildlife(0.07, [
  * starter's hard roll, on floors reached only behind the Card Key.
  */
 export const HIDEOUT_WILDLIFE = wildlife(0.1, [
-  { speciesId: 'grimer', minLevel: 7, maxLevel: 9, weight: 6 },
-  { speciesId: 'koffing', minLevel: 7, maxLevel: 9, weight: 6 },
+  { speciesId: 'grimer', minLevel: 6, maxLevel: 7, weight: 6 },
+  { speciesId: 'koffing', minLevel: 6, maxLevel: 7, weight: 6 },
   { speciesId: 'voltorb', minLevel: 7, maxLevel: 8, weight: 4 },
   { speciesId: 'magnemite', minLevel: 7, maxLevel: 8, weight: 4 },
   { speciesId: 'growlithe', minLevel: 7, maxLevel: 8, weight: 3 },
