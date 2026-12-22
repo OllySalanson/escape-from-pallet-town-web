@@ -170,7 +170,8 @@ function bitsOf(look: MoveLook, since: number, lands: number, to: Spot): readonl
     }
     case 'sweep': {
       // A foot along the ground and through their legs, the dust it raises behind it, and the knock at their feet.
-      const FEET = 22;
+      // The player's own stands behind the panel from the knees down, so there it goes by a little higher.
+      const FEET = to.y > 0 ? 14 : 22;
       const across = (after + 130) / 260;
       if (across < 0 || across > 1.35) return struck(after, { x: to.x, y: to.y + FEET - 5 }, true);
       const foot = to.x - away * mix(38, -26, Math.min(1, across) ** 0.8);
