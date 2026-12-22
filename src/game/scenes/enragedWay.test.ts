@@ -51,11 +51,11 @@ const STAKE = { cue: 'POST 1: E (3 LEFT)', tile: { x: 150, y: 153 }, out: false 
 
 /**
  * The real scene's `raidWay`, standing beside an exit with a job still to do,
- * the clock at `elapsedMs` of a minute's raid: a later raid's, or a new save's first.
+ * the clock at `elapsedMs` of a two-minute raid: a later raid's, or a new save's first.
  */
 function holdingAJob(elapsedMs: number, firstRaid = false): Driven {
   const manager = new RunManager();
-  manager.startRun({ party: [new Pokemon(BULBASAUR, 5)], items: [] }, { mapId: 'greystone-vale', durationMs: 60_000 });
+  manager.startRun({ party: [new Pokemon(BULBASAUR, 5)], items: [] }, { mapId: 'greystone-vale', durationMs: 120_000 });
   manager.tick(elapsedMs);
   const grid = [[true]];
   const scene = Object.create(WorldScene.prototype) as WorldScene;
@@ -117,8 +117,12 @@ describe("the compass after what Oak's wireless was left on (objectives/oakWirel
     expect(home.mark).toEqual({ tile: EXIT.position, out: true });
   });
 
+  it('follows what is asked for after the minute has struck, until the clock turns red', () => {
+    expect(following(PARCEL.id, 80_000).raidWay().asked).toBe(PARCEL);
+  });
+
   it('leaves what was asked for at thirty seconds, for the nearest way out', () => {
-    const scene = following(PARCEL.id, 31_000);
+    const scene = following(PARCEL.id, 91_000);
     const way = scene.raidWay();
     expect(way.asked).toBeUndefined();
     expect(way.mark).toEqual({ tile: EXIT.position, out: true });
@@ -186,25 +190,25 @@ describe('the compass once the hunters are ENRAGED', () => {
     // One step beside WESTWARD ROAD at 0:00, the arrow still said STAKE 1: E,
     // away from the exit, with 15 seconds left (scenario loop, 23 Nov 2026).
     for (const firstRaid of [true, false]) {
-      const way = holdingAJob(60_000, firstRaid).raidWay();
+      const way = holdingAJob(120_000, firstRaid).raidWay();
       expect(way.cue).toBe('OUT NOW VIA WESTWARD ROAD: WEST');
       expect(way.mark).toEqual({ tile: EXIT.position, out: true });
     }
   });
 });
 
-describe('the compass in the last thirty seconds (world/raidCompass.ts)', () => {
-  it('points at the job while there is more than thirty seconds on the clock', () => {
+describe('the compass in the last minute (world/raidCompass.ts)', () => {
+  it('points at the job while there is more than a minute on the clock', () => {
     for (const firstRaid of [true, false]) {
-      const way = holdingAJob(29_000, firstRaid).raidWay();
+      const way = holdingAJob(59_000, firstRaid).raidWay();
       expect(way.cue).toBe(STAKE.cue);
       expect(way.mark).toEqual({ tile: STAKE.tile, out: false });
     }
   });
 
-  it('turns to the nearest way out at thirty seconds, on every raid', () => {
+  it('turns to the nearest way out at a minute, on every raid', () => {
     for (const firstRaid of [true, false]) {
-      const way = holdingAJob(30_000, firstRaid).raidWay();
+      const way = holdingAJob(60_000, firstRaid).raidWay();
       expect(way.cue).toBe('OUT NOW VIA WESTWARD ROAD: WEST');
       expect(way.mark).toEqual({ tile: EXIT.position, out: true });
     }

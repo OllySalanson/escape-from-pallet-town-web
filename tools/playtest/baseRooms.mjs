@@ -12,7 +12,7 @@
 // fails loudly - a thrown error, not a picture - when any promise is broken.
 import { mkdirSync } from 'node:fs';
 import { launchBrowser, sleep } from './browser.mjs';
-import { GAME, MISSION_LADDER, SAVE_KEY, sceneIs, walkIntoBase } from './deploy.mjs';
+import { GAME, SAVE_KEY, WHOLE_HARBOUR, sceneIs, walkIntoBase } from './deploy.mjs';
 
 const args = process.argv.slice(2);
 const [url = 'http://localhost:5173/', out = 'shots'] = args.filter((arg) => !arg.startsWith('--'));
@@ -63,9 +63,7 @@ try {
     // three of these four doors stand under the cloud until their mission is home.
     save.raidProgress.raidRecord = { 'greystone-vale': { deployed: 20, extracted: 20, wiped: 0 } };
     save.raidProgress.firstContractExtracted = true;
-    save.raidProgress.cloudEarned = ${MISSION_LADDER.length};
-    save.raidProgress.cloudLifted = ${MISSION_LADDER.length};
-    save.raidProgress.errands = ${JSON.stringify(MISSION_LADDER)}.map((id) => ({ id, status: 'completed', found: 1, lossesHeard: 1 }));
+    save.raidProgress = ${WHOLE_HARBOUR}(save.raidProgress);
     const seed = save.stash.pokemon[0];
     const extra = Array.from({ length: ${Math.max(1, hurt)} }, (_, i) => ({ id: 'rest-' + i, pokemon: { ...seed.pokemon, speciesId: 'pidgey', moves: ['Tackle'], currentHp: i < ${hurt} ? 1 : 999 } }));
     save.stash.pokemon = [seed, ...extra];

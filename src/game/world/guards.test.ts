@@ -5,7 +5,6 @@ import {
   chargingGuard,
   facingToward,
   guardChargeCutscene,
-  guardChargeLines,
   guardBeatenLine,
   guardedCaptionLine,
   guardFightHint,
@@ -15,6 +14,7 @@ import {
   rewardThisRaid,
   turnToTheOpenedLandmark,
   unguardedRestNear,
+  GUARD_ALERT_MS,
   GUARD_WATCH_HOP_MS,
   guardReach,
   guardReaches,
@@ -97,12 +97,9 @@ describe('what a player lost beside a guard', () => {
 });
 
 describe('a guard’s charge', () => {
-  it('says who it is and what it guards', () => {
-    expect(guardChargeLines(GASTLY)).toEqual([
-      'GASTLY: Gast gast!',
-      "The wild GASTLY guards SAILORS’ REST!",
-    ]);
-    expect(guardChargeLines(GASTLY, true)).toEqual(["The GASTLY won't let you near SAILORS’ REST!"]);
+  // The charge itself says nothing: it is sat on the thing it guards, LOOK says
+  // what it has, and the fight names it.
+  it('is named, with what it guards, before it comes', () => {
     expect(guardHint(GASTLY)).toBe('GASTLY Lv 12 GUARDS SAILORS’ REST');
     expect(guardedCaptionLine(GASTLY, 'Water Stone')).toBe('GASTLY Lv 12 HAS A WATER STONE');
     // Once this save has carried the stone home, the caption names only the guard.
@@ -132,29 +129,54 @@ describe('a guard’s charge', () => {
     expect(turnToTheOpenedLandmark({ x: 138, y: 167 }, hoard)).toBeNull();
   });
 
-  it('is a beat that turns the player, lunges and lands back on its own tile, under the cap', () => {
+  it('is a beat that turns the player, stamps twice, lunges and lands back on its own tile, with nothing to read', () => {
     const player = { x: 9, y: 10 };
-    const cutscene = guardChargeCutscene(GASTLY, player, guardChargeLines(GASTLY));
+    const cutscene = guardChargeCutscene(GASTLY, player);
     expect(checkCutscene(cutscene)).toEqual([]);
     expect(cutsceneTimedMs(cutscene)).toBeLessThan(CUTSCENE_TIMED_CAP_MS);
     const playing = new CutscenePlayer(cutscene);
     const first = playing.advance(0);
     expect(first.actors.get(PLAYER_ACTOR)?.facing).toBe('right');
     expect(first.actors.get(GASTLY.id)?.emote?.kind).toBe('spotted');
+    // It turns to the player it is coming for, up off the ground to stamp it.
+    expect(first.actors.get(GASTLY.id)?.facing).toBe('left');
+    const landed: GridPosition[] = [];
+    let highest = 0;
+    for (let ms = 0; ms < GUARD_ALERT_MS; ms += 10) {
+      const frame = playing.advance(10);
+      landed.push(...frame.landings);
+      highest = Math.max(highest, frame.actors.get(GASTLY.id)?.lift ?? 0);
+      expect(frame.actors.get(GASTLY.id)?.x).toBe(10);
+    }
+    expect(landed).toEqual([GASTLY.position, GASTLY.position]);
+    expect(highest).toBeGreaterThan(0.25);
     // Mid-lunge it is off the ground and part of the way to the player.
-    const mid = playing.advance(450 + 120);
+    const mid = playing.advance(120);
     expect(mid.actors.get(GASTLY.id)?.lift).toBeGreaterThan(0);
     expect(mid.actors.get(GASTLY.id)?.x).toBeLessThan(10);
-    const said = playing.advance(1000);
-    expect(said.speech?.lines[1]).toContain('guards');
-    expect(said.actors.get(GASTLY.id)).toMatchObject({ x: 10, y: 10 });
-    expect(said.actors.get(GASTLY.id)?.lift).toBeUndefined();
+    const last = playing.advance(1000);
+    expect(last.speech).toBeNull();
+    expect(last.actors.get(GASTLY.id)).toMatchObject({ x: 10, y: 10 });
+    expect(last.actors.get(GASTLY.id)?.lift).toBeUndefined();
+    expect(playing.done).toBe(true);
   });
 
-  it('comes at a player who ran from it with only its lunge and a line', () => {
-    const cutscene = guardChargeCutscene(GASTLY, { x: 9, y: 10 }, guardChargeLines(GASTLY, true), true);
+  it('is seen to come at a player on any side of it', () => {
+    for (const player of [{ x: 9, y: 10 }, { x: 11, y: 10 }, { x: 10, y: 9 }, { x: 10, y: 11 }, { x: 11, y: 11 }]) {
+      const playing = new CutscenePlayer(guardChargeCutscene(GASTLY, player));
+      playing.advance(0);
+      const at = playing.advance(GUARD_ALERT_MS + 120).actors.get(GASTLY.id)!;
+      const drawn = { x: at.x - 10, y: at.y - (at.lift ?? 0) - 10 };
+      // Five pixels of a sixteen-pixel tile, toward them, as it is drawn.
+      const toward = drawn.x * Math.sign(player.x - 10) + drawn.y * Math.sign(player.y - 10);
+      expect(toward * 16, JSON.stringify(player)).toBeGreaterThan(5);
+    }
+  });
+
+  it('comes at a player who ran from it with one stamp and its lunge', () => {
+    const cutscene = guardChargeCutscene(GASTLY, { x: 9, y: 10 }, true);
     expect(checkCutscene(cutscene)).toEqual([]);
-    expect(cutscene.actions.map((action) => action.kind)).toEqual(['turn', 'lunge', 'wait', 'say']);
+    expect(cutscene.actions.map((action) => action.kind)).toEqual(['turn', 'stamp', 'lunge']);
   });
 
   it('hops while it watches, and lands between hops', () => {
@@ -164,7 +186,7 @@ describe('a guard’s charge', () => {
   });
 
   it('goes without the mark when it would sit on the player’s own head', () => {
-    const cutscene = guardChargeCutscene(GASTLY, { x: 10, y: 9 }, ['x']);
+    const cutscene = guardChargeCutscene(GASTLY, { x: 10, y: 9 });
     expect(cutscene.actions.some((action) => action.kind === 'emote')).toBe(false);
   });
 

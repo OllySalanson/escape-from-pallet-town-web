@@ -6,7 +6,7 @@ import type { Direction, GridPosition } from '../movement/gridMovement';
 import { CHARACTER_HEAD_PIXEL_Y } from '../playerFrames';
 import { TILE_SIZE } from '../worldMap';
 import { atRow, FIGURE_BAND } from './depths';
-import { DROP_LANDS_MS, dropHeight, dropShare, HELD_HEIGHT, RUN_AT_MS, RUN_STEP_MS, SHOUT_AT_MS, SHOUT_FOR_MS, type PlanetSighting } from './planetSightings';
+import { DROP_LANDS_MS, dropHeight, dropShare, HELD_HEIGHT, RUN_AT_MS, RUN_STEP_MS, SHOUT_AT_MS, WORDS_FOR_MS, type PlanetSighting } from './planetSightings';
 
 /** A lookout's look round: this way and that, and long enough each way to be a look. */
 const LOOKS: readonly Direction[] = ['down', 'left', 'down', 'right'];
@@ -24,7 +24,7 @@ export interface PlanetEye {
 
 export interface PlanetSightingOptions {
   readonly sighting: PlanetSighting;
-  /** Where each of them stands, as many of `sighting.who` as there was room for (`standsRound`). */
+  /** Where each of them stands, as many of `sighting.who` as there was room for (`standsRound`, `standsOutFrom`). */
   readonly stands: readonly GridPosition[];
   /** The mission's thing where it lies, and the light over it, when the first of them has hold of it. */
   readonly thing: { readonly icon: Phaser.GameObjects.Image; readonly gleam: Phaser.GameObjects.Graphics | undefined } | undefined;
@@ -42,6 +42,8 @@ export class PlanetSightingView {
   private marks: Phaser.GameObjects.Graphics[] = [];
   private bubble: SpeechBubble | null = null;
   private seenMs: number | null = null;
+  /** How long their words have been up, or null with nothing said yet. */
+  private spokenMs: number | null = null;
   private waitedMs = 0;
   private ways: readonly (readonly GridPosition[])[] = [];
   /** Where the thing lies, once it is dropped, and what its light and its picture stand at there. */
@@ -64,8 +66,8 @@ export class PlanetSightingView {
     return this.seenMs !== null;
   }
 
-  /** Whether their shout is up, so nobody else calls out over it. */
-  public get shouting(): boolean {
+  /** Whether their words are up, so nobody else calls out over them. */
+  public get talking(): boolean {
     return this.bubble !== null;
   }
 
@@ -79,12 +81,42 @@ export class PlanetSightingView {
     this.seenMs = 0;
     this.ways = ways;
     this.figures.forEach((figure, index) => figure.face(looks[index]));
-    this.marks = this.options.stands.map((stand) => this.options.raiseMark(stand));
+    // Not with their words up already: they stand a tile apart, and a mark over either lands on the words.
+    this.marks = this.bubble ? [] : this.options.stands.map((stand) => this.options.raiseMark(stand));
     audioManager.play('trainerSpotted');
   }
 
-  /** A frame of it, `clearOf` being what a shout may not cover. */
+  /** A frame of it, `clearOf` being what their words may not cover. */
   public update(deltaMs: number, eye: PlanetEye, clearOf: () => readonly BubbleBox[]): void {
+    this.speak(deltaMs, eye);
+    this.act(deltaMs);
+    this.seatTheWords(eye, clearOf);
+  }
+
+  /** Their words: from when they are on the screen if they are to be overheard, else as they go, and until they are read. */
+  private speak(deltaMs: number, eye: PlanetEye): void {
+    const { x, y } = this.figures[0].drawnAt;
+    const onScreen = x >= eye.left && x + TILE_SIZE <= eye.right && y >= eye.top && y + TILE_SIZE * 2 <= eye.bottom;
+    if (this.spokenMs !== null && !this.seen && !onScreen) {
+      // Walked away from before they saw anybody: said again to whoever comes back.
+      this.hush();
+      this.spokenMs = null;
+    }
+    if (this.spokenMs !== null) {
+      this.spokenMs += deltaMs;
+      if (this.seen && this.spokenMs >= WORDS_FOR_MS) {
+        this.hush();
+      }
+      return;
+    }
+    const due = this.options.sighting.overheard ? onScreen || this.seen : this.seenMs !== null && this.seenMs + deltaMs >= SHOUT_AT_MS;
+    if (due) {
+      this.spokenMs = 0;
+      this.bubble = new SpeechBubble(this.scene).say(this.options.sighting.says);
+    }
+  }
+
+  private act(deltaMs: number): void {
     if (this.seenMs === null) {
       this.waitedMs += deltaMs;
       if (!this.options.still) {
@@ -104,7 +136,6 @@ export class PlanetSightingView {
     }
     if (passes(SHOUT_AT_MS)) {
       this.dropMarks();
-      this.bubble = new SpeechBubble(this.scene).say(this.options.sighting.shout);
     }
     if (passes(RUN_AT_MS)) {
       audioManager.play('flee');
@@ -117,26 +148,20 @@ export class PlanetSightingView {
       });
     }
     this.figures.forEach((figure) => figure.update(deltaMs, () => false));
-    if (this.seenMs >= SHOUT_AT_MS + SHOUT_FOR_MS) {
-      this.bubble?.destroy();
-      this.bubble = null;
-    }
-    this.seatTheShout(eye, clearOf);
   }
 
   public destroy(): void {
     this.holdTheThing(1, 0);
     this.dropMarks();
-    this.bubble?.destroy();
-    this.bubble = null;
+    this.hush();
     this.figures.forEach((figure) => figure.destroy());
   }
 
   /**
    * Over the first one's head - and still on the screen, at the edge they went
-   * off by, once they are away: they run faster than their shout is read.
+   * off by, once they are away: they run faster than their words are read.
    */
-  private seatTheShout(eye: PlanetEye, clearOf: () => readonly BubbleBox[]): void {
+  private seatTheWords(eye: PlanetEye, clearOf: () => readonly BubbleBox[]): void {
     if (!this.bubble) {
       return;
     }
@@ -162,6 +187,11 @@ export class PlanetSightingView {
     if (thing.gleam?.active) {
       thing.gleam.setPosition(x, y + lies.gleamY - lies.y);
     }
+  }
+
+  private hush(): void {
+    this.bubble?.destroy();
+    this.bubble = null;
   }
 
   private dropMarks(): void {

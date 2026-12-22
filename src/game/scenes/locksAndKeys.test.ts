@@ -33,6 +33,7 @@ interface Driven {
   advanceSearch(clockMs: number): void;
   takeSearched(indices: readonly number[]): void;
   search: { said: string | null } | null;
+  lastFind: { words: string; icon: string } | null;
   isBlocked(tile: GridPosition): boolean;
   isExtractionOpen(point: ExtractionPoint): boolean;
   reachableExitPositions(): GridPosition[];
@@ -93,6 +94,11 @@ function inARaid(mapId: BuiltInMapId, pack: readonly ItemId[] = [], bag = new Ba
     packReseated: false,
     cameras: { main: { shake: vi.fn(), flash: vi.fn() } },
     refreshExtractionMarkers,
+    currentTile: { x: 0, y: 0 },
+    player: { x: 0, y: 0 },
+    extractionMarkers: [],
+    lastFind: null,
+    time: { now: 0 },
     // A search spends the arrows held as it opens (`beginSearch`): none are, here.
     controls: Object.fromEntries(['up', 'down', 'left', 'right', 'w', 'a', 's', 'd'].map((key) => [key, { isDown: false }])),
     spentPresses: new SpentPresses(),
@@ -118,16 +124,13 @@ describe('a locked gate', () => {
     expect(raid.scene.reachableExitPositions()).not.toContainEqual(gate.position);
   });
 
-  it("says what FireRed says at a locked door, what it needs, and where that is found, and opens nothing", () => {
+  it('clanks, shows its key and says where that is found, with no box, and opens nothing', () => {
     const raid = inARaid('pallet-town');
-    expect(raid.scene.tryOpenBarredExitAt(gate.position)).toEqual([
-      'WEIR GATE: the gate is locked…',
-      'No! It needs the Weir Key!',
-      // Rubble and the water both say where their tool comes from (Bill); a
-      // key is never sold, so the gate says it is a find of this map's own.
-      'The Weir Key is a rare find, somewhere on this map.',
-    ]);
-    expect(played).toEqual(['denied']);
+    expect(raid.scene.tryOpenBarredExitAt(gate.position)).toEqual([]);
+    // Rubble says where its tool comes from (Bill); a key is never sold, so
+    // the gate says it is a find of this map's own.
+    expect(raid.scene.lastFind).toMatchObject({ words: 'THE WEIR KEY IS ON THIS MAP', icon: 'weir-key' });
+    expect(played).toEqual(['landThud', 'denied']);
     expect(raid.runSession.exitsOpened).toEqual([]);
     expect(raid.scene.isBlocked(gate.position)).toBe(true);
   });
@@ -137,8 +140,8 @@ describe('a locked gate', () => {
     expect(keyGates.length).toBeGreaterThan(0);
     for (const point of keyGates) {
       const raid = inARaid(point.mapId as BuiltInMapId);
-      const lines = raid.scene.tryOpenBarredExitAt(point.position) ?? [];
-      expect(lines[lines.length - 1], point.label).toMatch(/ is a rare find, somewhere on this map\.$/);
+      expect(raid.scene.tryOpenBarredExitAt(point.position), point.label).toEqual([]);
+      expect(raid.scene.lastFind?.words, point.label).toMatch(/^THE .+ IS ON THIS MAP$/);
     }
   });
 
@@ -151,10 +154,8 @@ describe('a locked gate', () => {
 
   it('opens to its key for the rest of the raid, and the key is not used up', () => {
     const raid = inARaid('pallet-town', ['weir-key']);
-    expect(raid.scene.tryOpenBarredExitAt(gate.position)).toEqual([
-      'Bingo! The Weir Key opened the gate!',
-      'WEIR GATE is open: a way out, for this raid.',
-    ]);
+    expect(raid.scene.tryOpenBarredExitAt(gate.position)).toEqual([]);
+    expect(raid.scene.lastFind).toMatchObject({ words: 'WEIR GATE IS OPEN', icon: 'weir-key' });
     expect(raid.runSession.exitsOpened).toEqual(['WEIR GATE']);
     expect(raid.refreshExtractionMarkers).toHaveBeenCalled();
     expect(raid.scene.isExtractionOpen(gate)).toBe(true);
@@ -171,13 +172,13 @@ describe('rubble on a shipped map', () => {
 
   it('is the map maker\'s Pickaxe exit: a wall until a Pickaxe digs it out', () => {
     const without = inARaid('pallet-town', ['weir-key', 'lockpick']);
-    expect(without.scene.tryOpenBarredExitAt(rubble.position)?.join(' ')).toContain('A Pickaxe in the pack would dig it out');
+    expect(without.scene.tryOpenBarredExitAt(rubble.position)).toEqual([]);
+    expect(without.scene.lastFind).toMatchObject({ words: 'BILL TRADES PICKAXES', icon: 'pickaxe' });
     expect(without.scene.isBlocked(rubble.position)).toBe(true);
 
     const dug = inARaid('pallet-town', ['pickaxe']);
-    expect(dug.scene.tryOpenBarredExitAt(rubble.position)?.[0]).toBe(
-      'You swung the Pickaxe into the rubble and dug it out.',
-    );
+    expect(dug.scene.tryOpenBarredExitAt(rubble.position)).toEqual([]);
+    expect(dug.scene.lastFind).toMatchObject({ words: 'ROCKFALL IS OPEN', icon: 'pickaxe' });
     expect(dug.scene.isExtractionOpen(rubble)).toBe(true);
     expect(dug.bag.count('pickaxe')).toBe(1);
   });
@@ -186,21 +187,58 @@ describe('rubble on a shipped map', () => {
 describe('a locked crate', () => {
   const crate = crateNamed('KILN STRONGBOX');
 
-  it('pays nothing and spends nothing without a Lockpick, and says so in FireRed\'s words', () => {
+  it('pays nothing and spends nothing without a Lockpick: it rattles, shows one, and says who has them, with no box', () => {
     const raid = inARaid('pallet-town');
-    const lines = raid.scene.tryActivatePoiAt(crate.position);
-    expect(lines?.[0]).toBe('KILN STRONGBOX: the crate is locked…');
-    expect(lines?.[1]).toContain('A Lockpick in the pack would open it');
-    expect(played).toEqual(['denied']);
+    expect(raid.scene.tryActivatePoiAt(crate.position)).toEqual([]);
+    expect(raid.scene.lastFind).toMatchObject({ words: 'BILL TRADES LOCKPICKS', icon: 'lockpick' });
+    expect(played).toEqual(['bagDropped', 'denied']);
     expect(raid.bag.count('super-potion')).toBe(0);
+    expect(raid.scene.search ?? null).toBeNull();
     // Still there to come back to.
-    expect(raid.scene.tryActivatePoiAt(crate.position)?.[0]).toBe('KILN STRONGBOX: the crate is locked…');
+    expect(raid.scene.tryActivatePoiAt(crate.position)).toEqual([]);
+    expect(raid.scene.search ?? null).toBeNull();
+  });
+
+  // Stepped onto, it was under the player's feet: it rattled where nobody could
+  // see it, and they had their back to it.
+  it('stood on, turns the player to it and rattles in front of them, until it is done or they walk on', () => {
+    const raid = inARaid('pallet-town');
+    const station = {
+      x: 0,
+      y: 0,
+      depth: 0,
+      setY(y: number) {
+        this.y = y;
+      },
+      setDepth(depth: number) {
+        this.depth = depth;
+      },
+    };
+    let answering: (now: boolean) => void = () => undefined;
+    const scene = Object.assign(raid.scene as object, {
+      currentTile: { ...crate.position },
+      targetTile: null as GridPosition | null,
+      facing: 'up',
+      player: { x: 0, y: 0, stop: vi.fn(), setFrame: vi.fn() },
+      poiSprites: new Map([[crate.id, station]]),
+      reactions: { refuse: (...given: unknown[]) => (answering = given[4] as typeof answering) },
+    });
+    raid.scene.tryActivatePoiAt(crate.position);
+    expect(scene.facing).toBe('down');
+    answering(false);
+    const atRest = { y: station.y, depth: station.depth };
+    answering(true);
+    expect(station.y).toBeGreaterThan(atRest.y);
+    expect(station.depth).toBeGreaterThan(atRest.depth);
+    scene.targetTile = { x: crate.position.x, y: crate.position.y + 1 };
+    answering(true);
+    expect({ y: station.y, depth: station.depth }).toEqual(atRest);
   });
 
   it('opens to a Lockpick, which snaps in the lock, and is then searched for the whole cache', () => {
     const raid = inARaid('pallet-town', ['lockpick', 'lockpick']);
-    const lines = raid.scene.tryActivatePoiAt(crate.position);
-    expect(lines).toEqual(['The Lockpick turned the lock, and snapped in it.']);
+    expect(raid.scene.tryActivatePoiAt(crate.position)).toEqual([]);
+    expect(raid.scene.lastFind).toMatchObject({ words: 'THE LOCKPICK SNAPPED', icon: 'lockpick' });
     expect(raid.bag.count('lockpick')).toBe(1);
     // Opening hands nothing over: what is in it comes to light as it is searched.
     for (const { itemId } of crate.reward) {
@@ -219,7 +257,7 @@ describe('a locked crate', () => {
     // A Satchel's twelve squares, eleven of them full of Potions.
     const raid = inARaid('pallet-town', [], new Bag({ potion: 11 }, { width: 4, height: 3 }));
     raid.bag.add('lockpick', 1);
-    expect(raid.scene.tryActivatePoiAt(crate.position)).toEqual(['The Lockpick turned the lock, and snapped in it.']);
+    expect(raid.scene.tryActivatePoiAt(crate.position)).toEqual([]);
     expect(raid.bag.count('lockpick')).toBe(0);
     searchOut(raid);
     expect(raid.scene.search?.said).toMatch(/^NO ROOM FOR /);
@@ -263,19 +301,24 @@ describe('what a cache says when it opens', () => {
   });
 });
 
-describe('the flash a cache opens with', () => {
+describe('the flash a landmark is worked with', () => {
   // Playtest 6: every pickup and every cache flashed the whole screen to solid
   // colour for a frame, because Phaser's flash starts fully opaque. It is a
-  // glint now: whatever the camera's flash starts from is held to the peak.
-  it('starts no stronger than a glint, so the map stays readable under it', async () => {
+  // glint now: whatever the camera's flash starts from is held to the peak. A
+  // cache has none: it is seen to open, and a flash hid that.
+  it('starts no stronger than a glint, so the map stays readable under it, and a cache has none', async () => {
     const { FLASH_PEAK_ALPHA } = await import('../ui/screenFlash');
-    const raid = inARaid('pallet-town');
+    const mast = WORLD_POIS.find((poi) => poi.effect === 'unlock-extraction')!;
+    const raid = inARaid(mast.mapId as BuiltInMapId);
     const startedAt: number[] = [];
     const flashEffect = { alpha: 1 };
     (raid.scene as unknown as { cameras: unknown }).cameras = {
       main: { shake: vi.fn(), flashEffect, flash: () => startedAt.push(flashEffect.alpha) },
     };
-    raid.scene.tryActivatePoiAt(crateNamed('TOWN PUMP').position);
+    const cache = WORLD_POIS.find((poi) => poi.mapId === mast.mapId && poi.effect !== 'unlock-extraction' && !poi.locked)!;
+    raid.scene.tryActivatePoiAt(cache.position);
+    expect(startedAt).toEqual([]);
+    raid.scene.tryActivatePoiAt(mast.position);
     expect(startedAt).toHaveLength(1);
     expect(startedAt[0]).toBeLessThanOrEqual(FLASH_PEAK_ALPHA);
   });

@@ -2,6 +2,7 @@ import { errandRecord } from '../hub/errands';
 import type { RestoredGame } from '../save/SaveManager';
 import { keeperAtTheShore, missionOfBank } from './bankMissions';
 import { joyForTheFaintedPartner } from './faintedPartner';
+import { firstGymDue } from './firstGym';
 import { cloudBankIndex, cloudBanksEarned, cloudBanksLifted, type CloudBankId } from './harbourCloud';
 import { OAK_DESIGN, oakShortTourDue, oakTourDue } from './oakEscort';
 
@@ -14,9 +15,10 @@ import { OAK_DESIGN, oakShortTourDue, oakTourDue } from './oakEscort';
  *   while her Center is still under it (`base/faintedPartner.ts`);
  * - `house`, to THE BOLTHOLE's door, its key handed over and never yet turned;
  * - `next-keeper`, on to whoever wants the next thing, who has not said so yet;
- * - `own-want`, nowhere but to his own cloud: the next thing is his parcel.
+ * - `own-want`, nowhere but to his own cloud: the next thing is his parcel;
+ * - `first-gym`, every mission done and no gym beaten, to THE RAID ARENA's telescope (`base/firstGym.ts`).
  */
-export type OakOwes = 'tour' | 'short-tour' | 'joys-counter' | 'joys-door' | 'joy-at-the-shore' | OnFromHere;
+export type OakOwes = 'tour' | 'short-tour' | 'joys-counter' | 'joys-door' | 'joy-at-the-shore' | 'first-gym' | OnFromHere;
 
 /** His walks on from where the last one ended, once nobody needs Joy. */
 export type OnFromHere = 'house' | 'next-keeper' | 'own-want';
@@ -51,7 +53,7 @@ export function whatOakOwes(game: RestoredGame, free = false): OakOwes | null {
   if (joy !== null) {
     return joy === 'center' ? 'joys-door' : 'joy-at-the-shore';
   }
-  return whereHeGoesOnTo(progress);
+  return !free && firstGymDue(progress) ? 'first-gym' : whereHeGoesOnTo(progress);
 }
 
 /** The piece of cloud that went last, so what is inside it is what the walk had come to. */

@@ -13,6 +13,7 @@ import type { RimLanding } from './arenaRim';
 import { heavyCloud, pressedBadge, sealedAt, sealedCard, type SealedQuarter } from './sealedQuarters';
 import { ringCard, ringChalk, ringMarkTile, type RumourRing } from './rumourRings';
 import { treasureCross, type TreasureMark } from '../treasure/treasureMark';
+import { gymCard, type GymOnTheGlass } from './firstGym';
 import { podiumHole } from './arenaHall';
 import { calmedFloor, condensedFloor, steppedCloud, type Rgb } from './arenaPit';
 import { nextShadowInMs, SHADOW_WIDTH, shadowAt, shadowPassFor, type ShadowPass } from './pitLife';
@@ -23,6 +24,7 @@ import {
   NAME_PLATE_HEIGHT,
   OVERVIEW_BAR_HEIGHT,
   OVERVIEW_BAR_WORDS_Y,
+  SWING_RESTS_MS,
   WALKED,
   cardHeight,
   OverviewView,
@@ -31,6 +33,7 @@ import {
   irisReach,
   mapPointOfTile,
   nextWayIn,
+  wayInNearest,
   overviewArea,
   wholePicture,
   type OverviewPoint,
@@ -148,6 +151,18 @@ const FIRST_WINGS_MS = 12000;
 const WINGS_AGAIN_LEAST_MS = 30000;
 /** How a mark left by a raid is found with the cursor, in screen pixels. */
 const MARK_REACH = 5;
+/** Screen pixels to a pixel of the next gym's badge, stood on its door. */
+const GYM_BADGE_PIXEL = 2;
+/** How far the cursor's corners stand off a badge of that size, so they frame it. */
+const GYM_CURSOR_REACH = 11;
+/** The badge coming down on to its gym as the glass comes to rest: bigger first, a step at a time, in whole pixels. */
+const GYM_LANDS = [{ untilMs: 70, pixel: 5 }, { untilMs: 140, pixel: 4 }, { untilMs: 210, pixel: 3 }] as const;
+/** The ring that goes out from under it, and how long the mouse is not listened to: a hand still moving never takes the cursor off it. */
+const GYM_RING_MS = 420;
+const GYM_HELD_MS = 900;
+/** How often the badge catches the light after that, and for how long. */
+const GYM_GLINT_EVERY_MS = 2200;
+const GYM_GLINT_MS = 110;
 /** How often the cursor and the light under it beat. */
 const BEAT_MS = 420;
 /** How far over its light the player's head floats, in pixels: clear of the light and of the cursor's corners. */
@@ -200,6 +215,14 @@ export class ValeOverviewView {
   private readonly memoryLayer: Phaser.GameObjects.Graphics;
   /** The rumours' chalk, on the glass: over everything the pit remembers. */
   private readonly ringLayer: Phaser.GameObjects.Graphics;
+  /** The next gym's badge on its door, over everything but the lights' own cursor. */
+  private readonly gymLayer: Phaser.GameObjects.Graphics;
+  private readonly gym: GymOnTheGlass | null;
+  /** How long the badge has been down, once the glass has swung to it; past every step of it when it was there all along. */
+  private gymMs = Number.POSITIVE_INFINITY;
+  private gymKey = '';
+  /** How long the glass has been at its swing, for the sound of it. */
+  private swungMs = 0;
   private readonly lights: { readonly landing: RimLanding; readonly image: Phaser.GameObjects.Image }[];
   private readonly floorTexture: string;
   private readonly painted: string[] = [];
@@ -256,6 +279,10 @@ export class ValeOverviewView {
       readonly still: boolean;
       /** Where on the screen the eye goes to the glass. */
       readonly from: OverviewPoint;
+      /** The next gym to beat, its badge stood on its door (`firstGym.ts`). */
+      readonly gym?: GymOnTheGlass;
+      /** The glass swings to it by itself as it opens: Oak brought them to see it. */
+      readonly swingsToGym?: boolean;
       /** The player's own figure, a frame of it, and the rows of it that are their head. */
       readonly figure: { readonly texture: string; readonly frame: number; readonly headTop: number; readonly headRows: number };
     },
@@ -273,6 +300,11 @@ export class ValeOverviewView {
       source.landings.map((landing) => ({ id: landing.id, at: this.pointOfLanding(landing) })),
       (source.landings.find((landing) => landing.id === options.chosenId) ?? source.landings[0])?.id ?? null,
     );
+    this.gym = options.gym ?? null;
+    if (this.gym && options.swingsToGym) {
+      this.view.swingTo(mapPointOfTile(this.gym.door, source.scale));
+      this.gymMs = 0;
+    }
     this.youOn = source.landings.find((landing) => landing.id === options.chosenId) ?? null;
     const shade = (share: number): number => {
       const [r, g, b] = source.cloudInk.map((value) => Math.min(248, Math.round((value * share) / 8) * 8));
@@ -311,6 +343,7 @@ export class ValeOverviewView {
       ? add.image(0, 0, figure.texture, figure.frame).setOrigin(0.5, 0).setCrop(0, figure.headTop, 16, figure.headRows)
       : null;
     this.youRises = figure.headTop + figure.headRows + YOU_ABOVE_LIGHT;
+    this.gymLayer = add.graphics();
     this.cursorMark = add.graphics();
     const text = (color: string): Phaser.GameObjects.Text => add.text(0, 0, '', { fontFamily: GAME_FONT, fontSize: CHIP_FONT_SIZE, color });
     this.cardFrame = add.graphics();
@@ -336,6 +369,7 @@ export class ValeOverviewView {
       this.ringLayer,
       ...this.lights.map(({ image }) => image),
       ...(this.you ? [this.you] : []),
+      this.gymLayer,
       this.cursorMark,
       this.titleFrame,
       this.titleText,
@@ -491,10 +525,27 @@ export class ValeOverviewView {
     const landing = this.wayIn;
     if (landing) {
       this.leave({ kind: 'go', landing });
+    } else if (this.gym && this.onGym) {
+      // Nobody lands on a gym's roof: the way in nearest it, and OK again jumps there.
+      const nearest = wayInNearest(this.source.landings, this.gym.door);
+      if (nearest) {
+        this.view.hop(nearest.id);
+        audioManager.play('select');
+      }
     } else {
       this.refusedMs = REFUSED_MS;
       audioManager.play('bump');
     }
+  }
+
+  /** Whether the cursor is on the next gym's badge. */
+  private get onGym(): boolean {
+    if (!this.gym || this.view.isSwinging || this.view.wayIn !== null) {
+      return false;
+    }
+    const at = this.view.screenOf(mapPointOfTile(this.gym.door, this.source.scale));
+    const cursor = this.view.screenOf(this.view.cursor);
+    return Math.max(Math.abs(at.x - cursor.x), Math.abs(at.y - cursor.y)) <= GYM_BADGE_PIXEL * 4;
   }
 
   private hopWay(by: number): void {
@@ -622,6 +673,13 @@ export class ValeOverviewView {
   }
 
   private listen(keys: OverviewKeys): void {
+    if (this.view.isSwinging) {
+      // Any press but a held arrow is "there already": it ends the swing and does nothing else.
+      if (keys.stepBack || keys.go || keys.wayBack || keys.wayNext || keys.closer) {
+        this.view.endSwing();
+      }
+      return;
+    }
     if (keys.stepBack) {
       this.leave({ kind: 'back' });
       return;
@@ -677,6 +735,10 @@ export class ValeOverviewView {
     if (this.phase !== 'open') {
       return;
     }
+    if (this.view.isSwinging) {
+      this.view.endSwing();
+      return;
+    }
     this.touched = true;
     this.armHeld = this.armAt(x, y);
     if (!this.armHeld) {
@@ -685,7 +747,7 @@ export class ValeOverviewView {
   }
 
   public pointerMove(x: number, y: number, down: boolean): void {
-    if (this.phase !== 'open') {
+    if (this.phase !== 'open' || this.view.isSwinging || (!down && this.gymMs < GYM_HELD_MS)) {
       return;
     }
     const held = this.pointer;
@@ -737,7 +799,7 @@ export class ValeOverviewView {
   }
 
   public wheel(x: number, y: number, by: number): void {
-    if (this.phase === 'open' && by !== 0) {
+    if (this.phase === 'open' && by !== 0 && !this.view.isSwinging) {
       this.touched = true;
       this.view.changeLevel(by < 0 ? 1 : -1, { x, y: Math.min(y, overviewArea(this.screen).height) });
     }
@@ -749,8 +811,25 @@ export class ValeOverviewView {
     this.ignoreTheHall();
     this.glassCamera?.setSize(this.screen.width, this.screen.height);
     this.view.resize(this.screen);
-    if (this.view.advance(deltaMs, held, this.still)) {
+    const swinging = this.view.isSwinging;
+    // The swing starts once the glass is open, never behind the closing eye.
+    if ((!swinging || this.phase === 'open') && this.view.advance(deltaMs, held, this.still)) {
       audioManager.play('select');
+    }
+    if (swinging && this.view.isSwinging && this.phase === 'open') {
+      // The wind across the vale, as the glass leaves off looking at the whole of it.
+      const before = this.swungMs;
+      this.swungMs += deltaMs;
+      if (before < SWING_RESTS_MS && this.swungMs >= SWING_RESTS_MS) {
+        audioManager.play('diveWind');
+      }
+    }
+    if (!this.view.isSwinging) {
+      this.gymMs += deltaMs;
+      if (swinging) {
+        this.gymMs = this.still ? Number.POSITIVE_INFINITY : 0;
+        audioManager.play('placeFilledIn');
+      }
     }
     this.heldNow = held;
     this.openMs += deltaMs;
@@ -824,6 +903,7 @@ export class ValeOverviewView {
     }
     this.drawMemory(rect);
     this.placeLights();
+    this.drawGym();
     this.drawCursor();
     this.drawCompass();
     this.drawLocator();
@@ -922,11 +1002,61 @@ export class ValeOverviewView {
     }
   }
 
+  /**
+   * The next gym's badge, in its own colours, stood on the gym's door: what the
+   * glass swings to when Oak brings them to see it, and what stays there after
+   * until it is won. It comes down on to the roof a size at a time, white first,
+   * with a ring going out from under it, and after that catches the light.
+   */
+  private drawGym(): void {
+    const gym = this.gym;
+    if (!gym) {
+      return;
+    }
+    const at = this.view.screenOf(mapPointOfTile(gym.door, this.source.scale));
+    const shown = !this.view.isSwinging;
+    const landing = this.still ? undefined : GYM_LANDS.find((step) => this.gymMs < step.untilMs);
+    const pixel = landing?.pixel ?? GYM_BADGE_PIXEL;
+    const flash = landing === GYM_LANDS[0] || landing === GYM_LANDS[1];
+    const glint = !this.still && !landing && this.openMs % GYM_GLINT_EVERY_MS < GYM_GLINT_MS;
+    const ring = this.still || landing || this.gymMs >= GYM_RING_MS ? 0 : 9 + Math.floor((this.gymMs / GYM_RING_MS) * 16);
+    const key = `${at.x},${at.y},${shown},${pixel},${flash},${glint},${ring}`;
+    if (key === this.gymKey) {
+      return;
+    }
+    this.gymKey = key;
+    const on = this.gymLayer.clear();
+    if (!shown) {
+      return;
+    }
+    if (ring > 0) {
+      const dots = 24;
+      for (let dot = 0; dot < dots; dot += 1) {
+        const turn = (dot / dots) * Math.PI * 2;
+        on.fillStyle(dot % 2 === 0 ? BRASS : WHITE, 1).fillRect(Math.round(at.x + Math.cos(turn) * ring) - 1, Math.round(at.y + Math.sin(turn) * ring) - 1, 2, 2);
+      }
+    }
+    const { art, ink } = gym.badge;
+    const half = (art.length * pixel) / 2;
+    // A pixel of ink all round it first, so it reads on grass, water and cloud alike.
+    const cells = art.flatMap((row, y) => [...row].flatMap((letter, x) => (letter === '.' ? [] : [{ x, y, letter }])));
+    on.fillStyle(INK, 1);
+    for (const { x, y } of cells) {
+      on.fillRect(at.x - half + x * pixel - 1, at.y - half + y * pixel - 1, pixel + 2, pixel + 2);
+    }
+    for (const { x, y, letter } of cells) {
+      const white = flash || (glint && letter === 'b');
+      on.fillStyle(white ? WHITE : Number.parseInt(ink[letter as keyof typeof ink].slice(1), 16), 1);
+      on.fillRect(at.x - half + x * pixel, at.y - half + y * pixel, pixel, pixel);
+    }
+  }
+
   /** The cursor: FireRed's red corners, drawn wider on a way in, beating slowly either way. */
   private drawCursor(): void {
     const at = this.view.screenOf(this.view.cursor);
-    const onWayIn = this.view.wayIn !== null;
-    const reach = (onWayIn ? 7 : 5) + (this.beat ? 1 : 0);
+    const onGym = this.onGym;
+    const onWayIn = this.view.wayIn !== null || onGym;
+    const reach = (onGym ? GYM_CURSOR_REACH : onWayIn ? 7 : 5) + (this.beat ? 1 : 0);
     const key = `${at.x},${at.y},${reach},${onWayIn}`;
     if (key === this.cursorKey) {
       return;
@@ -983,9 +1113,16 @@ export class ValeOverviewView {
   }
 
   private cardNow(): OverviewCard | null {
+    // The glass swinging past half the vale names nothing on the way.
+    if (this.view.isSwinging) {
+      return null;
+    }
     const landing = this.wayIn;
     if (landing) {
       return this.cardFor(landing);
+    }
+    if (this.gym && this.onGym) {
+      return gymCard(this.gym);
     }
     if (this.refusedMs > 0) {
       return { title: 'NO WAY IN HERE', lines: [] };
@@ -1112,9 +1249,10 @@ export class ValeOverviewView {
 
   private drawBar(): void {
     const { width, height } = this.screen;
-    const onWayIn = this.view.wayIn !== null;
+    const onGym = this.onGym;
+    const onWayIn = this.view.wayIn !== null || onGym;
     const manyWays = this.source.landings.length > 1;
-    const key = `${width},${height},${this.litChip},${onWayIn},${manyWays},${this.view.level}`;
+    const key = `${width},${height},${this.litChip},${onWayIn},${onGym},${manyWays},${this.view.level}`;
     if (key === this.barKey) {
       return;
     }
@@ -1148,12 +1286,14 @@ export class ValeOverviewView {
       this.chips.forEach(draw);
     };
     const measured = (): number => this.chips.filter((chip) => chip.visible).reduce((sum, chip) => sum + chip.width + 10, 0);
-    words('ARROWS/WASD', 'JUMP HERE');
+    // On the gym's badge OK goes to the way in nearest it, and says so.
+    const [here, short] = onGym ? ['WAY IN', 'WAY IN'] : ['JUMP HERE', 'DROP'];
+    words('ARROWS/WASD', here);
     if (measured() > width - 18) {
-      words('ARROWS', 'JUMP HERE');
+      words('ARROWS', here);
     }
     if (measured() > width - 18) {
-      words('ARROWS', 'DROP');
+      words('ARROWS', short);
     }
     // The keys still work: the cursor gets to every way in without them.
     if (measured() > width - 18) {

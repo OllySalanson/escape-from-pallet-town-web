@@ -301,7 +301,10 @@ export const ERRANDS: readonly Errand[] = [
     // Said as the player walks up to him at his lab's cloud, not called after
     // them off THE BOLTHOLE's doorstep: its "Wait!" went with the calling (the
     // captain's homecoming, 10 Dec 2026).
-    asks: ["My PARCEL's lost on HIGH MOOR."],
+    // Who has it, since 22 Dec 2026: "My PARCEL's lost on HIGH MOOR." made a
+    // player think Oak had lost it, and blame nobody. Eight words with his
+    // name, as every box of the first two missions is (`firstHourWords.test.ts`).
+    asks: ["HIGH MOOR! TEAM PLANET's got my PARCEL!"],
     // The first line is FireRed's own, when the parcel is delivered ("Ah! This
     // is the custom POKé BALL I ordered! Thank you!"), in eight words. It was
     // "Ah! It’s the custom Poké Ball! I had it on order. Thank you!", its
@@ -542,7 +545,8 @@ export const ERRANDS: readonly Errand[] = [
     // CROSSING.", just after the pit's "THE CROSSING IS OPEN", was read by two
     // of five first-hour players as the key *of* THE CROSSING (the usability
     // re-test, 15 Dec 2026). Eight words with his name, as every first-hour box is.
-    asks: ["A MEOWTH's been robbing THE BOLTHOLE!", "It's in THE CROSSING with the key."],
+    // Whose MEOWTH it is, since 22 Dec 2026: the cat works for them.
+    asks: ["TEAM PLANET's MEOWTH robbed THE BOLTHOLE!", "It's in THE CROSSING with the key."],
     // Oak has just said "The BOLTHOLE KEY!" and goes on to "In you go - it's
     // yours!": the POLICEMAN said all three first (the first-missions hunt, 6 Dec 2026).
     // The key is handed over and still turns in the door a moment later, so his

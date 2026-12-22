@@ -91,6 +91,8 @@ function searchingWithTheHunterNear() {
     currentTile: player,
     targetTile: null,
     facing: 'down',
+    // They turn to a crate they stand on (`WorldScene.lookIntoTheCrate`).
+    player: { stop: vi.fn(), setFrame: vi.fn() },
     currentInterior: null,
     hunterNear: false,
     hunterFacing: 'down',

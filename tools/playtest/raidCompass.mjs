@@ -11,7 +11,7 @@
 // older `main` it takes the same moments before the compass (its checks fail there).
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { PIXEL_WINDOW, attachBrowser, launchBrowser } from './browser.mjs';
-import { GAME, SAVE_KEY, jumpIn, openHallPanel, sceneIs, walkIntoBase } from './deploy.mjs';
+import { GAME, SAVE_KEY, edgeShows, goOver, jumpIn, openHallPanel, sceneIs, walkIntoBase } from './deploy.mjs';
 
 const args = process.argv.slice(2);
 const option = (name) => args.find((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3);
@@ -130,7 +130,7 @@ try {
     note(`radio: ${JSON.stringify(lines)}`);
     check('with the mast the wireless weighs the hunter\'s team against the player\'s', lines.some((line) => /^(A HUNTER|BLUE|LORELEI|BRUNO|AGATHA|LANCE): .*(best is Lv \d+\. Yours is Lv \d+\.|RUN!$)/.test(line)), lines.join(' | '));
     // The clock short: the compass turns to the way out, and spins as it does.
-    await page.evaluate(`(() => { const m = ${world}.runSession.manager; m.tick(m.remainingMs() - 31_000); })()`);
+    await page.evaluate(`(() => { const m = ${world}.runSession.manager; m.tick(m.remainingMs() - 61_000); })()`);
     await step(3);
     await shot('switch-before');
     await page.evaluate(`(() => { const m = ${world}.runSession.manager; m.tick(1_500); })()`);
@@ -144,8 +144,8 @@ try {
     await wait(1200);
     const out = await way();
     await shot('way-out');
-    note(`last thirty seconds way: ${JSON.stringify(out)}`);
-    check('in the last thirty seconds the compass is green to the way out', out?.out === true, JSON.stringify(out));
+    note(`last minute way: ${JSON.stringify(out)}`);
+    check('in the last minute the compass is green to the way out', out?.out === true, JSON.stringify(out));
   }
 
   if (wanted('nojob')) {
@@ -153,11 +153,14 @@ try {
     await gameWith(`(save) => { ${hasBeenOut} save.raidProgress.standingContractsBanked = 6; }`);
     await walkIntoBase(page, 'raid-arena', { press, until, wait });
     await openHallPanel(page, 'rim', { press, until, wait });
-    await until(sceneIs('hub'), 'the card');
-    await page.evaluate(`(() => { const h = ${GAME}.scene.getScene('hub'); h.jobPick = h.rimJobChoices(h.flow.insertionId).at(-1); h.render(); })()`);
+    await press('ArrowUp');
+    for (let i = 0; i < 8 && (await page.evaluate(`${edgeShows}?.goal ?? null`)) !== null; i += 1) {
+      await press('ArrowRight');
+      await wait(200);
+    }
     await wait(300);
-    await shot('nojob-card');
-    await until(`(() => { const b = document.querySelector('button[data-start]'); if (!b) return false; b.click(); return true; })()`, 'the jump');
+    await shot('nojob-edge');
+    await goOver(page, { press, until, wait });
     await until(sceneIs('world'), 'the raid');
     await until(`!${world}.arrival`, 'the landing');
     await readThrough();

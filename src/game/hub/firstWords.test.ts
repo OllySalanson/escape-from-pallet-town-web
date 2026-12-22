@@ -1,21 +1,13 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { FIRST_WORDS, mapsMovedNews, spokenLines } from './firstWords';
 import { retireMapsForTests } from '../world/mapRoster';
-import { ENRAGE_GRACE_MS } from '../run/RunManager';
 
 describe("Oak's first words", () => {
-  // Four AI newcomers on 22 Nov 2026 waited the clock out expecting the raid to
-  // end, and met an ENRAGED hunter that nothing had explained.
-  // Said on the radio the first time a raid reaches a minute left, not in the
-  // lab before there is a clock (the overnight critic's problem 7).
-  it('say what 0:00 brings when a minute is left: the hunters ENRAGED, and how long there is to get out', () => {
-    const [rule] = FIRST_WORDS.enraged.lines;
-    expect(rule).toContain('ENRAGED');
-    expect(rule).toContain(`${ENRAGE_GRACE_MS / 1000} seconds to get out`);
-    // And what the seconds end in: the raid lost, in the black - no fight
-    // comes at 0:15 while the last stand is off (`run/lastStand.ts`).
-    expect(rule).toMatch(/lost!$/);
-    expect(rule).not.toMatch(/fight|battle/i);
+  // Four AI newcomers on 22 Nov 2026 waited the clock out expecting 0:00 to
+  // take them home. The clock's thump and the compass say hurry, and which way
+  // out; that you have to be out of it by nought is the few words left.
+  it('say beside the clock, in three words, that 0:00 is not a ride home', () => {
+    expect(FIRST_WORDS.enraged.lines).toEqual(['OUT BY 0:00!']);
     expect(FIRST_WORDS.lab.lines.join(' ')).not.toMatch(/ENRAGED|0:00|pack/);
   });
 

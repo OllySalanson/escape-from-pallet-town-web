@@ -379,8 +379,8 @@ export function oakFollowing(oak: NonNullable<ActiveRunSession['oak']>, follows?
  * follow at a run. Otherwise what the raid itself is going for (`errand`).
  *
  * `held` is the compass kept to its own errand whatever was asked: the last
- * thirty seconds, when it is for the way out and nothing else, and a new
- * save's first catch.
+ * thirty seconds (`compassHeldOut`), when it is for the way out and nothing
+ * else, and a new save's first catch.
  */
 export function compassThing(
   things: readonly WirelessThing[],

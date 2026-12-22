@@ -6,6 +6,7 @@ import { baseGame } from './baseGames.testkit';
 import { BANK_MISSIONS } from './bankMissions';
 import { whatOakOwes, whereHeGoesOnTo } from './comingBack';
 import { CLOUD_BANK_COUNT } from './harbourCloud';
+import { MISTY_BOSS_ID } from '../world/valeQuarters';
 
 /** A mission's record, by its place in the order the harbour's banks lift. */
 const wanted = (index: number, status: ErrandRecord['status'] = 'started', found = 0): ErrandRecord => ({
@@ -67,6 +68,15 @@ describe('what Oak still owes a game come back to', () => {
     // Found once and lost with the raid: whoever wants it said so long ago, on a save that has no record of it.
     expect(whatOakOwes(saved({ cloudEarned: 1, cloudLifted: 1, errands: [...done(1), wanted(1, 'started', 1)] }))).toBeNull();
     expect(whatOakOwes(saved({ cloudEarned: CLOUD_BANK_COUNT, cloudLifted: CLOUD_BANK_COUNT, homeLayout: [], errands: done(BANK_MISSIONS.length) }))).toBeNull();
+  });
+
+  it('every mission done and the harbour awake: to the telescope and the first gym, until the glass has shown it or a gym is beaten', () => {
+    const awake = { cloudEarned: CLOUD_BANK_COUNT, cloudLifted: CLOUD_BANK_COUNT, homeLayout: [], errands: done(BANK_MISSIONS.length), firstWordsHeard: ['harbourAwake'] };
+    expect(whatOakOwes(saved(awake))).toBe('first-gym');
+    expect(whatOakOwes(saved({ ...awake, firstWordsHeard: ['harbourAwake', 'firstGym'] }))).toBeNull();
+    expect(whatOakOwes(saved({ ...awake, defeatedBosses: [MISTY_BOSS_ID] }))).toBeNull();
+    // The explorer run and a maker's try are nobody's story.
+    expect(whatOakOwes(saved(awake), true)).toBeNull();
   });
 
   it('to Joy with the partner fainted, before anywhere else his walk had still to go, and after a thing they came home with', () => {

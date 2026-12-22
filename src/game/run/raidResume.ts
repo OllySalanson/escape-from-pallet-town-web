@@ -3,6 +3,7 @@ import { raidResumePlanPrefix } from '../save/SaveManager';
 import type { PrimaryStatus } from '../pokemon/battle/status';
 import type { ActiveRunSession } from './RunSession';
 import type { RaidCarriage } from './raidCarriage';
+import type { RaidCutOff } from './cutOffTalk';
 import { raidHeartbeat, takenUpRaidId } from './raidInFlight';
 import { objectivesForContract } from '../objectives/RunObjectives';
 import type { RunPlan } from './runGeneration';
@@ -48,6 +49,9 @@ import { decodeRaidSnapshot, encodeRaidSnapshot, type RaidSnapshotGraph } from '
  *    version of the record, for another raid, that will not read back, or that
  *    could not be brought up to date when it was last written (it is taken away
  *    then) is settled as abandoned, exactly as before there was a record.
+ *
+ * What was being said as the page went is written with the raid (`RaidCutOff`),
+ * and it is said again from the line that was cut off.
  *
  * What a fight taken up cannot keep is what lives only on the field: stat
  * stages, confusion, a seed sown, how many times a getaway was tried. Both
@@ -106,8 +110,8 @@ interface RaidPlanRecord {
   readonly graph: RaidSnapshotGraph;
 }
 
-/** A scene's payload with a raid in it: the world's, or a fight's. */
-type RaidPayload = Partial<RaidCarriage> & object;
+/** A scene's payload with a raid in it - the world's, or a fight's - and what the page going would cut short of it. */
+type RaidPayload = Partial<RaidCarriage> & RaidCutOff;
 
 /** A raid read back, ready to be started on the scene it was on. */
 export interface TakenUpRaid {

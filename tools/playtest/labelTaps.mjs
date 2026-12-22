@@ -5,7 +5,7 @@
 //   node tools/playtest/labelTaps.mjs <test-mode build url> <out dir> [--device=iphone|small|narrow] [--before]
 //
 // On an upright phone, by real touches and from a new save: LOOK DOWN at the
-// rail (the rim opens and nobody walks), BACK on THE POINT's coin telescope,
+// rail (the view over their shoulder opens and nobody walks), BACK on THE POINT's coin telescope,
 // "stop" over POKéMON JUMP and "leave" on its card, and the ring a second raid's
 // landing is stuck with. It fails if a label does not do what it says; `--before`
 // only prints and photographs.
@@ -98,7 +98,8 @@ try {
   await press('Space');
   await until(sceneIs('base'), 'the harbour');
   await until(`${GAME}.scene.getScene('base')?.takeStarterForDriver?.('squirtle') === true`, 'the partner');
-  // THE RAID ARENA's rail, where CONTINUE stands a game that has chosen and never jumped.
+  // THE RAID ARENA's rail: CONTINUE stands a game that has chosen and never jumped at its gate, which
+  // is walked through and names no key, so it is met four tiles along.
   // A phone from the start: Phaser listens for a touch only on a page that had one when it opened.
   await emulateDevice(page, device);
   await page.send('Page.reload', {});
@@ -107,6 +108,8 @@ try {
   await until(`${sceneIs('base')} && ${GAME}.scene.getScene('base').place.room?.room.id === 'raid-arena' && ${GAME}.scene.getScene('base').ready`, 'the hall');
   await touchPlay();
   await quiet();
+  await inScene('base', `(b.walkThen([{ x: b.currentTile.x - 4, y: b.currentTile.y }], 'up', () => undefined), true)`);
+  await until(`${GAME}.scene.getScene('base').walkPlan === null && !${GAME}.scene.getScene('base').targetTile`, 'the rail beside the gate');
   await wait(500);
   const rail = await label('base', 'LOOK DOWN', 'end');
   if (!rail) missing('the rail');
@@ -115,8 +118,7 @@ try {
     await shoot('rail-ready');
     await tap(rail.css);
     await wait(2500);
-    // Looking down is the first jump's question, or the rim's own card once a save has jumped.
-    const now = await inScene('base', '({ at: { ...b.currentTile }, down: b.boxQuestion !== null || b.arenaPanel === "rim" })');
+    const now = await inScene('base', '({ at: { ...b.currentTile }, down: Boolean(b.edge) })');
     await shoot('rail-tapped');
     say(now.down, `the rail: "${rail.said}" tapped from ${JSON.stringify(stood)} - ${now.down ? 'looking down' : `not looking down, stood at ${JSON.stringify(now.at)}`}`);
   }

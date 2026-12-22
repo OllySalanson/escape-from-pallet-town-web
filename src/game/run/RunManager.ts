@@ -2,6 +2,7 @@ import { BASE_SECURE_GRID, fitsInGrid, isFoundOnly, type GridCargo, type GridSiz
 import { pokemonCargo } from '../pokemon/pokemonCargo';
 import type { Pokemon } from '../pokemon';
 import { BASE_SECURE_POKEMON } from '../objectives/contracts';
+import { medicineKeptBesideCatch } from './catchKeptSafe';
 import { hunterFleePenaltyMs } from './fleePenalty';
 
 /** The first contract's one stop, kept here so the snapshot can still name it. */
@@ -292,6 +293,7 @@ export class RunManager {
   public registerCaughtPokemon(pokemon: Pokemon): RunSnapshot {
     this.requirePhase('register a caught Pokemon', RunPhase.InRun);
     this.caughtPokemonValue.push(pokemon);
+    this.keepSafe(pokemon);
     return this.snapshot();
   }
 
@@ -311,14 +313,31 @@ export class RunManager {
 
   /**
    * A Pokemon the last raid lost, come back from where it fell
-   * (`run/lostHaul.ts`). It rides home in the pack as a catch does, and is lost
-   * with the rest on a wipe, but it was not caught this raid.
+   * (`run/lostHaul.ts`). It rides home in the pack as a catch does, and is kept
+   * or lost as one on a wipe, but it was not caught this raid.
    */
   public registerReturnedPokemon(pokemon: Pokemon): RunSnapshot {
     this.requirePhase('register a returned Pokemon', RunPhase.InRun);
     this.caughtPokemonValue.push(pokemon);
     this.returnedPokemonValue.push(pokemon);
+    this.keepSafe(pokemon);
     return this.snapshot();
+  }
+
+  /**
+   * Puts a Pokemon caught this raid in the secure container, medicine making
+   * way for it (`catchKeptSafe.ts`), where there is a place for it. A gift is
+   * not kept: its giver has it again for a raid that lost it.
+   */
+  private keepSafe(pokemon: Pokemon): void {
+    const kept = this.secureSlotValue.pokemon ?? [];
+    const footprint = pokemonCargo(`secured-${kept.length}`, pokemon);
+    const items = medicineKeptBesideCatch(this.secureSlotValue.items ?? [], this.secureFootprintsValue, footprint, this.secureLimits());
+    if (items === undefined) {
+      return;
+    }
+    this.secureSlotValue = { ...this.secureSlotValue, pokemon: [...kept, pokemon], items };
+    this.secureFootprintsValue = [...this.secureFootprintsValue, footprint];
   }
 
   public registerFoundItem(itemId: ItemId, quantity = 1): RunSnapshot {
@@ -500,9 +519,8 @@ export class RunManager {
 
   /**
    * The squares the container gave each Pokemon in `secureSlot` when it was
-   * filled, matched by the Pokemon rather than by the slot object. Every scene
-   * that resolves a wipe hands over the run session's own copy of the slot,
-   * never this manager's, so comparing the slot itself never matched and an
+   * filled, matched by the Pokemon rather than by the slot object: a slot
+   * handed over is a copy, so comparing the slot itself never matched and an
    * evolved Pokemon was measured again - which threw on every frame of a lost
    * raid and left the save unwritten. A Pokemon the container never accepted
    * is measured as it stands.

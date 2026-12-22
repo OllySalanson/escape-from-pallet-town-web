@@ -65,6 +65,10 @@ export function battlePanelFrame(screen: { readonly width: number; readonly heig
  * between them. What is left is sky, never less than `SKY_KEPT`. A screen no
  * taller than the tallest landscape one (`MAX_STAGE_HEIGHT`) is `FLAT_BATTLE`
  * and drawn exactly as it always was.
+ *
+ * The buttons have the first of it, and the field and the sky what they leave.
+ * Shared half and half, a short phone's fight had buttons 20 pixels tall, half
+ * a fingertip, under as much sky again (the new-phone testers, 22 Dec 2026).
  */
 export interface BattleDepth {
   /** How much taller than `BATTLE_PANEL` the panel stands. */
@@ -86,7 +90,7 @@ export function battleDepth(screen: { readonly width: number; readonly height: n
   }
   const sky = screen.height - BASE_STAGE_HEIGHT - (MAX_STAGE_HEIGHT - BASE_STAGE_HEIGHT) / 2;
   // In even steps, so a row's text stands on a whole pixel in the middle of it.
-  const grow = Math.min(PANEL_GROW_MOST, 2 * Math.floor(sky / 4));
+  const grow = Math.min(PANEL_GROW_MOST, 2 * Math.floor(sky / 2));
   return { grow, rise: Math.max(0, Math.min(FIELD_RISE_MOST, sky - grow - SKY_KEPT)) };
 }
 /**
@@ -1235,32 +1239,6 @@ export const formatWildEscapeCommand = (chance: number): string => {
     chance >= 1 ? 100 : chance <= 0 ? 0 : Math.min(99, Math.max(1, Math.round(chance * 100)));
   return `RUN ${percent}%`;
 };
-
-/**
- * What the player is told after breaking contact, so the cost is never silent -
- * and what the hunter shouts after them, which is their own line
- * (`world/hunters.ts`). A battle is free of the raid clock, so the extra line
- * costs nothing but a key press.
- */
-export const hunterFleeMessages = (
-  hunterName: string,
-  getaway: string | undefined,
-  penaltyMs: number,
-  searchMs: number,
-  // A flee the command already named FLEE: RAID LOST ends the raid as the
-  // player steps back on to the map, so a hunter "holding off" for 20s was a
-  // promise about a raid that was over (scenario loop, 23 Nov 2026).
-  endsRaid = false,
-): readonly string[] => [
-  `You broke away from ${hunterName}!`,
-  ...(getaway ? [getaway] : []),
-  // "holds off for" and "Breaking contact cost ... of raid time" were a
-  // briefing's words, not a game's (the first-hour words pass, 2 Dec 2026).
-  ...(endsRaid ? [] : [`${hunterName} lost your trail for ${formatSeconds(searchMs)}.`]),
-  endsRaid
-    ? `That cost ${formatSeconds(penaltyMs)}, the last of the clock.`
-    : `That cost ${formatSeconds(penaltyMs)} off the clock.`,
-];
 
 export const WILD_ESCAPE_SUCCESS_MESSAGE = 'Got away safely!';
 

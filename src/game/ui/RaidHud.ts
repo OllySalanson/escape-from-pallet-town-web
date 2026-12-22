@@ -23,6 +23,7 @@ import {
   jarRowsFilled,
   packJarIcon,
 } from './packJar';
+import { headShake } from './reactions';
 import { topRightCornerReserved } from '../display/cornerReserve';
 import { silhouettesCover, type Silhouette } from './figureSilhouette';
 
@@ -202,8 +203,8 @@ const STANDS_LANDING_MS = 90;
 const GAINED_INK = COMPASS_INKS.out.head;
 /** The gap between a find's icon and its name on the chip. */
 const FOUND_ICON_GAP = 2;
-/** How long each way the pack shakes its head at a find it has no room for. */
-const JAR_SHAKE_STEP_MS = 60;
+/** What is knocked off the clock, and the clock's digits as it goes: the clock's own alarm red. */
+const PRICE_INK = 0xb0201c;
 
 /** A point on the screen, in game pixels. */
 export interface ScreenPoint {
@@ -211,8 +212,22 @@ export interface ScreenPoint {
   readonly y: number;
 }
 
+/** Something done to the clock: a thump at a minute left, or time knocked off it. */
+export interface ClockBlow {
+  /** How far the chip stands out past its own edge, in its own pixels (`thumpSwell`). */
+  readonly swell?: number;
+  /** The digits in red, as they run down. */
+  readonly red?: boolean;
+  /** What came off, "-0:40", and how much of its fall it has done, 0 to 1. */
+  readonly price?: { readonly words: string; readonly fallen: number } | null;
+  /** A few words on the clock's left, in its own colours: the one thing a thump cannot say. */
+  readonly words?: string | null;
+}
+
 export interface RaidHudState {
   readonly clock: RaidClockView;
+  /** What is happening to the clock this moment (`ui/reactions.ts`); null when nothing is. */
+  readonly clockBlow?: ClockBlow | null;
   /**
    * The clock being wound up to a longer raid (`ui/woundClock.ts`): what it is
    * given, over the player's head and then in the air to it, and how it takes
@@ -321,6 +336,9 @@ export class RaidHud {
   private readonly raceText: Phaser.GameObjects.Text;
   private readonly standsText: Phaser.GameObjects.Text;
   private readonly foundText: Phaser.GameObjects.Text;
+  /** The price falling off the clock, and the words beside it; each made the first time there is one. */
+  private priceText: Phaser.GameObjects.Text | undefined;
+  private clockWordsText: Phaser.GameObjects.Text | undefined;
   /** The time on its way into the clock; made the first time there is some. */
   private giftText: Phaser.GameObjects.Text | undefined;
   /** What the compass is after, beside the dial; made the first time there is one to draw. */
@@ -397,16 +415,21 @@ export class RaidHud {
     // A question is two boxes - its own and its answers' - and a chip is only
     // under it where it is under one of them.
     this.under = under === null ? [] : Array.isArray(under) ? under : [under as Rect];
-    this.behind = state.behind ?? [];
+    // While something is happening to the clock it is the thing to look at, so
+    // for that moment it is solid whoever stands behind it.
+    this.behind = state.clockBlow ? [] : (state.behind ?? []);
     this.people = state.people ?? [];
 
     // Nothing stands in the top-left corner now but what comes and goes: the
     // column there starts at the very top.
     const top: PixelWindowRect = { x: EDGE_MARGIN, y: EDGE_MARGIN - CHIP_GAP, width: 0, height: 0 };
 
+    const blow = state.clockBlow ?? null;
     const wound = state.clockWound ?? null;
     const plainStyle = CLOCK_STYLES[state.clock.tone];
-    const clockStyle = wound?.gained ? { ...plainStyle, ink: GAINED_INK } : plainStyle;
+    // Red on the calm paper; the alarm boxes are red already, and keep their light type.
+    const clockInk = blow?.red && !state.clock.pulses ? PRICE_INK : wound?.gained ? GAINED_INK : null;
+    const clockStyle = clockInk === null ? plainStyle : { ...plainStyle, ink: clockInk };
     const clockAlpha = state.clock.pulses
       ? 0.72 + (Math.sin(timeMs / 130) + 1) * 0.14
       : 1;
@@ -424,7 +447,7 @@ export class RaidHud {
         return { x, y: reserved > 0 ? reserved + CHIP_GAP : EDGE_MARGIN };
       },
       0,
-      wound?.swell ?? 0,
+      Math.max(blow?.swell ?? 0, wound?.swell ?? 0),
     );
     this.corner.push(onScreen(clock, unit));
     this.flyGift(wound?.gift ?? null, clock, unit);
@@ -434,6 +457,8 @@ export class RaidHud {
     } else {
       this.acePicture?.setVisible(false);
     }
+    this.placeClockWords(instrument, blow?.words ?? null, clock, clockStyle, state.ace ? ACE_GAP + ACE_WIDTH : 0);
+    this.behind = state.behind ?? [];
 
     // The compass stands under the clock, its right edge on the clock's: the
     // corner is the time and the way, read together. It is seated before the
@@ -442,6 +467,7 @@ export class RaidHud {
     if (state.compass) {
       this.placeCompass(instrument, state.compass, clock);
     }
+    this.placePrice(blow?.price ?? null, clock, unit);
 
     // The left column is where the raid says where you are: the weather at
     // the top, and the place's board under the weather. The weather is the one of the two that
@@ -513,6 +539,43 @@ export class RaidHud {
   }
 
   /**
+   * A few words on the clock's left, past BLUE's starter where it stands
+   * there, in the clock's own box so they read as one thing with it. What they
+   * are beside is what they are about, so nothing in the corner moves for them.
+   */
+  private placeClockWords(layer: Layer, words: string | null, clock: PixelWindowRect, style: ChipStyle, past: number): void {
+    if (words === null) {
+      this.clockWordsText?.setVisible(false);
+      return;
+    }
+    this.clockWordsText ??= this.createText(CLOCK_FONT_SIZE);
+    const rect = this.placeChip(layer, this.clockWordsText, [words], style, 1, (width) => ({ x: clock.x - past - ACE_GAP - width, y: clock.y }));
+    this.corner.push(onScreen(rect, layer.unit));
+  }
+
+  /**
+   * What was knocked off the clock, falling out of it, down past the compass,
+   * and lying a moment on the open ground under the corner, clear of both: come
+   * to rest on the clock's own edge it ran into the digits. In red on a rim of
+   * the clock's paper, so it reads over whatever ground is there.
+   */
+  private placePrice(price: { readonly words: string; readonly fallen: number } | null, clock: PixelWindowRect, unit: number): void {
+    // Under a box drawn over the clock there is no clock for it to have come off.
+    if (price === null || !this.clockText.visible) {
+      this.priceText?.setVisible(false);
+      return;
+    }
+    this.priceText ??= this.createText(CLOCK_FONT_SIZE).setDepth(HUD_DEPTH + 3);
+    const text = this.priceText.setVisible(true).setColor(toCssColor(PRICE_INK)).setText([price.words]);
+    wearHalo(text, WINDOW_PAPER);
+    const from = clock.y + TEXT_PADDING_Y;
+    const rest = Math.max(...this.corner.map((rect) => rect.y + rect.height)) / unit + CHIP_GAP;
+    text
+      .setScale(unit)
+      .setPosition((clock.x + clock.width - TEXT_PADDING_X - Math.ceil(text.width) + 1) * unit, Math.round(from + (rest - from) * price.fallen) * unit);
+  }
+
+  /**
    * The time a longer raid is given, over the player's head and then in the
    * air to the clock's own digits, in the clock's letters at the clock's size,
    * so it is a piece of the clock on its way home.
@@ -572,6 +635,8 @@ export class RaidHud {
     for (const text of [this.clockText, this.placeText, this.weatherText, this.friendText, this.raceText, this.standsText, this.foundText]) {
       text.setVisible(false);
     }
+    this.priceText?.setVisible(false);
+    this.clockWordsText?.setVisible(false);
     this.giftText?.setVisible(false);
   }
 
@@ -586,6 +651,8 @@ export class RaidHud {
     this.raceText.destroy();
     this.standsText.destroy();
     this.foundText.destroy();
+    this.priceText?.destroy();
+    this.clockWordsText?.destroy();
     this.giftText?.destroy();
     this.foundPicture?.destroy();
     this.jarRoom?.destroy();
@@ -764,7 +831,7 @@ export class RaidHud {
       return;
     }
     this.foundPicture?.setVisible(false);
-    const shake = jar.refused && found.ageMs < JAR_SHAKE_MS ? (Math.floor(found.ageMs / JAR_SHAKE_STEP_MS) % 2 === 0 ? -1 : 1) : 0;
+    const shake = jar.refused ? headShake(found.ageMs, JAR_SHAKE_MS) : 0;
     this.placeJar(jar.pack, jarLevel(jar.fill, found.ageMs, flightMs), seat.x + shake, seat.y);
     if (jar.from && found.ageMs < flightMs) {
       // A Pokémon goes in as its party icon, a thing as its own; either way its

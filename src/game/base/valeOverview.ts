@@ -77,6 +77,16 @@ const CURSOR_INSET = 10;
 /** How long the view takes to come most of the way to where it is going. */
 const VIEW_EASE_MS = 90;
 
+/** How long the glass rests on the whole map before it swings, and how long the swing takes (`OverviewView.swingTo`). */
+export const SWING_RESTS_MS = 500;
+export const SWING_MS = 1700;
+
+/** How far along the swing the glass is: slow off the mark, quick over the middle of the map, and slow on to the thing. */
+export function swingShare(ms: number): number {
+  const t = Math.max(0, Math.min(1, (ms - SWING_RESTS_MS) / SWING_MS));
+  return t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2;
+}
+
 /** The part of the screen the map is seen in. */
 export function overviewArea(screen: OverviewScreen): OverviewScreen {
   return { width: screen.width, height: screen.height - OVERVIEW_BAR_HEIGHT };
@@ -143,6 +153,8 @@ export class OverviewView {
   private leaving: string | null = null;
   private heldMs = 0;
   private waitMs = 0;
+  /** The glass swinging by itself: the cursor's way across the map, and how long it has been at it. */
+  private swing: { readonly from: OverviewPoint; readonly to: OverviewPoint; ms: number } | null = null;
 
   public constructor(map: OverviewScreen, screen: OverviewScreen, lights: readonly OverviewLight[] = [], startOn: string | null = null) {
     this.map = map;
@@ -204,12 +216,65 @@ export class OverviewView {
     this.goal = this.at;
   }
 
+  /** Whether the glass is swinging by itself (`swingTo`). */
+  public get isSwinging(): boolean {
+    return this.swing !== null;
+  }
+
+  /**
+   * Swings the glass by itself from where the cursor is to a point of the map:
+   * a rest on the whole of it, then a level closer and across, the cursor in
+   * the middle of it all the way. Nothing the player does moves it until it is
+   * there, or `endSwing` puts it there at once.
+   */
+  public swingTo(point: OverviewPoint): void {
+    this.swing = { from: this.cursorAt, to: point, ms: 0 };
+    this.onLight = null;
+    this.leaving = null;
+    this.waitMs = 0;
+  }
+
+  /** The swing over now, the glass on what it was swinging to. */
+  public endSwing(): void {
+    if (this.swing) {
+      this.swingFor(SWING_RESTS_MS + SWING_MS);
+    }
+  }
+
+  /** `deltaMs` more of the swing, drawn as it goes with no lag of the view's own. */
+  private swingFor(deltaMs: number): void {
+    const swing = this.swing;
+    if (!swing) {
+      return;
+    }
+    swing.ms += deltaMs;
+    const share = swingShare(swing.ms);
+    if (share > 0) {
+      const [whole, closer] = this.levels;
+      this.levelIndex = 1;
+      this.zoomNow = share >= 1 ? closer : whole + (closer - whole) * share;
+      this.cursorAt = {
+        x: swing.from.x + (swing.to.x - swing.from.x) * share,
+        y: swing.from.y + (swing.to.y - swing.from.y) * share,
+      };
+      this.goal = this.clampGoal(this.cursorAt);
+      this.at = clampedCentre(this.cursorAt, this.zoomNow, this.map, overviewArea(this.screen));
+    }
+    if (share >= 1) {
+      this.swing = null;
+    }
+  }
+
   private clampGoal(goal: OverviewPoint): OverviewPoint {
     return clampedCentre(goal, this.levels[this.levelIndex], this.map, overviewArea(this.screen));
   }
 
   /** A frame: `held` is which way the keys are pressing, each of -1, 0 or 1. It says whether the cursor came to a way in. */
   public advance(deltaMs: number, held: OverviewPoint, still: boolean): boolean {
+    if (this.swing) {
+      this.swingFor(still ? SWING_RESTS_MS + SWING_MS : deltaMs);
+      return false;
+    }
     const arrived = this.steer(deltaMs, held);
     const zoom = this.levels[this.levelIndex];
     const share = still ? 1 : 1 - Math.exp(-deltaMs / VIEW_EASE_MS);
@@ -414,6 +479,12 @@ export function nextWayIn<T extends { readonly id: string }>(landings: readonly 
   const at = landings.findIndex((landing) => landing.id === chosenId);
   const from = at < 0 ? (by > 0 ? -1 : 0) : at;
   return landings[((from + by) % landings.length + landings.length) % landings.length];
+}
+
+/** The way in nearest a tile of the map, as the crow flies, or null with none. */
+export function wayInNearest<T extends { readonly tile: GridPosition }>(landings: readonly T[], to: GridPosition): T | null {
+  const away = (landing: T): number => Math.hypot(landing.tile.x - to.x, landing.tile.y - to.y);
+  return landings.reduce<T | null>((best, landing) => (best === null || away(landing) < away(best) ? landing : best), null);
 }
 
 /** How near a click has to be to a way in's light to mean it, in screen pixels. */

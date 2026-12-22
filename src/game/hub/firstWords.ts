@@ -1,4 +1,3 @@
-import { ENRAGE_GRACE_MS } from '../run/RunManager';
 import type { CharacterDesignId } from '../world/characterDesigns';
 import { isMapRetired } from '../world/mapRoster';
 import { landingsHeldBack, quarterOfLanding } from '../world/valeQuarters';
@@ -27,7 +26,7 @@ import { landingsHeldBack, quarterOfLanding } from '../world/valeQuarters';
  * the keepers had) is dropped from an old save as it loads (`isFirstWordsId`),
  * and nothing else about that save changes.
  */
-export const FIRST_WORDS_IDS = ['lab', 'moved', 'coast', 'marsh', 'benchCatch', 'enraged', 'stakes', 'cascadeWorn', 'soulWorn', 'gymsBeaten', 'harbourAwake', 'replay', 'freeToExplore'] as const;
+export const FIRST_WORDS_IDS = ['lab', 'moved', 'coast', 'marsh', 'benchCatch', 'enraged', 'stakes', 'cascadeWorn', 'soulWorn', 'gymsBeaten', 'harbourAwake', 'firstGym', 'replay', 'freeToExplore'] as const;
 export type FirstWordsId = (typeof FIRST_WORDS_IDS)[number];
 
 export interface FirstWords {
@@ -176,19 +175,18 @@ export const FIRST_WORDS: Readonly<Record<FirstWordsId, FirstWords>> = {
     says: 'OAK',
     lines: ["Bring two: one faint won't end it!"],
   },
-  // Said on the radio, once, the first time any raid reaches a minute left
-  // (`WorldScene.warnOfEnrage`): what 0:00 does, while it is about to be true.
-  // Four AI newcomers waited out the clock expecting the raid to end and met
-  // an ENRAGED hunter with nothing having said what that was (22 Nov 2026).
-  // And what the fifteen seconds after it end in: the raid lost, in the black
-  // (`WorldScene.resolveExpiredRun`; the captain, 16 Dec 2026).
+  // Stood beside the clock for a few seconds, once, the first time any raid
+  // reaches a minute left (`WorldScene.strikeTheMinute`): the one thing the
+  // clock's thump and the compass's swing to the way out cannot say. Four AI
+  // newcomers waited out the clock expecting 0:00 to take them home (22 Nov
+  // 2026). It was a box of Oak's over the game with every rule of the ENRAGE
+  // in it, read with the minute running (the captain, 25 Nov 2026: "show with
+  // animation, not text"); at 0:00 the clock itself turns red, says ENRAGED
+  // and counts the fifteen seconds down.
   enraged: {
     speaker: 'prof-oak',
     name: 'Professor Oak',
-    // One page: "..., and you've 15 seconds to get out. Head for an exit!" ran
-    // to a second page with no speaker on it, and said "get out" twice (the
-    // AI-stank hunt, 7 Dec 2026).
-    lines: [`OAK: One minute left! At 0:00 the hunters turn ENRAGED - ${ENRAGE_GRACE_MS / 1000} seconds to get out, or the raid's lost!`],
+    lines: ['OUT BY 0:00!'],
   },
   // Said by Oak as his board is walked up to, the first time it would pin up
   // a survey job (`base/labBoard.ts`, `oakExplainsStakes`), and the job is on
@@ -204,6 +202,17 @@ export const FIRST_WORDS: Readonly<Record<FirstWordsId, FirstWords>> = {
       'My SIGNPOSTS! I put them up all over the vale.',
       "Touch each one, then come home. That's THREE POSTS!",
     ],
+  },
+  // Said by Oak on the hall's mat to a player who walked in without him, the
+  // harbour awake and no gym beaten: he leads them up to the telescope, and it
+  // shows them the first gym (`base/firstGym.ts`). Heard as the glass opens,
+  // not as he says it. Walked there by him, he said it in the yard
+  // (`OAK_TO_THE_TELESCOPE`).
+  firstGym: {
+    speaker: 'prof-oak',
+    name: 'Professor Oak',
+    says: 'OAK',
+    lines: ['There you are! Up to the telescope!'],
   },
   // Said in THE RAID ARENA's hall, once, as the pit finishes playing back the
   // first raid a save comes home from: BLUE reads the walk like homework. The

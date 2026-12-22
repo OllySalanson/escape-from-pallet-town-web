@@ -116,7 +116,7 @@ export interface HunterRival {
    * hunter who catches you then may be one you never met.
    */
   readonly lateCaught: readonly [string, string];
-  /** Shouted after you as you break away from them. */
+  /** Shouted after a player breaking away, in THE RAID ARENA's trailer. In a raid they say nothing: they are left standing with a "?" (`WorldScene.drawSearchMark`). */
   readonly getaway: string;
   /** What they say when their last Pokemon faints. */
   readonly defeat: string;

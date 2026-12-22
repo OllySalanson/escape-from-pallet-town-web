@@ -16,7 +16,7 @@ import { stepCostAt, type StepCosts } from './mapStructure';
  * - on a raid with no job, at whatever the gold arrow used to lead to - the
  *   stake, by the money on the way, or the next gym;
  * - at the nearest open way out once the job is done, the stake is taken or
- *   cannot go in, a hunter is after the player, or the clock is short.
+ *   cannot go in, a hunter is after the player, or a minute is left.
  *
  * Which of the two it is doing is told by its whole look, not by its needle:
  * gold rim and needle to the job, green to the way out, and the needle spins
@@ -55,17 +55,31 @@ export type CompassPicture =
 
 /**
  * How long before 0:00 the compass turns to the way out, on every raid. Equal
- * to the clock's red (`RAID_CLOCK_URGENT_MS`), so the two change on one frame.
+ * to the clock's yellow (`RAID_CLOCK_CAUTION_MS`), so the clock thumps and the
+ * needle swings on one frame: it was half a minute, with a box of Oak's at the
+ * minute to say what the two of them now show (the captain, 22 Dec 2026).
  */
-export const COMPASS_TURNS_OUT_MS = 30_000;
+export const COMPASS_TURNS_OUT_MS = 60_000;
+
+/**
+ * And how long before it the compass goes back to nothing else, whatever the
+ * player tunes Oak's wireless to: between the two, a thing asked for after the
+ * minute has struck is still followed. Equal to the clock's red (`RAID_CLOCK_URGENT_MS`).
+ */
+export const COMPASS_HELD_OUT_MS = 30_000;
 
 /**
  * Whether the compass has turned for the way out whatever else the raid is for:
- * in its last thirty seconds, and through the enrage, when nothing but getting
- * out can be done in the time left.
+ * in its last minute, and through the enrage, when little but getting out can
+ * be done in the time left.
  */
 export function compassLeaving(raid: { readonly remainingMs: number; readonly enraged: boolean }): boolean {
   return raid.enraged || raid.remainingMs <= COMPASS_TURNS_OUT_MS;
+}
+
+/** Whether it is past being asked for anything else (`COMPASS_HELD_OUT_MS`). */
+export function compassHeldOut(raid: { readonly remainingMs: number; readonly enraged: boolean }): boolean {
+  return raid.enraged || raid.remainingMs <= COMPASS_HELD_OUT_MS;
 }
 
 /**

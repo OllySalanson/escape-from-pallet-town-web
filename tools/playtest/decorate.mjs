@@ -10,7 +10,10 @@
 // then the doll faced and read, and the page reloaded to prove the house is as
 // it was left.
 //
-//   node tools/playtest/decorate.mjs <url> <out dir> [--port=N] [--window=1200x768]
+//   node tools/playtest/decorate.mjs <url> <out dir> [--port=N] [--window=1280x800]
+//
+// The window is one with room for the controls bar under the game: at the drivers'
+// usual 1200x768 there is no bar to check (`display/controlsBarLayout.ts`).
 //
 // `--port=N` drives a browser already running on that CDP port (the machine's
 // own, which its memory watchdog can see) rather than launching one. The save
@@ -24,7 +27,7 @@ import { GAME, SAVE_KEY, sceneIs } from './deploy.mjs';
 const args = process.argv.slice(2);
 const [url = 'http://localhost:5173/', out = 'shots'] = args.filter((arg) => !arg.startsWith('--'));
 const option = (name) => args.find((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3);
-const [width, height] = (option('window') ?? '1200x768').split('x').map(Number);
+const [width, height] = (option('window') ?? '1280x800').split('x').map(Number);
 const port = option('port');
 mkdirSync(out, { recursive: true });
 
@@ -214,7 +217,7 @@ try {
     return { over: groups.map((g) => g.scrollWidth - g.clientWidth), words: [...document.querySelectorAll('.controls-bar .cb-word')].map((w) => w.textContent) }; })()`);
   if (bar.over.some((over) => over > 1)) fail(`the controls bar's keys run past their half: ${JSON.stringify(bar)}`);
   console.log(`controls bar: ${bar.words.join(' | ')}`);
-  if (!bar.words.includes('PUT AWAY')) fail(`holding a piece, the bar offers ${bar.words.join(' | ')}`);
+  if (!bar.words.includes('PUT AWAY')) fail(`holding a piece, the bar offers ${bar.words.join(' | ') || `nothing: is there a bar at ${width}x${height}?`}`);
   await page.screenshot(`${out}/5b-controls-bar.png`);
   await press('Escape');
 

@@ -121,8 +121,6 @@ describe('what a bout is fought with', () => {
       const trainer = boutTrainer(rival, party);
       expect(trainer.party.map((pokemon) => pokemon.level)).toEqual([29, 19]);
       expect(trainer.name).toBe(rival.name);
-      // No getaway: there is nobody to get away from.
-      expect(trainer.getawayText).toBeUndefined();
     }
   });
 });

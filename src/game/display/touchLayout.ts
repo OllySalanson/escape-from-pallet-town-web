@@ -64,7 +64,8 @@ export interface TouchLayout {
   /**
    * The rows the tray across an upright phone was given: two, or more where a
    * screen names more keys than two rows hold (YOUR THINGS' OUT, LOCK and its
-   * pockets) and the phone has the room above them. On its side, two.
+   * pockets) and the phone has the room above them, or fewer in a fight on a
+   * short phone (`LOW_STAGE_HEIGHT`). On its side, two.
    */
   readonly trayRows: number;
   /** SOUND, SETTINGS and FEEDBACK. */
@@ -97,6 +98,17 @@ export const PAD = {
 
 /** The rows of keys the tray across an upright phone is laid out for unless a screen asks for more. */
 export const TRAY_ROWS = 2;
+
+/**
+ * The game screen a fight needs for buttons a fingertip can hit (its panel at
+ * `PANEL_GROW_MOST`, `scenes/battlePresentation.ts`). An upright phone with less
+ * - 375x667, or any iPhone once its browser's bars are up - gives a fight the
+ * rows of the tray it has no keys for, one at a time and only until it has this
+ * much: the raid's keys are out of sight in a fight, and stood as a black gap
+ * under buttons 20 pixels tall (the new-phone testers, 22 Dec 2026). The d-pad
+ * and OK never move for it.
+ */
+export const LOW_STAGE_HEIGHT = 304;
 
 /** The least the pad is shrunk to make room for the smallest game screen beside it. */
 export const MIN_PAD_SCALE = 0.75;
@@ -154,7 +166,11 @@ export function computeTouchLayout(
   viewportHeight: number,
   devicePixelRatio = 1,
   insets: SafeInsets = NO_INSETS,
-  /** The rows of keys the screen up names, upright: more than `TRAY_ROWS` are given where the phone has the room. */
+  /**
+   * The rows of keys the screen up names, upright: more than `TRAY_ROWS` are
+   * given where the phone has the room, and fewer where the game is short of it
+   * (`LOW_STAGE_HEIGHT`).
+   */
   trayRows = TRAY_ROWS,
   /** Whether there is a FULL SCREEN button to stand (`TouchLayout.fullScreen`). */
   fullScreenButton = false,
@@ -163,7 +179,7 @@ export function computeTouchLayout(
   const height = Math.max(1, Math.floor(viewportHeight));
   return width > height
     ? landscape(width, height, devicePixelRatio, insets, fullScreenButton)
-    : portrait(width, height, devicePixelRatio, insets, Math.max(TRAY_ROWS, Math.floor(trayRows)), fullScreenButton);
+    : portrait(width, height, devicePixelRatio, insets, Math.max(0, Math.floor(trayRows)), fullScreenButton);
 }
 
 /** The page's own buttons - SOUND, SETTINGS and FEEDBACK - side by side. */
@@ -183,7 +199,7 @@ function portrait(width: number, height: number, ratio: number, insets: SafeInse
   // phone wants once, apart from the three it may want any time.
   const fullScreen = fullScreenButton ? rect(left, systemTop, PAD.systemSize, PAD.systemSize) : null;
   const roomTop = systemTop + PAD.systemSize + PAD.margin / 2;
-  const trayHeight = (scale: number, rows = TRAY_ROWS) => Math.round(PAD.chipHeight * Math.min(1, scale)) * rows + PAD.chipGap * (rows - 1);
+  const trayHeight = (scale: number, rows = TRAY_ROWS) => Math.round(PAD.chipHeight * Math.min(1, scale)) * rows + PAD.chipGap * Math.max(0, rows - 1);
   const padHeight = (scale: number) =>
     Math.round(Math.max(PAD.dpad, PAD.buttonsHeight) * scale) + PAD.gap + trayHeight(scale) + PAD.gap;
   const bottom = height - Math.max(PAD.margin, insets.bottom + PAD.margin / 2);
@@ -205,8 +221,8 @@ function portrait(width: number, height: number, ratio: number, insets: SafeInse
   );
   const atDesign = placeCanvas(designedRoom, ratio, 0, true);
   const fits = atDesign.box.height <= designedRoom.height + 1e-6;
-  const fitRoom = fits ? designedRoom : rect(0, roomTop, width, bottom - padHeight(MIN_PAD_SCALE) - roomTop);
-  const canvas = fits ? atDesign : placeCanvas(fitRoom, ratio, 0, true);
+  let fitRoom = fits ? designedRoom : rect(0, roomTop, width, bottom - padHeight(MIN_PAD_SCALE) - roomTop);
+  let canvas = fits ? atDesign : placeCanvas(fitRoom, ratio, 0, true);
   const under = canvas.box.y + canvas.box.height + PAD.gap;
   const byHeight = (bottom - under - PAD.gap - trayHeight(1) - PAD.gap) / Math.max(PAD.dpad, PAD.buttonsHeight);
   const padScale = Math.max(MIN_PAD_SCALE, Math.min(MAX_PAD_SCALE, byWidth, byHeight));
@@ -222,8 +238,20 @@ function portrait(width: number, height: number, ratio: number, insets: SafeInse
   // the game - on a short phone the tray's keys are drawn smaller instead.
   const trayBottom = controlsTop - PAD.gap;
   const clearOfGame = canvas.box.y + canvas.box.height + PAD.gap / 2;
-  let trayRows = wantedRows;
+  let trayRows = Math.max(TRAY_ROWS, wantedRows);
   while (trayRows > TRAY_ROWS && trayBottom - trayHeight(padScale, trayRows) < clearOfGame) {
+    trayRows -= 1;
+  }
+  while (trayRows > wantedRows && canvas.stage.height < LOW_STAGE_HEIGHT) {
+    const foot = trayRows > 1 ? trayBottom - trayHeight(padScale, trayRows - 1) - PAD.gap : trayBottom;
+    const taller = rect(0, roomTop, width, foot - roomTop);
+    const placed = placeCanvas(taller, ratio, 0, true);
+    // Never a bigger zoom: the height is for the buttons.
+    if (placed.stage.zoom !== canvas.stage.zoom) {
+      break;
+    }
+    fitRoom = taller;
+    canvas = placed;
     trayRows -= 1;
   }
   const tray = rect(left, trayBottom - trayHeight(padScale, trayRows), right - left, trayHeight(padScale, trayRows));

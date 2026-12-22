@@ -23,6 +23,8 @@ interface Driven {
   isExtractionOpen(point: ExtractionPoint): boolean;
   callTheMissionRide(found: boolean): string | null;
   callTheMissionRideAtTheMinute(remainingMs: number): void;
+  strikeTheMinute(remainingMs: number): void;
+  minuteStruck: { readonly atMs: number; wordsFromMs: number | null } | null;
   missionRideHeld(): string | undefined;
 }
 
@@ -53,8 +55,16 @@ function inARaid(guided: boolean | 'followed' = true, durationMs = 300_000) {
     refreshExtractionMarkers: vi.fn(),
     nearestExitCue: (): { label: string; heading: string; position: GridPosition } => ({ label: 'Westward Road', heading: 'WEST', position: WESTWARD.position }),
     interrupt: (lines: readonly string[]) => said.push([...lines]),
+    minuteStruck: null,
+    time: { now: 0, delayedCall: vi.fn() },
   });
-  return { scene: scene as unknown as Driven, runSession, said };
+  const driven = scene as unknown as Driven;
+  /** The raid clock down to so much left: the ride is called in and the minute strikes, in the order a frame asks them. */
+  const clockAt = (remainingMs: number): void => {
+    driven.callTheMissionRideAtTheMinute(remainingMs);
+    driven.strikeTheMinute(remainingMs);
+  };
+  return { scene: driven, runSession, said, clockAt };
 }
 
 describe('the ride home on a guided mission (the guided-missions plan, mission 1)', () => {
@@ -90,15 +100,20 @@ describe('the ride home on a guided mission (the guided-missions plan, mission 1
     expect(raid.scene.callTheMissionRide(true)).not.toMatch(/compass/);
   });
 
-  it('comes anyway at a minute left, said with the minute warning rather than over it', () => {
+  it('comes anyway at a minute left, as the clock strikes, and its line is the only box', () => {
     const raid = inARaid();
-    raid.scene.callTheMissionRideAtTheMinute(61_000);
+    raid.clockAt(61_000);
     expect(raid.scene.isExtractionOpen(WESTWARD)).toBe(false);
-    raid.scene.callTheMissionRideAtTheMinute(60_000);
+    expect(raid.runSession.enrageWarned).toBe(false);
+    raid.clockAt(60_000);
     expect(raid.scene.isExtractionOpen(WESTWARD)).toBe(true);
+    expect(raid.said).toHaveLength(1);
+    expect(raid.said[0]).toHaveLength(1);
     expect(raid.said[0][0]).toMatch(/^OAK: Leave it - get home safe!/);
+    // What 0:00 does stands by the clock, once his line is read (`minuteWords`).
     expect(raid.runSession.enrageWarned).toBe(true);
-    raid.scene.callTheMissionRideAtTheMinute(50_000);
+    expect(raid.scene.minuteStruck?.wordsFromMs).not.toBeNull();
+    raid.clockAt(50_000);
     expect(raid.said).toHaveLength(1);
   });
 
@@ -114,14 +129,39 @@ describe('the ride home on a guided mission (the guided-missions plan, mission 1
     expect(raid.scene.isExtractionOpen(WESTWARD)).toBe(true);
   });
 
+  // Struck at the minute, the needle had no way out to go to, and a newcomer
+  // was told to be out of a raid with every ride still at anchor.
+  it('strikes the short clock as the ride comes in, not at a minute with it still at anchor', () => {
+    const raid = inARaid(true, 150_000);
+    raid.clockAt(60_000);
+    raid.clockAt(31_000);
+    expect(raid.scene.minuteStruck).toBeNull();
+    expect(raid.runSession.enrageWarned).toBe(false);
+    raid.clockAt(30_000);
+    expect(raid.scene.minuteStruck?.wordsFromMs).not.toBeNull();
+    expect(raid.said).toHaveLength(1);
+  });
+
+  it('strikes the short clock at once when the thing is found inside its last minute', () => {
+    const raid = inARaid(true, 150_000);
+    raid.clockAt(52_000);
+    expect(raid.scene.minuteStruck).toBeNull();
+    raid.scene.callTheMissionRide(true);
+    raid.clockAt(51_000);
+    expect(raid.scene.minuteStruck).not.toBeNull();
+    expect(raid.said).toEqual([]);
+  });
+
   // The missions first-hour playtest, 6 Dec 2026: waiting on WESTWARD ROAD
   // for the minute, a newcomer was told "Head for an exit!" from on the bike.
   it('keeps the rule of 0:00 for another raid when the ride is called in under the player', () => {
     const raid = inARaid();
     Object.assign(raid.scene as object, { currentTile: { ...WESTWARD.position }, extractionPointsForCurrentMap: () => [WESTWARD] });
-    raid.scene.callTheMissionRideAtTheMinute(60_000);
+    raid.clockAt(60_000);
     expect(raid.said).toEqual([["OAK: Leave it - get home safe! The bike's here at WESTWARD ROAD!"]]);
     expect(raid.runSession.enrageWarned).toBe(true);
+    // It strikes, and says nothing beside the clock.
+    expect(raid.scene.minuteStruck).toMatchObject({ wordsFromMs: null });
   });
 
   it('holds nothing on a raid out for a mission in free play: the compass follows it and the way home is open', () => {

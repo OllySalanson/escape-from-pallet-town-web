@@ -172,6 +172,9 @@ export const WORLD_ICONS = {
   fieldKit: 'field-kit',
   supplyCrate: 'supply-crate',
   supplyCache: 'supply-cache',
+  /** The same with its lid coming up, and tipped back (`world/worldReactions.ts`). */
+  supplyCacheAjar: 'supply-cache-ajar',
+  supplyCacheOpen: 'supply-cache-open',
   radioMast: 'radio-mast',
   /** A landmark a banked contract finished with: the mast, standing, switched on. */
   landmarkWorked: 'landmark-worked',
@@ -187,6 +190,8 @@ export const WORLD_ICONS = {
   lockedGate: 'locked-gate',
   /** A cache with a lock on it, which a Lockpick opens (`WorldPoi.locked`). */
   lockedCrate: 'locked-crate',
+  lockedCrateAjar: 'locked-crate-ajar',
+  lockedCrateOpen: 'locked-crate-open',
   /** A beaten trainer's bag, lying where they fell with its things spilling out (`world/trainerBags.ts`). */
   trainerBag: 'trainer-bag',
   /** Somebody with a favour to ask: the "!" over their head (`hub/favourList.ts`). */

@@ -1,8 +1,8 @@
 // A guard, played the way a player meets one (`src/game/world/guards.ts`):
 // deploy into Greystone Vale, walk up to the Gastly sat on the Sailors' Rest in
 // Gull Strand, and check every beat of it - it watches from three tiles (the
-// hint line names it), it comes at the step beside it with the mark and its
-// line, a fight fled leaves it sat where it was and the next step in brings it
+// hint line names it), it comes at the step beside it with the mark, two
+// stamps and a lunge, a fight fled leaves it sat where it was and the next step in brings it
 // on again, and a fight won takes it off the map so the grave can be worked.
 //
 //   node tools/playtest/guards.mjs <url> <out dir> [--real]
@@ -225,31 +225,31 @@ try {
     await wait(100);
   }
   check(new Set(heights).size > 1, `it hops on the spot while it watches (${heights.join(',')})`);
-  const caption = await page.evaluate(`${GAME}.describe().texts.map((t) => t.text).join(' | ')`);
-  check(caption.includes('GASTLY Lv 12 HAS A WATER STONE'), 'the grave’s caption says what the Gastly has');
   await page.screenshot(`${outDir}/guard-watching.png`);
+  // The captions are up only while LOOK is held.
+  await page.keyDown('KeyL');
+  await wait(400);
+  const caption = await page.evaluate(`${GAME}.describe().texts.map((t) => t.text).join(' | ')`);
+  await page.screenshot(`${outDir}/guard-look.png`);
+  await page.keyUp('KeyL');
+  await wait(300);
+  check(caption.includes('GASTLY Lv 12 HAS A WATER STONE'), 'LOOK held, the grave’s caption says what the Gastly has');
 
-  // -- The step beside it: the mark, the lunge, its line, and the fight -----
+  // -- The step beside it: the mark, the stamps, the lunge, and the fight ---
   await step('ArrowUp');
   const charged = await page.evaluate(`({ cutscene: Boolean(${WORLD}.cutscene), wild: ${WORLD}.pendingWildBattle ?? null })`);
   check(charged.cutscene && charged.wild?.guard !== undefined && charged.wild?.speciesId === 'gastly', `the step beside it starts its charge (${JSON.stringify(charged.wild)})`);
   await wait(200);
   await page.screenshot(`${outDir}/guard-charge-mark.png`);
-  const line = await (async () => {
-    for (let i = 0; i < 30; i += 1) {
-      const text = await dialog();
-      if (text) return text;
-      await wait(100);
-    }
-    return null;
-  })();
-  check(Boolean(line?.includes('GASTLY')), `it cries ("${line}")`);
-  await page.screenshot(`${outDir}/guard-charge-line.png`);
-  await press('Space');
-  await wait(300);
-  const second = await dialog();
-  check(Boolean(second?.includes('guarding SAILORS’ REST')), `and says what it guards ("${second}")`);
-  await page.screenshot(`${outDir}/guard-charge-says.png`);
+  // It comes without a word: it is sat on the thing, and the fight names it.
+  const spoke = [];
+  for (let i = 0; i < 20 && !(await page.evaluate(sceneIs('battle'))); i += 1) {
+    const text = await dialog();
+    if (text) spoke.push(text);
+    await wait(100);
+  }
+  check(spoke.length === 0, `it says nothing as it comes (${JSON.stringify(spoke)})`);
+  check(await page.evaluate(sceneIs('battle')), 'its fight starts by itself');
   await intoTheFight();
   const foe = await battle();
   check(/gastly/i.test(JSON.stringify(foe?.foe)), `the fight is the Gastly (${JSON.stringify(foe?.foe ?? null)})`);
@@ -271,15 +271,8 @@ try {
   await wait(300);
 
   check(await page.evaluate(`${WORLD}.pendingWildBattle?.speciesId === 'gastly'`), 'SPACE pressed within its reach brings it on, rather than working what is faced');
-  const again = await (async () => {
-    for (let i = 0; i < 30; i += 1) {
-      const text = await dialog();
-      if (text) return text;
-      await wait(100);
-    }
-    return null;
-  })();
-  check(again === "The GASTLY won't let you near SAILORS’ REST!", `come at again, it says only that ("${again}")`);
+  await wait(500);
+  check((await dialog()) === null, 'come at again, it says nothing either');
   await intoTheFight();
   await runAway();
   check(await page.evaluate(`!${WORLD}.bag.count('water-stone')`), 'running from it twice has taken nothing from the grave');

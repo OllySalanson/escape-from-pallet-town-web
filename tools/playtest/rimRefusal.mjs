@@ -1,17 +1,15 @@
-// A refusal at THE RAID ARENA's rim is said where it can be read
-// (`.arena-panel.is-rim`, `HubScene.setStatus`): two tabs of one browser on one
-// save, the way the bug hunt of 9 Nov found it.
+// A refusal at THE RAID ARENA's edge is said where it can be read, in the box
+// (`BaseScene.nobodyJumps`): two tabs of one browser on one save, the way the
+// bug hunt of 9 Nov found it.
 //
 //   node tools/playtest/rimRefusal.mjs <url> <out dir> [--window=800x512] [--port=N]
 //
 // OLLY starts a game and jumps into a raid. The second tab CONTINUEs the same
-// save, walks to the Raid Arena, takes a Pokémon and goes to the rim, and its
-// JUMP IN is refused - a raid is under way in the other window. The rim card has
-// no help bar of its own, and the status line stood in the hidden one: the jump
-// played the denied sound and said nothing. The line must be on screen, with
-// its words, and gone again once it is taken down. It fails loudly - a thrown
-// error - when any of that does not happen, and photographs the rim before the
-// check it shows.
+// save, walks to the Raid Arena, takes a Pokémon and goes to the edge, and its
+// JUMP is refused - a raid is under way in the other window. The jump once
+// played the denied sound and said nothing. The box must say why, over the
+// hall, and be read and put away as any box is. It fails loudly - a thrown
+// error - when any of that does not happen, and photographs each step.
 import { mkdirSync } from 'node:fs';
 import { attachBrowser, launchBrowser, sleep } from './browser.mjs';
 import { GAME, SAVE_KEY, jumpIn, openHallPanel, sceneIs, takePokemon, walkIntoBase } from './deploy.mjs';
@@ -23,10 +21,8 @@ const option = (name) => args.find((arg) => arg.startsWith(`--${name}=`))?.slice
 const [width, height] = (option('window') ?? '800x512').split('x').map(Number);
 mkdirSync(out, { recursive: true });
 
-/** The rim's status line as it is drawn: its words and its size on the page. */
-const statusLine = `(() => { const line = document.querySelector('.arena-panel.is-rim .px-status-line');
-  if (!line) return null; const box = line.getBoundingClientRect();
-  return { text: line.textContent.trim(), width: Math.round(box.width), height: Math.round(box.height) }; })()`;
+/** What the hall's box says, or null while it is down. */
+const boxSays = `(() => { const b = ${GAME}.scene.getScene('base'); return b?.dialogBox?.visible ? b.describeForTest().dialogue?.text ?? '' : null; })()`;
 
 const browser = option('port') ? attachBrowser(Number(option('port')), { window: { width, height } }) : await launchBrowser({ window: { width, height } });
 try {
@@ -65,25 +61,25 @@ try {
   await amy.waitFor(takePokemon(), { what: 'a Pokémon to take' });
   await sleep(300);
   await openHallPanel(amy, 'rim', { press: (code) => press(amy, code), until: until(amy) });
-  await amy.waitFor(`!!document.querySelector('.arena-panel.is-rim button[data-start]')`, { what: 'the rim card' });
-  await sleep(400);
-  await amy.screenshot(`${out}/r1-the-rim-card.png`);
+  await sleep(500);
+  await amy.screenshot(`${out}/r1-at-the-edge.png`);
 
-  // JUMP IN, refused.
-  await amy.evaluate(`document.querySelector('.arena-panel.is-rim button[data-start]').click()`);
+  // JUMP, refused.
+  await press(amy, 'Space');
+  await amy.waitFor(`(${boxSays} ?? '').includes('another window')`, { what: 'why there is no jump', timeoutMs: 8_000 });
   await sleep(400);
-  const said = await amy.evaluate(statusLine);
-  await amy.screenshot(`${out}/r2-jump-in-refused.png`);
-  if (!said || !said.text.includes('another window')) throw new Error(`the rim said nothing of the raid elsewhere: ${JSON.stringify(said)}`);
-  if (said.width === 0 || said.height === 0) throw new Error(`the rim's refusal is not on screen: ${JSON.stringify(said)}`);
-  console.log(`JUMP IN refused, on screen at ${said.width}x${said.height}: "${said.text}"`);
+  await amy.screenshot(`${out}/r2-jump-refused.png`);
+  console.log(`JUMP refused, in the box: "${await amy.evaluate(boxSays)}"`);
   if (await amy.evaluate(sceneIs('world'))) throw new Error('the second tab jumped in anyway');
+  if (await amy.evaluate(`Boolean(${GAME}.scene.getScene('base').edge) || ${sceneIs('hub')}`)) throw new Error('something of the jump is left up behind the box');
 
-  // And taken down again, leaving the card as it was.
-  await amy.waitFor(`${statusLine} === null`, { what: 'the refusal taken down', timeoutMs: 8_000 });
-  const help = await amy.evaluate(`(() => { const help = document.querySelector('.arena-panel.is-rim .px-help'); return help ? getComputedStyle(help).display : null; })()`);
-  if (help !== 'none') throw new Error(`the rim card kept a help bar once the refusal went: display ${help}`);
-  console.log('the refusal went after its time, and the card has no help bar again');
+  // Read and put away, and the hall is theirs again: a step, and the edge once more.
+  for (let guard = 0; guard < 6 && (await amy.evaluate(`${boxSays} !== null`)); guard += 1) {
+    await press(amy, 'Space');
+  }
+  await amy.waitFor(`${boxSays} === null`, { what: 'the box put away', timeoutMs: 8_000 });
+  await openHallPanel(amy, 'rim', { press: (code) => press(amy, code), until: until(amy) });
+  console.log('the box went, and the edge can be stepped up to again');
 } finally {
   await browser.close();
 }

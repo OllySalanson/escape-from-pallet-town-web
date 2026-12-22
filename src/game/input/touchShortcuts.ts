@@ -66,6 +66,19 @@ export function dimsTouchTray(scene: unknown): scene is DimsTouchTray {
   return (scene as Partial<DimsTouchTray> | null)?.dimsTouchTray === true;
 }
 
+/**
+ * A scene that asks for the room of the tray's empty rows as well - a fight,
+ * whose buttons are the smallest things a thumb has to hit - where the phone is
+ * too short to give it both (`LOW_STAGE_HEIGHT` in `display/touchLayout.ts`).
+ */
+export interface GivesUpTouchTray {
+  readonly givesUpTouchTray: true;
+}
+
+export function givesUpTouchTray(scene: unknown): scene is GivesUpTouchTray {
+  return (scene as Partial<GivesUpTouchTray> | null)?.givesUpTouchTray === true;
+}
+
 export function hasTouchShortcuts(scene: unknown): scene is TouchShortcutSource {
   return typeof (scene as Partial<TouchShortcutSource> | null)?.touchShortcuts === 'function';
 }

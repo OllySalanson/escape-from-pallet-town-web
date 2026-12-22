@@ -48,7 +48,7 @@
 // (`tools/playtest/README.md`). Exit code 1 is a raid never reached.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { PIXEL_WINDOW, attachBrowser, launchBrowser } from './browser.mjs';
-import { GAME, sceneIs } from './deploy.mjs';
+import { GAME, atTheEdge, edgeShows, sceneIs } from './deploy.mjs';
 import { WAY_TILE, followTheWay } from './followTheWay.mjs';
 import { watchOpenBoard } from './openBoard.mjs';
 import { DEVICES, emulateDevice } from './phone.mjs';
@@ -429,59 +429,35 @@ try {
   await tap('Space');
   const jumping = `Boolean(${GAME}.scene.getScene('base')?.jump)`;
   if (!(await page.evaluate(jumping))) {
-    // Shot once the portal is open: it opens over 560ms and names the way in
-    // only once it has, so taken 300ms in, every look-down this drew showed the
-    // mark on bare cloud without MILL SQUARE over it (the first-hour tester's
-    // finding, 7 Dec 2026, which play does not show).
-    await wait(300);
-    for (let guard = 0; guard < 20 && (await base(`b.portal?.phase === 'opening'`)); guard += 1) {
-      await wait(100);
-    }
-    await shot('looking-down');
     // Whoever speaks at the rail first - BLUE vaulting over ahead of them, then
     // Oak - says it in boxes with a beat between, so the box goes down and up
     // again: press through each, and SPACE at the fence again once nobody is
-    // speaking, until the question, the card or the jump.
-    const settled = async () =>
-      (await page.evaluate(jumping)) || (await active('hub')) || (await base(`Boolean(b.boxQuestion)`));
-    // The jump's own question has no words, only JUMP IN. Any other - the
-    // partner's "Is BULBASAUR your choice?", which on a slow phone can come
-    // after the driver is already at the fence - is answered and pressed on from.
-    const otherQuestion = () => base(`Boolean(b.boxQuestion) && (b.boxQuestion.prompt.questionLines ?? []).join('').trim() !== ''`);
-    for (let guard = 0; guard < 40 && (!(await settled()) || (await otherQuestion())); guard += 1) {
-      if (await otherQuestion()) {
+    // speaking, until they are at the edge with JUMP up, or jumping.
+    for (let guard = 0; guard < 60 && !(await page.evaluate(jumping)) && !(await page.evaluate(atTheEdge)); guard += 1) {
+      if (await base(`Boolean(b.boxQuestion)`)) {
+        // The partner's "Is BULBASAUR your choice?" can come, on a slow phone,
+        // after the driver is already at the fence.
         say(`asked first: ${await questionLine()}`);
         await wait(600);
         await tap('Space');
-        continue;
-      }
-      if (await boxUp()) {
+      } else if (await boxUp()) {
         await mash('The rail');
-        continue;
-      }
-      await wait(400);
-      if (!(await settled()) && !(await boxUp())) {
+      } else if (await base(`b.sys.isActive() && b.ready && !b.leaving && !b.edge`)) {
         await tap('Space');
+        await wait(200);
+      } else {
+        await wait(50);
       }
     }
-    if (await base(`Boolean(b.boxQuestion)`)) {
-      // A first raid looks down into the pit with one JUMP IN, which takes no
-      // OK for half a second, and goes straight over with no card (`hub/firstRaid.ts`).
-      say(`asked: ${await questionLine()}`);
+    if (await page.evaluate(atTheEdge)) {
+      // Everybody up on the sill beside them, and a look at it before the press.
       await wait(600);
-      await tap('Space');
-    } else {
-      for (let guard = 0; guard < 60 && !(await active('hub')); guard += 1) {
-        await wait(100);
-      }
-      await wait(400);
-      await shot('the-card');
-      const card = await page.evaluate(`document.querySelector('#screens .pixel-ui')?.innerText ?? ''`);
-      say(`the card: ${card.replace(/\s+/g, ' ').trim().slice(0, 300)}`);
+      await shot('looking-down');
+      say(`at the edge: ${await page.evaluate(`JSON.stringify(${edgeShows})`)}`);
       await tap('Space');
     }
   }
-  stage('Looking down, the words and the card');
+  stage('Looking down');
   // Everything from here is the game's own, and nobody has to do anything.
   const jumpShots = new Set();
   const seen = new Set();
@@ -1001,30 +977,18 @@ try {
         stage('Up to the rail again');
         await shot('again-at-the-rail');
         await tap('Space');
-        let lastScreen = '';
-        let onTheCard = 0;
+        let lastEdge = '';
         for (let guard = 0; guard < 120 && !(await active('world')) && !(await page.evaluate(jumping)); guard += 1) {
           await wait(400);
-          if (await active('hub')) {
-            const screen = (await page.evaluate(`document.querySelector('#screens .pixel-ui')?.innerText ?? ''`)).replace(/\s+/g, ' ').trim();
-            if (screen !== lastScreen) {
-              lastScreen = screen;
-              await shot('again-the-screen');
-              say(`the screen: ${screen.slice(0, 400)}`);
-            }
-            // SPACE, as everywhere: on the rim card it is ENTER, the first press
-            // putting the ring on JUMP IN and the next going (`HubScene.rimEnter`;
-            // Sam and Tilly, the launch playtest of 11 Dec 2026, pressed SPACE
-            // three times there and it only winked).
-            const card = /\bJUMP IN\b/.test(screen) && (await page.evaluate(`Boolean(document.querySelector('.arena-panel.is-rim'))`));
-            if (card) onTheCard += 1;
-            await tap('Space');
-            if (card) say(`presses SPACE on the card (${onTheCard} there)`);
-            if (card && onTheCard <= 3) {
-              // Past the ring's wink (0.48s), so the picture is where it rests.
+          if (await page.evaluate(atTheEdge)) {
+            const edge = await page.evaluate(`JSON.stringify(${edgeShows})`);
+            if (edge !== lastEdge) {
+              lastEdge = edge;
               await wait(600);
-              await shot(`again-card-space-${onTheCard}`);
+              await shot('again-at-the-edge');
+              say(`at the edge: ${edge}`);
             }
+            await tap('Space');
           } else if (await boxUp()) {
             await mash('The rail');
           } else if (await base(`Boolean(b.boxQuestion)`)) {
@@ -1032,7 +996,7 @@ try {
             await shot('again-asked');
             say(`asked: ${await questionLine()}`);
             await tap('Space');
-          } else if (await base(`b.sys.isActive() && b.ready && !b.leaving && !b.portal`)) {
+          } else if (await base(`b.sys.isActive() && b.ready && !b.leaving && !b.edge`)) {
             await tap('Space');
           }
         }

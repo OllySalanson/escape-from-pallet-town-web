@@ -110,7 +110,6 @@ describe('a raid generated for a party', () => {
     const trainer = createHunterTrainer(0, false, plan.hunter, [new Pokemon(SQUIRTLE, 5)]);
     expect(trainer.name).toBe('LANCE');
     expect(trainer.defeatText).toBeTruthy();
-    expect(trainer.getawayText).toBeTruthy();
   });
 
   it('changes nothing about the raid for a stronger party, which is priced at the fight', () => {

@@ -183,7 +183,7 @@ crossed first, every line at the finish, the pack and the save's record.
 
 `stackedFinds.mjs <test-mode build url> <out dir> [--device=desktop|portrait] [--port=N]` lays a beaten trainer's bag whose rare find is two Lockpicks, and two Repels with a Potion on one tile, and takes each pair's row with one number key (a tap on a phone): a thing is one row with how many, never the find and then a plain copy of it (`docs/screens/stacked-finds/`).
 
-`timeUp.mjs <pixels test-mode build url> <out dir> <name> [--phone=portrait] [--level=N] [--last-moment] [--live] [--port=N]` plays a raid to the end of its clock from eight seconds left: Oak's minute warning, the ENRAGED fifteen seconds, any fight an enraged hunter brings (won for the picture: the foe at 1 HP and slowest, the player at full), and how the raid ends - the fade to black and the lost card as it ships, or on a build with the last stand on (`src/game/run/lastStand.ts`), the hunter brought to the player at 0:15 and wherever that fight ends. `--last-moment` skips to the grace's last third of a second so nobody catches the player first; `--live` plays a plain build on the wall clock (`docs/screens/time-up-fade/`).
+`timeUp.mjs <pixels test-mode build url> <out dir> <name> [--phone=portrait] [--level=N] [--last-moment] [--live] [--port=N]` plays a raid to the end of its clock from eight seconds left: the last minute's words by the clock, the ENRAGED fifteen seconds, any fight an enraged hunter brings (won for the picture: the foe at 1 HP and slowest, the player at full), and how the raid ends - the fade to black and the lost card as it ships, or on a build with the last stand on (`src/game/run/lastStand.ts`), the hunter brought to the player at 0:15 and wherever that fight ends. `--last-moment` skips to the grace's last third of a second so nobody catches the player first; `--live` plays a plain build on the wall clock (`docs/screens/time-up-fade/`).
 
 `stairs.mjs <test-mode build url> <dir>` drops the explorer run in at The Strand, walks to the foot of Gull Strand's cliff steps from each of its two tiles and presses UP until the player stands over their head (`src/game/world/stairs.test.ts` asks every flight a map file plants; `docs/screens/stairs-blocked/`).
 
@@ -217,9 +217,13 @@ must bring the menu back on FIGHT, not POKéMON (`docs/screens/graveyard-battle/
 
 `battleField.mjs <test-mode build dir> <dir> [--port=N] [--windows=WxH,..] [--lead=species] [--foe=species] [--before]` serves a build, starts a wild fight at 800x600, 1213x869, 1280x800 and 1920x1080 and photographs the commands; it fails a player's back picture whose straight cut does not end on the panel's top edge (above it, it reads as sunk into its platform; more than 2.5 game pixels under it, as sunk into the panel), or a panel whose frame (`battlePanelFrame`) is not a few game pixels in from the canvas's left, right and foot with its paper filling it and the field round it (`docs/screens/battle-field/`, `docs/screens/battle-sprite-placement/`, `docs/screens/battle-panel-frame/`).
 
+`fightButtons.mjs <test-mode pixels build url> <dir> [--size=375x667@2] [--before]` measures every button of a wild fight on an upright phone - the commands, the moves, the balls - in CSS pixels as a finger finds them, presses a move and a ball near the foot of their buttons with real touches, opens the party over the fight and shuts it, and wants every button 40 pixels tall, the d-pad and OK where they stood in the raid, the picture in its place in every frame as the fight opens and shuts, and the raid its own size again after (`docs/screens/fight-buttons/`).
+
 `missingSprite.mjs <test-mode build dir> <dir> [--drop=front/90] [--before]` serves a build with a battle picture refused from boot until a fight is under way, has LORELEI's hunter catch a new save, photographs the fight and fails any Pokémon on the field drawn from Phaser's missing-texture square or still unseen once the picture could be fetched (`docs/screens/battle-missing-sprite/`).
 
 `leanPack.mjs <test-mode build dir> <dir> [--before]` starts a new game with one Poké Ball and one Potion in the chest, jumps in with the rack as it was packed for the player, then gives the chest six of each and opens the rack again: it fails unless the default packs three Poké Balls and more than one Potion again, because the door used to save the lean default as the player's own choice (bug hunt of 12 Dec 2026, F1; `docs/screens/lean-pack/`). `--save=<file>` plays a real save instead (a save's JSON, or a page's storage holding one): CONTINUE, the rack, over the rim and home to the same chest, failing unless both racks pack the default's Poké Balls - a save written before that fix had remembered its lean pack whole (old-saves bug hunt of 15 Dec 2026, F1; `docs/screens/lean-pack-old-saves/`). `--port=<CDP port>` drives a browser already running, such as `fm-browser.sh`'s.
+
+`packStays.mjs <test-mode pixels build url> <dir> [--device=small|iphone|narrow] [--before]` packs a GREAT BALL and a SUPER POTION by finger on a phone, and reads the pack before and after every way it is put down and picked up: YOUR THINGS shut and opened, the page opened again, a bigger pack put on, and the jump. It fails if anything has gone (`docs/screens/pack-stays/`).
 
 `rackPicture.mjs <test-mode build dir> <dir> [--drop=poke-ball] [--before]` serves a build with a menu icon refused from boot until YOUR THINGS is open at THE RAID ARENA's rack, plays a save whose last raid's pack held one Poke Ball onto the rack, and fails if the ball's square is still empty a few seconds after its picture could be fetched, with nothing pressed; then it takes the ball out and puts it back, the captain's own way out (`docs/screens/rack-picture/`).
 
@@ -255,9 +259,16 @@ plays the raid compass (`world/raidCompass.ts`): a new save's first raid points 
 gold at the catch, a later raid with a job and the radio mast points it gold at the
 job and has Oak weigh the hunter's team on his wireless (O, with the pack brought
 out first, since a hunter is on the set only once one is on the map), the clock run
-down to thirty seconds turns it green to the way out with its spin photographed
+down to a minute turns it green to the way out with its spin photographed
 frame by frame, and a raid with the job turned down at the rim still points
 somewhere and is told where the hunter is without the mast (`docs/screens/raid-compass/`).
+
+`worldAnswers.mjs <pixels test-mode build url> <out dir> [--only=minute,short,getaway,guard,berry,crate,lock,door,gate] [--phone] [--before] [--still] [--port=N]`
+films what a raid does back in place of a box of words (`src/game/ui/reactions.ts`) a frame at a time:
+the clock striking its last minute, the price of a getaway falling off it, a guard stamping, a berry
+picked, a crate opened, and a lock with and without what opens it. Each is
+written as stills and a looping `*-clip.png`, and it fails one that puts a box up or runs on
+(`docs/screens/world-answers/`). `--still` is reduced motion.
 
 `needleSwing.mjs <test-mode build url> <out dir> [--port=N] [--phone=iphone] [--route=D2,R4,D1]` walks a new save's first raid leg by leg (a heading and a count of tiles) and photographs every frame of the compass's needle swinging when the way turns by two points or more (`needleSwing` in `world/raidCompass.ts`): it fails a needle that jumps rather than passing the points between (`docs/screens/raid-instrument/`).
 
@@ -630,6 +641,10 @@ the prize a first raid lays past Joy's bag, walks out, and goes down again: what
 the second raid's pack holds of it (`OPENING_STAKE` in `world/raidStake.ts`,
 `docs/screens/first-prize-potion/`).
 
+`catchKeptSafe.mjs <test-mode build url> <dir> <name> [--phone=portrait|small] [--before]`
+catches a PIDGEY on a new save's first raid, loses the raid, and reads who came
+home on the card and in the save (`run/catchKeptSafe.ts`).
+
 `arenasOpen.mjs <test-mode build url> <dir> [--port=N]` plays raids six, seven
 and eight opening THE HARBOUR's arenas (`base/harbourCloud.ts`,
 `base/bankMissions.ts`): five banks open and THE BATTLE ARENA's keeper at her
@@ -667,7 +682,7 @@ partner between them (the key is his). Every claim is checked; `--before` names
 the pictures for a build from before the fixes, where the claims fail
 (`docs/screens/fresh-player-beats/`).
 
-`comeBack.mjs <pixels test-mode build url> <storage.json>... <out dir> [--phone=portrait|small | --window=1280x720] [--boxes=N] [--close-at=<words>] [--arrive=raid|hall] [--answer=yes|no] [--walk-out] [--expect-oak] [--port=N]`
+`comeBack.mjs <pixels test-mode build url> <storage.json>... <out dir> [--phone=portrait|small | --window=1280x720] [--boxes=N] [--close-at=<words>] [--arrive=raid|hall] [--answer=yes|no] [--catch] [--walk-out] [--expect-oak] [--port=N]`
 comes back to any save as a player does: the storage seeded before the page
 loads (one a tab left behind, `act storage`'s or the driver's own
 `end.storage.json`), CONTINUE pressed, and where they stand, how far off Oak
@@ -678,7 +693,10 @@ through one browser, about ten seconds each (`docs/screens/oak-beside-on-continu
 `--arrive=raid` comes home from a raid with the save instead of off CONTINUE and
 `--arrive=hall` walks in at THE RAID ARENA's door; `--answer` answers Joy's
 question and `--walk-out` leaves the room a walk ends in, to see who is outside
-(`docs/screens/fainted-partner-to-joy/`).
+(`docs/screens/fainted-partner-to-joy/`). A save with a raid out is taken up in
+it and what is said there read the same; `--catch` throws a ball that holds at
+the wild Pokemon of a fight come back to, so `--catch --close-at=nickname`
+closes the tab on that question (`docs/screens/cut-off-line/`).
 
 `oakToJoy.mjs <test-mode build url> <dir> [--port=N] [--before]` plays Oak
 taking the player to Joy home from the first raid (`base/oakEscort.ts`): a
@@ -698,6 +716,10 @@ walking out (`docs/screens/oak-to-joy/`). Build it with
 `VITE_EPTW_TEST_MODE=pixels`: a build made with `=1` is in the Canvas mode at
 every URL, `?testmode=pixels` or not, and Canvas draws no tints - the frozen
 square comes out white and the partner never shines.
+
+`firstGym.mjs <test-mode build url> <dir> <name> [--phone=portrait|small] [--before]`
+walks a save with every mission done into THE RAID ARENA's hall, and Oak takes it
+to the telescope and the first gym (`base/firstGym.ts`).
 
 `oaksTour.mjs <test-mode build url> <dir> --mission=1..14 [--told=N] [--own-way | --reload] [--names | --name=ASH] [--live] [--port=N [--tab=ID]] [--before] [--phone=portrait|narrow|small|landscape [--dpr=1] | --window=WxH]`
 plays Oak's tour after a mission from a raid's result, with the mission's thing
@@ -742,7 +764,7 @@ the player walks out by keys, as a player does, never lifted out of the room.
 is checked as under `--names` and only ever put off with LATER, and `--name` is
 refused there.
 
-`planetSighting.mjs <pixels build url> <dir> [--mission=1] [--window=WxH | --phone=portrait|small] [--at=0,100,...] [--before]`
+`planetSighting.mjs <pixels build url> <dir> [--mission=1] [--window=WxH | --phone=portrait|small] [--at=0,100,...] [--before] [--seed=7]`
 walks one of the first missions up to its thing by the compass's own way and
 photographs TEAM PLANET seeing the player, dropping it and running, the player
 walking at them all through it (`docs/screens/planet-mission-1/`).
@@ -1047,8 +1069,7 @@ row in the loadout.
   raid N + 1: `--raids=4` is the first raid GIOVANNI, the hard hunter, keeps a
   district in (`hardHunterForRaid`). `hardHunter.mjs` plays that raid: it reads
   his patch, walks at him, and fights him with the best move or takes `--flee`
-  (`--seed=1` lays him at THE CROSSING; `--rim` photographs the final check
-  instead; `docs/screens/hard-hunter/`).
+  (`--seed=1` lays him at THE CROSSING; `docs/screens/hard-hunter/`).
 - `--missions=N` - a save with the ladder's first N missions home and handed
   over (`MISSION_LADDER`), so the next is in hand and the portal's cloud lies over
   the harbour and Greystone Vale as far as N has not lifted it
@@ -1197,8 +1218,8 @@ plain build asks a name on the title, which it answers LATER.
 `docs/screens/two-tab-raid/` is what it photographs.
 
 `rimRefusal.mjs <url> <out dir>` is two tabs on one save too: one raiding, the
-other pressing JUMP IN at the rim. It fails unless the refusal is on screen,
-with a size, and the card drops its help bar again once the line is taken down.
+other pressing JUMP at the pit's edge. It fails unless the box says why, with
+nothing of the jump left up behind it, and the edge can be stepped up to again.
 The friend drivers (`friendRaid`, `friendHunter`, `friendTalk`, `friendBoss`,
 `friendLoot`, `friendFollowers`, `knocking`) start from `friendTabs.mjs`;
 `friendLoot.mjs --keep-going` says each fault and plays on, to photograph an old
@@ -1257,7 +1278,11 @@ out for the wide one; take a phone picture in its own run.
 
 `clippedWords.mjs` is a helper, not a driver: `clippedWords(selector)` is an expression for `page.evaluate` that names every run of text inside the element that a box clipping its overflow cuts part-way across ("THE CLASSIC LO", "+22 AT BAS"). `boutique.mjs` and `rimCard.mjs` fail on what it names; a new screen's driver can ask it too (`docs/screens/cut-words/`).
 
+`overTheShoulder.mjs <test-mode build url> <dir> [--at=first,offer,third,twentieth,lone] [--sizes=1280x720,small,portrait,narrow] [--save=<save.json>] [--hour=13] [--quick] [--through] [--port=N]` plays the moment before a jump on a save that far on, or on somebody's own (`src/game/save/realSave.*.fixture.json`), at each window, by key or - on a phone - by finger alone: a mash of the press that opened it jumps nowhere, every way in, job and sky goes round and back, the way back is one step out of the gate, and a rested press lands on the way in chosen; `--through` films it on to the ground and holds that only the landing's own drop moves the raid's view (`docs/screens/over-the-shoulder/`). `deploy.mjs` has the pieces for any other driver: `atTheEdge`, `edgeShows`, `landOn` and `goOver`.
+
 `lookBubble.mjs <test-mode build dir> <dir> [--port=N] [--window=WxH] [--before] [--shots]` lands on Mill Square. From nine tiles it holds L, has every townsperson in reach say every one of their lines, and fails any bubble seated over a caption on the screen (`docs/screens/cut-words/`).
+
+`lookAnswer.mjs <test-mode build url> <dir> [--device=small|iphone] [--before]` taps the pad's LOOK in the harbour and in a raid, once on open ground with nothing named on the screen, which must be answered and the answer gone when the glance is over, and once beside something with a name, which must be named and nothing else said (`docs/screens/look-answer/`).
 
 `tabClear.mjs <test-mode build url> <dir> [--port=N] [--windows=WxH,..] [--before]` measures the canvas, the FEEDBACK tab, YOUR TEAM, FAVOURS and YOUR THINGS in the harbour at four window sizes, and photographs the harbour with the tab. It fails where the tab overlaps the game, its words run past the tab's ends over the harbour or over a screen (where the small windows' corner tabs stand), the tab stands on a screen's words, or a screen's edges are not the game's (`docs/screens/tab-clear/`, `docs/screens/feedback-tab-case/`, `docs/screens/feedback-plz/`).
 

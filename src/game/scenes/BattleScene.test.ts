@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { BIG_HIT_SHAKE, HIT_STOP_MS, HitStop } from '../feel/hitStop';
 import { RELEASE_ARMING_MS } from '../ui/spatialFocus';
 import { UI } from '../ui/uiPalette';
 import { WINDOW_INK } from '../ui/pixelWindow';
@@ -257,7 +258,6 @@ function createBattleSceneHarness(options: HarnessOptions = {}): {
         name: 'BLUE',
         party: [new Pokemon(PIDGEY, 6)],
         defeatText: 'What?! I was just warming up... Smell ya later!',
-        getawayText: 'BLUE: "Run, then!"',
       }
     : options.authoredTrainer || options.double
       ? {
@@ -891,6 +891,8 @@ describe('escaping the hunter', () => {
       hunterBattle: true,
       runSession,
     });
+    const returned = vi.fn();
+    Object.assign(scene as object, { returnToWorld: returned });
     // A roll that would fail any chance-based escape: the hunter's exit must not have one.
     vi.spyOn(Math, 'random').mockReturnValue(0.999);
 
@@ -899,13 +901,10 @@ describe('escaping the hunter', () => {
 
     expect(runSession.manager.snapshot().elapsedMs).toBe(40_000);
     expect(runSession.manager.snapshot().hunterFlees).toBe(1);
-    expect(dialog.shownMessages).toEqual([
-      'You broke away from BLUE!',
-      // The hunter's own parting shot, which is the rival's line (`hunters.ts`).
-      'BLUE: "Run, then!"',
-      'BLUE lost your trail for 20s.',
-      'That cost 40s off the clock.',
-    ]);
+    // Nothing to read and nothing to press: the clock and the hunter's "?" say
+    // it on the map (`getawaySeen.test.ts`).
+    expect(dialog.shownMessages).toEqual([]);
+    expect(returned).toHaveBeenCalledTimes(1);
     const hunterState = (scene as unknown as { hunterState: { searchRemainingMs?: number; pendingBreakaway?: boolean } })
       .hunterState;
     expect(hunterState.searchRemainingMs).toBe(HUNTER_SEARCH_MS);
@@ -914,7 +913,7 @@ describe('escaping the hunter', () => {
 
   it('hands the disengaged hunter back to the world so pursuit resumes from the fallback tile', () => {
     const runSession = startedRunSession();
-    const { scene, renderedTexts, dialog } = createBattleSceneHarness({
+    const { scene, renderedTexts } = createBattleSceneHarness({
       hunterBattle: true,
       runSession,
     });
@@ -939,8 +938,6 @@ describe('escaping the hunter', () => {
 
     (scene as unknown as { onMessagesComplete(): void }).onMessagesComplete();
     read(renderedTexts)[1].handlers.pointerdown();
-    dialog.isCurrentMessageComplete = true;
-    (scene as unknown as { onMessagesComplete(): void }).onMessagesComplete();
 
     expect(worldData.hunterState?.searchRemainingMs).toBe(HUNTER_SEARCH_MS);
     expect(worldData.hunterState?.pendingBreakaway).toBe(true);
@@ -1652,6 +1649,31 @@ describe('a lost raid resolved inside a battle', () => {
       ['potion', 1],
     ]);
     expect(report.spent.map(({ itemId, quantity }) => [itemId, quantity])).toEqual([['potion', 1]]);
+  });
+
+  // The other way to lose a raid (`run/catchKeptSafe.ts`); the clock's is in `consecutiveRaids.test.ts`.
+  it('hands the save a Pokemon caught on the way when the raid is lost in a fight, in the medicine’s place', () => {
+    const manager = new RunManager();
+    const items = [{ itemId: 'potion', quantity: 3 }] as const;
+    const partner = new Pokemon(CHARMANDER, 5);
+    manager.startRun({ party: [partner], items }, { mapId: 'floodplain-relay', durationMs: 300_000 }, { partner, items });
+    const runSession = createActiveRunSession(manager, { partner, items }, { items }, ['charmander-1'], items, [], undefined, [], undefined, partner);
+    const pidgey = new Pokemon(PIDGEY, 4);
+    manager.registerCaughtPokemon(pidgey);
+    const settled = vi.spyOn(SaveManager.prototype, 'settleWipe');
+    const start = vi.fn();
+    const { scene } = createBattleSceneHarness({ runSession, bag: new Bag({ potion: 3 }) });
+    Object.assign(scene as unknown as Record<string, unknown>, {
+      scene: { manager: { keys: { world: {}, base: {}, extraction: {} } }, start },
+    });
+
+    (scene as unknown as { resolveRunWipe(): void }).resolveRunWipe();
+
+    expect(settled.mock.calls[0][2]).toEqual({ items: [], caught: [pidgey] });
+    settled.mockRestore();
+    const { report } = start.mock.calls[0][1] as { report: ExtractionReport };
+    expect(report.secured.pokemon.map(({ name }) => name)).toEqual(['Pidgey']);
+    expect(report.ledger.pokemon).toEqual([]);
   });
 
   /**
@@ -3684,10 +3706,10 @@ describe('a ball that opens', () => {
  * damage.
  */
 describe('the blink a blow lands with', () => {
-  const fight = (playerMove: MoveBase, wildMove: MoveBase, startingSpeed = 0) => {
+  const fight = (playerMove: MoveBase, wildMove: MoveBase, startingSpeed = 0, wildLevel = 3) => {
     const pidgey = new Pokemon(PIDGEY, 8);
     pidgey.moves.splice(0, pidgey.moves.length, new Move(playerMove));
-    const wild = new Pokemon(getSpeciesById('rattata')!, 3);
+    const wild = new Pokemon(getSpeciesById('rattata')!, wildLevel);
     wild.moves.splice(0, wild.moves.length, new Move(wildMove));
     const harness = createBattleSceneHarness({ party: new PokemonParty([pidgey]), wild });
     const clock = createFakeClock();
@@ -3719,11 +3741,16 @@ describe('the blink a blow lands with', () => {
       .at(-1)!
       .handlers.pointerdown();
     dialog.isCurrentMessageComplete = true;
+    const hold = vi.spyOn(HitStop.prototype, 'hold');
     for (let step = 0; step < 40 && (scene as unknown as { mode: string }).mode !== 'main'; step += 1) {
       (scene as unknown as { onMessagesComplete(): void }).onMessagesComplete();
       clock.advance(400);
+      // What the scene's own update does each frame: a held picture lets go in its time.
+      (scene as unknown as { hitStop?: HitStop }).hitStop?.advance(400);
     }
-    return { blinked, shake, dialog, scene, clock };
+    const held = hold.mock.calls.map(([ms]) => ms);
+    hold.mockRestore();
+    return { blinked, shake, held, dialog, scene, clock };
   };
 
   /**
@@ -3825,6 +3852,16 @@ describe('the blink a blow lands with', () => {
     const { blinked, shake } = fight(TACKLE, TAIL_WHIP);
     expect(blinked).toEqual(['enemy']);
     expect(shake).toHaveBeenCalledTimes(1);
+  });
+
+  it('holds the picture still for a big blow before it shakes, and shakes at once for a small one', () => {
+    // A level 8 Tackle is over two fifths of a level 3's bar, and a scratch to a level 30's.
+    const big = fight(TACKLE, TAIL_WHIP);
+    expect(big.held).toEqual([HIT_STOP_MS]);
+    expect(big.shake).toHaveBeenCalledWith(BIG_HIT_SHAKE.ms, BIG_HIT_SHAKE.strength);
+    const small = fight(TACKLE, TAIL_WHIP, 0, 30);
+    expect(small.held).toEqual([]);
+    expect(small.shake).toHaveBeenCalledWith(60, 0.003);
   });
 });
 

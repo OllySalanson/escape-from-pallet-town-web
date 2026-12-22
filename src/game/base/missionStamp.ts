@@ -2,6 +2,7 @@ import type Phaser from 'phaser';
 import type { MissionTitle } from './bankMissions';
 import { GAME_FONT } from '../ui/gameFont';
 import { iconTextureKey } from '../ui/icons';
+import type { Rect } from '../ui/labelPlacement';
 import { paintMissionRibbon, RIBBON_EDGE, RIBBON_INKS, RIBBON_NAME_INK, RIBBON_NAME_SHADOW, RIBBON_TAIL_REACH } from '../ui/missionRibbonArt';
 import { CHIP_FONT_SIZE, DIALOG_FONT_SIZE } from '../ui/screenType';
 import { MISSION_STAMP_DEPTH } from '../world/depths';
@@ -56,20 +57,44 @@ export function stampPose(ms: number): StampPose | null {
   return leaving < STAMP_LEAVE_MS ? { scale: 1, away: leaving / STAMP_LEAVE_MS } : null;
 }
 
+/** The daylight between the ribbon's tail and what it stands clear of. */
+const STAMP_CLEARANCE = 4;
+
+/**
+ * Where the ribbon's middle rests across the screen: the screen's own, and
+ * left of the raid's clock where a narrow phone would tuck a tail under it -
+ * never so far that its other tail leaves the screen.
+ */
+export function stampMiddle(
+  screenWidth: number,
+  ribbon: { readonly width: number; readonly top: number; readonly bottom: number },
+  obstacles: readonly Rect[],
+): number {
+  const half = Math.ceil(ribbon.width / 2) + RIBBON_TAIL_REACH;
+  const centre = Math.round(screenWidth / 2);
+  const beside = obstacles.filter(({ x, y, height }) => x > centre && y < ribbon.bottom && y + height > ribbon.top);
+  const room = Math.min(centre, ...beside.map(({ x }) => Math.floor(x) - STAMP_CLEARANCE - half));
+  return Math.max(Math.min(half, centre), room);
+}
+
 export class MissionStamp {
   private readonly scene: Phaser.Scene;
   private readonly container: Phaser.GameObjects.Container;
+  private readonly width: number;
   private readonly height: number;
   private readonly landed: () => void;
   private readonly done: () => void;
   private readonly still: boolean;
+  private readonly clearOf: readonly Rect[];
   private upMs: number;
   private down = false;
   private gone = false;
 
   /**
    * Puts the ribbon up. `landed` is when it comes down (the thump and the
-   * shake are the caller's), `done` once it has gone back up.
+   * shake are the caller's), `done` once it has gone back up, `clearOf` what
+   * is on the screen that it must not go under, read once so that a clock
+   * whose figures change width never nudges it.
    */
   public constructor(
     scene: Phaser.Scene,
@@ -77,9 +102,11 @@ export class MissionStamp {
     landed: () => void,
     done: () => void,
     still = false,
+    clearOf: readonly Rect[] = [],
   ) {
     this.scene = scene;
     this.still = still;
+    this.clearOf = clearOf;
     // Without motion it is simply there, and simply gone.
     this.upMs = still ? STAMP_WIND_UP_MS : 0;
     this.landed = landed;
@@ -96,6 +123,7 @@ export class MissionStamp {
     const textWidth = Math.ceil(Math.max(number.width, name.width + 1));
     const width = RIBBON_EDGE * 2 + PADDING + ROUNDEL + PADDING + textWidth + PADDING;
     const height = RIBBON_EDGE * 2 + 2 + Math.ceil(number.height) + Math.ceil(name.height);
+    this.width = width;
     this.height = height;
     // Drawn about its middle, so twice its size is twice about where it lands.
     const left = -Math.round(width / 2);
@@ -157,9 +185,11 @@ export class MissionStamp {
     const camera = this.scene.cameras.main;
     const rest = Math.round(camera.height * STAMP_REST);
     const offTop = rest + this.height + RIBBON_TAIL_REACH;
+    const half = this.height / 2 + RIBBON_TAIL_REACH;
+    const across = stampMiddle(camera.width, { width: this.width, top: rest - half, bottom: rest + half }, this.clearOf);
     this.container
       .setScale(pose.scale)
-      .setPosition(Math.round(camera.width / 2), Math.round(rest - offTop * pose.away));
+      .setPosition(across, Math.round(rest - offTop * pose.away));
   }
 }
 

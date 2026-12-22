@@ -26,6 +26,9 @@ import { CLOUD_BANK_COUNT, cloudBanksLifted } from './harbourCloud';
  * that walk, or reloaded part way through it, the first time they are out in
  * the yard after the last thing is handed over, with Oak on the radio.
  *
+ * And it is not where the goals stop: with no gym beaten yet, Oak walks them on
+ * from it to THE RAID ARENA's telescope and the first gym (`firstGym.ts`).
+ *
  * Phaser-free, so `harbourAwake.test.ts` holds the timing and the layout;
  * `cheerView.ts` draws it as it draws the badges, and `BaseScene`
  * runs it.
@@ -46,7 +49,11 @@ export function harbourAwakeThings(): readonly ItemId[] {
   return BANK_MISSIONS.map(({ errand }) => errand.itemId);
 }
 
-/** Oak, there at the end of his last walk. */
+/**
+ * Oak, there at the end of his last walk. The second is his goodbye, for a
+ * player with a gym already beaten; to anybody else he says where they are
+ * going next in its place (`OAK_TO_THE_TELESCOPE`).
+ */
 export const HARBOUR_AWAKE_LINES: readonly string[] = [
   'OAK: "That was the last of the cloud! The whole harbour, awake again."',
   'OAK: "And every one of them has you to thank. I\'ll be in my lab!"',

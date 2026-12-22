@@ -1,8 +1,26 @@
 import { describe, expect, it } from 'vitest';
 import { letterShortcut, spaceInHint, withMoment } from '../input/touchShortcuts';
-import { DPAD_DEAD_ZONE, chipFit, chipNeeds, trayFontSize, chipHeightIn, chipWordParts, padSmallTextSize, dpadDirection, trayOrder, padIconPixel, padPixel, padTextSize, padKeys, rowsFor, shareKeys, shortcutsFrom, switchStep, SWITCH_MAX_BACKS, typedLineForm } from './touchPad';
+import { DPAD_DEAD_ZONE, chipFit, chipNeeds, trayFontSize, chipHeightIn, chipWordParts, padSmallTextSize, dpadDirection, trayOrder, padIconPixel, padPixel, padTextSize, padKeys, rowsFor, rowsWanted, shareKeys, shortcutsFrom, switchStep, SWITCH_MAX_BACKS, typedLineForm } from './touchPad';
 
 describe('the touch pad', () => {
+  /** A fight's keys are the raid's, out of sight: it asks for no rows for them (`LOW_STAGE_HEIGHT`). */
+  it('asks for a row in a fight only for a key that is drawn', () => {
+    const raid = { touchShortcuts: () => ['KeyO', 'KeyL', 'KeyB', 'KeyP', 'KeyM'].map((code) => ({ code, label: code })) };
+    const standing = padKeys([raid], [], '');
+    expect(rowsWanted([raid], standing, 4)).toBe(2);
+
+    const fight = { dimsTouchTray: true, givesUpTouchTray: true };
+    const hidden = padKeys([raid, fight], standing, '');
+    expect(hidden).toHaveLength(5);
+    expect(rowsWanted([raid, fight], hidden, 4)).toBe(0);
+    // The party up over it teaches keys of its own.
+    expect(rowsWanted([raid, fight], padKeys([raid, fight], standing, 'L lead · G gear'), 4)).toBe(1);
+
+    // A harbour minigame hides the yard's keys too, and keeps the tray's shape.
+    const minigame = { dimsTouchTray: true };
+    expect(rowsWanted([raid, minigame], padKeys([raid, minigame], standing, ''), 4)).toBe(2);
+  });
+
   /**
    * The phone hunt, 7 Dec 2026: a first catch's nickname typed, and the pad's
    * OK did nothing. The line owns its keys, and the Space OK sends types

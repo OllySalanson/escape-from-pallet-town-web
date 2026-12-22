@@ -1,13 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { RAID_CLOCK_URGENT_MS } from '../scenes/raidHud';
+import { RAID_CLOCK_CAUTION_MS, RAID_CLOCK_URGENT_MS } from '../scenes/raidHud';
 import {
   COMPASS_POINTS,
   COMPASS_SIZE,
   COMPASS_SWITCH_MS,
+  COMPASS_HELD_OUT_MS,
   COMPASS_TURNS_OUT_MS,
   CompassNeedle,
   NEEDLE_SWING_MS,
   aheadAlongWalk,
+  compassHeldOut,
   compassLeaving,
   compassNeedlePoint,
   compassPixels,
@@ -47,12 +49,19 @@ describe('which way the compass points', () => {
     expect(compassPoint(here, here)).toBeNull();
   });
 
-  it('turns to the way out in the last thirty seconds and through the enrage, on the frame the clock turns red', () => {
+  it('turns to the way out in the last minute and through the enrage, on the frame the clock turns yellow', () => {
     expect(compassLeaving({ remainingMs: 290_000, enraged: false })).toBe(false);
-    expect(compassLeaving({ remainingMs: 30_001, enraged: false })).toBe(false);
-    expect(compassLeaving({ remainingMs: 30_000, enraged: false })).toBe(true);
+    expect(compassLeaving({ remainingMs: 60_001, enraged: false })).toBe(false);
+    expect(compassLeaving({ remainingMs: 60_000, enraged: false })).toBe(true);
     expect(compassLeaving({ remainingMs: 0, enraged: true })).toBe(true);
-    expect(COMPASS_TURNS_OUT_MS).toBe(RAID_CLOCK_URGENT_MS);
+    expect(COMPASS_TURNS_OUT_MS).toBe(RAID_CLOCK_CAUTION_MS);
+  });
+
+  it('can still be sent after something else until the clock turns red, and not after', () => {
+    expect(compassHeldOut({ remainingMs: 30_001, enraged: false })).toBe(false);
+    expect(compassHeldOut({ remainingMs: 30_000, enraged: false })).toBe(true);
+    expect(compassHeldOut({ remainingMs: 0, enraged: true })).toBe(true);
+    expect(COMPASS_HELD_OUT_MS).toBe(RAID_CLOCK_URGENT_MS);
   });
 });
 

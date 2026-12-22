@@ -3,18 +3,23 @@
 // printed and photographed - where they stand, how far off Oak is, and every
 // box said and read, until nobody is leading them and nothing is being said.
 // Closing the tab is only ever the storage it leaves behind, so a page
-// navigated away and seeded again is the same thing as a closed tab.
+// navigated away and seeded again is the same thing as a closed tab. A raid that
+// was out is taken up where it was left, and what is said there is read the same.
 //
 //   node tools/playtest/comeBack.mjs <pixels test-mode build url> <storage.json>... <out dir>
 //        [--phone=portrait|small | --window=1280x720] [--boxes=N] [--close-at=<words>]
-//        [--arrive=raid|hall] [--answer=yes|no] [--walk-out] [--expect-oak] [--port=<cdp port>]
+//        [--arrive=raid|hall] [--answer=yes|no] [--catch] [--walk-out] [--expect-oak]
+//        [--port=<cdp port>]
 //
 // --boxes=N      reads at most N boxes and stops there (0: only the landing).
 // --close-at=T   closes the tab the first time a box says T, and comes back
 //                again: a line cut off part way. T may be a part of the box.
 // --arrive=raid  comes home from a raid with this save instead of off CONTINUE, or
 //                (hall) walks in at THE RAID ARENA's door.
-// --answer=yes   answers a question and plays on, rather than stopping at it.
+// --answer=yes   answers a question and plays on, rather than stopping at it
+//                (a caught Pokemon's nickname too, in a raid: no is no name).
+// --catch        a wild fight come back to is won by a ball that holds, so the line
+//                --close-at names can be one of the catch's (its nickname question).
 // --walk-out     out of a room the walk ends in, once nothing more is said there.
 // --expect-oak   fails unless Oak is standing beside the player as they land.
 //
@@ -33,7 +38,7 @@ const [url, ...paths] = args.filter((arg) => !arg.startsWith('--'));
 const outRoot = paths.pop();
 const option = (name) => args.find((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3);
 if (!url || paths.length === 0 || !outRoot) {
-  throw new Error('usage: comeBack.mjs <pixels test-mode build url> <storage.json>... <out dir> [--phone=portrait|small | --window=WxH] [--boxes=N] [--close-at=words] [--arrive=raid|hall] [--answer=yes|no] [--walk-out] [--expect-oak] [--port=N]');
+  throw new Error('usage: comeBack.mjs <pixels test-mode build url> <storage.json>... <out dir> [--phone=portrait|small | --window=WxH] [--boxes=N] [--close-at=words] [--arrive=raid|hall] [--answer=yes|no] [--catch] [--walk-out] [--expect-oak] [--port=N]');
 }
 const phone = option('phone') ? DEVICES[option('phone')] : undefined;
 if (option('phone') && !phone) throw new Error(`unknown phone ${option('phone')}`);
@@ -45,6 +50,7 @@ const expectOak = args.includes('--expect-oak');
 const arrive = option('arrive');
 const answer = option('answer');
 const walkOut = args.includes('--walk-out');
+const catches = args.includes('--catch');
 // Test mode hands the game 100ms frames, and everything it times survives them.
 const FRAME_MS = 100;
 const failures = [];
@@ -111,18 +117,27 @@ async function playedFrom(storagePath, outDir) {
   /** Where they stand and where Oak is: his walker, his figure at the rail, or him at his own cloud. */
   const seen = () =>
     page.evaluate(`(() => {
-      if (!${sceneIs('base')}) return { scene: ${sceneIs('world')} ? 'world' : 'battle' };
+      if (${sceneIs('world')}) {
+        const said = ${WORLD}.describeForTest();
+        return { scene: 'world', tile: said.tile, facing: said.facing, clock: said.raid && Math.round(said.raid.remainingMs / 1000), hint: said.hint, box: said.dialogue?.text ?? null, choice: said.choice?.question ?? null, answers: said.choice?.options?.length ?? 2, selected: said.choice?.selected ?? 0 };
+      }
+      if (!${sceneIs('base')}) {
+        const said = ${GAME}.scene.getScene('battle').describeForTest();
+        return { scene: 'battle', mode: said.mode ?? null, commands: said.commands ?? [], cursor: said.cursor ?? null, box: said.message?.text ?? null };
+      }
       const b = ${BASE}; const said = b.describeForTest();
       const walking = (b.walkers ?? []).find((one) => !one.gone && /prof-oak/.test(one.sprite?.texture?.key ?? one.design ?? ''));
       const seated = b.place.room && (b.place.room.people ?? []).find((one) => one.id === 'prof-oak' && b.figures.get('prof-oak')?.visible);
       const shore = b.shoreKeeper?.mission.errand.speaker === 'prof-oak' && b.shoreKeeper.sprite.visible ? b.shoreKeeper.mission.shore : null;
       const oak = walking ? walking.tile : seated ? seated.position ?? seated.tile : shore;
       const steps = oak ? Math.abs(oak.x - b.currentTile.x) + Math.abs(oak.y - b.currentTile.y) : null;
-      return { room: said.room, tile: said.tile, facing: said.facing, oak: oak ? { x: oak.x, y: oak.y } : null, oakSteps: steps, hint: said.hintDrawn ? said.hint : null, box: said.dialogue?.text ?? null, choice: said.choice?.question ?? null };
+      return { room: said.room, tile: said.tile, facing: said.facing, oak: oak ? { x: oak.x, y: oak.y } : null, oakSteps: steps, hint: said.hintDrawn ? said.hint : null, box: said.dialogue?.text ?? null, choice: said.choice?.question ?? null, answers: said.choice?.options?.length ?? 2, selected: said.choice?.selected ?? 0 };
     })()`);
   /** Somebody leading them, a box up, or something being watched: not the player's own yet. */
-  const BUSY = `(() => { const b = ${BASE}; if (!${sceneIs('base')} || !b.ready || b.leaving) return true;
-    return Boolean(b.dialogBox.visible || (b.escort && !(b.walkingWithOak?.())) || b.toJoysDoor || b.hallWalk || b.upTheHall || b.missionStamp || b.cloudLook || b.homecomingHeld || b.escortDue || b.oakGoesToHisShore || b.atJoysCounter || b.targetTile); })()`;
+  const TALK = `(${sceneIs('world')} ? ${WORLD} : ${BASE}).dialogBox`;
+  const BUSY = `(() => { if (${sceneIs('world')}) { const w = ${WORLD}; return Boolean(w.arrival || w.dialogBox.visible || w.trainerPrompt || w.describeForTest().busy); }
+    const b = ${BASE}; if (!${sceneIs('base')} || !b.ready || b.leaving) return true;
+    return Boolean(b.dialogBox.visible || (b.escort && !(b.walkingWithOak?.())) || b.toJoysDoor || b.rivalAtTheRail || b.hallWalk || b.upTheHall || b.missionStamp || b.cloudLook || b.homecomingHeld || b.escortDue || b.oakGoesToHisShore || b.atJoysCounter || b.targetTile); })()`;
 
   let closed = false;
   await comeBack(seed);
@@ -132,7 +147,7 @@ async function playedFrom(storagePath, outDir) {
     const now = await seen();
     const path = await shoot(name);
     console.log(`${name}: ${JSON.stringify(now)}\n     ${path}`);
-    if (expectOak && !(now.oakSteps !== null && now.oakSteps <= 2)) {
+    if (expectOak && !now.scene && !(now.oakSteps !== null && now.oakSteps <= 2)) {
       failures.push(`${basename(outDir)}, ${name}: Oak is ${now.oakSteps === null ? 'nowhere' : `${now.oakSteps} steps off`}`);
     }
   };
@@ -141,27 +156,53 @@ async function playedFrom(storagePath, outDir) {
   let quietMs = 0;
   let walkedOut = false;
   let last = '';
+  const closeAndComeBack = async (on) => {
+    closed = true;
+    // As a tab going asks the raid to be written down (`setRaidResumeWriter`).
+    await page.evaluate(`(window.dispatchEvent(new Event('pagehide')), true)`);
+    const left = await storageNow();
+    writeFileSync(join(outDir, 'left.storage.json'), JSON.stringify(left));
+    console.log(`-- the tab closed on "${on}" (${join(outDir, 'left.storage.json')}), and CONTINUE --`);
+    await comeBack(left);
+    await landed('landed-again');
+    last = '';
+  };
   while (boxes < BOXES && quietMs < 2500) {
     const now = await seen();
-    if (now.scene) break;
+    if (now.scene === 'battle') {
+      if (!catches) break;
+      quietMs = 0;
+      const ball = now.commands.findIndex((command) => command.startsWith('BALL'));
+      if (closeAt && !closed && (now.mode === closeAt || now.box?.includes(closeAt))) {
+        await step(1000);
+        await shoot('closed-on');
+        await closeAndComeBack(now.box ?? now.mode);
+      } else if (now.mode === 'main' && ball >= 0 && now.cursor !== ball) {
+        await press(ball % 2 !== now.cursor % 2 ? 'ArrowRight' : 'ArrowDown');
+      } else if (now.mode === 'balls') {
+        // Rolled low for the press that throws it alone, the ball holds: Phaser
+        // names the text it draws off the same dice.
+        await page.evaluate(`(Math.trueRandom ??= Math.random, Math.random = () => 0, true)`);
+        await press('Space');
+        await page.evaluate(`(Math.random = Math.trueRandom, true)`);
+      } else {
+        await press('Space');
+        await step(300);
+      }
+      continue;
+    }
     if (now.box) {
       quietMs = 0;
       // Typed out whole first, as a reader would let it.
-      for (let i = 0; i < 80 && !(await page.evaluate(`${BASE}.dialogBox.isCurrentMessageComplete`)); i += 1) await step(100);
+      for (let i = 0; i < 80 && !(await page.evaluate(`${TALK}.isCurrentMessageComplete`)); i += 1) await step(100);
       const whole = await seen();
       if (whole.box !== last) {
         last = whole.box;
         boxes += 1;
         const path = await shoot(`box-${boxes}`);
-        console.log(`box ${boxes}: ${whole.box}   [oak ${whole.oakSteps ?? '-'} steps, at ${whole.tile.x},${whole.tile.y}${whole.room ? ` in ${whole.room}` : ''}]\n     ${path}`);
+        console.log(`box ${boxes}: ${whole.box}   [${whole.scene ? `${whole.clock}s on the clock` : `oak ${whole.oakSteps ?? '-'} steps`}, at ${whole.tile.x},${whole.tile.y}${whole.room ? ` in ${whole.room}` : ''}]\n     ${path}`);
         if (closeAt && !closed && whole.box.includes(closeAt)) {
-          closed = true;
-          const left = await storageNow();
-          writeFileSync(join(outDir, 'left.storage.json'), JSON.stringify(left));
-          console.log(`-- the tab closed on that box (${join(outDir, 'left.storage.json')}), and CONTINUE --`);
-          await comeBack(left);
-          await landed('landed-again');
-          last = '';
+          await closeAndComeBack(whole.box);
           continue;
         }
       }
@@ -173,7 +214,9 @@ async function playedFrom(storagePath, outDir) {
       const path = await shoot('asked');
       console.log(`asked: ${now.choice}\n     ${path}`);
       if (!answer) break;
-      if (answer === 'no') await press('ArrowDown');
+      // The last answer is the no; the nickname question opens on it.
+      const chosen = answer === 'no' ? now.answers - 1 : 0;
+      if (now.selected !== chosen) await press('ArrowDown');
       await press('Space');
       await step(600);
       quietMs = 0;

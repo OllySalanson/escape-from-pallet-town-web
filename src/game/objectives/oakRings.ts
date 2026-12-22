@@ -19,7 +19,7 @@ import type { WirelessThing } from './oakWireless';
 /** What Oak rings about: the hunters have come out, the job is done and wants taking home, the clock is short. */
 export type OakNews = 'hunter' | 'job' | 'clock';
 
-/** The clock rings at a minute left: half a minute before the compass turns for home on its own (`COMPASS_TURNS_OUT_MS`). */
+/** The clock rings at a minute left, as it thumps and the compass turns for home (`COMPASS_TURNS_OUT_MS`). */
 export const OAK_RINGS_CLOCK_MS = 60_000;
 
 /** How long the key shakes for when it rings; lit, it stays lit until it is answered. */

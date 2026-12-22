@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   CURSOR_WAITS_MS,
   NAME_PLATE_HEIGHT,
+  SWING_MS,
+  SWING_RESTS_MS,
   OVERVIEW_BAR_HEIGHT,
   OVERVIEW_BAR_WORDS_Y,
   OverviewView,
@@ -263,6 +265,78 @@ describe('getting about', () => {
       expect(seen.x).toBeLessThanOrEqual(area.width);
       expect(seen.y).toBeGreaterThanOrEqual(0);
       expect(seen.y).toBeLessThanOrEqual(area.height);
+    }
+  });
+});
+
+/** Oak's look at the first gym (`firstGym.ts`): the glass goes there by itself. */
+describe('the glass swinging by itself', () => {
+  const GYM = { x: 179.5, y: 215.5 };
+  const swung = (screen = SCREENS[0]) => {
+    const view = new OverviewView(VALE, screen, WAYS, 'mill-square');
+    view.swingTo(GYM);
+    return view;
+  };
+
+  it('rests on the whole map, then goes a level closer and across, and stops on the thing with the cursor on it', () => {
+    for (const screen of SCREENS) {
+      const view = swung(screen);
+      for (let ms = 0; ms + FRAME < SWING_RESTS_MS; ms += FRAME) {
+        view.advance(FRAME, NOT_HELD, false);
+        expect(view.isWhole).toBe(true);
+      }
+      settle(view, NOT_HELD, Math.ceil(SWING_MS / FRAME) + 2);
+      expect(view.isSwinging).toBe(false);
+      expect(view.cursor).toEqual(GYM);
+      expect(view.level).toBe(1);
+      expect(view.zoom).toBe(1);
+      const area = overviewArea(screen);
+      const at = view.screenOf(GYM);
+      expect(Math.abs(at.x - area.width / 2)).toBeLessThanOrEqual(area.width / 4);
+      expect(Math.abs(at.y - area.height / 2)).toBeLessThanOrEqual(area.height / 4);
+    }
+  });
+
+  it('never jumps: the closer it goes the further it moves, and never far in a frame', () => {
+    const view = swung();
+    let last = view.screenOf({ x: 200, y: 200 });
+    let zoom = view.zoom;
+    while (view.isSwinging) {
+      view.advance(FRAME, NOT_HELD, false);
+      const now = view.screenOf({ x: 200, y: 200 });
+      expect(Math.hypot(now.x - last.x, now.y - last.y)).toBeLessThan(12);
+      expect(view.zoom).toBeGreaterThanOrEqual(zoom);
+      last = now;
+      zoom = view.zoom;
+    }
+  });
+
+  it('is not steered: a held key and a way in it passes take nothing', () => {
+    const view = swung();
+    while (view.isSwinging) {
+      expect(view.advance(FRAME, { x: -1, y: -1 }, false)).toBe(false);
+      expect(view.wayIn).toBeNull();
+    }
+    expect(view.cursor).toEqual(GYM);
+    // And then it is the player's again.
+    view.advance(FRAME, { x: -1, y: 0 }, false);
+    expect(view.cursor.x).toBeLessThan(GYM.x);
+  });
+
+  it('is there at once for a press, with less motion asked for, and whatever the window does', () => {
+    const pressed = swung();
+    settle(pressed, NOT_HELD, 40);
+    pressed.endSwing();
+    const still = swung();
+    still.advance(FRAME, NOT_HELD, STILL);
+    const resized = swung();
+    settle(resized, NOT_HELD, 60);
+    resized.resize(SCREENS[1]);
+    settle(resized, NOT_HELD, 120);
+    for (const view of [pressed, still, resized]) {
+      expect(view.isSwinging).toBe(false);
+      expect(view.cursor).toEqual(GYM);
+      expect(view.zoom).toBe(1);
     }
   });
 });

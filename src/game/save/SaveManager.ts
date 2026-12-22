@@ -388,6 +388,15 @@ export interface RaidProgress {
    * (`recordHunterMet`). Absent is none.
    */
   readonly huntersMet?: readonly string[];
+  /**
+   * Whether BLUE has taken his partner from the rail and said his piece, in a
+   * new game's hand-over (`BaseScene.rivalTakesHisBall`): written as his line
+   * is read, so a tab closed while he walks up has him walk up again, and a
+   * newcomer never meets a stranger in the raid (the veteran of 22 Dec 2026,
+   * finding 6). Absent on every save from before that day; only asked of one
+   * that has never jumped.
+   */
+  readonly rivalWentIn?: boolean;
   /** Coins over the rail and what has been picked up for them (`base/pitCoins.ts`). Absent on a save that has tossed none. */
   readonly pit?: PitRecord;
   /** What the pit remembers of the raids that went down into it (`world/raidMemory.ts`). */
@@ -617,6 +626,14 @@ export interface RaidProgress {
    * (`DeploymentFlow`). Absent reads as nothing taken out - so no version bump.
    */
   readonly packLeftOut?: readonly string[];
+  /**
+   * What the default medicine and balls had put in the pack, as it was last
+   * put down, so the next loadout packs no less of it
+   * (`DeploymentFlow.packedForYou`). Apart from `lastPackChosen` because it is
+   * a floor and never a choice: the default still tops it up. Absent reads as
+   * nothing packed yet - so no version bump.
+   */
+  readonly packFilled?: BagContents;
   /**
    * Who walks about THE BOLTHOLE's garden, by stash id, once a PC has been used
    * to choose (`base/homeGarden.ts`). Absent reads as the default - the six
@@ -1824,6 +1841,15 @@ export class SaveManager {
     });
   }
 
+  /** Writes down that BLUE has taken his partner off the rail and gone in first (`RaidProgress.rivalWentIn`). */
+  public rivalHasGoneIn(): boolean {
+    const game = this.load();
+    if (!game || game.raidProgress.rivalWentIn === true) {
+      return false;
+    }
+    return this.save({ ...game, raidProgress: { ...game.raidProgress, rivalWentIn: true } });
+  }
+
   public watchArenaIntro(): boolean {
     const game = this.load();
     if (!game) {
@@ -1834,6 +1860,11 @@ export class SaveManager {
     }
     this.save({ ...game, raidProgress: { ...game.raidProgress, arenaIntroSeen: true } });
     return true;
+  }
+
+  /** Whether these first words have been said to this save, recording nothing: for words that count as said only once they have stood long enough to read. */
+  public hasHeardFirstWords(id: FirstWordsId): boolean {
+    return this.load()?.raidProgress.firstWordsHeard?.includes(id) === true;
   }
 
   /**
@@ -3086,30 +3117,38 @@ export class SaveManager {
    * ARMOURY RACK is put away, so the next loadout packs it again
    * (`DeploymentFlow`'s `packLastPack`). Only the counts the player set
    * (`DeploymentFlow.packToKeep`), under `lastPackChosen`: a default kept here
-   * would never top up again. Nothing is written when it is already what the
-   * save holds.
+   * would never top up again, so `filled` - what the default had in it - is kept
+   * apart. Nothing is written when it is already what the save holds.
    */
-  public choosePack(contents: Readonly<Record<string, number>>, leftOut: readonly string[] = []): boolean {
+  public choosePack(
+    contents: Readonly<Record<string, number>>,
+    leftOut: readonly string[] = [],
+    filled: Readonly<Record<string, number>> = {},
+  ): boolean {
     const game = this.load();
     if (!game) {
       return false;
     }
     const kept = bagContents(contents);
     const out = [...new Set(leftOut.map(currentItemId))].filter((itemId) => !(kept[itemId] > 0)).sort();
+    const packedForThem = bagContents(filled);
     const before = game.raidProgress.lastPackChosen;
     const outBefore = game.raidProgress.packLeftOut ?? [];
     const same =
       before !== undefined &&
-      Object.keys(before).length === Object.keys(kept).length &&
-      Object.entries(kept).every(([itemId, quantity]) => before[itemId] === quantity) &&
+      sameContents(before, kept) &&
+      sameContents(game.raidProgress.packFilled ?? {}, packedForThem) &&
       outBefore.length === out.length &&
       out.every((itemId, index) => outBefore[index] === itemId);
     if (same) {
       return true;
     }
-    const raidProgress: RaidProgress = { ...game.raidProgress, lastPackChosen: kept, packLeftOut: out };
+    const raidProgress: RaidProgress = { ...game.raidProgress, lastPackChosen: kept, packLeftOut: out, packFilled: packedForThem };
     if (out.length === 0) {
       delete (raidProgress as { packLeftOut?: readonly string[] }).packLeftOut;
+    }
+    if (Object.keys(packedForThem).length === 0) {
+      delete (raidProgress as { packFilled?: BagContents }).packFilled;
     }
     return this.save({ ...game, raidProgress });
   }
@@ -3909,6 +3948,7 @@ function deserializeRaidProgress(value: unknown): RaidProgress {
     ...(Array.isArray(value.guardHoardsBanked) ? { guardHoardsBanked: uniqueStrings(value.guardHoardsBanked) } : {}),
     ...(value.battleLessonGiven === true ? { battleLessonGiven: true } : {}),
     ...(value.arenaIntroSeen === true ? { arenaIntroSeen: true } : {}),
+    ...(value.rivalWentIn === true ? { rivalWentIn: true } : {}),
     ...(readLandings(value.landings) ?? {}),
     ...(readRaces(value.races) ?? {}),
     ...(readPit(value.pit) ?? {}),
@@ -3972,6 +4012,7 @@ function deserializeRaidProgress(value: unknown): RaidProgress {
     ...(value.benchKnown === undefined ? {} : { benchKnown: uniqueStrings(value.benchKnown) }),
     ...readPackChosen(value),
     ...(value.packLeftOut === undefined ? {} : { packLeftOut: uniqueStrings(value.packLeftOut).map(currentItemId) }),
+    ...(value.packFilled === undefined ? {} : { packFilled: bagContents(value.packFilled) }),
     ...(value.garden === undefined ? {} : { garden: uniqueStrings(value.garden) }),
     ...(Number.isInteger(value.benchRaids) && (value.benchRaids as number) > 0 ? { benchRaids: value.benchRaids as number } : {}),
     ...(Number.isInteger(value.shortRaids) && (value.shortRaids as number) > 0 ? { shortRaids: value.shortRaids as number } : {}),
@@ -4513,6 +4554,10 @@ function bagContents(value: unknown): BagContents {
     }
   }
   return contents;
+}
+
+function sameContents(first: BagContents, second: BagContents): boolean {
+  return Object.keys(first).length === Object.keys(second).length && Object.entries(second).every(([itemId, quantity]) => first[itemId] === quantity);
 }
 
 function addBagContents(first: BagContents, second: BagContents): BagContents {
