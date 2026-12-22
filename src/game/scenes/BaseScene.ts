@@ -64,11 +64,12 @@ import {
   starterQuestion,
 } from '../base/starterTable';
 import { StarterPreview } from '../ui/StarterPreview';
+import { JOYS_BALL, ON_THE_MACHINE_MS, OPENS_MS } from '../feel/joysBall';
 import { GOES_DOWN_MS, LINE_AFTER_MS, PARTNER_ARRIVES } from '../feel/partnerArrives';
 import { PartnerArrival } from '../ui/PartnerArrival';
 import { HANDED_OVER, HELD_OVER_HEAD, HELD_OVER_PARTNER } from '../feel/handedOver';
 import { HandedOver, type Stack } from '../ui/HandedOver';
-import { SEND_OUT_OPEN_MS, sendOutPose, type Point } from '../base/partnerSendOut';
+import { ballMiddle, SEND_OUT_OPEN_MS, sendOutPose, SPARK_INKS, type Point } from '../base/partnerSendOut';
 import {
   ERRANDS,
   FAVOUR_ANSWERS,
@@ -1479,6 +1480,10 @@ export class BaseScene extends Phaser.Scene {
   } | null = null;
   /** What was last handed over, from one pair of hands to the other's and until it is put away (`feel/handedOver.ts`). */
   private handed: HandedOver | null = null;
+  /** The partner going on JOY's machine and coming off it, while her counter has the player (`feel/joysBall.ts`). */
+  private joysBall: JoysBall | null = null;
+  /** Whoever is speaking, moving as they do (`feel/talking.ts`). */
+  private talking: TalkingFigure | null = null;
   /** The new partner up in its light, from its ball opening until it is down at the player's heel (`feel/partnerArrives.ts`). */
   private arrival: { readonly shown: PartnerArrival; readonly place: PartnerPlace; readonly greeting: PartnerEmote | null } | null = null;
   /**
@@ -2054,6 +2059,7 @@ export class BaseScene extends Phaser.Scene {
     this.sendOut = null;
     this.arrival = null;
     this.handed = null;
+    this.joysBall = null;
     this.handingOver = false;
     this.partnerInBall = null;
     this.harbourMarks = new Map();
@@ -2732,6 +2738,7 @@ export class BaseScene extends Phaser.Scene {
     if (this.handed && !this.handed.update(deltaMs)) {
       this.handed = null;
     }
+    this.joysBall?.update(deltaMs);
     this.tendTheHallWalk();
     this.missionStamp?.update(deltaMs);
     this.posters?.update(deltaMs);
@@ -2822,6 +2829,7 @@ export class BaseScene extends Phaser.Scene {
     // And the way mark after them, against this frame's captions: placed
     // before, it stood on a caption for the frame that caption arrived.
     this.tendTheWayMarks(deltaMs);
+    this.talking?.update(deltaMs, this.dialogBox, this.player);
     // Last of all, against where every figure stands this frame.
     this.keepFiguresWholeAtTheCloud();
   }
@@ -6358,9 +6366,19 @@ export class BaseScene extends Phaser.Scene {
       this.joyTurns('down');
       // Out of its ball, beside them where there is room, with a hop.
       if (this.partner) {
-        this.partner.standAt(arrivalPlace(this.currentTile, this.facing, (tile) => this.partnerCanStand(tile), true));
-        audioManager.play('partnerAppear');
-        this.partner.hop();
+        const place = arrivalPlace(this.currentTile, this.facing, (tile) => this.partnerCanStand(tile), true);
+        if (flown && place.out) {
+          this.joysBall?.comesOff(ON_ITS_LIGHT, this.ballAtTheFeetOf(place.tile));
+          this.partner.comeOutOfItsBall(place, OPENS_MS);
+          after(OPENS_MS, () => {
+            audioManager.play('sendOut');
+            this.partner?.hop();
+          });
+        } else {
+          this.partner.standAt(place);
+          audioManager.play('partnerAppear');
+          this.partner.hop();
+        }
       } else {
         this.partnerOutOfItsBall('happy');
       }
@@ -6392,6 +6410,7 @@ export class BaseScene extends Phaser.Scene {
       this.saveManager.healAtTheShore();
       this.savedGame = this.saveManager.load() ?? this.savedGame;
       audioManager.play('joyHeals');
+      this.joysBall?.chimes();
       for (let chime = 0; chime < MACHINE_CHIMES; chime += 1) {
         after(chime * MACHINE_CHIME_MS, () => set.forEach((ball) => ball.setTintFill(0xffffff)));
         after(chime * MACHINE_CHIME_MS + MACHINE_FLASH_MS, () => set.forEach((ball) => ball.clearTint()));
@@ -6399,20 +6418,65 @@ export class BaseScene extends Phaser.Scene {
       after((MACHINE_CHIMES - 1) * MACHINE_CHIME_MS + MACHINE_DONE_MS, healed);
     };
     // One beat between balls, and one more after the last before the machine runs.
-    const setDown = (index: number): void => {
+    const putOn = (index: number): void => {
       const slot = MACHINE_SLOTS[index];
       set.push(this.add.image(slot.x, slot.y, texture).setOrigin(0, 0).setDepth(atRow(MARKER_BAND, 2)));
       audioManager.play('machineBall');
+    };
+    // The partner's own ball is the first, and gets there by itself (`feel/joysBall.ts`).
+    let flown = false;
+    const setDown = (index: number): void => {
+      if (index > 0 || !flown) {
+        putOn(index);
+      }
       after(BALL_SET_DOWN_MS, index + 1 < balls ? () => setDown(index + 1) : flash);
     };
     this.say([joyTakesThemForTheMachine(partner)], [joy], () => {
       // Back into its ball, as the team is handed over; and those waiting on the counter go on the machine with it.
-      this.partner?.tuckIn();
+      flown = this.partnerGoesOnTheMachine();
+      if (flown) {
+        after(ON_THE_MACHINE_MS, () => putOn(0));
+      } else {
+        this.partner?.tuckIn();
+      }
       this.counterBalls.forEach((ball) => ball.destroy());
       this.counterBalls = [];
       this.joyTurns('left');
       after(BALL_SET_DOWN_MS, () => setDown(0));
     });
+  }
+
+  /** Into its ball where it stands, and over the counter. False for one with nowhere to be seen going from. */
+  private partnerGoesOnTheMachine(): boolean {
+    const tile = this.partner?.place.tile;
+    const figure = JOYS_BALL && !this.still ? this.partner?.leaveForJump() : null;
+    if (!tile || !figure) {
+      return false;
+    }
+    this.joysBall?.destroy();
+    this.joysBall = new JoysBall(this, {
+      ball: { texture: BASE_SHEET_SOURCE.source.textureKey, frame: this.ballFrame() },
+      small: machineBallTexture(this),
+      depth: atRow(FIGURE_BAND, this.currentTile.y + 1.5),
+    });
+    audioManager.play('recall');
+    this.joysBall.goesOn(figure, this.ballAtTheFeetOf(tile), ON_ITS_LIGHT);
+    return true;
+  }
+
+  /** The middle of a ball lying on `tile`. */
+  private ballAtTheFeetOf(tile: GridPosition): Point {
+    return ballMiddle({ x: tile.x * TILE_SIZE, y: tile.y * TILE_SIZE });
+  }
+
+  /** One ball off the base's own sheet, cut the first time it is wanted. */
+  private ballFrame(): string {
+    const texture = this.textures.get(BASE_SHEET_SOURCE.source.textureKey);
+    if (!texture.has('ball.one')) {
+      const piece = BASE_PIECES['ball.one'];
+      texture.add('ball.one', 0, piece.column * TILE_SIZE, piece.row * TILE_SIZE, piece.width * TILE_SIZE, piece.height * TILE_SIZE);
+    }
+    return 'ball.one';
   }
 
   /**
@@ -9797,6 +9861,7 @@ export class BaseScene extends Phaser.Scene {
   }
 
   private createDialogBox(): void {
+    this.talking = new TalkingFigure(this, this.still);
     this.dialogBox = new DialogBox(this, {
       ...speechBox(this.scale),
       // The same drawn window and the same face as the raid's dialogue, so the
@@ -12162,6 +12227,7 @@ export class BaseScene extends Phaser.Scene {
   ): void {
     this.afterSaid = then ?? null;
     this.talkingWithSomebody = about.length > 0;
+    this.talking?.with(about);
     const box = speechBox(this.scale);
     const seat = placeDialog({
       viewHeight: this.scale.height,
@@ -13579,7 +13645,7 @@ export class BaseScene extends Phaser.Scene {
     out.ball.setVisible(pose.ball !== null);
     out.burst.clear();
     for (const spark of pose.sparks) {
-      out.burst.fillStyle(spark.light ? SEND_OUT_FLASH_INK : SEND_OUT_SPARK_INK, 1);
+      out.burst.fillStyle(spark.light ? SPARK_INKS.light : SPARK_INKS.deep, 1);
       out.burst.fillRect(pose.middle.x + spark.x - Math.floor(spark.size / 2), pose.middle.y + spark.y - Math.floor(spark.size / 2), spark.size, spark.size);
     }
     if (pose.opened && !wasOpen) {
@@ -15315,8 +15381,6 @@ export const RAIL_BALL_LIFT = 10;
 /** How near the floor, in pixels, the partner's ball tossed from the rail is down among the figures. */
 const SEND_OUT_ON_THE_FLOOR = 6;
 /** The sparks a partner's ball opens in at the rail: white, and every other one pale gold. */
-const SEND_OUT_FLASH_INK = 0xf8f8f8;
-const SEND_OUT_SPARK_INK = 0xf8e070;
 
 /**
  * The name the player gave, for this sitting. It is kept on the device
