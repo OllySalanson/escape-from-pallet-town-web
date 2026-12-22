@@ -587,7 +587,7 @@ import { PhrasePicker } from '../ui/PhrasePicker';
 import { harbourRegulars, regularsClock, type RegularsWatcher } from '../base/harbourRegulars';
 import { filmsAreShown, requestedTestMode } from '../dev/testMode';
 import { THINGS_TAKEN } from '../base/planetHeist';
-import { FILM_ARMING_MS } from '../film/film';
+import { COMES_BACK_FROM, FILM_ARMING_MS, type FilmEnd } from '../film/film';
 import { filmIsReady } from '../film/filmSheets';
 import { FILMS, type FilmId, type FilmTold } from '../film/films';
 import type { FilmSceneData } from './FilmScene';
@@ -915,7 +915,7 @@ export interface BaseSceneData {
    * The hall is built again for it, with what was paid in the bag and the next
    * thing on the pit's floor, and comes up out of the light it was left in.
    */
-  readonly nextAtTheRail?: 'white' | 'black';
+  readonly nextAtTheRail?: FilmEnd;
   /** What the crowd made of the raid that has just ended, handed over by the result screen. */
   readonly raidMood?: CrowdMood;
   /** How close a raid out was, when it was, said on the board in front of the crowd. */
@@ -1532,7 +1532,7 @@ export class BaseScene extends Phaser.Scene {
    */
   private railMeeting: 'home' | 'next' | undefined = undefined;
   /** What the last film left the screen (`showFilm`). */
-  private filmEndedIn: 'white' | 'black' = 'black';
+  private filmEndedIn: FilmEnd = 'black';
   /** Brock's show playing at his bench, and nobody walks off mid-beat (`brockShows`). */
   private brocksShow: BrocksShow | null = null;
   /** In through her door after her with her bag: her counter is walked up to, and she takes it there (`joyTakesHerBag`). */
@@ -2471,8 +2471,8 @@ export class BaseScene extends Phaser.Scene {
     });
     // Built again under the view it was left under, it is the same picture: nothing to
     // fade. Come in through the title's cloud, the cloud clearing is its fade.
-    if (data.nextAtTheRail === 'white') {
-      this.cameras.main.fadeIn(FILM_BACK_MS, 255, 255, 255);
+    if (data.nextAtTheRail !== undefined && data.nextAtTheRail !== 'black') {
+      this.cameras.main.fadeIn(FILM_BACK_MS, ...COMES_BACK_FROM[data.nextAtTheRail]);
     } else if (!data.heldView && !cloudPassUp()) {
       this.cameras.main.fadeIn(160, 0, 0, 0);
     }
@@ -5994,9 +5994,9 @@ export class BaseScene extends Phaser.Scene {
       this.input.keyboard?.resetKeys();
       // The key that skipped it was spent on it, not on a step.
       this.spentPresses.spendHeld(this.directionKeys());
-      this.filmEndedIn = FILMS[film].endsIn === 'white' ? 'white' : 'black';
-      const light = this.filmEndedIn === 'white' ? 255 : 0;
-      this.cameras.main.fadeIn(FILM_BACK_MS, light, light, light);
+      const { endsIn } = FILMS[film];
+      this.filmEndedIn = endsIn === 'picture' ? 'black' : endsIn;
+      this.cameras.main.fadeIn(FILM_BACK_MS, ...COMES_BACK_FROM[this.filmEndedIn]);
       then();
       // What the film brought home is in the tune from there on, and is not taken out of it while the cloud goes.
       this.playHome(film === 'homecoming' ? cloudBanksEarned(this.savedGame.raidProgress) : undefined);

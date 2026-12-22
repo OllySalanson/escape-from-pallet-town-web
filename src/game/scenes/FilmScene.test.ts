@@ -87,6 +87,16 @@ describe('the film player', () => {
     expect(then, 'handed the scene, to go on from').toHaveBeenCalledWith(scene);
   });
 
+  // One that opens on a blow had the blow go by unseen on a phone, behind the half second it took to get ready.
+  it('starts from its first moment, however long it took to get ready', () => {
+    const { scene, frame } = showing();
+    frame(700);
+    frame(700);
+    expect(scene.describeForTest().ms).toBeLessThanOrEqual(40);
+    frame(200);
+    expect(scene.describeForTest().ms, 'and by the clock from then on').toBeGreaterThanOrEqual(200);
+  });
+
   it('is left out, and the game goes on at once, when a picture it needs has not come', () => {
     const { frame, then } = showing(320, 240, false);
     expect(then).toHaveBeenCalledTimes(1);
