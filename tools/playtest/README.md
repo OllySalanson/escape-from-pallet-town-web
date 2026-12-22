@@ -708,6 +708,19 @@ the title with a mission's thing home and not yet given back.
 walks up to a Pokemon standing in the vale and presses SPACE: it cries, and then it must fight as a wild one
 (THE WIDE WATER's FARFETCH'D by default, which only ever said its name until 22 Dec 2026).
 
+`closeEverywhere.mjs <test-mode build url> <out dir> [--missions=1,2] [--segments=new,raid,home,away] [--lose] [--jobs=3] [--minutes=14] [--only=<words>] [--trace] [--shots]`
+closes the game at **every** box, film, card and ribbon of a mission and opens
+it again. Each mission is played once with nothing closed, and at each thing
+said the storage is kept as a closed tab would leave it; then every one is come
+back to and played on, and it fails on anything said after the closing that is
+never said again, or a save that ends otherwise. A FAIL leaves the storage it
+was closed with, which `comeBack.mjs` takes as it is. `--lose` is beaten with
+the mission's thing in the pack, for the way home from a lost raid. Two or three
+missions fit a machine of GitHub's, which is where it belongs (`filmOnline.mjs`
+with an `.sh` driver). A change that gives anybody a new thing to say on the way
+out or home is a reason to run it. A new game's opening film is not in it:
+nothing is saved until it is over.
+
 `comeBack.mjs <pixels test-mode build url> <storage.json>... <out dir> [--phone=portrait|small | --window=1280x720] [--boxes=N] [--close-at=<words>] [--arrive=raid|hall] [--answer=yes|no] [--catch] [--give-up] [--walk-out] [--walk-up] [--expect-oak] [--expect=<words>]... [--port=N]`
 comes back to any save as a player does: the storage seeded before the page
 loads (one a tab left behind, `act storage`'s or the driver's own
