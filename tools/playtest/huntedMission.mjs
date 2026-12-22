@@ -18,7 +18,7 @@
 //
 // --nearer waits for the picture until that hunter is as near as the thing, or
 // nearer: where the compass turned for home until 22 Dec 2026.
-// --lifted (with a picture named -alone, six steps on, where nobody has come yet)
+// --lifted (with a picture named -alone, eight steps on, where nobody has come yet)
 // waits for the hunter who heard the thing picked up instead: one step
 // at a time once it is in the pack, and the picture as they come.
 // --device is one of phone.mjs's DEVICES; without it the window is 1280x720.
@@ -158,19 +158,28 @@ try {
     } else if (screen.menu) {
       console.log(`the raid ended: ${screen.menu.heading ?? screen.menu.text.slice(0, 80)}`);
       break;
+    } else if (hands.interruption(screen)?.startsWith('a search')) {
+      // What is left in the bag the thing was in is left there.
+      await hands.press('Escape');
     } else if (hands.interruption(screen)) {
       await hands.readThrough();
     } else {
-      // Six steps on with the thing, and nobody has come: what the raid was before anybody heard.
+      // Eight steps on with the thing, and nobody has come: what the raid was before anybody heard.
       carried += last?.got ? 1 : 0;
-      if (flag('lifted') && carried === 6 && !pictured) {
+      if (flag('lifted') && carried === 9 && !pictured) {
         await picture(out.replace(/\.png$/, '-alone.png'));
       }
       // Four steps at a time, as a player glances at the compass on the way.
-      await hands.walkTo({ label: 'way' }, { maxSteps: flag('lifted') && last?.got ? 1 : 4 });
+      const walk = await hands.walkTo({ label: 'way' }, { maxSteps: flag('lifted') && last?.got ? 1 : 4 });
+      if (!walk.ok && !walk.steps) {
+        console.log(`stood still: ${walk.note}`);
+        await hands.step(5);
+      }
     }
   }
   if (!pictured) {
+    const stopped = hands.interruption(await hands.look());
+    if (stopped) console.log(`left on: ${stopped}`);
     console.log(`no hunter led after the player${last ? `; last ${say(last)}` : ''}`);
   }
   if (last) {
