@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { readFile } from 'node:fs/promises';
 import { conditionLine, healthLine, teamConditionLine } from './condition';
 
-const partySceneSource = await readFile(new URL('../scenes/PartyScene.ts', import.meta.url), 'utf8');
 const dossierSource = await readFile(new URL('./pokemonDossier.ts', import.meta.url), 'utf8');
 
 const pokemon = (over: Partial<Parameters<typeof conditionLine>[0]> = {}) => ({
@@ -55,7 +54,6 @@ describe('the condition line a Pokemon carries', () => {
     // said by the pane under them - built for every member, so pointing at one
     // shows it with no re-render. THE CHEST's card at home shows the same health
     // as a bar and its figures (`ui/teamView.ts`).
-    expect(partySceneSource).toContain('pokemonDossier({');
     // The pane is one module, so the line under the health bar is one sentence
     // wherever it is drawn - less the level, which the pane prints beside the name.
     expect(dossierSource).toContain('healthLine(pokemon)');

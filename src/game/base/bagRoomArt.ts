@@ -69,7 +69,7 @@ export const FINGERTIP = 44;
 const SQUARE = 20;
 const RAIL = 4;
 /** The rucksack round its squares: its sides, its thrown-back flap and its foot. */
-const BAG = { side: 9, top: 18, foot: 9 } as const;
+export const BAG = { side: 9, top: 18, foot: 9 } as const;
 /** The chest round its things. */
 const CHEST = { side: 7, top: 6, foot: 6 } as const;
 const EDGE = 5;
@@ -195,7 +195,7 @@ const IRON_LIT: Rgb = [136, 136, 152];
 const IRON_DEEP: Rgb = [40, 40, 56];
 
 /** A pack's cloth from its darkest fold to its lit edge, and its lining: its own icon's colours. */
-interface Cloth {
+export interface Cloth {
   readonly ramp: readonly Rgb[];
   readonly lining: readonly [Rgb, Rgb];
 }
@@ -261,7 +261,7 @@ export function paintBagRoom(into: Uint8ClampedArray, room: BagRoom, pack: strin
   };
   shade(room.bag, 4, 5, 0.8);
   shade({ ...room.chest, y: room.chest.y + 4 }, 4, 3, 0.85);
-  paintBag(room, clothOf(pack), put);
+  paintPack(room, clothOf(pack), put);
   paintChest(room, put);
 }
 
@@ -270,11 +270,22 @@ function roundedBy(down: number, corner: number): number {
   return down >= corner ? 0 : Math.round(corner - Math.sqrt(corner * corner - (corner - down - 0.5) ** 2));
 }
 
+/** Where a rucksack is drawn: hung from a rail, or put down where the player stands (`packDownArt.ts`). */
+export interface OpenPack {
+  readonly bag: Box;
+  readonly squares: Box;
+  readonly cell: number;
+  /** How wide the picture it is in is: with no room beside it, its side pockets are pulled in. */
+  readonly width: number;
+  /** The row of the rail it hangs from, or null for one that is on the ground. */
+  readonly rail: number | null;
+}
+
 /**
- * The rucksack hung open: the loop it hangs by over the rail's own hook, its
- * flap thrown back behind it, a pocket down each side, and its mouth wide.
+ * The rucksack open: its flap thrown back behind it, a pocket down each side,
+ * its mouth wide, and, hung up, the straps it hangs by over the rail's hooks.
  */
-function paintBag(room: BagRoom, { ramp, lining }: Cloth, put: Put): void {
+export function paintPack(room: OpenPack, { ramp, lining }: Cloth, put: Put): void {
   const { bag, squares, rail } = room;
   const middle = Math.round(bag.x + bag.width / 2);
   const at = (level: number, x: number, y: number): Rgb => {
@@ -283,18 +294,19 @@ function paintBag(room: BagRoom, { ramp, lining }: Cloth, put: Put): void {
     return ramp[Math.min(ramp.length - 1, dithered(clamped - whole, x, y) ? whole + 1 : whole)];
   };
   // Two straps up to hooks on the rail, clear of the sign between them.
-  for (const side of [-1, 1]) {
+  for (const side of rail === null ? [] : [-1, 1]) {
+    const hook = rail ?? 0;
     const x0 = middle + side * Math.round(bag.width / 2 - 14);
-    for (let y = rail + 1; y < bag.y + 4; y += 1) {
+    for (let y = hook + 1; y < bag.y + 4; y += 1) {
       for (let dx = -3; dx <= 2; dx += 1) {
         const edge = dx === -3 || dx === 2;
         put(x0 + dx, y, edge ? OUTLINE : dx === -2 ? STRAP_LIT : dx === 1 ? STRAP_DEEP : STRAP);
       }
     }
     for (let dx = -4; dx <= 3; dx += 1) {
-      for (let y = rail - 1; y <= rail + 4; y += 1) {
-        const edge = dx === -4 || dx === 3 || y === rail - 1 || y === rail + 4;
-        put(x0 + dx, y, edge ? OUTLINE : y === rail ? GOLD_LIT : y > rail + 2 ? GOLD_DEEP : GOLD);
+      for (let y = hook - 1; y <= hook + 4; y += 1) {
+        const edge = dx === -4 || dx === 3 || y === hook - 1 || y === hook + 4;
+        put(x0 + dx, y, edge ? OUTLINE : y === hook ? GOLD_LIT : y > hook + 2 ? GOLD_DEEP : GOLD);
       }
     }
   }

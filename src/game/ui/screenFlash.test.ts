@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import type Phaser from 'phaser';
 import { describe, expect, it, vi } from 'vitest';
-import { FLASH_PEAK_ALPHA, flashScreen, type FlashingCamera } from './screenFlash';
+import { endFlash, FLASH_PEAK_ALPHA, flashScreen, type FlashingCamera } from './screenFlash';
 
 type Flash = Phaser.Cameras.Scene2D.Effects.Flash;
 
@@ -32,6 +32,13 @@ describe('a flash of the screen', () => {
     camera.flashEffect.update(0, 50);
     expect(camera.flashEffect.alpha).toBeCloseTo(FLASH_PEAK_ALPHA / 2, 5);
     camera.flashEffect.update(0, 60);
+    expect(camera.flashEffect.isRunning).toBe(false);
+  });
+
+  it('is over at once when it is ended, as over a scene that has stopped', () => {
+    const camera = cameraWithPhasersFlash();
+    flashScreen(camera, 100, [250, 204, 21]);
+    endFlash(camera);
     expect(camera.flashEffect.isRunning).toBe(false);
   });
 
