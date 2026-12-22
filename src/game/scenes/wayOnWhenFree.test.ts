@@ -16,6 +16,7 @@ vi.mock('phaser', () => ({
 
 import { BANK_MISSIONS, type BankMission } from '../base/bankMissions';
 import { BASE_DOORS, doorstep } from '../base/doors';
+import { cloudBankIndex } from '../base/harbourCloud';
 import { withErrandTold, type ErrandRecord } from '../hub/errands';
 import type { Direction, GridPosition } from '../movement/gridMovement';
 import { BaseScene } from './BaseScene';
@@ -34,16 +35,19 @@ const arenaDoor = ((): GridPosition => {
 })();
 
 /**
- * The yard, free: nobody leading the player, a keeper at the shore. Raids
- * begun decides whether a newcomer's way to THE RAID ARENA's door is shown
- * behind it (`showsTheWayToTheArena`).
+ * The yard, free: nobody leading the player, a keeper at the shore. Which
+ * mission it is decides whether a newcomer's way to THE RAID ARENA's door is
+ * shown behind it (`showsTheWayToTheArena`), and never how many raids it took.
  */
 function inTheYard(mission: BankMission | null, raidsBegun: number, thingHome = false) {
+  const home = mission ? cloudBankIndex(mission.bank) : 0;
   const scene = Object.create(BaseScene.prototype) as BaseScene;
   const said: string[] = [];
   const savedGame = {
     raidProgress: {
       raidRecord: { harbour: { deployed: raidsBegun } },
+      cloudEarned: home,
+      cloudLifted: home,
       errands: mission ? [{ id: mission.errand.id, status: 'started' as const, found: 0, lossesHeard: 0 }] : ([] as readonly ErrandRecord[]),
     },
     stash: { listPokemon: () => [{ id: 'partner', pokemon: { isFainted: false } }] },
@@ -100,11 +104,17 @@ describe('the way mark while the player is free in the yard', () => {
     expect(ahead(way!.spot, way!.face)).toEqual(parcel.shore);
   });
 
-  it('once he has said it, goes back to THE RAID ARENA door: the parcel is out in the vale', () => {
-    const { scene, said } = inTheYard(parcel, 2);
-    scene.speakToShoreKeeper(parcel, parcel.shore);
-    expect(said.length).toBeGreaterThan(0);
-    expect(scene.theWayOnWhenFree()).toEqual({ spot: arenaDoor, face: 'up' });
+  // Both new players on phones, 22 Dec 2026: one raid lost, MISSION 3 given,
+  // and the arrow gone - and MISSION 4's as well.
+  it('once it is said, goes back to THE RAID ARENA door for each of the first six missions, however many raids were lost', () => {
+    for (const mission of BANK_MISSIONS.slice(0, 6)) {
+      for (const raids of [2, 3, 9]) {
+        const { scene, said } = inTheYard(mission, raids);
+        scene.speakToShoreKeeper(mission, mission.shore);
+        expect(said.length).toBeGreaterThan(0);
+        expect(scene.theWayOnWhenFree(), `${mission.errand.id}, ${raids} raids`).toEqual({ spot: arenaDoor, face: 'up' });
+      }
+    }
   });
 
   /**
@@ -122,10 +132,11 @@ describe('the way mark while the player is free in the yard', () => {
     expect(theirs.said).toEqual(keeper.errand.asks);
   });
 
-  it('for a veteran, shows nothing once the keeper has had their word', () => {
-    const { scene } = inTheYard(parcel, 9);
+  it('from the seventh mission on, shows nothing once the keeper has had their word', () => {
+    const seventh = BANK_MISSIONS[6];
+    const { scene } = inTheYard(seventh, 9);
     expect(scene.theWayOnWhenFree()).not.toBeNull();
-    scene.speakToShoreKeeper(parcel, parcel.shore);
+    scene.speakToShoreKeeper(seventh, seventh.shore);
     expect(scene.theWayOnWhenFree()).toBeNull();
   });
 

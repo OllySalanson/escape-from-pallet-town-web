@@ -14,6 +14,8 @@ vi.mock('phaser', () => ({
   },
 }));
 
+import { BANK_MISSIONS } from '../base/bankMissions';
+import { ARENA_MAT } from '../base/arenaHall';
 import { isLearnableKey } from '../input/keyBindings';
 import type { GridPosition } from '../movement/gridMovement';
 import { ARENA_RIM, RUNNER_AT_THE_RAIL } from '../base/arenaRim';
@@ -101,6 +103,42 @@ describe("SPACE at THE RAID ARENA's rail", () => {
       expect(arrowFrom(atTheBallTaken(starter), {}), `${starter}, BLUE still going in`).toBe(false);
     }
     expect(arrowFrom(ALONG_THE_RAIL), 'the rail says its own key there').toBe(false);
+  });
+
+  // "Arena bottom: no arrow, buttons do nothing" (two new players on phones, 22 Dec 2026).
+  it('lights the runner all the way to the rail for anybody with one of the first six missions to go on', () => {
+    const lit = (home: number, more: { told?: boolean; thingHome?: boolean; at?: GridPosition; stoodMs?: number } = {}): boolean => {
+      const { errand } = BANK_MISSIONS[home];
+      const scene = Object.create(BaseScene.prototype) as Record<string, unknown>;
+      Object.assign(scene, {
+        currentTile: more.at ?? { x: ARENA_MAT.x, y: ARENA_MAT.y - 1 },
+        railStandMs: more.stoodMs ?? 0,
+        ledToTheRail: false,
+        rivalAtTheRail: null,
+        favourHere: () => (more.thingHome ? { kind: 'thanks' } : undefined),
+        savedGame: {
+          raidProgress: {
+            raidRecord: { 'greystone-vale': { deployed: 9 } },
+            cloudEarned: home,
+            cloudLifted: home,
+            errands: [{ id: errand.id, status: 'started', found: 0, lossesHeard: 0, ...(more.told === false ? {} : { told: true }) }],
+          },
+        },
+      });
+      return (scene as unknown as { runnerShowsTheWay(): boolean }).runnerShowsTheWay();
+    };
+    for (let home = 0; home < 6; home += 1) {
+      expect(lit(home), `mission ${home + 1}`).toBe(true);
+    }
+    expect(lit(6)).toBe(false);
+    expect(lit(2, { at: { x: ARENA_MAT.x + 3, y: ARENA_MAT.y - 1 } }), 'off the runner').toBe(false);
+    // Whoever has something to say about it comes first; the first two are told on the way.
+    expect(lit(2, { told: false })).toBe(false);
+    expect(lit(2, { thingHome: true })).toBe(false);
+    expect(lit(0, { told: false })).toBe(true);
+    // In the gate it is as it was: for somebody stood there a moment.
+    expect(lit(2, { at: RUNNER_AT_THE_RAIL })).toBe(false);
+    expect(lit(2, { at: RUNNER_AT_THE_RAIL, stoodMs: RAIL_STOOD_MS })).toBe(true);
   });
 
   it("draws only its own key when a coin's is offered beside it, which is found rather than advertised", () => {
