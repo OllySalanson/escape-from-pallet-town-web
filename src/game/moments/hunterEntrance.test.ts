@@ -6,7 +6,7 @@ import { CAMERA_MOMENTS } from './cameraMoments';
 import { EYES_SHUT, eyesAlone } from './agathaEyes';
 import { layScan, scanLeft } from './blueScan';
 import { splitGround, splitLeft } from './brunoCracks';
-import { GETS_THERE_MS, SETS_OFF_MS } from './entrance';
+import { GETS_THERE_MS, SETS_OFF_MS, type LeftBehind } from './entrance';
 import { HUNTER_ENTRANCES, type OwnEntrance } from './hunterEntrance';
 import { BEAT_MS, FLIES, SPAN, lanceEntrance, poseAt, wingAt } from './lanceWings';
 import { LookPainter, lookMs, type LookKit, type Standing } from './hunterEyes';
@@ -182,7 +182,7 @@ describe('the ground BRUNO splits', () => {
 });
 
 describe('AGATHA, who is already there', () => {
-  const { ground, them, standing: up, left, unmarked } = HUNTER_ENTRANCES.agatha({ screen: SCREENS[0], light: 'day', name: 'AGATHA', face: figure(FACE), plate: HUNTER_PLATES.agatha!, hunter: THEM, you: ME, open: () => true });
+  const { ground, them, standing: up, left: behind, unmarked } = HUNTER_ENTRANCES.agatha({ screen: SCREENS[0], light: 'day', name: 'AGATHA', face: figure(FACE), plate: HUNTER_PLATES.agatha!, hunter: THEM, you: ME, open: () => true });
   const shadows = (ms: number) => [ground(ms) ?? []].flat().filter(({ upTo }) => upTo >= 0);
   const middle = (ms: number): number => shadows(ms)[0].left + shadows(ms)[0].picture.width / 2;
 
@@ -221,6 +221,7 @@ describe('AGATHA, who is already there', () => {
   });
 
   it('leaves her shadow under you, looking, and it goes', () => {
+    const left = behind as LeftBehind;
     const inks = new Uint32Array(left.width * left.height);
     const there = (gone: number): number => {
       left.paint(inks, gone);
