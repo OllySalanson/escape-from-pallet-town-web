@@ -176,8 +176,8 @@ try {
       const says = [...root.querySelectorAll('.cork-says')].find((each) => !each.hidden);
       const line = says?.querySelector('.px-wrap');
       const unit = Number.parseFloat(getComputedStyle(root).getPropertyValue('--u'));
-      const rows = line ? Math.round(line.getBoundingClientRect().height / parseFloat(getComputedStyle(line).lineHeight)) : 0;
-      const more = root.querySelector('.cork-more'); const at = says?.scrollTop ?? 0;
+      const rows = line ? Math.round([...line.getClientRects()].reduce((high, column) => high + column.height, 0) / parseFloat(getComputedStyle(line).lineHeight)) : 0;
+      const more = root.querySelector('.cork-more'); const at = says?.scrollLeft ?? 0;
       const box = root.querySelector('.cork-talk').getBoundingClientRect();
       return { unit, title: root.querySelector('.px-title h1').innerText.replace(/\\s+/g, ' ').trim(),
         focus: document.activeElement?.dataset?.shows ?? document.activeElement?.className ?? null,

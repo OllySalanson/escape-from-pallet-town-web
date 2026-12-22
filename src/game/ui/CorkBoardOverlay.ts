@@ -138,21 +138,24 @@ function lineShown(talk: HTMLElement | null): HTMLElement | null {
 }
 
 /** Whether there is more of a line than shows. */
-const hasMore = (line: HTMLElement): boolean => line.scrollTop + line.clientHeight < line.scrollHeight - 1;
+const hasMore = (line: HTMLElement): boolean => line.scrollLeft + line.clientWidth < line.scrollWidth - 1;
 
 /**
  * On a phone Oak talks in the letters everybody on a map does, two rows at a
- * time (`.cork-talk` in `style.css`), so a long rumour is read as his talk in
- * his lab is: OK turns to the next two rows, and past the last it starts again.
+ * time, each two a column beside the last (`.cork-talk` in `style.css`), so a
+ * long rumour is read as his talk in his lab is: OK turns to the next two rows,
+ * and past the last it starts again.
  * Anywhere else the whole of it shows and there is nothing to turn. Returns
  * whether it turned.
  */
 function turnTheTalk(talk: HTMLElement | null): boolean {
   const line = lineShown(talk);
-  if (!talk || !line || line.scrollHeight <= line.clientHeight + 1) {
+  if (!talk || !line || line.scrollWidth <= line.clientWidth + 1) {
     return false;
   }
-  line.scrollTop = hasMore(line) ? line.scrollTop + line.clientHeight : 0;
+  // By the column's own width: a phone's is a fraction of a pixel, and `clientWidth` is a whole number.
+  const wide = line.getBoundingClientRect().width || line.clientWidth;
+  line.scrollLeft = hasMore(line) ? (Math.round(line.scrollLeft / wide) + 1) * wide : 0;
   markMoreTalk(talk);
   return true;
 }
@@ -267,7 +270,7 @@ export function openCorkBoard(
     const line = lineShown(talkOf());
     if (line && line.dataset.shownBy !== said) {
       said = line.dataset.shownBy;
-      line.scrollTop = 0;
+      line.scrollLeft = 0;
     }
     markMoreTalk(talkOf());
   };

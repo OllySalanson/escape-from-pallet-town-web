@@ -1710,6 +1710,29 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-phone-tab {
 body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
   grid-template-columns: repeat(6, minmax(0, 1fr));
 }
+/* On a phone Oak talks at his board as everybody on a map does there
+   (`ui/speechBox.ts`): twice the size, two rows at a time, and OK turns to the
+   next two (`CorkBoardOverlay.turnTheTalk`). Each two rows are a column of
+   their own, so a turn never says a row twice and no tail of the row before
+   shows; the mark that says there is more stands under the words, never on one. */
+body.touch-play .pixel-ui[data-room='tight'] .cork-talk {
+  position: relative;
+  width: 100%;
+  min-height: 0;
+  margin-top: calc(var(--u) * 4);
+  padding: calc(var(--u) * 2) calc(var(--u) * 8) calc(var(--u) * 11);
+}
+body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
+  height: calc(var(--u) * 56);
+  columns: 1;
+  column-gap: 0;
+  column-fill: auto;
+  orphans: 1;
+  widows: 1;
+  font-size: calc(var(--u) * 25);
+  line-height: calc(var(--u) * 27);
+  overflow: hidden;
+}
 /* A key the touch pad has no button for, on a phone: gone, its button's words say it (`ui/menuWords.ts`). */
 [data-touch-gone] {
   display: none !important;
@@ -4654,8 +4677,18 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
   font-size: calc(var(--u) * 25);
   line-height: calc(var(--u) * 24);
   color: var(--paper-lit);
-  /* The digits never shove the plate about as they count. */
+  /* The digits never shove the plate about as they count: it is as wide from
+     the first as the sum it ends on. The stage was fitted round a ₽0, and a
+     ₽260 then pushed the clock on to a row of its own and JOB DONE! up under
+     the title bar on a small phone (22 Dec 2026). */
+  display: inline-grid;
   font-variant-numeric: tabular-nums;
+}
+:where(.pixel-ui) .bold-moment-money::after {
+  content: attr(data-money-ends);
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
 }
 :where(.pixel-ui) .moment-stat.is-clock.is-close {
   background: var(--red);
@@ -13794,22 +13827,6 @@ body.touch-play .pixel-ui[data-room='tight'] .maker-zooms {
   margin: 0;
   padding: 0;
   box-shadow: none;
-}
-/* On a phone he talks as everybody on a map does there (`ui/speechBox.ts`):
-   twice the size, two rows at a time, and OK turns to the next two
-   (`CorkBoardOverlay.turnTheTalk`). A rumour is up to five rows of it. */
-body.touch-play .pixel-ui[data-room='tight'] .cork-talk {
-  position: relative;
-  width: 100%;
-  min-height: 0;
-  margin-top: calc(var(--u) * 4);
-  padding: calc(var(--u) * 2) calc(var(--u) * 8) calc(var(--u) * 3);
-}
-body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
-  height: calc(var(--u) * 54);
-  font-size: calc(var(--u) * 25);
-  line-height: calc(var(--u) * 27);
-  overflow: hidden;
 }
 .pixel-ui .cork-more {
   position: absolute;

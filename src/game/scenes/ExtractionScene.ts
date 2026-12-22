@@ -702,7 +702,7 @@ export class ExtractionScene extends Phaser.Scene {
     const sticker = closeCall && !closeOnClock ? `<span class="moment-sticker">${escapeHtml(closeCall)}</span>` : '';
     const money =
       moment.money > 0
-        ? `<span class="moment-stat is-money"><img src="${iconUrl(itemIconName('money'))}" alt="" /><span class="bold-moment-money" data-money-count="${moment.money}" aria-label="${escapeHtml(
+        ? `<span class="moment-stat is-money"><img src="${iconUrl(itemIconName('money'))}" alt="" /><span class="bold-moment-money" data-money-count="${moment.money}" data-money-ends="${escapeHtml(formatMoney(moment.money))}" aria-label="${escapeHtml(
             formatMoney(moment.money),
           )}">${formatMoney(0)}</span></span>`
         : '';
