@@ -39,8 +39,8 @@ describe("a newcomer's first job", () => {
     const tam = (contractId: string | undefined) =>
       trainersForContract(vale, contractId).find((encounter) => encounter.trainer.name === 'SCOUT TAM')!;
     expect(party(tam(FIRST_JOB))).toEqual(['pidgey 3', 'squirtle 3']);
-    expect(party(tam('standing-1-greystone-vale'))).toEqual(['pidgey 5', 'squirtle 6']);
-    expect(party(tam(undefined))).toEqual(['pidgey 5', 'squirtle 6']);
+    expect(party(tam('standing-1-greystone-vale'))).toEqual(['pidgey 4', 'squirtle 6']);
+    expect(party(tam(undefined))).toEqual(['pidgey 4', 'squirtle 6']);
     // Everything placed from a map file's team has one, so no first raid
     // walks into a full-price fight however far it goes.
     for (const encounter of vale.filter((each) => each.trainer.id.startsWith('greystone-vale/'))) {
@@ -54,7 +54,7 @@ describe("a newcomer's first job", () => {
         (encounter) => encounter.trainer.name === 'SCOUT TAM',
       )!;
     expect(party(tamIn(true))).toEqual(['pidgey 3', 'squirtle 3']);
-    expect(party(tamIn(false))).toEqual(['pidgey 5', 'squirtle 6']);
+    expect(party(tamIn(false))).toEqual(['pidgey 4', 'squirtle 6']);
   });
 
   // Bar the raiders: theirs is RAIDER MAYA's own first-contract price, paid

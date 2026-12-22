@@ -710,7 +710,7 @@ export const createRunTrainerEncounters = (): readonly RunTrainerEncounter[] => 
     trainer: createTrainer(
       'grass-scout-lee',
       'SCOUT LEE',
-      [new Pokemon(PIDGEY, 5), new Pokemon(SQUIRTLE, 6)],
+      [new Pokemon(PIDGEY, 4), new Pokemon(SQUIRTLE, 6)],
       'Nice footwork. The route is yours... for now.',
     ),
   },
@@ -778,7 +778,7 @@ export const createRunTrainerEncounters = (): readonly RunTrainerEncounter[] => 
     fixedPosition: true,
     design: 'heavy-man',
     introLines: ['You came up the RIDE for this?', 'There is nothing in that level worth a bruise.', 'Prove me wrong.'],
-    firstContractParty: [new Pokemon(getSpeciesById('diglett')!, 5)],
+    firstContractParty: [new Pokemon(getSpeciesById('diglett')!, 4)],
     trainer: createTrainer(
       'pallet-quarry-breaker-finn',
       'BREAKER FINN',
@@ -789,7 +789,7 @@ export const createRunTrainerEncounters = (): readonly RunTrainerEncounter[] => 
       // (22 Nov 2026), because this is the team every hiker and breaker on the
       // vale fields and a FireRed Hiker is Rock and Ground: 99/99/100% at the
       // same seed, with the pack, where the Rattata was 89/99/91%.
-      [new Pokemon(DIGLETT, 7), new Pokemon(getSpeciesById('geodude')!, 6)],
+      [new Pokemon(DIGLETT, 7), new Pokemon(getSpeciesById('geodude')!, 4)],
       'Level is yours. Mind the pit - it is deeper than it looks.',
     ),
   },
@@ -937,7 +937,7 @@ export const createRunTrainerEncounters = (): readonly RunTrainerEncounter[] => 
     fixedPosition: true,
     design: 'woman',
     introLines: ['This is a WORKING drove.', 'Nobody walks it for nothing.'],
-    firstContractParty: [new Pokemon(getSpeciesById('caterpie')!, 4), new Pokemon(getSpeciesById('meowth')!, 3)],
+    firstContractParty: [new Pokemon(getSpeciesById('caterpie')!, 3), new Pokemon(getSpeciesById('meowth')!, 3)],
     trainer: createTrainer(
       'route-orchardist-nell',
       'ORCHARDIST NELL',
@@ -946,7 +946,7 @@ export const createRunTrainerEncounters = (): readonly RunTrainerEncounter[] => 
       // a level-8 starter with the pack won 93/97/29% (Bulbasaur/Charmander/
       // Squirtle). The orchard's other pest, a Caterpie off the trees, is
       // 90/98/87%.
-      [new Pokemon(getSpeciesById('caterpie')!, 7), new Pokemon(MEOWTH, 8)],
+      [new Pokemon(getSpeciesById('caterpie')!, 6), new Pokemon(MEOWTH, 8)],
       'Go on then. Mind the gates on your way down.',
     ),
   },
@@ -964,7 +964,7 @@ export const createRunTrainerEncounters = (): readonly RunTrainerEncounter[] => 
     sightRange: 1,
     design: 'bald-man',
     introLines: ['FORD TOLL. Beasts and people both.', 'Or take the bridge, three minutes back the way you came.'],
-    firstContractParty: [new Pokemon(getSpeciesById('rattata')!, 4)],
+    firstContractParty: [new Pokemon(getSpeciesById('rattata')!, 3)],
     trainer: createTrainer(
       'route-drover-gil',
       'DROVER GIL',
@@ -974,7 +974,7 @@ export const createRunTrainerEncounters = (): readonly RunTrainerEncounter[] => 
       // (Bulbasaur/Charmander/Squirtle) - it was already 18/77/65% before
       // them. Route 1's own Rattata and Pidgey at 6, under Quick Attack and
       // over nothing typed, are 74/100/74%.
-      [new Pokemon(RATTATA, 6), new Pokemon(PIDGEY, 6)],
+      [new Pokemon(RATTATA, 5), new Pokemon(PIDGEY, 6)],
       'Paid in full. Watch the bank, it gives.',
     ),
   },
@@ -997,7 +997,7 @@ export const createRunTrainerEncounters = (): readonly RunTrainerEncounter[] => 
       // its Vulpix - it is why the Fire Stone is here - two levels down, and
       // the Diglett three: 67/100/100%, the one toll that is a type matchup
       // and the reason the band allows a spread of 35.
-      [new Pokemon(getSpeciesById('vulpix')!, 5), new Pokemon(DIGLETT, 5)],
+      [new Pokemon(getSpeciesById('vulpix')!, 5), new Pokemon(DIGLETT, 4)],
       'Road out is east, in the rock. Draw the kiln first or it stays shut.',
     ),
   },
