@@ -1,6 +1,6 @@
 import type { BaseMapDefinition } from '../base/baseMap';
 import type { WindowLight } from '../base/homeClock';
-import { DITHER, ink, into } from '../homeward/homewardInks';
+import { DITHER, ink, into, unit } from '../homeward/homewardInks';
 import { chance } from '../homeward/homewardTown';
 import type { GridPosition } from '../movement/gridMovement';
 import type { Standing } from './hunterEyes';
@@ -38,20 +38,65 @@ export const isOpenSea = ({ width, height, terrain }: Pick<BaseMapDefinition, 'w
 
 /** How long somebody stood there doing nothing has to be, to sit down of their own accord. */
 export const SITS_AFTER_MS = 2_500;
-/** How long it takes to sit down, and to get up. */
+/** How long it takes to come in over the harbour, to sit down, and to get up, with how much of that last is the view's own way back. */
+const IN_MS = 180;
 const DOWN_MS = 950;
-export const UP_MS = 420;
-/** Where the team sits along the edge, out from the middle, in pixels of the map. */
-const SEATS = [-15, 15, -27, 27] as const;
+export const UP_MS = 480;
+const BACK_UP = 0.65;
+const TILE = 16;
+/** How many of them there is room for, how far apart they like to be, and how far in from the end of the planks they are, in pixels of the map. */
+const ABREAST = 4;
+const APART = 15;
+const IN = 3;
 /** How much of somebody sat on an edge is over it. */
 const LEGS = 4;
 
 /** Round behind them as they sit, to look out over the water with them; `up` is how much of the way back up again they are. */
 export function dockCamera(ms: number, up: number, middle: Spot, seat: Spot, screen: Screen): { readonly camera: LandCamera; readonly down: number } {
-  const down = eased(ms, 0, DOWN_MS) * (1 - eased(up));
+  const down = eased(ms, IN_MS, IN_MS + DOWN_MS) * (1 - eased(up, 0, BACK_UP));
   // The swell of it, just.
   const swell = Math.sin(ms / 1_400) * 0.006;
   return { camera: cameraFor(viewBetween(mapView(middle, screen), behind(seat, Math.PI, screen, { row: screen.height * 0.9, tilt: 0.36 + swell }), down)), down };
+}
+
+/** How much of the view there is over the harbour, in sixteenths: it is the harbour's own map at both ends, but for its sea and whoever is about. */
+export const dockShows = (ms: number, up: number): number => Math.round(unit(Math.min(ms / IN_MS, (1 - up) / (1 - BACK_UP))) * 16) / 16;
+
+export interface PlanksEnd {
+  readonly y: number;
+  readonly left: number;
+  readonly right: number;
+}
+
+/** The end of the planks somebody is stood on: the last of them past their feet, and how far they go either way. */
+export function endOfThePlanks({ floor: { cells, atlas, across, down, left, top } }: StandingLand, foot: Spot): PlanksEnd {
+  const bare = (x: number, y: number): boolean => {
+    const px = x - left;
+    const py = y - top;
+    return px < 0 || py < 0 || px >= across * TILE || py >= down * TILE || atlas[(cells[(py >> 4) * across + (px >> 4)] << 8) | ((py & 15) << 4) | (px & 15)] === 0;
+  };
+  const end = { y: Math.round(foot.y), left: Math.round(foot.x), right: Math.round(foot.x) };
+  while (end.y > foot.y - TILE && bare(end.left, end.y - 1)) {
+    end.y -= 1;
+  }
+  while (!bare(end.left - 1, end.y - IN)) {
+    end.left -= 1;
+  }
+  while (!bare(end.right, end.y - IN)) {
+    end.right += 1;
+  }
+  return end;
+}
+
+/** Where each of them sits: the player as near as can be to where they stood, and the rest from beside them out, all of them on the planks. */
+export function seatsAlong({ y, left, right }: PlanksEnd, foot: Spot, others: number): { readonly middle: Spot; readonly seats: readonly Spot[] } {
+  const many = Math.min(ABREAST, others + 1);
+  const apart = many > 1 ? Math.min(APART, (right - left - 10) / (many - 1)) : 0;
+  const x = many > 1 ? Math.max(foot.x - TILE, Math.min(foot.x + TILE, (left + right) / 2)) : foot.x;
+  const places = Array.from({ length: many }, (_, place) => x + (place - (many - 1) / 2) * apart);
+  const from = (of: number) => (a: number, b: number): number => Math.abs(a - of) - Math.abs(b - of);
+  const own = [...places].sort(from(foot.x))[0];
+  return { middle: { x, y: y - IN }, seats: places.sort(from(own)).map((each) => ({ x: each, y: y - IN })) };
 }
 
 export interface DockKit {
@@ -67,31 +112,34 @@ export class DockPainter {
   private readonly kit: DockKit;
   private readonly painter: LandPainter;
   private readonly seated = new Map<Inked, Inked>();
+  private readonly middle: Spot;
+  private readonly seats: readonly Spot[];
 
   public constructor(kit: DockKit) {
     this.kit = kit;
+    ({ middle: this.middle, seats: this.seats } = seatsAlong(endOfThePlanks(kit.land, kit.you.foot), kit.you.foot, kit.team.length));
     this.painter = new LandPainter(kit.screen, kit.land, kit.sky);
   }
 
   /** `up` is how much of the way they are to standing again, 0 to 1. */
   public paint(inks: Uint32Array, ms: number, middle: Spot, up = 0): void {
     const { screen, you, team } = this.kit;
-    const { camera, down } = dockCamera(ms, up, middle, you.foot, screen);
+    const { camera, down } = dockCamera(ms, up, middle, this.middle, screen);
     this.painter.paint(inks, camera, [], { sea: ms });
     if (camera.horizon > 0) {
       this.light(inks, camera.horizon, ms);
     }
     const settled = down > 0.55;
-    [...team.slice(0, SEATS.length)].reverse().forEach((each, last) => {
-      const order = Math.min(team.length, SEATS.length) - last;
-      this.sit(camera, each, SEATS[order - 1], order, settled, ms);
+    const [own, ...others] = this.seats;
+    others.map((seat, each) => ({ seat, each })).reverse().forEach(({ seat, each }) => {
+      this.sit(camera, team[each], seat, each + 1, settled, ms);
     });
-    this.sit(camera, you, 0, 0, settled, ms);
+    this.sit(camera, you, { x: you.foot.x + (own.x - you.foot.x) * down, y: you.foot.y + (own.y - you.foot.y) * down }, 0, settled, ms);
   }
 
-  private sit(camera: LandCamera, who: Standing, aside: number, order: number, settled: boolean, ms: number): void {
+  private sit(camera: LandCamera, who: Standing, seat: Spot, order: number, settled: boolean, ms: number): void {
     const picture = who.from(settled ? 'up' : who.facing, 0);
-    const at = this.painter.seen(camera, { x: this.kit.you.foot.x + aside, y: this.kit.you.foot.y });
+    const at = this.painter.seen(camera, seat);
     if (!picture || !at) {
       return;
     }

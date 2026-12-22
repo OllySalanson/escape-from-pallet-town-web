@@ -5,7 +5,7 @@ import type { Direction } from '../movement/gridMovement';
 import type { Inked } from './inks';
 import { LandPainter } from './landPaint';
 import { standLandUp, type LandSource } from './landStanding';
-import { DockPainter, atTheEndOfThePier, dockCamera, isOpenSea, type DockKit } from './theDock';
+import { DockPainter, UP_MS, atTheEndOfThePier, dockCamera, dockShows, endOfThePlanks, isOpenSea, seatsAlong, type DockKit } from './theDock';
 import type { Standing } from './hunterEyes';
 
 const SCREEN = { width: 160, height: 90 };
@@ -51,10 +51,11 @@ describe('sat on the end of the pier', () => {
 
   it('has the harbour’s own planks under them, lying on the water, with the gate they went through still up', () => {
     const map = getBaseMapFor({ workshopUpgrades: [], fixturePlaces: {} });
-    const { floor, things } = standLandUp(
+    const land = standLandUp(
       { outdoors: { x: 0, y: 0, width: map.width, height: map.height }, layers: map.layers, terrain: map.terrain, planted: map.planted.map(({ x, y, name }) => ({ x, y, prop: BASE_TILESET.props[name] })), underTheWood: 1, sea: (x, y) => isOpenSea(map, x, y) },
       8, 30, 40, 40, () => new Uint32Array(256).fill(0xff406080),
     );
+    const { floor, things } = land;
     const bare = (x: number, y: number): boolean => floor.atlas[floor.cells[(y - 30) * 40 + x - 8] * 256] === 0;
     for (let y = 48; y < 52; y += 1) {
       expect([26, 27, 28, 29, 30].map((x) => bare(x, y)), `row ${y}`).toEqual([true, false, false, false, true]);
@@ -62,6 +63,29 @@ describe('sat on the end of the pier', () => {
     expect([27, 28, 29].map((x) => bare(x, 52))).toEqual([true, true, true]);
     const over = things.filter((thing) => Math.abs(thing.x - 28.5 * 16) < thing.wide / 2 && thing.y + thing.deep / 2 > 44 * 16);
     expect(over.map((thing) => (thing.y + thing.deep / 2) / 16)).toEqual([48]);
+    // Wherever on the end of it they stood, there is planks under every one of them.
+    for (const x of [27, 28, 29]) {
+      const foot = { x: x * 16 + 8, y: 52 * 16 };
+      const end = endOfThePlanks(land, foot);
+      expect(end).toEqual({ y: 52 * 16, left: 27 * 16, right: 30 * 16 });
+      for (const team of [0, 1, 2, 5]) {
+        const { seats } = seatsAlong(end, foot, team);
+        expect(seats).toHaveLength(Math.min(4, team + 1));
+        for (const seat of seats) {
+          expect(seat.y).toBeLessThan(end.y);
+          expect(Math.min(seat.x - end.left, end.right - seat.x), `${team} beside ${x}`).toBeGreaterThanOrEqual(5);
+        }
+      }
+    }
+  });
+
+  it('comes in over the harbour and goes out over it, while the view is the harbour as it is drawn', () => {
+    expect([dockShows(0, 0), dockShows(2_000, 0), dockShows(2_000, 1)]).toEqual([0, 1, 0]);
+    for (let ms = 0; ms < 2_000; ms += 10) {
+      expect(dockShows(ms, 0) === 1 || dockCamera(ms, 0, MIDDLE, FOOT, SCREEN).down === 0, `${ms}ms`).toBe(true);
+      const up = Math.min(1, ms / UP_MS);
+      expect(dockShows(9_000, up) === 1 || dockCamera(9_000, up, MIDDLE, FOOT, SCREEN).down === 0, `${ms}ms up`).toBe(true);
+    }
   });
 
   it('looks out to sea, with them in front of it and the sky over it', () => {
@@ -86,8 +110,8 @@ describe('sat on the end of the pier', () => {
     const seen: Direction[] = [];
     const inks = painted(kit({ team: [1, 2, 3, 4, 5].map(() => standing(MATE, seen)) }), 2_000);
     expect(new Set(seen)).toEqual(new Set(['up']));
-    // Whoever is sixth has no edge left to sit on.
-    expect(seen).toHaveLength(4);
+    // Whoever is fifth has no edge left to sit on.
+    expect(seen).toHaveLength(3);
     const row = Array.from({ length: SCREEN.width }, (_, x) => inks[60 * SCREEN.width + x]);
     expect(row.indexOf(MATE)).toBeLessThan(row.indexOf(YOU));
     expect(row.lastIndexOf(MATE)).toBeGreaterThan(row.lastIndexOf(YOU));
