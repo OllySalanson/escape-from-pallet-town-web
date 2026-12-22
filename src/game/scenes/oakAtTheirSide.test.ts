@@ -193,7 +193,7 @@ describe('CONTINUE with Oak owed', () => {
     heSpeaks(scene);
 
     expect(said).toHaveLength(1);
-    expect(said[0]).toMatch(/JOY!"$/);
+    expect(said[0]).toMatch(/^OAK: ".*\bJOY\b/);
     expect(scene.toJoysDoor).toMatchObject({ withHerBag: true });
   });
 

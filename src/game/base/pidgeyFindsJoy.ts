@@ -6,7 +6,7 @@ import { SEND_OUT_OPEN_MS } from './partnerSendOut';
  * Why OAK wanted a PIDGEY (`hub/pidgeyMission.ts`), and nobody says it.
  *
  * The town is under TEAM PLANET's cloud and everybody in it is lost. Home from
- * MISSION 1 the PIDGEY comes out of its ball in THE RAID ARENA, looks up at whoever
+ * MISSION 1 the PIDGEY comes out of its ball in THE RAID ARENA, looks at whoever
  * caught it, and is off: down the runner and out of the door into the cloud. For a
  * second there is nothing. Then it is back, and somebody is running behind it. She
  * is JOY. It found her.
@@ -25,12 +25,14 @@ import { SEND_OUT_OPEN_MS } from './partnerSendOut';
 /** Oak, as BLUE goes in ahead of the player, and again whenever there is still no PIDGEY. */
 export const OAK_WANTS_A_PIDGEY = saidBy('OAK', "They've got a SPACESHIP. We need a PIDGEY!");
 
-/** It stands and looks up at whoever caught it, before it goes. */
+/** It stands and looks at whoever caught it, before it goes. */
 export const LOOKS_UP_MS = 900;
+/** And hops at them once, from when, for how long and how high in pixels. */
+const HOPS = { atMs: 330, forMs: 260, high: 5 } as const;
 /** Up off the floor. */
 const TAKES_OFF_MS = 260;
-/** Each tile of the way out, once it is going. */
-const FLIES_TILE_MS = 60;
+/** Each tile of the way out, once it is going: quick, and slow enough to be seen to go. */
+const FLIES_TILE_MS = 80;
 /** The door has shut behind it, and there is nothing at all. */
 export const QUIET_MS = 1_100;
 /** JOY runs. */
@@ -40,6 +42,8 @@ const LANDS_BEFORE_MS = 240;
 /** How high it flies, in pixels. */
 const FLIES_AT = 14;
 const WING_MS = 90;
+/** How far down the hall the view goes after it, in tiles, before it lets it go. */
+const FOLLOWED_TILES = 1.5;
 
 export interface PidgeyNow {
   /** The tile it is over, part-way between two of them as it flies. */
@@ -56,6 +60,8 @@ export interface PidgeyNow {
 /** Where it stands out of its ball and comes down again, how far down the hall it is out of sight, and how long JOY runs for. */
 export interface PidgeyFlight {
   readonly from: GridPosition;
+  /** The way to whoever caught it: side on, so it is a bird and not the back of one. */
+  readonly looks: Direction;
   readonly outOfSightY: number;
   readonly joyRunsMs: number;
 }
@@ -74,7 +80,7 @@ export const landsAtMs = (flight: PidgeyFlight): number => joyComesAtMs(flight) 
 
 /** Where it is, `ms` after its ball is thrown, or null while it is still in it. */
 export function pidgeyAt(flight: PidgeyFlight, ms: number): PidgeyNow | null {
-  const { from, outOfSightY } = flight;
+  const { from, looks, outOfSightY } = flight;
   const out = ms - SEND_OUT_OPEN_MS;
   if (out < 0) {
     return null;
@@ -82,7 +88,8 @@ export function pidgeyAt(flight: PidgeyFlight, ms: number): PidgeyNow | null {
   const wing: 0 | 1 = Math.floor(ms / WING_MS) % 2 === 0 ? 0 : 1;
   const flying = out - LOOKS_UP_MS;
   if (flying < 0) {
-    return { ...from, lift: 0, facing: 'up', pose: 0, seen: true };
+    const hop = Math.round(HOPS.high * Math.sin(Math.PI * clamp01((out - HOPS.atMs) / HOPS.forMs)));
+    return { ...from, lift: hop, facing: looks, pose: hop > 0 ? 1 : 0, seen: true };
   }
   if (ms < goneAtMs(flight)) {
     const up = clamp01(flying / TAKES_OFF_MS);
@@ -94,7 +101,7 @@ export function pidgeyAt(flight: PidgeyFlight, ms: number): PidgeyNow | null {
   }
   const share = clamp01(back / (landsAtMs(flight) - joyComesAtMs(flight)));
   if (share >= 1) {
-    return { ...from, lift: 0, facing: 'up', pose: 0, seen: true };
+    return { ...from, lift: 0, facing: looks, pose: 0, seen: true };
   }
   return {
     x: from.x,
@@ -105,6 +112,19 @@ export function pidgeyAt(flight: PidgeyFlight, ms: number): PidgeyNow | null {
     seen: true,
   };
 }
+
+/**
+ * What the view is in close on (`closeUp.ts`), in tiles: the PIDGEY and whoever
+ * caught it, a little of the way after it as it goes, and back up with it to where
+ * JOY will stand.
+ */
+export function watchedAt(flight: PidgeyFlight, player: GridPosition, ms: number): { readonly x: number; readonly y: number } {
+  const gone = (pidgeyAt(flight, ms)?.y ?? flight.from.y) - flight.from.y;
+  return { x: player.x, y: (player.y + flight.from.y) / 2 + Math.min(FOLLOWED_TILES, Math.max(0, gone)) };
+}
+
+/** The first tile down the hall that is out of that view, which shows `tiles` of it from top to bottom. */
+export const outOfTheCloseUp = (from: GridPosition, tiles: number): number => Math.ceil(from.y + FOLLOWED_TILES + tiles / 2) + 1;
 
 /** What JOY says, a box at a time, and which of them her POTION goes with. */
 export interface JoysWords {
