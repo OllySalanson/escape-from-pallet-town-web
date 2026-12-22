@@ -120,12 +120,14 @@ export function spriteSilhouette(
   sprite: Phaser.GameObjects.Sprite | Phaser.GameObjects.Image | undefined,
   view: Phaser.Geom.Rectangle,
   near: readonly Rect[],
+  /** How many screen pixels a world pixel is drawn: 2 in a small room (`display/roomZoom.ts`). */
+  zoom = 1,
 ): Silhouette | null {
   if (!sprite?.visible || sprite.alpha <= 0) {
     return null;
   }
   const bounds = sprite.getBounds();
-  const rect = { x: bounds.x - view.x, y: bounds.y - view.y, width: bounds.width, height: bounds.height };
+  const rect = { x: (bounds.x - view.x) * zoom, y: (bounds.y - view.y) * zoom, width: bounds.width * zoom, height: bounds.height * zoom };
   if (!near.some((each) => overlaps(each, rect))) {
     return null;
   }
