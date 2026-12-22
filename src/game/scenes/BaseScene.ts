@@ -429,7 +429,7 @@ import { ArenaPortalView, PORTAL_SIGN_DEPTH } from '../base/arenaPortalView';
 import { PORTAL_OPEN_MS, portalShapeFor, REPLAY_ZOOM_MS } from '../base/arenaPortal';
 import { RunnerWayMarks, type ScreenRect, YardWayMark } from '../base/wayMark';
 import { flashScreen } from '../ui/screenFlash';
-import { BREATH_LISTENS_AFTER_MS, betOf, breathMs, railStamps, wordsUpAt, type AtRisk, type RailBet, type StakeThing } from '../base/heldBreath';
+import { BREATH_LISTENS_AFTER_MS, betOf, breathTimes, railStamps, wordsUpAt, type AtRisk, type BreathTimes, type RailBet, type StakeThing } from '../base/heldBreath';
 import { STANDS_HEIGHT, STANDS_ORIGIN, STANDS_WIDTH } from '../base/arenaStands';
 import { ARENA_RIM, RUNNER_AT_THE_RAIL, fenceBeside, isAtRim, landingBelow, rimTileOver, type RimLanding } from '../base/arenaRim';
 import { whatOakOwes, whereHeGoesOnTo } from '../base/comingBack';
@@ -1242,7 +1242,7 @@ export class BaseScene extends Phaser.Scene {
     /** How far the arrow keys have drifted whoever is falling. */
     steer: { readonly x: number; readonly y: number };
     /** On the rail, before the hop, with the hall holding its breath (`base/heldBreath.ts`). */
-    breath: { elapsedMs: number; readonly ms: number; readonly words: number; cut: boolean } | null;
+    breath: { elapsedMs: number; readonly times: BreathTimes; cut: boolean } | null;
     /** How big a bet the house takes this for. */
     bet: RailBet;
   } | null = null;
@@ -3936,7 +3936,7 @@ export class BaseScene extends Phaser.Scene {
     this.jump.bet = risk ? betOf(risk) : 'nothing';
     const lines = this.jump.dive?.stakesAre(words, feedbackTabOverGame(this.game?.canvas, this.scale?.gameSize)) ?? words.length;
     if (lines > 0) {
-      this.jump.breath = { elapsedMs: 0, ms: breathMs(lines), words: lines, cut: false };
+      this.jump.breath = { elapsedMs: 0, times: breathTimes(words.slice(0, lines), raidsDeployed(this.savedGame.raidProgress)), cut: false };
       arena.holdBreath(true);
       const rising = moodOnTheRail(this.jump.bet);
       if (rising) {
@@ -4102,10 +4102,10 @@ export class BaseScene extends Phaser.Scene {
       return;
     }
     breath.elapsedMs += deltaMs;
-    const up = wordsUpAt(breath.elapsedMs, breath.words);
+    const up = wordsUpAt(breath.elapsedMs, breath.times);
     jump.dive?.stakesUp(up.count, up.newestMs);
     const pressed = this.anyKeyPressed();
-    if (breath.cut || breath.elapsedMs >= breath.ms || (pressed && breath.elapsedMs > BREATH_LISTENS_AFTER_MS)) {
+    if (breath.cut || breath.elapsedMs >= breath.times.overMs || (pressed && breath.elapsedMs > BREATH_LISTENS_AFTER_MS)) {
       jump.breath = null;
       jump.dive?.stakesGone();
       this.arena?.holdBreath(false);
