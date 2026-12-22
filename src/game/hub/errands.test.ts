@@ -49,6 +49,7 @@ import {
   giverCalled,
   type ErrandProgress,
 } from './errands';
+import { askedFor } from './errands.testkit';
 import { BANK_MISSIONS, missionTitle } from '../base/bankMissions';
 import { MACHINES } from '../pokemon/machines';
 import { fireRedCaps } from '../ui/fireRedCaps';
@@ -566,10 +567,14 @@ describe('errands', () => {
 
   it('lays only the things still out there: asked, not done, and not already home', () => {
     const [oak, joy, brock] = ERRANDS;
-    let errands = withErrandAsked(withErrandAsked(withErrandAsked(undefined, oak.id), joy.id), brock.id);
+    let errands = askedFor(oak.id, joy.id, brock.id);
     errands = withErrandCompleted(errands, oak.id);
     const joyHome = (itemId: ItemId): number => (itemId === joy.itemId ? 1 : 0);
     expect(errandsToLay({ errands }, joyHome, () => false)).toEqual([brock]);
+    // Nor what nobody has asked for yet: BROCK stood at his shore with it still to say (Olly's rule, 22 Dec 2026).
+    expect(errandsToLay({ errands: withErrandAsked(undefined, brock.id) }, () => 0, () => false)).toEqual([]);
+    // JOY rings in from the pit with hers, so it is out there before she has.
+    expect(errandsToLay({ errands: withErrandAsked(undefined, 'medicine-bag') }, () => 0, () => false).map((errand) => errand.id)).toEqual(['medicine-bag']);
     // A find is only counted for an errand in hand.
     expect(withErrandFound(errands, oak.id)).toEqual(errands);
   });
