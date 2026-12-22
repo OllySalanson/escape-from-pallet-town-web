@@ -108,8 +108,15 @@ try {
   await until(`${sceneIs('base')} && ${GAME}.scene.getScene('base').place.room?.room.id === 'raid-arena' && ${GAME}.scene.getScene('base').ready`, 'the hall');
   await touchPlay();
   await quiet();
-  await inScene('base', `(b.walkThen([{ x: b.currentTile.x - 4, y: b.currentTile.y }], 'up', () => undefined), true)`);
-  await until(`${GAME}.scene.getScene('base').walkPlan === null && !${GAME}.scene.getScene('base').targetTile`, 'the rail beside the gate');
+  // BLUE has his say as they go by, and the walk waits for it: read past him, and walk on.
+  const beside = await inScene('base', '({ x: b.currentTile.x - 4, y: b.currentTile.y })');
+  const there = () => inScene('base', `b.currentTile.x === ${beside.x} && b.currentTile.y === ${beside.y} && b.walkPlan === null && !b.targetTile && !b.dialogBox?.visible`);
+  for (let i = 0; !(await there()); i += 1) {
+    if (i === 60) throw new Error('never got to the rail beside the gate');
+    await inScene('base', `(b.walkPlan === null && !b.targetTile && !b.dialogBox?.visible && b.boxQuestion === null && b.walkThen([${JSON.stringify(beside)}], 'up', () => undefined), true)`);
+    await wait(500);
+    await quiet();
+  }
   await wait(500);
   const rail = await label('base', 'LOOK DOWN', 'end');
   if (!rail) missing('the rail');
