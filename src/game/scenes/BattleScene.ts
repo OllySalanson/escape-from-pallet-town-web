@@ -82,6 +82,7 @@ import { LAST_WOBBLE, LAST_WOBBLE_COUNT, SECOND_LEAN_MS, clickStars, darkRoundTh
 import { MovePictures } from '../feel/MovePictures';
 import { moveLook } from '../feel/moveMotion';
 import { AILMENTS_SHOW, SIGN_EVERY_MS, ailmentBits, ailmentMs, ailmentOn } from '../feel/ailments';
+import { joyAfter } from '../feel/partnerJoy';
 import { LOW_HEALTH, LOW_HEALTH_BEATS, isLow, lowBeat } from '../feel/lowHealth';
 import { HEALTH_BLOW, HEALTH_BLOW_MS, HEALTH_INK, healthBlow } from '../feel/healthBlow';
 import { EXP_INK, LEVEL_FLASH_MS, LEVEL_LIGHT_MS, LEVEL_UP, expFills, fillMs, levelLight, levelSpring, type ExpFill } from '../feel/levelUp';
@@ -5135,6 +5136,7 @@ export class BattleScene extends Phaser.Scene {
       hunterState: this.hunterState,
       rivalAceShown: this.rivalAceShown,
       packedCatch: this.packedCatch,
+      joy: joyAfter(this.state.outcome, this.trainer !== undefined),
     };
   }
 
@@ -6957,6 +6959,7 @@ export class BattleScene extends Phaser.Scene {
             : this.hunterState,
         rivalAceShown: this.rivalAceShown,
         packedCatch: this.packedCatch,
+        joy: joyAfter(this.state.outcome, this.trainer !== undefined),
       };
       this.scene.start('world', carriage);
     }
