@@ -111,7 +111,7 @@ export function raidTune(): Tune {
       { name: 'last', on: 'tom', db: -5, pan: 0.15, room: 0.25, layer: 'last', figures: { a: 'x . o . x . o o', b: 'x . o o x . x o' }, plan: 'abab abab abab abab abab abab abab abab abab abab' },
       { name: 'hurry', on: 'shaker', db: -8, pan: -0.25, room: 0.15, layer: 'last', figures: { a: 'x o x o x o x o' }, plan: 'aaaa aaaa aaaa aaaa aaaa aaaa aaaa aaaa aaaa aaaa' },
       // And with none: a slow knock, and the drum under it, or taking the tune away would only be turning it
-      // down. The knock is what a phone has of it: every other drum here is lower than its speaker goes.
+      // down. The knock is what a phone has of it: but for the shaker, the rest are lower than its speaker goes.
       { name: 'left', on: 'thud', db: 2, room: 0.45, layer: 'left', figures: { a: 'x . . . x . . .', b: 'x . . . x . x .' }, plan: 'aaab aaab aaab aaab aaab aaab aaab aaab aaab aaab' },
       { name: 'left hand', on: 'tom', db: 3, pan: -0.2, room: 0.45, layer: 'left', figures: { a: 'x . . . x . . .', b: 'x . . . x . x o' }, plan: 'aaab aaab aaab aaab aaab aaab aaab aaab aaab aaab' },
       { name: 'knock', on: 'wood', db: 4, pan: 0.1, room: 0.45, layer: 'left', figures: { a: 'x . . . x . . .', b: 'x . . . x . x .' }, plan: 'aaab aaab aaab aaab aaab aaab aaab aaab aaab aaab' },
