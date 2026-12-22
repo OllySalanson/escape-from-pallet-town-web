@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { getWorldMap } from '../worldMap';
 import { isEvolutionStone } from '../items';
 import { frontDoorFor, generateRoomLoot, generateRunPlan, insertionsOn } from '../run/runGeneration';
-import { winRateAgainst } from './encounterMeasure';
+import { turnsAgainst, winRateAgainst } from './encounterMeasure';
 import { guardedTiles, guardReach, guardReaches } from './guards';
 import { gymLeadLevel } from './gymGuide';
 import { collisionBlocker } from './hunter';
@@ -149,6 +149,22 @@ describe('the vale’s guards', () => {
     const furthestGentle = Math.max(...gentleOnes.map((each) => walkTo(each.position)));
     for (const guard of guards.filter((each) => stoneOf(each) !== undefined)) {
       expect(walkTo(guard.position), guard.id).toBeGreaterThan(furthestGentle);
+    }
+  });
+
+  it('sit on nothing a new player is a minute getting to: the MEOWTH of mission 2 goes down in five turns or so', () => {
+    // A new phone player pressed the same button nine times at it, 87 seconds
+    // (22 Dec 2026). At their own pace a turn is about five seconds, so five
+    // turns is under half a minute (`docs/screens/short-fights/`).
+    const cat = guards.find((each) => each.pokemon === 'meowth')!;
+    for (const starter of STARTERS) {
+      for (const level of [FRESH_LEVEL + 1, FRESH_LEVEL + 2]) {
+        const turns = turnsAgainst(starter, level, cat.pokemon!, cat.wildLevel!, 400);
+        const [middle, long] = [turns[200], turns[360]];
+        const said = `a Lv ${level} ${starter} beats it in ${middle}, and nine times in ten within ${long}`;
+        expect(middle, said).toBeLessThanOrEqual(5);
+        expect(long, said).toBeLessThanOrEqual(7);
+      }
     }
   });
 
