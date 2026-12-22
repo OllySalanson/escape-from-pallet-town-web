@@ -2,7 +2,7 @@
 // the face by the clock, 0:00, and him coming. `RUN=0` stands there and is caught, `RUN=1` runs the other way.
 const { RUN = '0' } = process.env;
 export default async ({ page, deploy, world, press, wait, film }) => {
-  await deploy({ raids: 0, starter: 'Charmander' });
+  await deploy({ raids: 1, missions: 0, starter: 'Charmander' });
   for (let i = 0; i < 20 && (await world('w.dialogBox.visible')); i += 1) await press('Space', 250);
   const from = await world(`(() => {
     const free = (x, y) => w.collisionData[y]?.[x] === false && !w.currentMap.tallGrass[y]?.[x] && !w.poisHere().some((p) => p.position.x === x && p.position.y === y);
@@ -25,12 +25,14 @@ export default async ({ page, deploy, world, press, wait, film }) => {
     const { plan, manager } = w.runSession;
     // Everything else a first raid does on its way has been and gone.
     Object.assign(w.runSession, { stepsTaken: 200, stagedChaseCome: true, liftChaseCome: true });
-    Object.assign(plan, { hunter: { ...plan.hunter, rivalId: 'blue', rivalStarter: 'squirtle' } });
+    // A save the driver has written is never on its first raid, so the raid is told it is.
+    Object.assign(plan, { stagedChase: true, hunter: { ...plan.hunter, rivalId: 'blue', rivalStarter: 'squirtle' } });
+    // And whoever comes is BLUE, whichever patch this is.
+    w.hunterPackHere().hunters.forEach((hunter) => { hunter.rivalId = 'blue'; });
     w.tryWildEncounter = () => false;
     manager.tick(manager.snapshot().remainingMs - 1500);
-    return { staged: plan.stagedChase, left: manager.snapshot().remainingMs };
+    return { left: manager.snapshot().remainingMs };
   })()`);
-  if (plan.staged !== true) throw new Error('timesUpBlue: this is not a first raid');
   const said = [];
   const note = async () => said.push(await world(`(() => { const h = w.hunterPackHere().lead(w.currentTile); return (h ? h.mode + ' ' + (Math.abs(h.position.x - w.currentTile.x) + Math.abs(h.position.y - w.currentTile.y)) : 'nobody') + (w.pendingTrainerBattle ? ' caught' : ''); })()`));
   let held = null;
@@ -49,5 +51,6 @@ export default async ({ page, deploy, world, press, wait, film }) => {
     await film(1500, { 200: 'Space', 900: 'Space' });
     await film(5000, {});
   }
+  if (!said.some((line) => line !== 'nobody')) throw new Error('timesUpBlue: nobody came');
   console.log(`first raid, ${plan.left} ms left, ${RUN === '1' ? 'running' : 'standing'}; BLUE:`, said.join(' | '));
 };
