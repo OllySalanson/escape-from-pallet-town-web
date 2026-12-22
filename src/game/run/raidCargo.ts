@@ -1,4 +1,4 @@
-import { ITEM_DEFINITIONS, fitsInGrid, lastBlockOf, type Bag, type GridCargo } from '../items';
+import { ITEM_DEFINITIONS, blocksFor, fitsInGrid, getItemById, lastBlockOf, stackSizeOf, type Bag, type GridCargo } from '../items';
 import type { Pokemon } from '../pokemon';
 import { cargoSquaresLabel, pokemonCargo, pokemonCargoCells } from '../pokemon/pokemonCargo';
 import type { RunSnapshot } from './RunManager';
@@ -115,7 +115,8 @@ function freeSquaresLabel(bag: Pick<Bag, 'layout'>, needed: number): string {
  *
  * `freesEnough` is asked of the packer rather than reasoned about: four free
  * squares scattered around a Potion are not a seat for a 2x2 Pidgey, so whether
- * one Potion is the answer can only be found by taking it out and re-packing.
+ * one Potion is the answer, or two, can only be found by taking them out and
+ * re-packing.
  */
 export interface PackRoomChoice {
   readonly itemId: string;
@@ -123,13 +124,18 @@ export interface PackRoomChoice {
   readonly displayName: string;
   readonly carried: number;
   /**
-   * How many one press puts down: one, or for a find that stacks on a square
-   * (money), what stands on its last square - a single ₽1 out of a bundle of
-   * two hundred and fifty frees nothing at all.
+   * How many one press puts down: as few as make the room, so one press is all
+   * it takes; or, where all of them together would not, one of them. Two
+   * Potions were needed for a first PIDGEY and each press put down one, so a
+   * player pressing on threw both away and never knew (22 Dec 2026). A find
+   * that stacks on a square (money) goes down a square at a time - a single ₽1
+   * out of a bundle of two hundred and fifty frees nothing at all.
    */
   readonly drops: number;
-  /** The squares putting `drops` down frees. */
+  /** The squares one of them stands on. */
   readonly squares: number;
+  /** The squares putting `drops` down frees. */
+  readonly frees: number;
   /** Whether putting `drops` down is room enough on its own. */
   readonly freesEnough: boolean;
 }
@@ -162,18 +168,65 @@ export function packRoomChoices(
     (item) => (contents[item.id] ?? 0) > (item.id === keepOne ? 1 : 0),
   ).map((item) => {
     const carried = contents[item.id];
-    const drops = lastBlockOf(item.id, carried);
-    return {
-      itemId: item.id,
-      displayName: item.displayName,
-      carried,
-      drops,
-      squares: item.footprint.width * item.footprint.height,
-      freesEnough:
-        capacity === null ||
-        fitsInGrid({ ...afterThrow, [item.id]: (afterThrow[item.id] ?? 0) - drops }, capacity, [...bag.cargo, incoming]),
-    };
+    const toGive = afterThrow[item.id] ?? 0;
+    const dropsOf = (blocks: number): number => lastBlockOf(item.id, toGive) + (blocks - 1) * stackSizeOf(item.id);
+    const makesRoom = (blocks: number): boolean =>
+      capacity === null || fitsInGrid({ ...afterThrow, [item.id]: toGive - dropsOf(blocks) }, capacity, [...bag.cargo, incoming]);
+    const all = blocksFor(item.id, toGive);
+    const freesEnough = makesRoom(all);
+    // Putting more down never takes room away, so the least is found by halving.
+    let blocks = 1;
+    for (let high = freesEnough ? all : 1; blocks < high; ) {
+      const middle = Math.floor((blocks + high) / 2);
+      if (makesRoom(middle)) {
+        high = middle;
+      } else {
+        blocks = middle + 1;
+      }
+    }
+    const squares = item.footprint.width * item.footprint.height;
+    return { itemId: item.id, displayName: item.displayName, carried, drops: dropsOf(blocks), squares, frees: squares * blocks, freesEnough };
   });
+}
+
+/**
+ * What a player would miss least of what the list could put down, in
+ * Pokédollars or thereabouts: the workshop's parts first, as the pack chooses
+ * for itself (`world/roomForErrand.ts`), then money and medicine by what Bill
+ * asks for them, and the balls after those, because a catch is what is being
+ * tried for. Null is never opened on: somebody's lost thing, a key, a disc, a
+ * piece of gear, a stone.
+ */
+function missedBy({ itemId, drops }: PackRoomChoice): number | null {
+  const effect = getItemById(itemId)?.effect;
+  switch (effect?.type) {
+    case 'material':
+      return drops / 100;
+    case 'currency':
+      return drops;
+    case 'heal':
+      // A Potion's ₽120 for its 20 HP.
+      return effect.amount * 6 * drops;
+    case 'cure-status':
+      return 80 * drops;
+    case 'capture-modifier':
+      return 10_000 * effect.multiplier * drops;
+    default:
+      return null;
+  }
+}
+
+/**
+ * The row the list opens on: the one that makes the room in one press and would
+ * be missed least, so a steady press gives up the least it can and catches.
+ * Where no one kind makes it, the kind that would be missed least.
+ */
+export function packRoomOpening(choices: readonly PackRoomChoice[]): number {
+  const ranked = choices
+    .map((choice, index) => ({ index, enough: choice.freesEnough, missed: missedBy(choice) }))
+    .filter((row): row is { index: number; enough: boolean; missed: number } => row.missed !== null)
+    .sort((a, b) => Number(b.enough) - Number(a.enough) || a.missed - b.missed || a.index - b.index);
+  return ranked[0]?.index ?? Math.max(0, choices.findIndex((choice) => choice.freesEnough));
 }
 
 /**

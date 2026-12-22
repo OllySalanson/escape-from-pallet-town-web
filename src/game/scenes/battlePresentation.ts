@@ -1492,15 +1492,17 @@ export const packRoomRowForm = (
 /**
  * The line above the rows, answering whichever one the cursor is on.
  *
- * It says what putting one down buys and whether that is the end of it, because
- * four free squares scattered around a Potion are not a seat for a Pidgey and
- * the player cannot see the packing. Undefined is the KEEP THE PACK row.
+ * Where one press is the end of it, it says what goes and that the ball
+ * follows; where it is not, what it buys, because four free squares scattered
+ * around a Potion are not a seat for a Pidgey and the player cannot see the
+ * packing. Undefined is the KEEP THE PACK row.
  */
 export const packRoomPrompt = (
   choice?: {
     readonly itemId?: string;
     readonly drops?: number;
     readonly squares: number;
+    readonly frees?: number;
     readonly freesEnough: boolean;
   },
   // A beaten legend's name: keeping the pack there is not calling a catch off
@@ -1510,11 +1512,15 @@ export const packRoomPrompt = (
   if (!choice) {
     return legend ? `Keep everything. ${legend.toUpperCase()} gets away.` : 'Keep everything. The catch is off.';
   }
-  const freed = choice.squares === 1 ? '1 square' : `${choice.squares} squares`;
+  const frees = choice.frees ?? choice.squares;
+  const freed = frees === 1 ? '1 square' : `${frees} squares`;
   // A find that stacks on a square goes down a square at a time, so the line
   // says how much one press puts down: "₽50 frees 1 square", never a ₽1 that
   // frees nothing.
   const drops = choice.drops ?? 1;
+  if (choice.freesEnough && choice.itemId !== undefined) {
+    return `Put down ${battleCaps(itemAmountFor(choice.itemId, drops))} - the ball follows.`;
+  }
   const what =
     choice.itemId !== undefined && (drops > 1 || isCurrency(choice.itemId))
       ? `${itemAmountFor(choice.itemId, drops)} frees`
@@ -1529,6 +1535,11 @@ export const packRoomBriefly = (choice?: Parameters<typeof packRoomPrompt>[0], l
   const whole = packRoomPrompt(choice, legend);
   if (!choice) {
     return [whole, legend ? `${legend.toUpperCase()} gets away.` : 'The catch is off.'];
+  }
+  if (choice.freesEnough && choice.itemId !== undefined) {
+    // More than one going is said however little room there is.
+    const several = !isCurrency(choice.itemId) && (choice.drops ?? 1) > 1;
+    return [whole, whole.replace('Put down ', ''), several ? `${choice.drops} go - the ball follows.` : 'The ball follows.'];
   }
   return [whole, whole.replace(/^.*?(?=[Ff]rees )/, '').replace(/^f/, 'F'), choice.freesEnough ? 'The ball follows.' : 'Not enough yet.'];
 };
