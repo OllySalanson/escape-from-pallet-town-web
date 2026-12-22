@@ -57,7 +57,7 @@ import { Bag } from '../items';
 import { BULBASAUR, CHARMANDER, Pokemon } from '../pokemon';
 import { RunManager } from '../run/RunManager';
 import { buildExtractionReport, type ExtractionReport } from '../run/extractionReport';
-import { ExtractionScene, haulGap, matesOverlap } from './ExtractionScene';
+import { ExtractionScene, haulGap, matesOverlap, momentFitSteps, takeFitStep } from './ExtractionScene';
 import { POKEMON_ICON_ORDER, POKEMON_ICON_SHEET } from '../pokemon/generated/pokemonIcons';
 import { decodePng } from '../testing/pngPixels';
 
@@ -703,6 +703,27 @@ describe('the result screen on what was lost', () => {
     const rule = /\.pixel-ui \.result-tile\.is-lost > \.item-icon \{([^}]*)\}/.exec(css)?.[1] ?? '';
     expect(rule).toMatch(/filter: saturate\(0\.\d+\)/);
     expect(rule).not.toMatch(/grayscale\(1\)/);
+  });
+});
+
+describe('what a result\'s stage gives up when it is short of room', () => {
+  const given = (loss: boolean, short: boolean): string[] => {
+    const steps = momentFitSteps(loss);
+    const taken: string[] = [];
+    for (let step = takeFitStep(steps, short); step; step = takeFitStep(steps, short)) {
+      taken.push(step);
+    }
+    return taken;
+  };
+  const smaller = given(false, true);
+
+  it('lets a loss\'s empty rows go, then stands YOU WENT DOWN beside what beat them, before anything is drawn smaller (a newcomer at 375x667, 22 Dec 2026)', () => {
+    expect(given(true, true)).toEqual(['is-closed-in', 'is-beside', ...smaller]);
+  });
+
+  it('moves neither on a stage that is only too narrow, nor on a win', () => {
+    expect(given(true, false)).toEqual(smaller);
+    expect(smaller).not.toContain('is-beside');
   });
 });
 

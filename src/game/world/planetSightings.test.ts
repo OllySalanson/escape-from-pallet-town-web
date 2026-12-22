@@ -1,16 +1,23 @@
 import { describe, expect, it } from 'vitest';
 import { stepDistances } from './mapStructure';
-import { ladderErrand, missionRaid } from './missionWalk';
+import { compassCosts, compassWalk, ladderErrand, missionRaid, straightLandings } from './missionWalk';
 import {
   DROP_LANDS_MS,
   dropHeight,
   dropShare,
   HELD_HEIGHT,
+  PASS_AGAIN_AFTER,
+  PASS_LEAST_LEFT,
+  PASS_SEEN_STEPS,
+  passDue,
   PLANET_SIGHTINGS,
   planetSightingFor,
+  type PlanetPass,
   RUN_AT_MS,
   RUN_STEP_MS,
   RUN_STEPS,
+  runPast,
+  RUNS_BEHIND,
   SEEN_WITHIN,
   seesThePlayer,
   standsOutFrom,
@@ -169,5 +176,88 @@ describe('TEAM PLANET over what they took (the captain, 22 Dec 2026)', () => {
       expect(wayOff(collision, stand, player, nobody).length, `seed ${seed} from ${player.x},${player.y}`).toBeGreaterThan(10);
     }
     expect(raids).toBeGreaterThan(18);
+  });
+});
+
+describe('TEAM PLANET running by with the parcel, so mission 3 is a chase (a newcomer, 22 Dec 2026: "That was just a walk")', () => {
+  type Tile = { readonly x: number; readonly y: number };
+  /** Half of what a laptop, a tall phone and a small one show, in tiles. */
+  const SCREENS = { laptop: { across: 12, down: 7 }, 'tall phone': { across: 6, down: 13 }, 'small phone': { across: 6, down: 7 } } as const;
+  const viewFrom = ({ x, y }: Tile, { across, down }: { across: number; down: number }): { left: number; right: number; top: number; bottom: number } => ({
+    left: x - across,
+    right: x + across,
+    top: y - down,
+    bottom: y + down,
+  });
+  const shows = ({ x, y }: Tile, view: ReturnType<typeof viewFrom>): boolean => x >= view.left && x <= view.right && y - 1 >= view.top && y <= view.bottom;
+  /** What is wrong with a run by, to a player who keeps walking `ahead` and to one who stands where they are. */
+  const faults = ({ path }: PlanetPass, ahead: readonly Tile[], screen: { across: number; down: number }, open: (tile: Tile) => boolean): string[] => {
+    const found: string[] = [];
+    const walking = (step: number): Tile => ahead[Math.min(ahead.length - 1, Math.floor((step * RUN_STEP_MS) / STEP_DURATION_MS))];
+    if ([path[0], path[RUNS_BEHIND]].some((tile) => shows(tile, viewFrom(ahead[0], screen)))) found.push('starts in plain sight');
+    if (path.some((tile) => !open(tile))) found.push('through a wall');
+    if (path.slice(1).some((tile, index) => Math.abs(tile.x - path[index].x) + Math.abs(tile.y - path[index].y) !== 1)) found.push('jumps');
+    let seen = 0;
+    for (let step = 0; step + RUNS_BEHIND < path.length; step += 1) {
+      const [other, first] = [path[step], path[step + RUNS_BEHIND]];
+      if ([walking(step), ahead[0]].some((at) => Math.min(apart(first, at), apart(other, at)) < 2)) found.push(`through the player at step ${step}`);
+      if (apart(first, other) < 1) found.push(`through each other at step ${step}`);
+      seen += shows(first, viewFrom(walking(step), screen)) ? 1 : 0;
+    }
+    if (seen < PASS_SEEN_STEPS) found.push(`seen for ${seen} steps`);
+    return found;
+  };
+
+  it('is due once the player has set off, and once more a good way on, and never near where they are met over it', () => {
+    const parcel = planetSightingFor('oaks-parcel')!;
+    expect(passDue(parcel, { taken: 0, left: 160, passed: [] })).toBeUndefined();
+    expect(passDue(parcel, { taken: 6, left: 154, passed: [] })).toBe('That kid again! RUN!');
+    expect(passDue(parcel, { taken: 40, left: 154 - PASS_AGAIN_AFTER + 1, passed: [154] })).toBeUndefined();
+    expect(passDue(parcel, { taken: 70, left: 154 - PASS_AGAIN_AFTER, passed: [154] })).toBe('Still behind us?!');
+    expect(passDue(parcel, { taken: 200, left: PASS_LEAST_LEFT, passed: [220, 154] })).toBeUndefined();
+    // With no walk to it from here, or it nearly in sight.
+    expect(passDue(parcel, { taken: 6, left: -1, passed: [] })).toBeUndefined();
+    expect(passDue(parcel, { taken: 6, left: PASS_LEAST_LEFT - 1, passed: [] })).toBeUndefined();
+    // The first two missions are as they were: over the thing, and not before.
+    for (const number of [1, 2]) {
+      expect(passDue(planetSightingFor(ladderErrand(number).id)!, { taken: 6, left: 154, passed: [] })).toBeUndefined();
+    }
+  });
+
+  it('comes in from off the screen, out onto the road ahead, and is gone up it', () => {
+    const field = open(90, 90);
+    const ahead = Array.from({ length: 70 }, (_, step) => ({ x: 45, y: 80 - step }));
+    for (const screen of Object.values(SCREENS)) {
+      const pass = runPast(field, ahead, viewFrom(ahead[0], screen), nobody, nobody)!;
+      expect(faults(pass, ahead, screen, () => true)).toEqual([]);
+      expect(ahead).toContainEqual(pass.path[pass.joins]);
+      expect(pass.path.at(-1)!.y).toBeLessThan(ahead[0].y - 30);
+    }
+    // Shut in a lane with no side to come from, or with somebody stood in the road: not from here.
+    const lane = field.map((row) => row.map((_, x) => x !== 45));
+    const laptop = viewFrom(ahead[0], SCREENS.laptop);
+    expect(runPast(lane, ahead, laptop, nobody, nobody)).toBeUndefined();
+    expect(runPast(field, ahead, laptop, ({ x, y }) => x === 45 && y === 78, nobody)).toBeUndefined();
+  });
+
+  it.each(straightLandings(3))('has a way by within a few steps of %s, on every screen and every raid', (landing) => {
+    const missing: string[] = [];
+    let raids = 0;
+    for (let seed = 1; seed <= 8; seed += 1) {
+      const raid = missionRaid(3, landing, seed);
+      if (!raid) continue;
+      raids += 1;
+      const { collision, layers } = raid.map;
+      const walk = [raid.landing.position, ...compassWalk(raid.map, collision, raid.landing.position, raid.thing, compassCosts(raid.map))!];
+      const under = ({ x, y }: Tile): boolean => (layers.canopy.tiles[y]?.[x] ?? -1) >= 0 || (layers.brim.tiles[y]?.[x] ?? -1) >= 0;
+      for (const [name, screen] of Object.entries(SCREENS)) {
+        const step = [4, 5, 6, 7, 8].find((from) => runPast(collision, walk.slice(from), viewFrom(walk[from], screen), nobody, under));
+        const pass = step === undefined ? undefined : runPast(collision, walk.slice(step), viewFrom(walk[step], screen), nobody, under);
+        const wrong = pass ? faults(pass, walk.slice(step), screen, ({ x, y }) => collision[y][x] === false) : ['no way by'];
+        missing.push(...wrong.map((fault) => `seed ${seed}, ${name}: ${fault}`));
+      }
+    }
+    expect(raids).toBeGreaterThan(5);
+    expect(missing).toEqual([]);
   });
 });

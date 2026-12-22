@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { edgeArrowScale, gateArrow, RunnerWayMarks, runnerArrows, wayMarkAt, wayMarkAtZoom, whereTheWalkLeaves } from './wayMark';
+import { ARROW_CALLS_MS, YardWayMark, arrowCalls, edgeArrowScale, gateArrow, RunnerWayMarks, runnerArrows, wayMarkAt, wayMarkAtZoom, whereTheWalkLeaves } from './wayMark';
 import { CHARACTER_FEET_PIXEL_Y, CHARACTER_HEAD_PIXEL_Y } from '../playerFrames';
 
 const VIEW = { left: 100, top: 200, width: 400, height: 256 };
@@ -208,6 +208,78 @@ describe('the way shown in the harbour', () => {
       expect(at.x).toBeGreaterThanOrEqual(0);
       expect(at.y).toBeLessThanOrEqual(VIEW.height);
     }
+  });
+});
+
+// "You're free to explore now!", and for the first time nobody to follow: the
+// newcomer looked round for ten seconds (22 Dec 2026, finding 7).
+describe('the edge arrow as it comes on', () => {
+  const spot = { x: 0, y: 320 };
+  const player = { x: 300, y: 320 };
+  const called = (ms: number, view = VIEW, still = false, keepOff: { left: number; top: number; width: number; height: number }[] = []) =>
+    wayMarkAt(spot, 'up', view, player, ms, keepOff, still, 1, null, true);
+
+  it('is twice its size and bounces, in whole pixels, and whole on the screen', () => {
+    const across = new Set<number>();
+    for (let ms = 0; ms < 2000; ms += 17) {
+      const at = called(ms);
+      expect(at).toMatchObject({ on: 'edge', angle: 270, scale: 2 });
+      expect(Number.isInteger(at.x) && Number.isInteger(at.y)).toBe(true);
+      expect(at.x - HALF.short * 2).toBeGreaterThanOrEqual(0);
+      across.add(at.x);
+    }
+    expect(Math.max(...across) - Math.min(...across)).toBeGreaterThanOrEqual(5);
+    // Its usual self hops a pixel.
+    const usual = new Set(Array.from({ length: 100 }, (_each, step) => wayMarkAt(spot, 'up', VIEW, player, step * 20).x));
+    expect(Math.max(...usual) - Math.min(...usual)).toBe(1);
+  });
+
+  it('is twice what it would be on a phone too, and holds still for anybody who asked for less movement', () => {
+    const half = { left: 100, top: 200, width: 200, height: 128 };
+    expect(wayMarkAtZoom(2, { x: 900, y: 260 }, 'up', half, { x: 150, y: 260 }, 0, [], false, null, true)).toMatchObject({ on: 'edge', scale: 4 });
+    expect(new Set(Array.from({ length: 100 }, (_each, step) => called(step * 20, VIEW, true).x)).size).toBe(1);
+  });
+
+  it('keeps off a caption at its bigger size, and does not slide back and forth with its bounce', () => {
+    const caption = { left: VIEW.left + 10, top: 306, width: 176, height: 33 };
+    const heights = new Set<number>();
+    for (let ms = 0; ms < 2000; ms += 17) {
+      const top = called(ms, VIEW, false, [caption]).y + VIEW.top;
+      expect(top + HALF.long * 2 + GAP <= caption.top || top - HALF.long * 2 - GAP >= caption.top + caption.height).toBe(true);
+      heights.add(top);
+    }
+    expect(heights.size).toBe(1);
+  });
+
+  it('calls for four seconds, and until they have set off', () => {
+    expect(arrowCalls(0, false)).toBe(true);
+    expect(arrowCalls(ARROW_CALLS_MS - 1, true)).toBe(true);
+    expect(arrowCalls(ARROW_CALLS_MS, true)).toBe(false);
+    expect(arrowCalls(ARROW_CALLS_MS * 5, false)).toBe(true);
+  });
+
+  it('counts from when it is first seen, not from under the last box, and is its usual size once they are away', () => {
+    const scales: number[] = [];
+    const image = { visible: true, setDepth: () => image, setVisible: () => image, setScrollFactor: () => image, setPosition: () => image, setAngle: () => image, setScale: (scale: number) => (scales.push(scale), image), setOrigin: () => image, destroy: () => undefined };
+    const scene = {
+      textures: { exists: () => true },
+      add: { image: () => image },
+      cameras: { main: { zoom: 1, worldView: { left: 100, top: 200, x: 100, y: 200, width: 400, height: 256 } } },
+    } as unknown as ConstructorParameters<typeof YardWayMark>[0];
+    const mark = new YardWayMark(scene, { x: 0, y: 20 }, 'up', 16, false);
+    const at = (ms: number, x: number, hidden = false): number | undefined => {
+      scales.length = 0;
+      mark.frame(ms, { x, y: 320 }, hidden, [], () => null);
+      return scales.at(-1);
+    };
+    // Ten seconds of a box being read, and it has not been seen yet.
+    at(0, 300, true);
+    at(10_000, 300, true);
+    expect(at(10_100, 300)).toBe(2);
+    expect(at(10_100 + ARROW_CALLS_MS + 500, 300)).toBe(2);
+    expect(at(10_100 + ARROW_CALLS_MS + 600, 284)).toBe(1);
+    // Stopped again, it does not start over.
+    expect(at(10_100 + ARROW_CALLS_MS * 4, 284)).toBe(1);
   });
 });
 

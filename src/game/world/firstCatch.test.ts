@@ -62,6 +62,8 @@ describe("the first raid's catch", () => {
   it('says one thing on landing, and the pack, the risk and the choice once it is caught', () => {
     expect(FIRST_CATCH_LANDING_LINES).toHaveLength(1);
     expect(FIRST_CATCH_LANDING_LINES[0]).toContain('PIDGEY');
+    // Why, before who: they came for TEAM PLANET, not a bird (22 Dec 2026).
+    expect(FIRST_CATCH_LANDING_LINES[0]).toMatch(/^OAK: You'll need help!/);
     // Where SPACE is pressed, not a SPACE that reads as closing the box.
     expect(FIRST_CATCH_LANDING_LINES[0]).toMatch(/Face PIDGEY, press SPACE/);
     expect(FIRST_CATCH_LANDING_LINES[0]).not.toMatch(/ENRAGED|pack|hunter/);

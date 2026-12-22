@@ -3,6 +3,7 @@
 //
 //   TZ=Asia/Tokyo node tools/playtest/planetSighting.mjs <pixels build url> <out dir>
 //        [--mission=1] [--window=1280x720 | --phone=portrait|small] [--at=0,100,...] [--before] [--seed=7]
+//        [--by] [--landing=greystone-vale-stepping-stones]
 //
 // The raid is walked the compass's own way, on paused and stepped frames, and
 // anything said on the way is read. The clock starts at the frame they see the
@@ -11,6 +12,10 @@
 // pictures taken from six tiles off. Fails if they are caught, if the walk is
 // stopped by it, or if the thing cannot be picked up afterwards. `--seed` lays
 // the same raid every time, so a before and an after are of the same place.
+// `--by` is mission 3's chase: the clock starts as they first run by with the
+// parcel, and the raid is then walked on to them over it, saying each time they
+// run by. With `--before` its pictures are of the same walk, ten steps in.
+// `--landing` is which way in.
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { launchBrowser } from './browser.mjs';
@@ -21,11 +26,12 @@ const args = process.argv.slice(2);
 const option = (name) => args.find((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3);
 const [url, out = 'planet-sighting'] = args.filter((arg) => !arg.startsWith('--'));
 if (!url) {
-  console.error('usage: planetSighting.mjs <pixels build url> <out dir> [--mission=1] [--window=WxH | --phone=portrait|small] [--at=0,100,...] [--before] [--seed=7]');
+  console.error('usage: planetSighting.mjs <pixels build url> <out dir> [--mission=1] [--window=WxH | --phone=portrait|small] [--at=0,100,...] [--before] [--seed=7] [--by] [--landing=ID]');
   process.exit(2);
 }
 const mission = Number(option('mission') ?? '1');
 const before = args.includes('--before');
+const by = args.includes('--by');
 const phone = option('phone') ? DEVICES[option('phone')] : undefined;
 const [width, height] = phone ? [phone.width, phone.height] : (option('window') ?? '1280x720').split('x').map(Number);
 const marks = (option('at') ?? '0,120,260,360,480,700,900,1100,1400,1800,2400').split(',').map(Number);
@@ -73,7 +79,7 @@ try {
     });
   }
   await page.send('Page.navigate', { url: address.href });
-  await deploy(page, address.href, { press, click, until, wait, paused: true, missions: mission - 1, raids: mission - 1, level: 9 });
+  await deploy(page, address.href, { press, click, until, wait, paused: true, missions: mission - 1, raids: mission - 1, level: 9, ...(option('landing') ? { insertion: option('landing') } : {}) });
   await until(`${sceneIs('world')} && !${GAME}.scene.getScene('world').arrival`, 'the raid');
   const goal = await world(`(() => { const at = b.guidedMissionWhere(); return at ? { x: at.x, y: at.y } : null; })()`);
   if (!goal) throw new Error('the raid is out for nothing');
@@ -94,7 +100,7 @@ try {
         .map(([way, dx, dy]) => ({ way, tile: { x: at.x + dx, y: at.y + dy }, cost: field[at.y + dy]?.[at.x + dx] ?? -1 }))
         .filter((each) => each.cost >= 0 && !b.isBlocked(each.tile)).sort((p, q) => p.cost - q.cost);
       return { at: { x: at.x, y: at.y }, away: Math.hypot(at.x - ${goal.x}, at.y - ${goal.y}), way: ways[0]?.way ?? null,
-        box: b.dialogBox.visible ? b.dialogBox.shownText : null, there: Boolean(b.planet), seen: b.planet?.seen === true,
+        box: b.dialogBox.visible ? b.dialogBox.shownText : null, there: Boolean(b.planet), seen: b.planet?.seen === true, by: b.planetPass?.view.seen === true, times: b.runSession.planetPassed?.length ?? 0, steps: b.runSession.stepsTaken ?? 0,
         clock: b.runSession.manager.snapshot().remainingMs }; })()`);
   const readOn = async () => {
     await hold(null);
@@ -107,11 +113,11 @@ try {
   };
   let now = await look();
   let shown = false;
-  for (let guard = 0; guard < 4000 && !(before ? now.away <= 6 : now.seen); guard += 1) {
+  for (let guard = 0; guard < 4000 && !(before && by ? now.steps >= 10 : before ? now.away <= 6 : by ? now.by : now.seen); guard += 1) {
     if (now.fight) throw new Error('a fight began on the way: run it again');
     if (now.box) await readOn();
     else await hold(now.way);
-    if (!shown && now.away <= 9 && (before || now.there)) {
+    if (!shown && !by && now.away <= 9 && (before || now.there)) {
       shown = true;
       await shoot('coming');
     }
@@ -136,7 +142,30 @@ try {
   await hold(null);
   console.log(`${Math.round(from - now.clock)}ms of the raid's clock over ${Math.round(ms)}ms, ${now.away.toFixed(1)} tiles off at the end${now.box ? `; the raid says: ${now.box}` : ''}`);
   // In less than this nobody has had time to walk up to it.
-  if (!before && marks.at(-1) >= 2000 && now.away > 3 && stops === 0) failures.push(`the walk was stopped ${now.away.toFixed(1)} tiles short`);
+  if (by && !before) {
+    // On to them over it: every time they run by, how long for, and that they are still met at the end.
+    let was = now;
+    for (let guard = 0; guard < 6000 && !now.seen; guard += 1) {
+      if (now.fight) throw new Error('a fight began on the way: run it again');
+      if (now.box) await readOn();
+      else await hold(now.way);
+      await frames(2);
+      was = now;
+      now = await look();
+      if (now.by && !was.by) {
+        console.log(`they run by again ${now.away.toFixed(1)} tiles off it, ${Math.round((from - now.clock) / 1000)}s on`);
+        await wait(700);
+        await shoot('again');
+      }
+      if (now.away === 0) break;
+    }
+    await hold(null);
+    console.log(`they ran by ${now.times} time${now.times === 1 ? '' : 's'}, and were ${now.seen ? '' : 'NOT '}met over it ${Math.round((from - now.clock) / 1000)}s on from the first`);
+    if (!now.seen) failures.push('they were not met over the thing afterwards');
+    await wait(700);
+    await shoot('over-it');
+  }
+  if (!before && !by && marks.at(-1) >= 2000 && now.away > 3 && stops === 0) failures.push(`the walk was stopped ${now.away.toFixed(1)} tiles short`);
 } finally {
   await browser.close();
 }

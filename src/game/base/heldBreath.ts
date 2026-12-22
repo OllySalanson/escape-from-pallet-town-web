@@ -9,7 +9,8 @@
  * stamp with no heading as an inventory, and one word fixed that.
  *
  * It asks no third press and any key cuts it short, because the two presses from
- * home to the fall are what going again costs. And it says everything only for a
+ * home to the fall are what going again costs. A save's first two jumps are held
+ * long enough to be read (`breathTimes`). And it says everything only for a
  * team's first raids: after that it stops for one thing, a Pokémon that would not
  * come back or a pack that would be missed, and with neither there is no hold at
  * all, so when it does stop it means something. Phaser-free, so all of it can be
@@ -33,6 +34,19 @@ const WORDS_FROM_MS = 260;
 const WORD_MS = 170;
 /** How long it all holds, after the last line. */
 const HOLD_MS = 420;
+
+/**
+ * How many of a save's jumps are held long enough to be read by somebody who
+ * has never seen it. At the pace above it is all up for half a second, which is
+ * plenty for a thing known by heart and nothing at all the first time: "it had
+ * flashed past before I could read it" (the newcomer of 22 Dec 2026, finding
+ * 12). A key still cuts it short, so it holds up nobody who has read it.
+ */
+export const JUMPS_HELD_TO_READ = 2;
+/** On those, how long AT RISK and its pictures have the screen to themselves before SAFE goes up. */
+const READ_ONE_MS = 900;
+/** And how long the lot is up after the last line. */
+const READ_ALL_MS = 1300;
 
 /** How a thing at stake is drawn: a Pokémon by its party icon, anything else by its item icon. */
 export type StakePicture = { readonly pokemon: string } | { readonly icon: string };
@@ -191,14 +205,32 @@ export function betOf(risk: AtRisk): RailBet {
   return risk.pokemon.length === 0 && risk.pack === null && risk.items.length === 0 ? 'nothing' : 'some';
 }
 
-/** How long the breath is held, for so many lines. */
-export function breathMs(words: number): number {
-  return WORDS_FROM_MS + words * WORD_MS + HOLD_MS;
+/** When each line goes up, and when it is all over, from the start of the breath. */
+export interface BreathTimes {
+  readonly lines: readonly number[];
+  readonly overMs: number;
+}
+
+/**
+ * How the breath is held for these lines: one straight after another, and on
+ * the first `JUMPS_HELD_TO_READ` of a save, `jumpsBefore` being how many it has
+ * made, in two halves - what could go, long enough to look at, and then what
+ * could not.
+ */
+export function breathTimes(lines: readonly Pick<RailStamp, 'kind'>[], jumpsBefore: number): BreathTimes {
+  const toRead = jumpsBefore < JUMPS_HELD_TO_READ;
+  let at = WORDS_FROM_MS;
+  const up = lines.map(({ kind }, index) => {
+    if (index > 0) {
+      at += toRead && kind !== lines[index - 1].kind ? READ_ONE_MS : WORD_MS;
+    }
+    return at;
+  });
+  return { lines: up, overMs: (up.at(-1) ?? 0) + WORD_MS + (toRead ? READ_ALL_MS : HOLD_MS) };
 }
 
 /** How many of the lines are up, and how long the newest has been: it pops in by whole steps of scale. */
-export function wordsUpAt(elapsedMs: number, words: number): { readonly count: number; readonly newestMs: number } {
-  const count = Math.max(0, Math.min(words, Math.floor((elapsedMs - WORDS_FROM_MS) / WORD_MS) + 1));
-  return { count, newestMs: count === 0 ? 0 : elapsedMs - WORDS_FROM_MS - (count - 1) * WORD_MS };
+export function wordsUpAt(elapsedMs: number, { lines }: Pick<BreathTimes, 'lines'>): { readonly count: number; readonly newestMs: number } {
+  const count = lines.filter((at) => elapsedMs >= at).length;
+  return { count, newestMs: count === 0 ? 0 : elapsedMs - lines[count - 1] };
 }
-

@@ -11,7 +11,7 @@ import { DEFAULT_RAID_PROGRESS, SaveManager, type RaidProgress, type RestoredGam
 import { createStartingStash } from '../stash';
 import { RETIRED_MAPS, retireMapsForTests } from '../world/mapRoster';
 import { flowForGame, type ArenaKit } from './arenaKit';
-import { edgeShown, edgeWays, type EdgeFloor } from './edgeShown';
+import { edgeShown, edgeWays, landingJumpedFrom, landingToOpenOn, type EdgeFloor } from './edgeShown';
 import { CLOUD_BANK_COUNT } from './harbourCloud';
 
 class MemoryStorage implements StorageLike {
@@ -204,5 +204,52 @@ describe('what is seen over the player\'s shoulder', () => {
     }
     expect(kit.flow.packsABall).toBe(false);
     expect(edgeShown(kit, VALE, NOON).warning).toBe('NO POKé BALLS');
+  });
+
+  describe('the way in it opens on', () => {
+    const home = (...ids: readonly string[]) => ids.map((id) => ({ id, status: 'completed' as const, found: 1, lossesHeard: 0 }));
+    const out = (id: string) => ({ id, status: 'started' as const, found: 0, lossesHeard: 0 });
+    /** A save with OAK'S PARCEL in hand, home from the two missions before it: MILL SQUARE, and THE CROSSING it walked through on the second. */
+    const parcel = (): Kit =>
+      kitOn({ ...raided(2), cloudEarned: 2, cloudLifted: 2, firstContractExtracted: true, reachedInsertions: ['greystone-vale-stepping-stones'], errands: [...home('medicine-bag', 'bolthole-key'), out('oaks-parcel')] });
+    /** How far the view draws each of the vale's ways in from the ribbon: one onto another map is not on this floor. */
+    const fromTheRibbon = (kit: Kit) => {
+      const { places, goal } = edgeShown(kit, VALE, NOON);
+      return places
+        .flatMap(({ id, at }) => (at ? [{ id, away: Math.hypot(at.x - goal.at!.x, at.y - goal.at!.y) }] : []))
+        .sort((a, b) => a.away - b.away);
+    };
+
+    // A newcomer's third raid opened on the far one of two, twice (22 Dec 2026, finding 14).
+    it('is the one beside the ribbon for a mission not yet gone out for, whichever way they went by last', () => {
+      const kit = parcel();
+      const [near, far] = fromTheRibbon(kit);
+      expect(fromTheRibbon(kit).length).toBeGreaterThan(1);
+      expect(near.away).toBeLessThan(far.away);
+      expect(landingToOpenOn(kit, null)).toBe(near.id);
+      for (const { id } of edgeWays(kit)) {
+        expect(landingToOpenOn(kit, { id, errandId: 'bolthole-key' })).toBe(near.id);
+      }
+    });
+
+    it('is the one they chose last time, out for the same thing again', () => {
+      const kit = parcel();
+      const far = edgeWays(kit).find(({ id }) => id === fromTheRibbon(kit).at(-1)!.id)!.id;
+      kit.flow.chooseInsertion(far);
+      const last = landingJumpedFrom(kit);
+      expect(last).toEqual({ id: far, errandId: 'oaks-parcel' });
+      expect(landingToOpenOn(parcel(), last)).toBe(far);
+    });
+
+    it('is the one they went by last with no mission out, and never one no longer offered', () => {
+      const kit = kitOn({ ...raided(30), cloudEarned: CLOUD_BANK_COUNT, cloudLifted: CLOUD_BANK_COUNT, firstContractExtracted: true, reachedInsertions: ['greystone-vale-stepping-stones'] });
+      expect(new RaidOutlook(kit.game, {}).missionAt(kit.flow.insertionId)).toBeUndefined();
+      const last = requireInsertion('greystone-vale-stepping-stones').id;
+      expect(edgeWays(kit).map(({ id }) => id)).toContain(last);
+      expect(last).not.toBe(kit.flow.insertionId);
+      expect(landingToOpenOn(kit, { id: last, errandId: undefined })).toBe(last);
+      expect(landingToOpenOn(kit, { id: 'viridian-forest', errandId: undefined })).toBe(kit.flow.insertionId);
+      expect(landingToOpenOn(kit, null)).toBe(kit.flow.insertionId);
+    });
   });
 });

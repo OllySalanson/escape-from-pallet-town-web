@@ -412,6 +412,7 @@ import { ArenaView } from '../base/arenaView';
 import { SLIDE_AFTER_MS, slideRound } from '../base/arenaWalk';
 import { ValeOverviewView } from '../base/valeOverviewView';
 import { SeaTelescopeView } from '../base/seaTelescopeView';
+import { landingJumpedFrom, landingToOpenOn, type LastLanding } from '../base/edgeShown';
 import { everyGymBeatenDue, everyGymBeatenLines, valeBadges } from '../base/everyGymBeaten';
 import { CheerView, everyGymBeatenShow, harbourAwakeShow, type CheerShow } from '../base/cheerView';
 import { HARBOUR_AWAKE_LINES, harbourAwakeDue } from '../base/harbourAwake';
@@ -428,7 +429,7 @@ import { ArenaPortalView, PORTAL_SIGN_DEPTH } from '../base/arenaPortalView';
 import { PORTAL_OPEN_MS, portalShapeFor, REPLAY_ZOOM_MS } from '../base/arenaPortal';
 import { RunnerWayMarks, type ScreenRect, YardWayMark } from '../base/wayMark';
 import { flashScreen } from '../ui/screenFlash';
-import { BREATH_LISTENS_AFTER_MS, betOf, breathMs, railStamps, wordsUpAt, type AtRisk, type RailBet, type StakeThing } from '../base/heldBreath';
+import { BREATH_LISTENS_AFTER_MS, betOf, breathTimes, railStamps, wordsUpAt, type AtRisk, type BreathTimes, type RailBet, type StakeThing } from '../base/heldBreath';
 import { STANDS_HEIGHT, STANDS_ORIGIN, STANDS_WIDTH } from '../base/arenaStands';
 import { ARENA_RIM, RUNNER_AT_THE_RAIL, fenceBeside, isAtRim, landingBelow, rimTileOver, type RimLanding } from '../base/arenaRim';
 import { whatOakOwes, whereHeGoesOnTo } from '../base/comingBack';
@@ -613,8 +614,8 @@ const FIGURE_HEIGHT = CHARACTER_FEET_PIXEL_Y - CHARACTER_HEAD_PIXEL_Y + 1;
 
 /** The rim tile this page last jumped from: where a raid's ending puts the player back. */
 let lastJumpedFrom: GridPosition | null = null;
-/** The way in this page last went by: chosen again when the hall is next walked into, while it is still one. */
-let lastLandedBy: RunInsertionId | null = null;
+/** The way in this page last went by, and what for: what the hall next opens on (`landingToOpenOn`). */
+let lastLandedBy: LastLanding | null = null;
 /** What the keys do at the edge, for the controls bar (`base/atTheEdge.ts`). */
 const EDGE_HINT = '[SPACE] JUMP   [P] TEAM   [B] THINGS   [ESC] BACK';
 const NO_EDGE_PRESSES: EdgePresses = { left: false, right: false, up: false, down: false, jump: false, back: false, team: false, things: false };
@@ -1241,7 +1242,7 @@ export class BaseScene extends Phaser.Scene {
     /** How far the arrow keys have drifted whoever is falling. */
     steer: { readonly x: number; readonly y: number };
     /** On the rail, before the hop, with the hall holding its breath (`base/heldBreath.ts`). */
-    breath: { elapsedMs: number; readonly ms: number; readonly words: number; cut: boolean } | null;
+    breath: { elapsedMs: number; readonly times: BreathTimes; cut: boolean } | null;
     /** How big a bet the house takes this for. */
     bet: RailBet;
   } | null = null;
@@ -3167,7 +3168,8 @@ export class BaseScene extends Phaser.Scene {
    * pit shows the room's map and only its ways in, whatever else this save has.
    */
   private openTheHall(game: RestoredGame): ArenaView {
-    const flow = flowAcrossABout ?? flowForGame(game);
+    const acrossABout = flowAcrossABout;
+    const flow = acrossABout ?? flowForGame(game);
     flowAcrossABout = null;
     flow.packSomebodyIfBenchEmpty();
     const held = heldRoomMapId();
@@ -3177,8 +3179,8 @@ export class BaseScene extends Phaser.Scene {
         flow.chooseInsertion(there.id);
       }
       friendRoom()?.atLab();
-    } else if (lastLandedBy !== null && offeredInsertions(game.raidProgress).some(({ id }) => id === lastLandedBy)) {
-      flow.chooseInsertion(lastLandedBy);
+    } else if (!acrossABout) {
+      flow.chooseInsertion(landingToOpenOn({ game, flow, picks: {} }, lastLandedBy));
     }
     this.kit = {
       game,
@@ -3889,7 +3891,7 @@ export class BaseScene extends Phaser.Scene {
     arena.rememberBelow();
     // Home again they stand before the gate and not in it: in it, the edge is what they are looking at.
     lastJumpedFrom = isGateTile(this.currentTile) ? { x: this.currentTile.x, y: this.currentTile.y + 1 } : { ...this.currentTile };
-    lastLandedBy = this.kit?.flow.insertionId ?? null;
+    lastLandedBy = this.kit ? landingJumpedFrom(this.kit) : null;
     const fence = fenceBeside(this.currentTile) ?? nextTileFromDirection(this.currentTile, this.facing);
     this.facing = facingTowards(this.currentTile, fence);
     this.standStill();
@@ -3934,7 +3936,7 @@ export class BaseScene extends Phaser.Scene {
     this.jump.bet = risk ? betOf(risk) : 'nothing';
     const lines = this.jump.dive?.stakesAre(words, feedbackTabOverGame(this.game?.canvas, this.scale?.gameSize)) ?? words.length;
     if (lines > 0) {
-      this.jump.breath = { elapsedMs: 0, ms: breathMs(lines), words: lines, cut: false };
+      this.jump.breath = { elapsedMs: 0, times: breathTimes(words.slice(0, lines), raidsDeployed(this.savedGame.raidProgress)), cut: false };
       arena.holdBreath(true);
       const rising = moodOnTheRail(this.jump.bet);
       if (rising) {
@@ -4100,10 +4102,10 @@ export class BaseScene extends Phaser.Scene {
       return;
     }
     breath.elapsedMs += deltaMs;
-    const up = wordsUpAt(breath.elapsedMs, breath.words);
+    const up = wordsUpAt(breath.elapsedMs, breath.times);
     jump.dive?.stakesUp(up.count, up.newestMs);
     const pressed = this.anyKeyPressed();
-    if (breath.cut || breath.elapsedMs >= breath.ms || (pressed && breath.elapsedMs > BREATH_LISTENS_AFTER_MS)) {
+    if (breath.cut || breath.elapsedMs >= breath.times.overMs || (pressed && breath.elapsedMs > BREATH_LISTENS_AFTER_MS)) {
       jump.breath = null;
       jump.dive?.stakesGone();
       this.arena?.holdBreath(false);

@@ -62,7 +62,7 @@ try {
   };
   // The held breath is over in a second and is what the picture is for.
   const watchTheRail = async () => {
-    if (shots && (await page.evaluate(`(() => { const b = ${GAME}.scene.getScene('base'); const breath = b?.jump?.breath; return Boolean(breath && breath.elapsedMs > breath.ms - 300); })()`))) {
+    if (shots && (await page.evaluate(`(() => { const b = ${GAME}.scene.getScene('base'); const breath = b?.jump?.breath; return Boolean(breath && breath.elapsedMs > breath.times.overMs - 300); })()`))) {
       await shot(`rail-${results.length + 1}`);
     }
   };

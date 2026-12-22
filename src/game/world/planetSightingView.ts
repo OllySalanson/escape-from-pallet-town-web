@@ -3,10 +3,22 @@ import { audioManager } from '../audio/AudioManager';
 import { ScriptedWalker } from '../base/scriptedWalker';
 import { SpeechBubble, type BubbleBox } from '../base/speechBubble';
 import type { Direction, GridPosition } from '../movement/gridMovement';
-import { CHARACTER_HEAD_PIXEL_Y } from '../playerFrames';
+import { CHARACTER_FEET_PIXEL_Y, CHARACTER_HEAD_PIXEL_Y } from '../playerFrames';
 import { TILE_SIZE } from '../worldMap';
 import { atRow, FIGURE_BAND } from './depths';
-import { DROP_LANDS_MS, dropHeight, dropShare, HELD_HEIGHT, RUN_AT_MS, RUN_STEP_MS, SHOUT_AT_MS, WORDS_FOR_MS, type PlanetSighting } from './planetSightings';
+import {
+  DROP_LANDS_MS,
+  dropHeight,
+  dropShare,
+  HELD_HEIGHT,
+  RUN_AT_MS,
+  RUN_STEP_MS,
+  RUNS_BEHIND,
+  SHOUT_AT_MS,
+  WORDS_FOR_MS,
+  type PlanetPass,
+  type PlanetSighting,
+} from './planetSightings';
 
 /** A lookout's look round: this way and that, and long enough each way to be a look. */
 const LOOKS: readonly Direction[] = ['down', 'left', 'down', 'right'];
@@ -20,6 +32,25 @@ export interface PlanetEye {
   readonly right: number;
   readonly top: number;
   readonly bottom: number;
+}
+
+/** Whether somebody drawn there is whole on the screen. */
+const whollyOn = ({ x, y }: { readonly x: number; readonly y: number }, eye: PlanetEye): boolean =>
+  x >= eye.left && x + TILE_SIZE <= eye.right && y >= eye.top && y + TILE_SIZE * 2 <= eye.bottom;
+
+/** Whether nothing of them, nor of what is over their head, is. */
+const isOff = ({ x, y }: { readonly x: number; readonly y: number }, eye: PlanetEye): boolean =>
+  x + TILE_SIZE <= eye.left || x >= eye.right || y + TILE_SIZE * 2 <= eye.top || y - TILE_SIZE >= eye.bottom;
+
+/**
+ * Words over somebody's head - and still on the screen, at the edge they went
+ * off by, once they are away: they run faster than their words are read.
+ */
+function seatWords(bubble: SpeechBubble, at: { readonly x: number; readonly y: number }, eye: PlanetEye, clearOf: () => readonly BubbleBox[]): void {
+  const within = (value: number, least: number, most: number): number => Math.min(most, Math.max(least, value));
+  const x = within(at.x + TILE_SIZE / 2, eye.left + EDGE, eye.right - EDGE);
+  const tip = within(at.y + CHARACTER_HEAD_PIXEL_Y, eye.top + bubble.height + EDGE * 2, eye.bottom - EDGE);
+  bubble.place(x, Math.round(tip), null, clearOf());
 }
 
 export interface PlanetSightingOptions {
@@ -90,13 +121,14 @@ export class PlanetSightingView {
   public update(deltaMs: number, eye: PlanetEye, clearOf: () => readonly BubbleBox[]): void {
     this.speak(deltaMs, eye);
     this.act(deltaMs);
-    this.seatTheWords(eye, clearOf);
+    if (this.bubble) {
+      seatWords(this.bubble, this.figures[0].drawnAt, eye, clearOf);
+    }
   }
 
   /** Their words: from when they are on the screen if they are to be overheard, else as they go, and until they are read. */
   private speak(deltaMs: number, eye: PlanetEye): void {
-    const { x, y } = this.figures[0].drawnAt;
-    const onScreen = x >= eye.left && x + TILE_SIZE <= eye.right && y >= eye.top && y + TILE_SIZE * 2 <= eye.bottom;
+    const onScreen = whollyOn(this.figures[0].drawnAt, eye);
     if (this.spokenMs !== null && !this.seen && !onScreen) {
       // Walked away from before they saw anybody: said again to whoever comes back.
       this.hush();
@@ -157,21 +189,6 @@ export class PlanetSightingView {
     this.figures.forEach((figure) => figure.destroy());
   }
 
-  /**
-   * Over the first one's head - and still on the screen, at the edge they went
-   * off by, once they are away: they run faster than their words are read.
-   */
-  private seatTheWords(eye: PlanetEye, clearOf: () => readonly BubbleBox[]): void {
-    if (!this.bubble) {
-      return;
-    }
-    const at = this.figures[0].drawnAt;
-    const within = (value: number, least: number, most: number): number => Math.min(most, Math.max(least, value));
-    const x = within(at.x + TILE_SIZE / 2, eye.left + EDGE, eye.right - EDGE);
-    const tip = within(at.y + CHARACTER_HEAD_PIXEL_Y, eye.top + this.bubble.height + EDGE * 2, eye.bottom - EDGE);
-    this.bubble.place(x, Math.round(tip), null, clearOf());
-  }
-
   /** The thing this much of the way (0 to 1) from over their head to where it lies, and this high off the ground, its light with it. */
   private holdTheThing(share: number, height: number): void {
     const { thing, stands } = this.options;
@@ -197,5 +214,126 @@ export class PlanetSightingView {
   private dropMarks(): void {
     this.marks.forEach((mark) => mark.destroy());
     this.marks = [];
+  }
+}
+
+export interface PlanetPassOptions {
+  readonly sighting: PlanetSighting;
+  readonly pass: PlanetPass;
+  readonly says: string;
+  /** The picture of the thing, for over the first one's head. */
+  readonly thing: Phaser.GameObjects.Image;
+  /** The browser asks for reduced motion: they stand where they would have come out, and are gone. */
+  readonly still: boolean;
+}
+
+/** TEAM PLANET running by with a mission's thing, on the way to where they are met over it (`runPast`). */
+export class PlanetPassView {
+  private readonly scene: Phaser.Scene;
+  private readonly options: PlanetPassOptions;
+  private readonly figures: readonly ScriptedWalker[];
+  /** Which of them have been on the screen: off it again, they are gone. */
+  private readonly shown = new Set<ScriptedWalker>();
+  private bubble: SpeechBubble | null = null;
+  private spokenMs: number | null = null;
+
+  public constructor(scene: Phaser.Scene, options: PlanetPassOptions) {
+    this.scene = scene;
+    this.options = options;
+    const { sighting, still, pass } = options;
+    const { path, joins } = pass;
+    this.figures = sighting.who.slice(0, 2).map((design, index) => {
+      const starts = (still ? joins : RUNS_BEHIND) - index * RUNS_BEHIND;
+      const figure = ScriptedWalker.standing(scene, design, path[starts], 'down', RUN_STEP_MS);
+      if (!still) {
+        figure.walk(path.slice(starts), () => figure.fadeOut());
+      }
+      return figure;
+    });
+    this.carryTheThing();
+  }
+
+  /** Whether the first of them has been on the screen, so this was them going by. */
+  public get seen(): boolean {
+    return this.shown.has(this.figures[0]);
+  }
+
+  /** All of them off, and nothing left to say. */
+  public get gone(): boolean {
+    return !this.bubble && this.figures.every((figure) => figure.gone);
+  }
+
+  /** A frame of it, `clearOf` being what their words may not cover. */
+  public update(deltaMs: number, eye: PlanetEye, clearOf: () => readonly BubbleBox[]): void {
+    for (const figure of this.figures) {
+      figure.update(deltaMs, () => false);
+      if (whollyOn(figure.drawnAt, eye)) {
+        this.shown.add(figure);
+      } else if (this.shown.has(figure) && !figure.gone && isOff(figure.drawnAt, eye)) {
+        figure.destroy();
+      }
+    }
+    this.carryTheThing();
+    this.speak(deltaMs);
+    if (this.bubble) {
+      seatWords(this.bubble, this.speaker.drawnAt, eye, () => [...clearOf(), ...this.heldThing()]);
+    }
+  }
+
+  /**
+   * Whoever shouts is the one at the back, with nothing in hand: over the head
+   * of the first, their words were drawn on top of the very thing to be chased.
+   */
+  private get speaker(): ScriptedWalker {
+    return this.figures[this.figures.length - 1];
+  }
+
+  /** Where the thing is held over the first one's head, for the words to keep clear of. */
+  private heldThing(): BubbleBox[] {
+    const { x, y, visible } = this.options.thing;
+    return visible ? [{ x: x - TILE_SIZE / 2, y: y - TILE_SIZE / 2, width: TILE_SIZE, height: TILE_SIZE }] : [];
+  }
+
+  /** Their words, from when whoever shouts them is on the screen and until they are read. */
+  private speak(deltaMs: number): void {
+    if (this.spokenMs === null) {
+      if (this.shown.has(this.speaker)) {
+        this.spokenMs = 0;
+        this.bubble = new SpeechBubble(this.scene).say(this.options.says);
+        audioManager.play('flee');
+      }
+      return;
+    }
+    this.spokenMs += deltaMs;
+    if (this.bubble && this.spokenMs >= WORDS_FOR_MS) {
+      this.bubble.destroy();
+      this.bubble = null;
+      if (this.options.still) {
+        this.figures.forEach((figure) => figure.fadeOut());
+      }
+    }
+  }
+
+  /** Over the first one's head, up a pixel on every other step as they run. */
+  private carryTheThing(): void {
+    const { thing } = this.options;
+    const [first] = this.figures;
+    if (first.gone) {
+      thing.setVisible(false);
+      return;
+    }
+    const { x, y } = first.drawnAt;
+    const jolt = first.toward ? Math.abs(first.tile.x + first.tile.y) % 2 : 0;
+    const row = Math.max(first.tile.y, first.toward?.y ?? first.tile.y);
+    thing
+      .setPosition(x + TILE_SIZE / 2, y + CHARACTER_FEET_PIXEL_Y - TILE_SIZE / 2 - HELD_HEIGHT - jolt)
+      .setDepth(atRow(FIGURE_BAND, row) + 0.0004);
+  }
+
+  public destroy(): void {
+    this.bubble?.destroy();
+    this.bubble = null;
+    this.figures.forEach((figure) => figure.destroy());
+    this.options.thing.destroy();
   }
 }
