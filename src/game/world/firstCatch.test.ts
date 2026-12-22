@@ -18,6 +18,7 @@ import {
   firstCatchFigures,
   FIRST_CATCH_LANDING_LINES,
   missedCatchCallsTheKeeperLines,
+  firstCatchWalks,
   offersTheFirstCatch,
   owesTheFirstCatch,
   rideHeldWords,
@@ -114,6 +115,13 @@ describe('a save that has still caught nothing', () => {
     expect(offersTheFirstCatch({ stagedChase: true })).toBe(true);
     expect(offersTheFirstCatch({})).toBe(false);
     expect(offersTheFirstCatch(undefined)).toBe(false);
+  });
+
+  it('walks its very first catch out if the pack is full, and no other', () => {
+    expect(firstCatchWalks({ stagedChase: true }, [])).toBe(true);
+    expect(firstCatchWalks({ catchLesson: true }, [])).toBe(true);
+    expect(firstCatchWalks({ catchLesson: true }, ['a pidgey'])).toBe(false);
+    expect(firstCatchWalks({}, [])).toBe(false);
   });
 });
 
