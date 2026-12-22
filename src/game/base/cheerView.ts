@@ -1,4 +1,4 @@
-import type Phaser from 'phaser';
+import Phaser from 'phaser';
 import { audioManager } from '../audio/AudioManager';
 import type { SoundEffectName } from '../audio/soundEffects';
 import { iconTextureKey, itemIconName } from '../ui/icons';
