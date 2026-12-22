@@ -11,7 +11,7 @@ import { tileReader, withDoorway, type PropDefinition } from '../world/tileset/c
  * board, THE PROMENADE DERBY's start board, THE DIG's sign on the sand and
  * THE FISHING DERBY's board at the pier head, the POKéMON JUMP and BERRY PICKING cabinets inside, THE BATTLE
  * ARENA (Saffron's Fighting Dojo with BATTLE ARENA on a board across its front), and four of Brock's builds:
- * THE MAST's lattice aerial, THE HARBOUR LIGHT, THE SECOND MACHINE's tent and THE WARD's cabin.
+ * THE RADIO MAST's lattice aerial, THE BEACON, HEALING MACHINE II's tent and THE WARD's cabin.
  * Numbered from 20000, clear of every other sheet the loader fetches
  * (`catalogue.test.ts` holds the whole list apart).
  */

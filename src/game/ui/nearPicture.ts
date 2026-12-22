@@ -1,5 +1,5 @@
 import type Phaser from 'phaser';
-import { FINE_SCALE, fineFigure } from './fineFigure';
+import { FINE_SCALE, fineFigure, type FigurePixels } from './fineFigure';
 import type { NearPicture } from './rescueScreen';
 
 /** Made once and kept for the page: the same texture, the same picture. */
@@ -21,9 +21,15 @@ function cutOut(scene: Phaser.Scene, texture: string, frame?: number): CanvasRen
   return context;
 }
 
+/** Something more done to a picture once it is drawn this near, by a name of its own to be kept under. */
+export interface DrawnOver {
+  readonly called: string;
+  readonly by: (figure: FigurePixels) => FigurePixels;
+}
+
 /** One of the game's small pictures drawn again for being seen this near (`ui/fineFigure.ts`), for a screen on the page. */
-export function nearPicture(scene: Phaser.Scene, texture: string, frame?: number): NearPicture {
-  const key = `${texture}:${frame ?? ''}`;
+export function nearPicture(scene: Phaser.Scene, texture: string, frame?: number, over?: DrawnOver): NearPicture {
+  const key = `${texture}:${frame ?? ''}:${over?.called ?? ''}`;
   const known = made.get(key);
   if (known) {
     return known;
@@ -32,7 +38,8 @@ export function nearPicture(scene: Phaser.Scene, texture: string, frame?: number
   if (!small) {
     return NOTHING;
   }
-  const fine = fineFigure(small.getImageData(0, 0, small.canvas.width, small.canvas.height));
+  const near = fineFigure(small.getImageData(0, 0, small.canvas.width, small.canvas.height));
+  const fine = over ? over.by(near) : near;
   const canvas = Object.assign(document.createElement('canvas'), { width: fine.width, height: fine.height });
   const context = canvas.getContext('2d');
   const image = context?.createImageData(fine.width, fine.height);

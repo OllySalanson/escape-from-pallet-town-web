@@ -92,6 +92,13 @@ export class MenuOverlay {
    */
   public stickyPreview = false;
 
+  /**
+   * How long the pointer has to stay on a thing before `onPointed` hears of it,
+   * in milliseconds: one crossed on the way to a button is not one asked about.
+   */
+  public pointerRests = 0;
+  private resting: ReturnType<typeof setTimeout> | undefined;
+
   /** What the pointer last rested on, by its focus key and what it shows, while a sticky preview holds it. */
   private look: { readonly key: string | null; readonly shows: string | undefined } | null = null;
   /** Whether the cursor is being put back by the screen itself rather than moved by the player. */
@@ -190,6 +197,7 @@ export class MenuOverlay {
       if (this.stepping) {
         return;
       }
+      clearTimeout(this.resting);
       this.pointer.cursorMoved();
       this.showHelpFor(control);
     };
@@ -200,9 +208,12 @@ export class MenuOverlay {
       // The pane a row shows and the help bar both answer what is pointed at,
       // and the cursor's again once the pointer leaves: pointing is a question.
       help: (control) => this.showHelpFor(control),
-      pointed: (control) => this.lookAt(control),
+      pointed: (control) => this.restOn(control),
       sticky: () => this.stickyPreview,
-      line: (control) => this.writeHelp(control),
+      line: (control) => {
+        clearTimeout(this.resting);
+        this.writeHelp(control);
+      },
       cursor: () => {
         const active = document.activeElement;
         return active instanceof HTMLElement && this.root.contains(active) ? active : null;
@@ -265,6 +276,7 @@ export class MenuOverlay {
     }
     this.gone = true;
     this.forgetScene();
+    clearTimeout(this.resting);
     this.arrival?.disconnect();
     this.boxWatch?.disconnect();
     if (this.cursorFrame !== undefined) {
@@ -687,6 +699,16 @@ export class MenuOverlay {
     // Focus that did not move fires no event, and the help bar was just rebuilt.
     this.showHelpFor(control);
     this.answerLook();
+  }
+
+  /** The pointer is over a control, or off them all: heard of once it has stayed there as long as the screen asks (`pointerRests`). */
+  private restOn(control: HTMLElement | null): void {
+    clearTimeout(this.resting);
+    if (control && this.pointerRests > 0) {
+      this.resting = setTimeout(() => this.lookAt(control), this.pointerRests);
+    } else {
+      this.lookAt(control);
+    }
   }
 
   /**

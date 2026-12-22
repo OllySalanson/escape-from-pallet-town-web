@@ -48,7 +48,7 @@ import { formatRecoveryClock, RECOVERY_REVIVE_MS, recoveryPrices } from './recov
  * `../run/runGeneration`. A save can therefore never disagree with the ladder.
  *
  * Everything here is a pure function over the stash, so the rules about what
- * may be spent are testable without Phaser; `HubScene` only renders them and
+ * may be spent are testable without Phaser; `scenes/WorkshopScene.ts` only shows them and
  * `SaveManager.buildWorkshopUpgrade()` is the one path that spends.
  */
 
@@ -68,19 +68,11 @@ export interface WorkshopUpgrade {
    */
   readonly name: string;
   /**
-   * What it does, in the one short line the ladder has room for. It is the
-   * rung's own line on the ladder, built or not: what a thing does is its
-   * identity, and identity does not change when you pay for it.
+   * What it does, in the one short line his workshop's foot has room for,
+   * built or not: what a thing does is its identity, and identity does not
+   * change when you pay for it.
    */
   readonly effect: string;
-  /**
-   * What `effect` leaves out, read in the pane under the ladder and again on
-   * the payment screen. Never a restatement of `effect`, which is printed
-   * directly above it.
-   */
-  readonly detail: string;
-  /** One of the shared 16x16 icons in `../ui/icons`, by file name. */
-  readonly icon: string;
   /** The upgrade that must already stand before this one is offered. */
   readonly requires?: string;
   readonly cost: WorkshopCost;
@@ -127,11 +119,8 @@ const MACHINE_II_SHARE = 0.15;
 export const WORKSHOP_UPGRADES: readonly WorkshopUpgrade[] = [
   {
     id: 'radio-mast',
-    icon: 'radio-mast',
     name: 'Radio Mast',
-    effect: 'Oak’s wireless shows the hunter’s team, and how strong it is.',
-    detail:
-      'On Oak’s wireless (O) a hunter’s Pokémon are dark shapes. With the mast they are seen in colour, and Oak says how their best level stands against yours. Information only: the hunter is not slowed.',
+    effect: 'OAK’s wireless shows the hunter’s team, and how strong it is.',
     cost: {
       supplies: [
         { itemId: 'radio-valve', quantity: 3 },
@@ -142,11 +131,9 @@ export const WORKSHOP_UPGRADES: readonly WorkshopUpgrade[] = [
   },
   {
     id: 'beacon',
-    icon: 'extraction-open',
     name: 'Beacon',
     // Halfway, not "late": it opens at `BEACON_UNLOCK_SHARE` of the clock.
     effect: 'Halfway through a raid, the spot you landed on is a way out too.',
-    detail: 'It marks where you land on every map, and opens halfway through the raid clock.',
     cost: {
       supplies: [
         { itemId: 'lamp-oil', quantity: 4 },
@@ -157,14 +144,12 @@ export const WORKSHOP_UPGRADES: readonly WorkshopUpgrade[] = [
   },
   {
     id: 'secure-locker-1',
-    icon: 'supply-crate',
     // One name a build, said the same at its bay, by Brock and on its card:
     // the room called this THE FIRST LOCKER, Brock "Secure locker I" and the
     // card LOCKER I (the harbour critic tour, 26 Nov 2026). And it is named for
     // the place it makes bigger: nobody wants a friend put in a locker (Olly, 3 Dec 2026).
     name: 'Rescue I',
-    effect: 'Two more squares in RESCUE.',
-    detail: 'More of what you carry comes home from every raid - even a lost one.',
+    effect: 'RESCUE can keep a POKéMON that has evolved once.',
     cost: {
       supplies: [{ itemId: 'parts-crate', quantity: 4 }],
     },
@@ -172,11 +157,8 @@ export const WORKSHOP_UPGRADES: readonly WorkshopUpgrade[] = [
   },
   {
     id: 'secure-locker-2',
-    icon: 'supply-crate',
     name: 'Rescue II',
-    effect: 'A second protected Pokémon, and the room for it.',
-    detail:
-      'A Pokémon takes four squares, so the slot alone would have been a promise RESCUE could not keep: it brings a column with it.',
+    effect: 'RESCUE can keep two POKéMON.',
     requires: 'secure-locker-1',
     cost: {
       supplies: [
@@ -195,10 +177,8 @@ export const WORKSHOP_UPGRADES: readonly WorkshopUpgrade[] = [
     // not a name anybody reads. Renaming one would quietly un-build it on
     // every existing save, which is a worse price than a stale word.
     id: 'recovery-bay-1',
-    icon: 'super-potion',
     name: 'Healing Machine I',
-    effect: `Bringing a Pokémon round from a faint costs ${formatRecoveryClock(recoveryPrices(MACHINE_I_SHARE).reviveMs)} of your next raid, not ${formatRecoveryClock(RECOVERY_REVIVE_MS)}.`,
-    detail: 'Brock fits the Center with a better machine: bringing a Pokémon round from a faint - the one thing Joy charges for - costs under half the raid time.',
+    effect: `A fainted POKéMON costs ${formatRecoveryClock(recoveryPrices(MACHINE_I_SHARE).reviveMs)} of your next raid, not ${formatRecoveryClock(RECOVERY_REVIVE_MS)}.`,
     cost: { supplies: [{ itemId: 'linen-roll', quantity: 4 }] },
     // Since HP and status were made free, a revive is all a machine can cut,
     // and a quarter off 0:35 was ten seconds a faint for four linen - a rung
@@ -207,10 +187,8 @@ export const WORKSHOP_UPGRADES: readonly WorkshopUpgrade[] = [
   },
   {
     id: 'recovery-bay-2',
-    icon: 'super-potion',
     name: 'Healing Machine II',
-    effect: `Bringing a Pokémon round from a faint costs ${formatRecoveryClock(recoveryPrices(MACHINE_II_SHARE).reviveMs)} of your next raid.`,
-    detail: 'A second machine beside the first: bringing a Pokémon round from a faint takes five seconds of the next raid, the least any treatment costs. Only the ward is quicker.',
+    effect: `A fainted POKéMON costs ${formatRecoveryClock(recoveryPrices(MACHINE_II_SHARE).reviveMs)} of your next raid.`,
     requires: 'recovery-bay-1',
     cost: {
       supplies: [
@@ -224,12 +202,9 @@ export const WORKSHOP_UPGRADES: readonly WorkshopUpgrade[] = [
   },
   {
     id: 'quarantine-ward',
-    icon: 'antidote',
     // "Quarantine" was left over from when it cured status, which is free now.
     name: 'The Ward',
-    effect: 'Between raids, three fainted Pokémon brought round free.',
-    detail:
-      'Between raids, Joy brings up to three fainted Pokémon round free of clock: a whole raid party back from a wipe, for nothing.',
+    effect: 'Three fainted POKéMON brought round free after every raid.',
     cost: {
       supplies: [
         { itemId: 'linen-roll', quantity: 2 },

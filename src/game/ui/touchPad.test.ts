@@ -134,6 +134,11 @@ describe('the touch pad', () => {
     expect(padKeys([{ touchShortcuts: () => withMoment(standing, spaceInHint('')) }], [], '').map(({ label }) => label)).toEqual(['OAK', 'LOOK', 'PACK', 'TEAM', 'MAP']);
   });
 
+  it('never offers an arrow, which the d-pad beside it is', () => {
+    const placing = { touchShortcuts: () => [{ code: 'ArrowLeft', label: 'PLACE' }, { code: 'ArrowRight', label: 'PLACE' }, { code: 'Enter', label: 'BUILD IT' }] };
+    expect(padKeys([placing], [], '').map(({ label }) => label)).toEqual(['BUILD IT']);
+  });
+
   it('keeps every standing key in its place, with the keys a moment adds after them', () => {
     const oak = { code: 'KeyO', label: 'OAK' };
     const look = { code: 'KeyL', label: 'LOOK' };
