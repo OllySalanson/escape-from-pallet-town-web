@@ -14,7 +14,7 @@ Each bar is a tenth of a second of the same first raid's run home, on a laptop. 
 
 A sound under every step is a patter, and the game has left one out on purpose until now. So:
 
-- **It is a stride.** One foot is heard every third tile, and every other tile with a hunter after you. Nobody walks any faster.
+- **It is a stride.** One foot is heard every third tile, and every other tile with a hunter after you. Nobody walks any faster, and there are never two feet on two tiles running, however often the ground changes.
 - **It gets out of the way.** You hear your feet as you set off and as the ground changes, and then they sink. A hunter brings them back.
 - **No two in a row are the same foot.** One comes down harder, and neither is ever quite as it was.
 - **They are the quietest thing in the raid.** At their loudest they are 16 decibels under the middle sound effect, and they cut nothing else short.
