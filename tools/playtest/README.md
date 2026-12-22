@@ -695,6 +695,10 @@ partner between them (the key is his). Every claim is checked; `--before` names
 the pictures for a build from before the fixes, where the claims fail
 (`docs/screens/fresh-player-beats/`).
 
+`sameLanding.mjs <test-mode build url> <out dir> [--raids=3,4,5,6] [--seeds=1,3] [--phone=portrait|small | --window=WxH]`
+lands at THE HERON HIDE raid after raid: the BURNER's WIFE must call something new each time, and the hide itself, searched
+on two raids, holds one small thing more on the first of them.
+
 `payday.mjs <test-mode build url> <out dir> [--part=payday|pile|meowth|name|title] [--phone=portrait|small | --window=WxH] [--seed=7]`
 beats SORE LOSER RUFUS with a pack too full for the prize and checks the sums it is told in, puts two things down and
 checks they do not open themselves, meets mission 2's MEOWTH, waits over a nickname with an eye on the clock, and reads
