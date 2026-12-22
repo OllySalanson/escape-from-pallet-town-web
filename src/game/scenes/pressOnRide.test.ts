@@ -31,9 +31,8 @@ const map = getWorldMap('greystone-vale');
 const gate = (label: string): ExtractionPoint => extractionPointsOn('greystone-vale').find((each) => each.label === label)!;
 
 interface Pressed {
-  pressed: boolean;
-  isInteractionPressed(): boolean;
-  tryInteract(): void;
+  notePress(): void;
+  tryInteract(tapped?: boolean): void;
   hintHere(): string;
   facing: string;
   time: { now: number; startTime: number };
@@ -57,8 +56,6 @@ function besideRide(label: string, dx: number, dy: number, more: object = {}) {
     time: { now: 60_000, startTime: 0 },
     pressedAtMs: 0,
     pressedBeforeMs: 0,
-    controls: { interact: ['SPACE'] },
-    keyPresses: { justPressed: () => true },
     bag: { count: () => 0 },
     extractionPointsForCurrentMap: () => extractionPointsOn('greystone-vale'),
     extractionMarkers: [{ point, ride: { shaken: { x: 0, y: 0 }, refuse: (...args: unknown[]) => refused.push(args) } }],
@@ -91,12 +88,11 @@ function besideRide(label: string, dx: number, dy: number, more: object = {}) {
     ...more,
   });
   const driven = scene as unknown as Pressed;
-  /** SPACE, so long after the raid began, as `update` asks for it. */
+  /** SPACE, at this time by the scene's clock. */
   const pressAt = (ms: number): void => {
     driven.time.now = ms;
-    if (driven.isInteractionPressed()) {
-      driven.tryInteract();
-    }
+    driven.notePress();
+    driven.tryInteract();
   };
   return { scene: driven, left, refused, said, fished, pressAt };
 }
@@ -155,6 +151,15 @@ describe('SPACE beside a ride home', () => {
     expect(left).toEqual([]);
   });
 
+  it('is not what a finger was for: somebody tapped who had walked off when the player got there', () => {
+    const { scene, left, pressAt } = besideRide('WESTWARD ROAD', 1, 0);
+    scene.time.now = 60_000;
+    scene.tryInteract(true);
+    expect(left).toEqual([]);
+    pressAt(61_000);
+    expect(left).toEqual(['WESTWARD ROAD']);
+  });
+
   it('fishes instead with a rod in the pack and the water faced, unless the water is the boat', () => {
     const { position } = gate("FISHERS' BOAT");
     const seaward = (['up', 'down', 'left', 'right'] as const).filter((facing) =>
@@ -178,7 +183,7 @@ describe('a run of presses beside a ride home', () => {
     const { scene, left, pressAt } = besideRide('WESTWARD ROAD', 1, 1);
     // The press that moved the last box on.
     scene.time.now = 60_000;
-    scene.isInteractionPressed();
+    scene.notePress();
     pressAt(60_000 + TAP_RUN_MS - 1);
     expect(left).toEqual([]);
     pressAt(60_000 + TAP_RUN_MS + 200);
@@ -197,7 +202,7 @@ describe('a run of presses beside a ride home', () => {
   it('is on it within half a second, however fast it is hammered', () => {
     const { scene, left, pressAt } = besideRide('WESTWARD ROAD', 1, 1);
     scene.time.now = 60_000;
-    scene.isInteractionPressed();
+    scene.notePress();
     for (let ms = 60_100; left.length === 0; ms += 100) {
       pressAt(ms);
       expect(ms).toBeLessThanOrEqual(60_000 + TAP_RUN_MS);

@@ -8808,19 +8808,17 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       }
     }
     this.controls.back.on('down', () => this.callOffTappedWalk());
+    this.controls.interact.forEach((key) => key.on('down', () => this.notePress()));
   }
 
+  /** SPACE went down, or a box was tapped on: the time of it, for `pressOnRide` to tell a press of its own from the end of a run. */
   private notePress(): void {
     this.pressedBeforeMs = this.pressedAtMs;
     this.pressedAtMs = this.time.now;
   }
 
   private isInteractionPressed(): boolean {
-    const pressed = this.controls.interact.some((key) => this.keyPresses.justPressed(key));
-    if (pressed) {
-      this.notePress();
-    }
-    return pressed;
+    return this.controls.interact.some((key) => this.keyPresses.justPressed(key));
   }
 
   /**
@@ -8836,9 +8834,6 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   private isDialogAdvancePressed(): boolean {
     const clicked = this.boxClicked;
     this.boxClicked = false;
-    if (clicked) {
-      this.notePress();
-    }
     if (this.isInteractionPressed() || clicked) {
       return true;
     }
@@ -9062,6 +9057,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     const clicked = (pointer: Phaser.Input.Pointer, over: readonly Phaser.GameObjects.GameObject[]): void => {
       const reading = this.dialogBox.visible || this.wireless !== undefined;
       this.boxClicked = reading && over.length === 0;
+      if (this.boxClicked) {
+        this.notePress();
+      }
       // An answer's own tap is its question's, and the question may be gone by now.
       if (reading || over.length > 0) {
         this.tapRun.spend({ x: pointer.x, y: pointer.y, atMs: this.time.now });
@@ -9275,7 +9273,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     }
     if (walk.answers) {
       this.walkMarker?.clear();
-      this.tryInteract();
+      this.tryInteract(true);
       return null;
     }
     this.walkMarker?.arrive();
@@ -9287,7 +9285,12 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     return null;
   }
 
-  private tryInteract(): void {
+  /**
+   * SPACE, on whatever the player faces. `tapped` is a finger's walk up to a
+   * thing instead, which is for that thing and never for a ride home beside it:
+   * somebody tapped may have walked off by the time the player is there.
+   */
+  private tryInteract(tapped = false): void {
     // Within a guard's reach the interact key is answered by the guard, whatever
     // it was pressed at: a player back beside it from a fight they ran from
     // faces the landmark it guards, and the landmark is had by beating it.
@@ -9382,7 +9385,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         this.dialogBox.showMessage(EMPTY_COUNTER_LINE);
         return;
       }
-      const ride = this.rideInReach(targetTile);
+      const ride = tapped ? undefined : this.rideInReach(targetTile);
       if (ride) {
         this.pressOnRide(ride);
         return;
