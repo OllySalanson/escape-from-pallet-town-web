@@ -217,8 +217,8 @@ describe('the hunter catching the player, as an authored beat', () => {
     expect(harness.scene.aceFlight).not.toBeNull();
     expect(fights).toEqual([]);
 
-    // Landed, the beat is over and the fight it was leading to starts.
-    expect(harness.scene.advanceCutscene(ACE_FLIGHT_MS)).toBe(false);
+    // Landed, the beat is over and the fight it was leading to starts, with the rest of the frame: handed on, it had the player caught again.
+    expect(harness.scene.advanceCutscene(ACE_FLIGHT_MS)).toBe(true);
     expect(harness.scene.cutscene).toBeUndefined();
     expect(fights).toEqual([expect.objectContaining({ hunterBattle: true })]);
   });
