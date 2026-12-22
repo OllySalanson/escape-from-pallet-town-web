@@ -10,6 +10,6 @@
 
 ## How these were made
 
-A raid in a test-mode build, stood three tiles from the ODDISH, and the arrow key held for 0.6 of a second after reaching it, as a hand does. Then SPACE.
+A raid in a test-mode build, stood two tiles from the ODDISH. The arrow key is held for 0.45 of a second, which walks up to it and bumps it, and let go. Half a second later comes SPACE, about as long as a hand takes.
 
-Each size was walked ten times. Before, the ODDISH was still there to press at most once in ten. After, it was there all ten times. Held against it for longer, it steps out of the way after a second and a half, so it never shuts anybody in.
+Ten walks were counted each time, on a laptop and on a phone. Before, the ODDISH was still there to press at most once in the ten. After, all ten times. With the key held down instead, it steps out of the way 1.5 seconds after the key goes down, so it never shuts anybody in.
