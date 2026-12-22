@@ -38,7 +38,7 @@ export const GENERATED_MOVES: Readonly<Record<string, MoveBase>> = {
   }),
   'acid': new MoveBase({
     name: 'Acid',
-    description: 'The foe is sprayed with a harsh, hide- melting acid that may lower DEFENSE.',
+    description: 'The foe is sprayed with a harsh, hide-melting acid that may lower DEFENSE.',
     type: PokemonType.Poison,
     power: 40,
     accuracy: 100,
@@ -409,7 +409,7 @@ export const GENERATED_MOVES: Readonly<Record<string, MoveBase>> = {
   }),
   'double-edge': new MoveBase({
     name: 'Double-Edge',
-    description: 'A reckless, life- risking tackle that also hurts the user a little.',
+    description: 'A reckless, life-risking tackle that also hurts the user a little.',
     type: PokemonType.Normal,
     power: 120,
     accuracy: 100,
@@ -1302,7 +1302,7 @@ export const GENERATED_MOVES: Readonly<Record<string, MoveBase>> = {
   }),
   'rain-dance': new MoveBase({
     name: 'Rain Dance',
-    description: 'A heavy rain falls for five turns, powering up WATER- type moves.',
+    description: 'A heavy rain falls for five turns, powering up WATER-type moves.',
     type: PokemonType.Water,
     power: 0,
     accuracy: 100,
@@ -1724,7 +1724,7 @@ export const GENERATED_MOVES: Readonly<Record<string, MoveBase>> = {
   }),
   'submission': new MoveBase({
     name: 'Submission',
-    description: 'A reckless, full- body throw attack that also hurts the user a little.',
+    description: 'A reckless, full-body throw attack that also hurts the user a little.',
     type: PokemonType.Fighting,
     power: 80,
     accuracy: 80,
@@ -1845,7 +1845,7 @@ export const GENERATED_MOVES: Readonly<Record<string, MoveBase>> = {
   }),
   'take-down': new MoveBase({
     name: 'Take Down',
-    description: 'A reckless, full- body charge attack that also hurts the user a little.',
+    description: 'A reckless, full-body charge attack that also hurts the user a little.',
     type: PokemonType.Normal,
     power: 90,
     accuracy: 85,
@@ -1949,7 +1949,7 @@ export const GENERATED_MOVES: Readonly<Record<string, MoveBase>> = {
   }),
   'vine-whip': new MoveBase({
     name: 'Vine Whip',
-    description: 'The foe is struck with slender, whip- like vines.',
+    description: 'The foe is struck with slender, whip-like vines.',
     type: PokemonType.Grass,
     power: 35,
     accuracy: 100,
