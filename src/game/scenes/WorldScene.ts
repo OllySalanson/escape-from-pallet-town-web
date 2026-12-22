@@ -427,6 +427,9 @@ import { ROOM_PHRASES, TALK_LIST_OPEN_MS } from '../raidRoom/roomTalk';
 import { roomOpenedDoors } from '../raidRoom/roomBosses';
 import { HarbourFigures } from '../base/harbourFigures';
 import { HARBOUR_BIRD_TEXTURE, HarbourBird } from '../base/harbourBird';
+import { WADING } from '../feel/wading';
+import { Wading } from '../ui/Wading';
+import { resolveTile } from '../world/tileset/catalogue';
 import { SpeechBubble, bubbleSeat, offScreenSides, wholeOnScreen } from '../base/speechBubble';
 import { advanceCalls, CALL_EVERY_MS, NO_CALL, quietByTheRide, type CallState } from '../world/villageCalls';
 import { TILE_ANIMATION_SOURCE, TileAnimator, type AnimatedLayer } from '../world/tileAnimation';
@@ -1389,6 +1392,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   private chunkAnchor: Phaser.GameObjects.Zone | null = null;
   private tileAnimator: TileAnimator | null = null;
   private bird: HarbourBird | null = null;
+  /** The blades in front of whoever stands in tall grass (`feel/wading.ts`). */
+  private wading: Wading | null = null;
   /** The rain over a place that rains (`ui/rainOverlay.ts`), made the first time it is needed. */
   private rain: RainOverlay | null = null;
   /** The omen's shadow while it is crossing the screen (`world/omens.ts`). */
@@ -2234,6 +2239,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   public create(data: WorldSceneData = {}): void {
     // A battle shut the scene down and took the bird's two images with it.
     this.bird = null;
+    this.wading = null;
     // And the rain's graphics with them.
     this.rain = null;
     // A shadow mid-crossing went with the world it was drawn in.
@@ -2631,6 +2637,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.settleHeadMark();
     // Last, so it is drawn where this frame's step has put the player.
     this.updatePartner(deltaMs);
+    this.drawWading();
     this.drawOnAirBeam();
     this.tendFigureGlints(deltaMs);
     this.hiddenGlints?.update(deltaMs);
@@ -4495,6 +4502,28 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     if ((this.currentArea()?.kind ?? 'outdoors') === 'outdoors') {
       this.bird?.update(deltaMs);
     }
+  }
+
+  /** Tall grass over the legs of whoever is in it: the player, their partner and any hunter near. */
+  private drawWading(): void {
+    // A scene under test draws nothing.
+    if (!WADING || this.reducedMotion || !this.textures?.createCanvas) {
+      return;
+    }
+    const { layers, tileset } = this.currentMap;
+    this.wading ??= new Wading(
+      this,
+      tileset.sources,
+      (tile) => (isTallGrassInMap(this.currentMap, tile) ? (layers.ground.tiles[tile.y]?.[tile.x] ?? null) : null),
+      resolveTile(tileset.materials.grass, 'fill'),
+    );
+    const partner = this.partner?.standingTile();
+    const near = (tile: GridPosition): boolean => Math.abs(tile.x - this.currentTile.x) <= 16 && Math.abs(tile.y - this.currentTile.y) <= 12;
+    this.wading.update(this.time.now, [
+      ...(this.player.visible ? [this.currentTile, ...(this.targetTile ? [this.targetTile] : [])] : []),
+      ...(partner ? [partner] : []),
+      ...this.huntersOnTheMap().filter(near),
+    ]);
   }
 
   private createExtractionPoints(): void {
