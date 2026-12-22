@@ -2707,7 +2707,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       // FireRed's obtained-an-item beat now, a jingle with the line held.
       const got = `${drop.name} was carrying ${withArticle(gearName)}. You take it.`;
       if (item) {
-        this.toHoldUp?.push({ itemId: item.id, line: got, from: null });
+        this.toHoldUp?.push({ itemId: item.id as ItemId, line: got, from: null });
       }
       lines.push(
         { text: `${got}${this.reseatNote()}`, obtained: true },
