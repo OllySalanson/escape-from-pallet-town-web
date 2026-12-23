@@ -230,12 +230,16 @@ async function play(stage, size) {
     const was = JSON.stringify(await stored());
     await turnTo(cannot.id);
     // OK and ENTER are the same press as BUILD: on a phone the pad's, for the button has been pressed on every other one.
+    // Screens hold still in test mode unless the address asks (`screensMove`): asked for this one press, and what moves is held at the top of its jump.
+    await page.evaluate(`(() => { const to = new URL(location.href); to.searchParams.set('menumotion', ''); history.replaceState(null, '', to);
+      const animate = Element.prototype.animate; window.__moved = []; window.__still = () => { Element.prototype.animate = animate; window.__moved.forEach(({ move }) => move.cancel()); to.searchParams.delete('menumotion'); history.replaceState(null, '', to); };
+      Element.prototype.animate = function (...how) { const move = animate.apply(this, how); move.pause(); move.currentTime = 140; window.__moved.push({ what: this.className + ' ' + this.textContent.trim(), move }); return move; }; })()`);
     if (phone) await openBy('Space');
     else await act();
-    const jumping = await page.evaluate(`[...document.querySelectorAll('.works-now .part-tag, .works-now .works-machine, [data-machine] > img')].filter((el) => el.getAnimations().length > 0).map((el) => el.className + ' ' + el.textContent.trim())`);
+    const jumping = await page.evaluate(`window.__moved.map(({ what }) => what).filter((what) => /part-tag|works-machine|^ *$/.test(what))`);
     check(jumping.length > 0 && (cannot.state !== 'short' || jumping.every((each) => each.includes('is-short'))), `${cannot.id}: what it is short of jumps (${jumping.join(', ') || 'nothing'})`);
-    await real(120);
     await shot('4-cannot-yet');
+    await page.evaluate('window.__still()');
     check(await page.evaluate(sceneIs('workshop')), `${cannot.id} cannot be built yet, and nobody goes anywhere`);
     check(JSON.stringify(await stored()) === was, 'and nothing is spent');
   }

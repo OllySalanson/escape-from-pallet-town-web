@@ -32,7 +32,7 @@ export interface WorkshopRoomAsk {
   readonly world: number;
   /** Played by finger: every machine on the wall is a fingertip across. */
   readonly touch: boolean;
-  /** What BROCK can build, in his own order. */
+  /** What BROCK has on his slate, in his own order: all he can build, or the first time the one. */
   readonly machines: readonly MachineSize[];
   /** The corner a phone's OK and BACK keep, from its right and its foot, in CSS pixels (`display/wholePhone.ts`). */
   readonly keys?: { readonly width: number; readonly height: number } | null;
@@ -106,7 +106,8 @@ function inARow(machines: readonly MachineSize[], from: number, width: number, f
 type Rows = readonly (readonly MachineSize[])[];
 
 /** Rows one under another in a stretch of the slate, or nothing when they do not go in. */
-function stacked(rows: Rows, area: Box, by: 1 | 2, least: number): readonly HungMachine[] | null {
+function stacked(every: Rows, area: Box, by: 1 | 2, least: number): readonly HungMachine[] | null {
+  const rows = every.filter((row) => row.length > 0);
   const deep = rows.map((row) => Math.max(least, Math.max(...row.map((one) => one.height)) / by));
   const spare = area.height - deep.reduce((sum, each) => sum + each, 0);
   if (spare < ROUND * (rows.length + 1)) {

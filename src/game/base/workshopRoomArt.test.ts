@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { WORKSHOP_UPGRADES } from '../hub/workshop';
+import { BROCKS_FIRST, WORKSHOP_UPGRADES } from '../hub/workshop';
 import { fixtureArt } from '../ui/fixturePicture';
 import { bagRoom, FINGERTIP, type Box } from './bagRoomArt';
 import { NEAR, paintWorkshopRoom, workshopRoom, type WorkshopRoomAsk } from './workshopRoomArt';
@@ -78,6 +78,17 @@ describe("where everything stands in BROCK'S WORKSHOP", () => {
   it('is drawn as big on a tall phone with OK and BACK on it as without, and on a small one its words are half as big again as the harbour\'s', () => {
     expect(workshopRoom(EVERY['a tall phone, OK and BACK on it']).unit).toBe(workshopRoom(TALL).unit);
     expect(workshopRoom(EVERY['a small phone, OK and BACK on it']).unit).toBe(1.5);
+  });
+
+  // It is the first any newcomer sees of it, and his slate is clean but for the one: no taller than that, there is room for all of it at full size.
+  it('is as big as ever on a small phone the first time, with the one machine on his slate', () => {
+    const ask = { ...EVERY['a small phone, OK and BACK on it'], machines: machines.filter(({ id }) => id === BROCKS_FIRST) };
+    const room = workshopRoom(ask);
+    expect(room.unit).toBe(workshopRoom(SMALL).unit);
+    expect(room.hung.map(({ id }) => id)).toEqual([BROCKS_FIRST]);
+    const [{ height }] = ask.machines;
+    expect(room.bay - height * NEAR, 'its head is under the sign and the X').toBeGreaterThanOrEqual(room.slate.y);
+    expect(workshopRoom({ ...LAPTOP, machines: ask.machines }).unit).toBe(workshopRoom(LAPTOP).unit);
   });
 
   it('has its foot where BAG has its own, so a thumb on the big button need not move', () => {

@@ -142,16 +142,22 @@ export class WorkshopScene extends Phaser.Scene implements ProvidesFeedbackConte
 
   // -- drawing it ----------------------------------------------------------------------------------------
 
+  /** The one there is to see, the first time: his slate is clean but for it. */
+  private only(): string | null {
+    return this.asked.firstTime ? this.chosen : null;
+  }
+
   private roomAsked(): string {
     const root = this.overlay?.root;
-    return JSON.stringify([root?.clientWidth || 1200, root?.clientHeight || 720, globalThis.devicePixelRatio || 1, this.scale?.zoom || 3, touchPlay(), keysCorner()]);
+    return JSON.stringify([root?.clientWidth || 1200, root?.clientHeight || 720, globalThis.devicePixelRatio || 1, this.scale?.zoom || 3, touchPlay(), keysCorner(), this.only()]);
   }
 
   private layOutRoom(): WorkshopRoom {
     const asked = this.roomAsked();
     if (!this.room || asked !== this.roomFor) {
-      const [width, height, ratio, world, touch, keys] = JSON.parse(asked) as [number, number, number, number, boolean, KeysCorner | null];
-      const machines = this.shown.machines.map(({ id }) => ({ id, width: this.pictures(id).width, height: this.pictures(id).height }));
+      const [width, height, ratio, world, touch, keys, only] = JSON.parse(asked) as [number, number, number, number, boolean, KeysCorner | null, string | null];
+      // With one on it the slate need be no taller than that, and a small phone draws the whole room bigger.
+      const machines = this.shown.machines.filter(({ id }) => only === null || id === only).map(({ id }) => ({ id, width: this.pictures(id).width, height: this.pictures(id).height }));
       this.room = workshopRoom({ width, height, ratio, world, touch, machines, keys });
       this.roomFor = asked;
     }
@@ -164,6 +170,7 @@ export class WorkshopScene extends Phaser.Scene implements ProvidesFeedbackConte
       return;
     }
     const { root } = overlay;
+    const only = this.only();
     // OK and BACK stay: a newcomer is brought here with nothing pressed on a screen like it.
     this.stage.takePhone(true, true);
     const room = this.layOutRoom();
@@ -172,7 +179,7 @@ export class WorkshopScene extends Phaser.Scene implements ProvidesFeedbackConte
         room,
         shown,
         touch: touchPlay(),
-        ...(asked.firstTime ? { only: this.chosen } : {}),
+        ...(only === null ? {} : { only }),
         you: nearPicture(this, asked.you, getIdleFrame('right')),
         pictures: (id) => this.pictures(id),
       }),
