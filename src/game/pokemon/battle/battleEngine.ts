@@ -241,6 +241,13 @@ export interface TrainerBattle {
    * than half of them without ever seeing it.
    */
   readonly opensWith?: readonly string[];
+  /**
+   * What they say as the next of their party comes out, for a trainer whose next is the
+   * same Pokemon got up again: SORE LOSER RUFUS, who says it did not count
+   * (`world/heldThings.ts`). There is no ball and no sending out, and nobody is asked
+   * whether they would like to switch.
+   */
+  readonly again?: string;
 }
 
 /**
@@ -501,7 +508,8 @@ export type BattleEvent =
   | { readonly type: 'catch-disabled' }
   // `trainer` is who sent it, because the line is theirs - "MAYA sent out
   // PIKACHU!" - and "Go! PIKACHU!" is the player's own words.
-  | { readonly type: 'enemy-sent-out'; readonly trainer: string; readonly name: string; readonly slot?: number }
+  /** `again` is what is said of one got up rather than sent out (`TrainerBattle.again`). */
+  | { readonly type: 'enemy-sent-out'; readonly trainer: string; readonly name: string; readonly slot?: number; readonly again?: string }
   // Gear. Each one is announced the moment it acts, because an item whose effect
   // is only visible in the HP bar is an item the player has to be told about in
   // a menu - and the whole point of these four is that they explain themselves.
@@ -3112,7 +3120,7 @@ const sendOutReplacements = (state: BattleState): TurnResult => {
     };
     const arrived = applySendOut(filled, ref);
     nextState = arrived.state;
-    events.push({ type: 'enemy-sent-out', trainer: trainer.name, name: next.name, ...inSlot(ref) }, ...arrived.events);
+    events.push({ type: 'enemy-sent-out', trainer: trainer.name, name: next.name, ...inSlot(ref), ...(trainer.again === undefined ? {} : { again: trainer.again }) }, ...arrived.events);
   }
   return { state: nextState, events };
 };

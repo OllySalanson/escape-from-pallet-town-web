@@ -761,6 +761,12 @@ describe('the small wording faults the battles playtest found', () => {
     );
   });
 
+  it('has a trainer whose Pokemon only got up again say so, in their own voice', () => {
+    expect(eventToMessage({ type: 'enemy-sent-out', trainer: 'SORE LOSER RUFUS', name: 'Mankey', again: "That one didn't count!" })).toBe(
+      'SORE LOSER RUFUS: "That one didn\'t count!"',
+    );
+  });
+
   it('says that Splash did nothing, as FireRed does', () => {
     expect(eventToMessage({ type: 'nothing-happened', user: 'enemy' })).toBe(
       'But nothing happened!',

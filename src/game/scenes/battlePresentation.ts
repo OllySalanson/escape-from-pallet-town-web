@@ -7,6 +7,7 @@ import type { PokemonType } from '../pokemon/PokemonType';
 import { getTypeEffectiveness } from '../pokemon/battle/typeChart';
 import { BATTLE_PIC_COORDS } from '../pokemon/generated/battlePicCoords';
 import { WeatherId, weatherLabel } from '../pokemon/battle/weather';
+import { trainerBeatenLine } from '../pokemon/battle/battleFlow';
 import { battleCaps, withArticle } from '../pokemon/battle/battleItems';
 import { statusAbbreviation, type PrimaryStatus } from '../pokemon/battle/status';
 export { partyStatusBadge } from '../pokemon/battle/status';
@@ -2085,7 +2086,7 @@ export const eventToMessage = (event: BattleEvent, foe: FoeWord = 'Foe'): string
     case 'catch-disabled':
       return "You can't catch a trainer's POKéMON!";
     case 'enemy-sent-out':
-      return `${event.trainer} sent out ${event.name.toUpperCase()}!`;
+      return event.again === undefined ? `${event.trainer} sent out ${event.name.toUpperCase()}!` : trainerBeatenLine(event.trainer, event.again);
     // Gear says what it did, in the words of the thing it did it to. A player who
     // reads one of these lines once knows the whole rule, which is the bar every
     // piece of gear in the catalogue is held to.

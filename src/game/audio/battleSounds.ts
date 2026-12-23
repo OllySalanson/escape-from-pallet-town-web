@@ -107,7 +107,8 @@ export function battleEventSound(event: BattleEvent): BattleSoundCue | null {
     case 'caught':
       return withLine('catchSuccess');
     case 'enemy-sent-out':
-      return withLine('sendOut');
+      // One that only got up again is out of no ball.
+      return event.again === undefined ? withLine('sendOut') : null;
     case 'gear-endured':
       return withLine('gearHeld');
     case 'gear-heal':

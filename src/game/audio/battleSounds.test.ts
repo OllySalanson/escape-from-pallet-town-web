@@ -59,6 +59,12 @@ describe('battleEventSound', () => {
     expect(name(-1)).toBe('statDown');
   });
 
+  it('has no ball open for one that only got up again, and still has it cry', () => {
+    const event: BattleEvent = { type: 'enemy-sent-out', trainer: 'RUFUS', name: 'Mankey', again: "That one didn't count!" };
+    expect(battleEventSound(event)).toBeNull();
+    expect(battleEventCry(event)).toMatchObject({ name: 'cry', side: 'enemy' });
+  });
+
   it('walks a catch through throw, shake, and either ending', () => {
     expect(battleEventSound({ type: 'ball-thrown', name: 'Pidgey' })?.name).toBe('ballThrow');
     expect(battleEventSound({ type: 'catch-shake', count: 1 })?.name).toBe('ballShake');

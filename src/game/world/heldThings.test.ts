@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { errandLoot, ERRANDS } from '../hub/errands';
+import { Pokemon } from '../pokemon';
+import { createTrainerBattleState, resolveTurn } from '../pokemon/battle/battleEngine';
+import { createSeededRng } from '../run/rng';
 import { generateRunPlan } from '../run/runGeneration';
 import { getWorldMap, isTallGrassInMap } from '../worldMap';
 import { getSpeciesById } from '../pokemon/species';
@@ -8,7 +11,7 @@ import { districtAt } from './districts';
 import { stepDistances } from './mapStructure';
 import { playerLinks } from './sailing';
 import { VALE_CLOUD_STEPS } from './valeCloud';
-import { handOverLine, heldTrainerId, holderEncounter, holderFacing, HOLDER_SIGHT } from './heldThings';
+import { heldTrainerId, holderEncounter, holderFacing, HOLDER_SIGHT, stillSays } from './heldThings';
 import { partyOf, trainerMeasure } from './trainerMeasure';
 import { TOLL_BAND } from './trainers';
 
@@ -35,7 +38,7 @@ describe('a thing somebody holds (the missions phone test, 10 Dec 2026)', () => 
         expect(getSpeciesById(speciesId), speciesId).toBeDefined();
         expect(level).toBeGreaterThan(0);
       }
-      for (const line of [holder.says, holder.beaten, holder.handsOver]) {
+      for (const line of [holder.says, holder.again.says, holder.beaten]) {
         expect(line.length).toBeGreaterThan(0);
       }
     }
@@ -55,7 +58,12 @@ describe('a thing somebody holds (the missions phone test, 10 Dec 2026)', () => 
     expect(encounter.trainer.id).toBe(heldTrainerId('errand-champion-belt'));
     expect(encounter.trainer.name).toBe('SORE LOSER RUFUS');
     expect(encounter.trainer.defeatText).toBe(belt.heldBy!.beaten);
-    expect(encounter.trainer.party.map((pokemon) => `${pokemon.base.name} ${pokemon.level}`)).toEqual(['Mankey 7']);
+    expect(encounter.trainer.party.map((pokemon) => `${pokemon.base.name} ${pokemon.level}`)).toEqual(['Mankey 6', 'Mankey 6']);
+    // The one MANKEY, up again with what it has left, and him on the field through it all.
+    const [first, upAgain] = encounter.trainer.party;
+    expect(first.currentHp).toBe(first.maxHp);
+    expect(upAgain.currentHp / upAgain.maxHp).toBeCloseTo(belt.heldBy!.again.health, 1);
+    expect(encounter.trainer).toMatchObject({ frontPic: 'rufus', again: belt.heldBy!.again.says });
     // A fresh party each raid: a fight in one never hurts the next one's.
     const again = holderEncounter('errand-champion-belt', belt.heldBy!, 'greystone-vale', { x: 99, y: 82 }, 'left');
     expect(again.trainer.party[0]).not.toBe(encounter.trainer.party[0]);
@@ -73,8 +81,8 @@ describe('a thing somebody holds (the missions phone test, 10 Dec 2026)', () => 
     expect(holderFacing({ x: 1, y: 1 }, undefined)).toBe('down');
   });
 
-  it('hands it over in his own words, by his name', () => {
-    expect(handOverLine(belt.heldBy!)).toBe('RUFUS: "Fine! Take the dumb belt. It pinches anyway."');
+  it('has nothing new to say for himself after, by his name', () => {
+    expect(stillSays(belt.heldBy!)).toBe('RUFUS: "That one doesn\'t count either!"');
   });
 
   it('is a fight every starter can pay, at the level a team on the twelfth mission leads with', () => {
@@ -92,10 +100,36 @@ describe('a thing somebody holds (the missions phone test, 10 Dec 2026)', () => 
     // The team a ladder player really took to the twelfth mission (the
     // missions phone test's save, BULBASAUR not yet 7): it all but never
     // loses the raid to him, and the fight still costs about a Potion. His
-    // MANKEY came down from 8 when LOW KICK began to hurt (22 Dec 2026).
+    // MANKEY came down from 8 when LOW KICK began to hurt (22 Dec 2026), and
+    // from 7 when it began to get up again (23 Dec 2026).
     const ladder = trainerMeasure(partyOf('the twelfth mission', ['bulbasaur', 6], ['pidgey', 3], ['eevee', 6]), trainer, 300, 0x7011, null, TOLL_BAND.potions);
     expect(ladder.winRate).toBeGreaterThanOrEqual(0.97);
-    expect(ladder.potionsOnWin).toBeGreaterThanOrEqual(0.9);
+    // This was 0.9 until 23 Dec 2026, when the one MANKEY cost 0.96 and getting
+    // up again made it 0.84. One more HP to get up with costs 1.10, and is harder
+    // on whoever only presses OK (below): there is nothing between the two.
+    expect(ladder.potionsOnWin).toBeGreaterThanOrEqual(0.8);
+  });
+
+  it('is no harder on somebody who only presses OK than one MANKEY who stayed down', () => {
+    const wins = (level: number, party: () => readonly Pokemon[]): number => {
+      let won = 0;
+      for (let fight = 0; fight < 500; fight += 1) {
+        const mine = new Pokemon(getSpeciesById('bulbasaur')!, level);
+        const first = mine.moves.findIndex((move) => move.base.power > 0);
+        const rng = createSeededRng(0x7011 + fight * 7919);
+        const random = (): number => rng.next();
+        let state = createTrainerBattleState(mine, { id: 'held', name: 'RUFUS', party: [...party()] });
+        for (let turn = 0; state.outcome === 'active' && turn < 60; turn += 1) {
+          state = resolveTurn(state, first, random).state;
+        }
+        won += state.outcome === 'victory' ? 1 : 0;
+      }
+      return won / 500;
+    };
+    const his = () => holderEncounter('errand-champion-belt', belt.heldBy!, 'greystone-vale', { x: 0, y: 0 }, 'down').trainer.party;
+    for (const level of [6, 8]) {
+      expect(wins(level, his), `BULBASAUR ${level}`).toBeGreaterThanOrEqual(wins(level, () => [new Pokemon(getSpeciesById('mankey')!, 7)]));
+    }
   });
 });
 
@@ -124,6 +158,7 @@ describe('the raid out for the CHAMPION BELT', () => {
       if (districtAt('greystone-vale', laid.position)?.name !== 'THE GREY STONES') faults.push(`seed ${seed}: at ${districtAt('greystone-vale', laid.position)?.name}`);
       if (laid.heldBy?.name !== 'SORE LOSER RUFUS') faults.push(`seed ${seed}: lies loose`);
       const holders = plan.trainers.filter((trainer) => trainer.trainer.id === heldTrainerId(laid.id));
+      if (holders[0]?.trainer.party[1]?.currentHp === holders[0]?.trainer.party[1]?.maxHp) faults.push(`seed ${seed}: his MANKEY gets up as good as new`);
       if (holders.length !== 1 || holders[0].position.x !== laid.position.x || holders[0].position.y !== laid.position.y) {
         faults.push(`seed ${seed}: holders ${JSON.stringify(holders.map((holder) => holder.position))} for the belt at ${JSON.stringify(laid.position)}`);
         continue;

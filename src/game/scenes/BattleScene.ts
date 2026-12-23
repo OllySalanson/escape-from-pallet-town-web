@@ -7003,7 +7003,8 @@ export class BattleScene extends Phaser.Scene {
    *
    * Each knockout pays for the Pokemon that fell, read off the slot it fell in
    * before the turn began: a trainer's replacement only arrives at the end of
-   * the turn, so a slot holds one Pokemon for the whole of it.
+   * the turn, so a slot holds one Pokemon for the whole of it. One that only gets
+   * up again did not count (`TrainerBattle.again`), and pays when it stays down.
    */
   private awardTrainerDefeatExperience(
     previousState: BattleState,
@@ -7018,7 +7019,8 @@ export class BattleScene extends Phaser.Scene {
         return;
       }
       const fallen = unitAt(previousState, slotRef('enemy', event.slot ?? 0));
-      if (fallen) {
+      const gotUp = events.some((each) => each.type === 'enemy-sent-out' && each.again !== undefined && (each.slot ?? 0) === (event.slot ?? 0));
+      if (fallen && !gotUp) {
         rewards.set(index, this.awardVictoryExperience(fallen.pokemon));
       }
     });
@@ -7084,6 +7086,7 @@ export class BattleScene extends Phaser.Scene {
     const upcoming = this.pendingCombatMessages[0];
     if (
       upcoming?.event?.type === 'enemy-sent-out' &&
+      upcoming.event.again === undefined &&
       this.offerAboutToUseSwitch(upcoming.event.name)
     ) {
       return;
@@ -7455,7 +7458,12 @@ export class BattleScene extends Phaser.Scene {
 
     if (event.type === 'enemy-sent-out') {
       this.refreshEnemyCombatant(slotRef('enemy', event.slot ?? 0));
-      this.comeOut(slotRef('enemy', event.slot ?? 0));
+      if (event.again === undefined) {
+        this.comeOut(slotRef('enemy', event.slot ?? 0));
+      } else {
+        this.getUp(slotRef('enemy', event.slot ?? 0));
+        this.stayer?.again?.();
+      }
       return;
     }
 
@@ -7742,6 +7750,25 @@ export class BattleScene extends Phaser.Scene {
         }
       },
       onComplete: () => dust.clear(),
+    });
+  }
+
+  /** And up again, the way it went, for one who did not go down as far as somebody is concerned (`TrainerBattle.again`). */
+  private getUp(ref: SlotRef): void {
+    const sprite = this.spriteFor(ref);
+    if (!sprite || !LAST_FALL || prefersReducedMotion()) {
+      return;
+    }
+    const { ground, scale } = combatantSpot(ref.side, ref.slot, this.state.unitCount, this.fieldRise);
+    const seat = sprite.y;
+    const rows = Math.ceil((ground - seat) / scale + PIC_ROWS / 2);
+    sprite.setY(seat + rows * scale).setCrop(0, 0, PIC_ROWS, 0);
+    this.tweens.add({
+      targets: sprite,
+      y: { from: seat + rows * scale, to: seat, ease: (through: number) => 1 - sunk((1 - through) * FALL_MS, rows) / rows },
+      duration: FALL_MS * 0.7,
+      onUpdate: () => sprite.setCrop(0, 0, PIC_ROWS, Math.max(0, rows - Math.round((sprite.y - seat) / scale))),
+      onComplete: () => sprite.setCrop(),
     });
   }
 

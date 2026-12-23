@@ -1343,6 +1343,17 @@ committed. They stand on the field while a hunter challenges, as FireRed's do
   for this game on 22 Dec 2026 by `scripts/draw-bruno-unmoved.mjs`, in that
   picture's own colours. Edit the script and run it again; never the file.
 
+### `trainers/rufus.png`, `trainers/rufus-refuses.png` - SORE LOSER RUFUS and the CHAMPION BELT
+
+- **What it is.** RUFUS as he challenges, 64x64, and six more in a row for the whole
+  of his fight: chin up with his hands on his hips, pointing at you with his mouth
+  open, biting his nails, both hands in his hair, with no belt, and the belt on its
+  own (`src/game/feel/rufusRefuses.ts`).
+- **Who made it.** Drawn from nothing for this game on 23 Dec 2026 by
+  `scripts/draw-rufus.mjs`, with the shading of `scripts/planet-ink.mjs`: no picture
+  of anybody else's was opened to make it. His red hair, blue blazer and yellow cravat
+  are the ones his figure on the map has. Edit the script and run it again; never the file.
+
 ### `trainers/lance-turned.png`, `trainers/lance-dragon.png` - LANCE with his back to his fight, and what is over it
 
 - **What it is.** Seven pictures of LANCE for the whole of his fight, 80x64 each in a

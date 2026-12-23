@@ -98,16 +98,41 @@ describe('a thing somebody holds, in the raid', () => {
     expect(collected.has(BELT.id)).toBe(false);
   });
 
-  it('is handed over once he is beaten, in his words and then the find, once', () => {
+  it('is handed over once he is beaten, with nothing to say for himself, once', () => {
     const { scene, said, handed } = facingRufus({ beaten: true });
     scene.handOverHeldThing();
     expect(handed).toEqual([{ id: BELT.id, stepped: false, handedOver: true }]);
-    expect(said).toEqual([
-      'RUFUS: "Fine! Take the dumb belt. It pinches anyway."',
-      'You got the CHAMPION BELT! Get it home to the RECEPTIONIST!',
-    ]);
+    expect(said).toEqual(['You got the CHAMPION BELT! Get it home to the RECEPTIONIST!']);
     scene.handOverHeldThing();
     expect(handed).toHaveLength(1);
+  });
+
+  it('is thrown by his own MANKEY, once it has been seen with it', () => {
+    const { scene, said, handed } = facingRufus({ beaten: true });
+    const give = vi.fn();
+    const mankey = { gives: false, hands: { x: 100, y: 60 }, give };
+    Object.assign(scene as object, { hisMankey: mankey, toHoldUp: [{ itemId: 'champion-belt', line: '', from: null }] });
+    scene.handOverHeldThing();
+    expect([handed, said]).toEqual([[], []]);
+    mankey.gives = true;
+    scene.handOverHeldThing();
+    expect(handed).toHaveLength(1);
+    expect(give).toHaveBeenCalledOnce();
+    // Out of its hands, and not his.
+    const [{ from }] = (scene as unknown as { toHoldUp: { from: { x: number; y: number } }[] }).toHoldUp;
+    expect([(from.x + 0.5) * 16, from.y * 16 + 4]).toEqual([100, 60]);
+  });
+
+  it('is thrown at a press while his MANKEY has it up, and is not on the ground to be found', () => {
+    const { scene, said, handed } = facingRufus({ beaten: true });
+    const mankey = { gives: false, hands: { x: 100, y: 60 }, hurry: () => { mankey.gives = true; }, give: vi.fn() };
+    Object.assign(scene as object, { hisMankey: mankey, toHoldUp: [] });
+    // Facing the very tile he stood on, where the belt was laid.
+    scene.tryInteract();
+    expect([handed, said]).toEqual([[], []]);
+    scene.handOverHeldThing();
+    expect(handed).toEqual([{ id: BELT.id, stepped: false, handedOver: true }]);
+    expect(mankey.give).toHaveBeenCalledOnce();
   });
 
   it('waits for the box in front of it to be read', () => {

@@ -1,4 +1,4 @@
-// SORE LOSER RUFUS, beaten: the belt comes out of his hands, and what he does about it.
+// SORE LOSER RUFUS, beaten: his own MANKEY throws the belt over, and what he does about it.
 // `ALREADY=1` is him later in the same raid, come back to; `LOOKS=5600` how long it is filmed for;
 // `AWAY=3` a fight he walked up for: he is beside the player, and not back at his post.
 const AWAY = Number(process.env.AWAY ?? 1);
@@ -34,7 +34,7 @@ export default async ({ page, deploy, world, press, wait, until, film, sceneIs }
     await film(LOOKS);
     return;
   }
-  // His last words are read, then the belt's line.
-  await film(LOOKS, { 1500: 'Space', 1530: 'Space', 4200: 'Space', 4230: 'Space' });
+  // The belt's line is read, and nothing else is said.
+  await film(LOOKS, { 3300: 'Space', 3330: 'Space' });
   if (!(await world(`w.bag.count('champion-belt') > 0`))) throw new Error('soreLoser: he kept it');
 };
