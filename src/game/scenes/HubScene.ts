@@ -933,6 +933,10 @@ export class HubScene extends Phaser.Scene {
       recorded ? inFlight.id : undefined,
       honoursWorn(this.savedGame.raidProgress),
     );
+    const held = room ? friendRoom()?.room : null;
+    if (held) {
+      runSession.room = held;
+    }
     // What the last raid lost waits one raid where it fell (`run/lostHaul.ts`):
     // this raid takes it off the save, and it lies on the map only if this is
     // that map. Either way it was this raid's, and it does not wait again.

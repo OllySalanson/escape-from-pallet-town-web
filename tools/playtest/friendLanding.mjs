@@ -17,9 +17,7 @@
 // frame of both screens rather than the four that matter.
 import { mkdirSync } from 'node:fs';
 import { launchBrowser, sleep } from './browser.mjs';
-import { FRIEND_ROOM_CODE, GAME, SAVE_KEY, WHOLE_HARBOUR, goOver, openFriendRoom, openHallPanel, sceneIs, takePokemon, walkIntoBase } from './deploy.mjs';
-import { nameTab, page as harbour } from './friendTabs.mjs';
-import { DEVICES, emulateDevice } from './phone.mjs';
+import { LAPTOP, SEEN, over, samAndJoAtTheRim } from './samAndJo.mjs';
 
 const args = process.argv.slice(2);
 const [url, out] = args.filter((arg) => !arg.startsWith('--'));
@@ -31,17 +29,6 @@ mkdirSync(out, { recursive: true });
 const FRAME_MS = 50;
 /** How long both are watched for once the last of them is down. */
 const WATCHED_MS = 3000;
-const LAPTOP = { width: 1280, height: 720, deviceScaleFactor: 1, mobile: false, touch: false };
-const W = `${GAME}.scene.getScene('world')`;
-const NOON = `(() => { const Real = Date; const at = new Real(); at.setHours(12, 0, 0, 0); const shift = at.getTime() - Real.now();
-  window.Date = class extends Real { constructor(...a) { if (a.length === 0) super(Real.now() + shift); else super(...a); } static now() { return Real.now() + shift; } }; })();`;
-/** Two tabs share one browser's storage. The game's own keys are kept a drawer to a player; the stand-in's are what they share. */
-const ownSave = (name) => `(() => { const mine = (key) => (String(key).startsWith('escape-from-pallet-town') ? '${name}/' + key : key);
-  for (const each of ['getItem', 'setItem', 'removeItem']) { const was = Storage.prototype[each]; Storage.prototype[each] = function (key, ...rest) { return was.call(this, mine(key), ...rest); }; } })();`;
-const LOOKS = {
-  SAM: null,
-  JO: { head: 'hiker-hat', top: 'plain-tee', legs: 'plain-trousers', body: 'hiker-gear' },
-};
 
 const faults = [];
 const check = (ok, what) => {
@@ -49,106 +36,11 @@ const check = (ok, what) => {
   if (!ok && !before) faults.push(what);
 };
 
-/** Where everybody is on this screen: the player and their partner, and the other player as they are drawn. */
-const SEEN = `(() => { const w = ${W}; if (!w?.sys.isActive() || !w.currentTile) return { up: false };
-  const view = w.cameras.main.worldView; const drawn = [...(w.friendFigures?.drawn?.values() ?? [])][0];
-  const down = !w.arrival || w.arrival.landed; const partner = w.partner?.place; const tileOf = (s, dx, dy) => ({ x: Math.round((s.x + dx) / 16), y: Math.round((s.y + dy) / 16) });
-  return { up: true, down, me: { ...w.currentTile }, partner: partner?.out ? { ...partner.tile } : null, drop: w.player.y,
-    friend: drawn && down ? { x: drawn.sprite.x, y: drawn.sprite.y, tile: { ...(w.friendFiguresShown[0]?.tile ?? {}) }, named: drawn.name.visible, hand: Boolean(drawn.wave),
-      partner: drawn.heel?.sprite.visible ? tileOf(drawn.heel.sprite, 8, 8) : null,
-      inView: drawn.sprite.visible && drawn.sprite.x >= view.x && drawn.sprite.y >= view.y && drawn.sprite.x + 16 <= view.right && drawn.sprite.y + 16 <= view.bottom } : null }; })()`;
-
 const browser = await launchBrowser({ window: { width: LAPTOP.width, height: LAPTOP.height } });
 try {
-  const player = async (name, starter, device) => {
-    const tab = await browser.openPage('about:blank', { init: `${NOON}${ownSave(name)}${nameTab(name)}` });
-    await emulateDevice(tab, device);
-    // The one behind plays on as a phone in somebody else's hand does.
-    await tab.send('Emulation.setFocusEmulationEnabled', { enabled: true });
-    const front = () => tab.send('Page.bringToFront');
-    const step = (count, ms = 100) => tab.evaluate(`${GAME}.stepFrames(${count}, ${ms})`);
-    const wait = async (ms) => {
-      await step(Math.max(1, Math.ceil(ms / 100)));
-      await sleep(15);
-    };
-    const press = async (code) => {
-      await tab.keyDown(code);
-      await step(1);
-      await tab.keyUp(code);
-      await step(1);
-    };
-    const until = async (expression, what = expression) => {
-      for (let guard = 0; guard < 600; guard += 1) {
-        const value = await tab.evaluate(expression);
-        if (value) return value;
-        await wait(100);
-      }
-      throw new Error(`${name} never saw ${what}`);
-    };
-    const title = async () => {
-      await tab.waitFor(`${GAME} && ${sceneIs('title')}`, { timeoutMs: 60_000, what: `${name}'s title` });
-      await tab.evaluate(`${GAME}.pauseLoop()`);
-      await wait(1000);
-    };
-    const intoTheBase = async () => {
-      for (let guard = 0; guard < 60 && !(await tab.evaluate(sceneIs('base'))); guard += 1) {
-        await tab.evaluate(`document.querySelector('[data-name-away]')?.click()`);
-        await press('Space');
-        await wait(500);
-      }
-      await until(sceneIs('base'), 'the harbour');
-    };
-    await front();
-    await tab.send('Page.navigate', { url: harbour(url) });
-    await title();
-    await intoTheBase();
-    await until(`${GAME}.scene.getScene('base')?.takeStarterForDriver?.(${JSON.stringify(starter)}) === true`, 'the starters');
-    await until(`localStorage.getItem('${SAVE_KEY}') !== null`, 'the save');
-    // Every mission home, so the board and the pit are theirs to go to and nobody has a word to say first.
-    await tab.evaluate(`(() => { const save = JSON.parse(localStorage.getItem('${SAVE_KEY}')); const p = save.raidProgress = (${WHOLE_HARBOUR})(save.raidProgress);
-      p.firstContractExtracted = true; p.pokedexOwned = [...new Set([...(p.pokedexOwned ?? []), 16])];
-      p.raidRecord = { 'greystone-vale': { deployed: 4, extracted: 4, wiped: 0 } };
-      const look = ${JSON.stringify(LOOKS[name])}; if (look) { p.look = look; p.wardrobe = Object.values(look); }
-      localStorage.setItem('${SAVE_KEY}', JSON.stringify(save)); })()`);
-    await tab.send('Page.reload', {});
-    await sleep(500);
-    await title();
-    await intoTheBase();
-    return { name, tab, front, step, wait, press, until, starter };
-  };
-  const toTheBoard = async (who) => {
-    await who.front();
-    await walkIntoBase(who.tab, 'raid-arena', { hallOnly: true, press: who.press, until: who.until, wait: who.wait });
-    await openFriendRoom(who.tab, { press: who.press, settle: who.wait });
-  };
-  const toTheRim = async (who) => {
-    await who.front();
-    await who.press('Escape');
-    await openHallPanel(who.tab, 'bench', { press: who.press, until: who.until, wait: who.wait });
-    await who.until(takePokemon(who.starter), `${who.starter} on the bench`);
-    await openHallPanel(who.tab, 'rim', { press: who.press, until: who.until, wait: who.wait });
-  };
-
-  const sam = await player('SAM', 'charmander', LAPTOP);
-  await toTheBoard(sam);
-  await sam.press('Space');
-  const code = await sam.until(FRIEND_ROOM_CODE, 'the code');
-  console.log(`SAM made room ${code}`);
-
-  const jo = await player('JO', 'squirtle', DEVICES[phone]);
-  await toTheBoard(jo);
-  for (const letter of code) await jo.press(`Key${letter}`);
-  const isIn = (name) => `[...document.querySelectorAll('.friend-room .friend-name')].some((each) => each.textContent === '${name}')`;
-  await jo.until(isIn('SAM'), 'SAM in the room');
-  await sam.until(isIn('JO'), 'JO in the room');
-  await toTheRim(sam);
-  await toTheRim(jo);
+  const { sam, jo } = await samAndJoAtTheRim(browser, url, phone);
 
   // Over the edge, and from here on the two games are stepped a frame at a time each.
-  const over = async (who) => {
-    await who.front();
-    await goOver(who.tab, { press: who.press, until: who.until, wait: who.wait });
-  };
   let frame = 0;
   const hands = { SAM: false, JO: false };
   const named = { SAM: false, JO: false };

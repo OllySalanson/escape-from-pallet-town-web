@@ -173,6 +173,13 @@ export class HarbourLink<P extends string = HarbourPlace> {
     }
   }
 
+  /** Asks for the channel again, if it would not have this player when they came in: a phone waking has no line for a moment. */
+  public tryAgain(): void {
+    if (this.joined === 'no' && this.place !== null && this.awaySince === null) {
+      this.join();
+    }
+  }
+
   /**
    * The kind of Pokemon walking at this player's heel, or none. Said with
    * every move from now on, and at once to anybody here if it changed - a
@@ -223,6 +230,11 @@ export class HarbourLink<P extends string = HarbourPlace> {
     if (this.seen() && this.anybodyElse()) {
       this.sendNow();
     }
+  }
+
+  /** Says where this player is standing, to somebody who does not know. */
+  public sayWhere(): void {
+    this.greetOwed = true;
   }
 
   /** The player took a step onto `tile`. */

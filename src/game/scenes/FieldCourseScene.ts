@@ -613,6 +613,7 @@ export class FieldCourseScene extends Phaser.Scene implements ProvidesFeedbackCo
       good: won.length > 0,
       ladder: payLadder({ kind: 'field-course' }, today(record, new Date()).best['field-course']),
       tickets: record.tickets,
+      paid: written?.payout.tickets ?? 0,
       canPick: this.canPick(),
     });
   }

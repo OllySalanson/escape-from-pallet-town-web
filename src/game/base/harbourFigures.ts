@@ -117,14 +117,16 @@ const HEAD_MARK_CLEARANCE = 8;
 
 /**
  * A figure to draw, whether its plate is carrying something it is saying, how
- * far through a door it is, 0 (not there) to 1, and how far above its tile it
- * and its partner are, coming down into a raid - absent for everybody else.
+ * far through a door it is, 0 (not there) to 1, how far above its tile it
+ * and its partner are, coming down into a raid or lifted out of one, and
+ * whether it is asleep on its feet - absent for everybody else.
  */
 export type PlateFigure = NamedFigure<string> & {
   readonly speaking?: boolean;
   readonly fade?: number;
   readonly lift?: number;
   readonly heelLift?: number;
+  readonly sleeping?: boolean;
 };
 
 interface Heel {
@@ -152,8 +154,9 @@ interface Drawn {
   pips: readonly HonourId[];
   walking: string | null;
   heel: Heel | null;
-  /** The hand up over their head while they wave. */
+  /** The hand up over their head while they wave, or the Zs while they sleep, and which it is. */
   wave: Phaser.GameObjects.Graphics | null;
+  emote: 'wave' | 'sleepy' | null;
   /** The quick phrase over them while they say one, and where it was seated this frame. */
   bubble: SpeechBubble | null;
   bubbleBox: BubbleBox | null;
@@ -475,14 +478,18 @@ export class HarbourFigures {
     this.drawn.clear();
   }
 
-  /** A hand up over somebody while they wave, seated over the top of their name plate (or their head). */
+  /** A hand up over somebody while they wave, or their Zs while they sleep, seated over the top of their name plate (or their head). */
   private drawWave(drawn: Drawn, figure: PlateFigure, x: number, over: number): void {
-    if (!figure.waving) {
+    const emote = figure.waving ? 'wave' : figure.sleeping ? 'sleepy' : null;
+    if (drawn.emote !== emote) {
       drawn.wave?.destroy();
       drawn.wave = null;
+      drawn.emote = emote;
+    }
+    if (emote === null) {
       return;
     }
-    drawn.wave ??= drawEmoteBubble(this.scene, 'wave');
+    drawn.wave ??= drawEmoteBubble(this.scene, emote);
     drawn.wave.setPosition(Math.round(x + TILE_SIZE / 2 - BUBBLE_WIDTH / 2), Math.round(over - BUBBLE_HEIGHT));
   }
 
@@ -552,7 +559,7 @@ export class HarbourFigures {
     const sprite = this.scene.add.sprite(0, 0, texture, getIdleFrame(figure.facing)).setOrigin(0, 0);
     const plate = this.scene.add.graphics();
     const name = this.scene.add.text(0, 0, figure.name, NAME_STYLE);
-    const drawn: Drawn = { sprite, texture, plate, name, ball: null, pips: [], walking: null, heel: null, wave: null, bubble: null, bubbleBox: null };
+    const drawn: Drawn = { sprite, texture, plate, name, ball: null, pips: [], walking: null, heel: null, wave: null, emote: null, bubble: null, bubbleBox: null };
     drawPlate(drawn);
     this.drawn.set(figure.id, drawn);
     return drawn;
