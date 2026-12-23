@@ -8306,6 +8306,9 @@ export class BattleScene extends Phaser.Scene {
       ...elsewhereFacts(settledElsewhere, session.raidId, new SaveManager()),
     });
     keepResult(new SaveManager(), report);
+    if (!settledElsewhere) {
+      friendRoom()?.over('lost');
+    }
     if (this.wayUp && !settledElsewhere && this.scene.manager.keys.extraction) {
       // Under the flash and the shake, in the time those always had to themselves.
       const kept = wipe.securedItems.map(({ itemId }) => itemIconName(itemId));
