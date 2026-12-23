@@ -1,8 +1,10 @@
 import type Phaser from 'phaser';
+import { AGATHA_STANDS, AgathaStanding, STANDS_X as AGATHA_STANDS_X } from '../feel/agathaStands';
 import { BLUE_WATCHES, BlueWatching, STANDS_X as BLUE_STANDS_X } from '../feel/blueWatches';
 import { BRUNO_SITS, BrunoSitting, STANDS_X as BRUNO_SITS_X } from '../feel/brunoSits';
 import type { FightTurns } from '../feel/fightTurns';
 import { LORELEI_FREEZES, LoreleiFreezing, STANDS_X as LORELEI_STANDS_X } from '../feel/loreleiFreezes';
+import { AGATHA_SHADOW_SHEET, AgathaStands } from './AgathaStands';
 import { BLUE_WATCHING_SHEET, BlueWatches } from './BlueWatches';
 import { BRUNO_UNMOVED_SHEET, BrunoSits } from './BrunoSits';
 import type { HunterInFight, HunterSays } from './hunterInFight';
@@ -45,5 +47,12 @@ export const WHO_STAYS: Readonly<Partial<Record<string, Stays>>> = {
     x: BRUNO_SITS_X,
     says: { ahead: 'brunoLooks', nearly: 'brunoThumps', last: 'brunoMoved' },
     takesTheirPlace: (scene, stands, still, nearly) => new BrunoSits(scene, new BrunoSitting(stands, still, nearly)),
+  },
+  agatha: {
+    stays: AGATHA_STANDS,
+    sheet: AGATHA_SHADOW_SHEET.key,
+    x: AGATHA_STANDS_X,
+    says: { ahead: 'agathaCaughtOut', nearly: 'agathaHides', last: 'agathaStartled' },
+    takesTheirPlace: (scene, stands, still, nearly) => new AgathaStands(scene, new AgathaStanding(stands, still, nearly)),
   },
 };
