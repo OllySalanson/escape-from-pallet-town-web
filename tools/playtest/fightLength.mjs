@@ -234,6 +234,13 @@ try {
       const shot = new Set();
       let last = {};
       const shoot = async (why) => {
+        // A menu or a new turn is up before the last hit has finished blinking and the bar has
+        // finished falling, and both are tweens, which Phaser times by the real clock and not by
+        // the stepped one. A line's own picture (`--shoot=`) is of the moment, so it is not kept waiting.
+        for (let waited = 0; waited < SETTLE_MS && !why.startsWith('words'); waited += FRAME_MS) {
+          await new Promise((resolve) => setTimeout(resolve, FRAME_MS));
+          await step('watching');
+        }
         // The keys pressed here are not what plays a phone: under a thumb the screen says OK.
         if (deviceName !== 'laptop') await page.evaluate(`(() => { window.dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'touch' })); ${GAME}.stepFrames(1, 1); return true; })()`);
         await page.screenshot(join(out, `${deviceName}-${name.toLowerCase().replaceAll(' ', '-')}-${round + 1}-${why}.png`));
@@ -267,15 +274,7 @@ try {
           const roster = seen.commands.findIndex((label) => /^(POK|TEAM)/.test(label.replace(/^\W+/, '')));
           slept ||= seen.asleep;
           confused ||= seen.confused;
-          if ((seen.asleep || seen.confused || seen.resting) && args.includes('--shoot-answer') && !shot.has('answer')) {
-            // The menu is up before a big hit has finished flashing and the bar has finished falling,
-            // and both are tweens, which Phaser times by the real clock and not by the stepped one.
-            for (let waited = 0; waited < SETTLE_MS; waited += FRAME_MS) {
-              await new Promise((resolve) => setTimeout(resolve, FRAME_MS));
-              await step('choosing');
-            }
-            await shoot('answer');
-          }
+          if ((seen.asleep || seen.confused || seen.resting) && args.includes('--shoot-answer') && !shot.has('answer')) await shoot('answer');
           const other = seen.team.find((each) => each.able && !each.asleep && each.name !== seen.out)?.name ?? null;
           sending = answers && (seen.asleep || seen.confused || calledBack === other) ? other : null;
           calledBack = answers && seen.confused && sending ? seen.out : null;

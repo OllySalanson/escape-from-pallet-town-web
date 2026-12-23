@@ -152,14 +152,14 @@ describe("a hunter's first meeting with a save", () => {
   it('has AGATHA\'s ray muddle whoever is out, and calling them back clear their head', () => {
     const [partner, bird] = facing(['bulbasaur', 8], ['pidgey', 2]);
     const trainer = createHunterTrainer(0, false, { ...LORELEI, rivalId: 'agatha' }, [partner, bird]);
-    expect(trainer.party.map((each) => [each.base.id, each.level])).toEqual([['zubat', 4]]);
+    expect(trainer.party.map((each) => [each.base.id, each.level])).toEqual([['zubat', 3]]);
     // GROWL, so that it is still there to muddle anybody.
     const growl = (state: BattleState): BattleState => resolveTurn(state, [{ slot: 0, moveIndex: 1 }], () => 0.5).state;
     let state = growl(createTrainerBattleState(partner, trainer));
     expect(state.player.confusionTurns).toBe(0);
     state = growl(state);
     expect(state.player.confusionTurns).toBeGreaterThan(0);
-    expect(unitAt(state, slotRef('enemy', 0))!.moves.map((move) => [move.base.name, move.pp > 0])).toEqual([['Leech Life', true], ['Confuse Ray', false]]);
+    expect(unitAt(state, slotRef('enemy', 0))!.moves.map((move) => [move.base.name, move.pp > 0])).toEqual([['Leech Life', false], ['Confuse Ray', false], ['Bite', true]]);
     for (const next of [bird, partner]) {
       state = resolveEnemyTurn(replacePlayerPokemon(state, next, 0).state, () => 0.5).state;
       expect(state.player.pokemon).toBe(next);

@@ -58,6 +58,11 @@ describe("the player's own feet", () => {
     }
   });
 
+  it('are off the ground on the Bicycle, and it is the wheel that is heard, whatever is under it', () => {
+    const wheel = (ground: Material) => new OwnFeet().step({ ground, stoodMs: 0, hunted: false, riding: true })?.name;
+    expect([wheel('grass'), wheel('paving'), wheel('boards')]).toEqual(['freewheel', 'freewheel', 'freewheel']);
+  });
+
   it('sound of what is under them, and not at all where the ground carries you', () => {
     const under = (ground: Material) => walk(new OwnFeet(), 1, ground)[0]?.name;
     expect([under('grass'), under('paving'), under('boards')]).toEqual(['footSoft', 'footHard', 'footBoards']);

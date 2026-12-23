@@ -325,15 +325,16 @@ export const HUNTER_RIVALS: readonly OrdinaryHunterRival[] = [
     // there the partner hits itself every other time it is told to fight.
     // Calling a Pokemon back clears its head: PIDGEY goes out, and the partner
     // comes in again as good as new. One ray, because a second would catch
-    // PIDGEY; LEECH LIFE and not ASTONISH, a Ghost's move that cannot touch
-    // PIDGEY, because that is LORELEI's answer. The ray is second and not
-    // first, because a muddle at the start of a fight has time to run: the
-    // longest fights were 10 turns with it first, and are 6. Measured over 240
-    // fights a starter at Lv 7 to 9: the first move all through wins every one,
-    // in 3.8, 3.1 and 3.8 turns for BULBASAUR, CHARMANDER and SQUIRTLE, from
-    // 6.8, 5.4 and 6.8, with 44, 58 and 47% of the partner's health left;
-    // calling it back costs a turn and leaves 74, 76 and 64%.
-    firstMeeting: { species: 'zubat', opens: ['leech-life', 'confuse-ray'], then: ['leech-life'], most: 0.5 },
+    // PIDGEY, and second and not first, because a muddle at the start of a
+    // fight has time to run. BITE after it: with LEECH LIFE it heals while the
+    // partner hits itself, and the unluckiest fights outlasted today's; ASTONISH
+    // cannot touch PIDGEY, which is LORELEI's answer. Two fifths of the
+    // partner's level, as BRUNO's is. Measured over 1,200 fights a starter at Lv
+    // 7 to 9: the first move all through wins 99, 100 and 99 in a hundred for
+    // BULBASAUR, CHARMANDER and SQUIRTLE, from 100, in 3.7, 2.3 and 3.7 turns
+    // from 6.9, 5.4 and 6.9, with 50, 71 and 52% of the partner's health left;
+    // calling it back leaves 73, 76 and 64%, and it never faints.
+    firstMeeting: { species: 'zubat', opens: ['leech-life', 'confuse-ray'], then: ['bite'], most: 0.4 },
     caught: ['AGATHA: "Hehehe! Is that pack for me? How kind!"', 'AGATHA: "That old duff OAK sent you out here alone? Hah!"'],
     lateCaught: ['AGATHA: "Hehehe! Out of time, child. Now you meet my nasty ones."', 'AGATHA: "Should\'ve gone home when the clock said so!"'],
     caughtAgain: ['AGATHA: "There you are, child! I wasn\'t finished. Hehehe!"'],
@@ -370,11 +371,11 @@ export const HUNTER_RIVALS: readonly OrdinaryHunterRival[] = [
     // the turn after it the DRATINI has to rest. That turn is a free one, for
     // the POTION nobody opens the bag for. DRATINI shrugs off FIRE, WATER and
     // GRASS, so BRUNO's answer is no use here. Half the partner's level: at
-    // six tenths one button loses one in twenty. Measured over 240 fights a
-    // starter at Lv 7 to 9: the first move all through wins 98, 99 and 99 in a
-    // hundred for BULBASAUR, CHARMANDER and SQUIRTLE, from 100, 100 and 95, in
-    // 3.1, 2.9 and 3.1 turns from 8.0, 6.8 and 8.1, with half the partner's
-    // health left; with a POTION in the breath it ends at nine tenths of it.
+    // six tenths one button loses one in twenty. Measured over 1,200 fights
+    // a starter at Lv 7 to 9: the first move all through wins 98, 99 and 99 in a
+    // hundred for BULBASAUR, CHARMANDER and SQUIRTLE, from 100, 99 and 96, in
+    // 3.1, 2.9 and 3.0 turns from 8.0, 6.8 and 8.1, with half the partner's
+    // health left; with a POTION in the breath it ends at four fifths or more.
     firstMeeting: { species: 'dratini', opens: ['hyper-beam'], then: ['hyper-beam'], most: 0.5 },
     caught: ['LANCE: "Every dragon keeps a hoard. Yours will do."', 'LANCE: "Dragons are mythical POKéMON! Their powers are superior!"'],
     lateCaught: ['LANCE: "Your time is up. Now my dragons fight for real."', 'LANCE: "You lingered too long. That was your mistake."'],
