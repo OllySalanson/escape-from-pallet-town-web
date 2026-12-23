@@ -8,6 +8,7 @@ vi.mock('phaser', () => ({
   },
 }));
 
+import { audioManager } from '../audio/AudioManager';
 import { Bag } from '../items';
 import type { GridPosition } from '../movement/gridMovement';
 import type { OpenSecret } from '../run/runGeneration';
@@ -19,6 +20,8 @@ import { HERON_STILL_MS, secretById, type RaidConditions } from '../world/secret
 import { MISTY_BOSS_ID } from '../world/valeQuarters';
 import { MAX_PENDING_RECOVERY_MS } from '../hub/recovery';
 import { GLINT_FIRST_MS, ShinyGlints } from '../base/shinyGlint';
+import { STOMPS } from '../feel/snorlaxSleeps';
+import type { Woken } from '../ui/SnorlaxSleeps';
 import { WorldScene } from './WorldScene';
 
 /**
@@ -110,6 +113,7 @@ function beside(secretId: string, kind: 'pokemon' | 'sign', plan: Plan, elapsedM
     wasMet(entity: WorldEntity): boolean;
     pendingWildBattle: unknown;
     runSession: { pokemonMet: string[] };
+    snorlax?: unknown;
   };
   return { internals, dialogBox, entity };
 }
@@ -144,6 +148,68 @@ describe('THE SLEEPER IN THE PINES', () => {
     expect(dialogBox.shownMessages[0]).toBe(sleeper.foundLine);
     expect(internals.pendingWildBattle).toEqual({ speciesId: 'snorlax', level: 25, secret: 'the-sleeper-in-the-pines/snorlax' });
     expect(internals.wasMet(entity)).toBe(true);
+  });
+
+  it('rocks and snores to a prod, and is not woken by it', () => {
+    const { internals } = beside(sleeper.id, 'pokemon', { conditions: CONDITIONS, secrets: [], sleeping: [sleeper.id] });
+    const figure = { prodded: vi.fn(), wakes: vi.fn() };
+    internals.snorlax = figure;
+
+    internals.tryInteract();
+
+    expect(figure.prodded).toHaveBeenCalledOnce();
+    expect(figure.wakes).not.toHaveBeenCalled();
+  });
+
+  it('is asleep until the flute has been played, and only cries once he has come down on his feet', () => {
+    const { internals, entity } = beside(sleeper.id, 'pokemon', {
+      conditions: { ...CONDITIONS, carried: ['poke-flute'] },
+      secrets: [{ id: sleeper.id, reward: snorlax }],
+    });
+    const showBubble = vi.fn();
+    const shake = vi.fn();
+    const figure = { wakes: vi.fn<(by: Woken) => void>() };
+    const player = { x: 100, y: 80, texture: { key: 'player' } };
+    const setFollowOffset = vi.fn();
+    const setDropHeight = vi.fn();
+    const camera = { shake, followOffset: { x: -8, y: 3 }, setFollowOffset };
+    const bee = { x: (entity.position.x + 3) * 16, y: entity.position.y * 16, visible: true };
+    const farOff = { x: (entity.position.x + 60) * 16, y: entity.position.y * 16, visible: true };
+    Object.assign(internals, {
+      snorlax: figure,
+      player,
+      headDrop: () => 5,
+      partner: { setDropHeight, showBubble },
+      cameras: { main: camera },
+      npcSprites: new Map([[entity.id, { x: 0, y: 0, visible: true }], ['bee', bee], ['far-off', farOff]]),
+    });
+    const play = vi.spyOn(audioManager, 'play').mockImplementation(() => true);
+
+    internals.tryInteract();
+
+    expect(play.mock.calls.map(([name]) => name)).toContain('pokeFlute');
+    expect(play.mock.calls.map(([name]) => name)).not.toContain('cry');
+    const [woken] = figure.wakes.mock.calls[0];
+    // The glade is a clearing in the pines: there are trees round it to shake.
+    expect(woken.crowns.length).toBeGreaterThan(4);
+    STOMPS.forEach((stomp) => woken.stomped(stomp));
+    expect(play.mock.calls.filter(([name]) => name === 'cry')).toHaveLength(1);
+    expect(shake).toHaveBeenCalledTimes(STOMPS.length);
+    expect(showBubble).toHaveBeenCalledExactlyOnceWith('exclaim');
+
+    // Up they all go, and the view does not go with them.
+    const wasAt = bee.y;
+    woken.bystanders.forEach(({ lift }) => lift(6));
+    expect([player.y, bee.y, farOff.y]).toEqual([74, wasAt - 6, wasAt]);
+    expect(setFollowOffset).toHaveBeenLastCalledWith(-8, -3);
+    expect(setDropHeight).toHaveBeenLastCalledWith(6);
+    // Moved by somebody else meanwhile, it is put down where they put it.
+    bee.y = wasAt + 16;
+    woken.bystanders.forEach(({ lift }) => lift(2));
+    expect(bee.y).toBe(wasAt + 14);
+    woken.bystanders.forEach(({ lift }) => lift(0));
+    expect([player.y, bee.y]).toEqual([80, wasAt + 16]);
+    play.mockRestore();
   });
 
   it('is not there at all once he has been had', () => {

@@ -481,6 +481,8 @@ import { FAR_AIR } from '../feel/farAir';
 import { FIRST_SIGHT } from '../feel/firstSight';
 import { FarAir } from '../ui/FarAir';
 import { WAY_OPENS } from '../feel/wayOpens';
+import { SNORLAX_SLEEPS } from '../feel/snorlaxSleeps';
+import { SnorlaxSleeps, type Bystander } from '../ui/SnorlaxSleeps';
 import { WaysOpening } from '../world/wayOpening';
 import { HandedOver } from '../ui/HandedOver';
 import { TalkingFigure } from '../ui/TalkingFigure';
@@ -494,6 +496,8 @@ import { HEEL_PUFFS, LOOSE_GROUND, RUNNING_STEPS, RUN_LAPSES_MS } from '../feel/
 import { Flocks } from '../ui/Flocks';
 import { HeelPuffs } from '../ui/HeelPuffs';
 import { groundTileRound } from '../ui/groundTile';
+import type { GroundTile } from '../base/roomGround';
+import type { RoomPlace } from '../ui/roomFigures';
 import { LAST_STEP, LastStep } from '../feel/lastStep';
 import { comesDown, THE_CAST } from '../feel/theCast';
 import { WADING } from '../feel/wading';
@@ -596,7 +600,7 @@ import { fileMap } from '../world/playerMaps';
 import { RaidCloudView } from '../world/raidCloudView';
 import { litBuildings } from '../world/raidNight';
 import { RaidNightView } from '../world/raidNightView';
-import { lightsAreOnFor, washFor, type HarbourWash } from '../base/harbourLight';
+import { lightsAreOnFor, tintInLight, washFor, type HarbourWash } from '../base/harbourLight';
 import {
   fieldMoveLines,
   strengthUsedLine,
@@ -817,6 +821,8 @@ import { withArticle } from '../ui/article';
 import { topRightCornerReserved } from '../display/cornerReserve';
 
 const CAMERA_ZOOM = 1;
+/** Nobody further than this from SNORLAX goes up in the air as he comes down, in tiles. */
+const THROWN_WITHIN = 14;
 /** Layer chunks of ground near the camera made a frame, beyond what is on screen (`streamGround`). */
 const GROUND_MADE_A_FRAME = 1;
 /** How long after the world is built THE MAP's picture of it starts being painted: past the jump in's own work. */
@@ -1615,6 +1621,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   private openingDoors: OpeningDoors | undefined;
   /** What shut a road won this raid, standing until it has been seen to go (`feel/wayOpens.ts`). */
   private waysOpening: WaysOpening | undefined;
+  /** SNORLAX, asleep across his glade until the flute is played to him (`feel/snorlaxSleeps.ts`). */
+  private snorlax: SnorlaxSleeps | undefined;
   /** The step up into a doorway, while the screen goes dark (`stepIntoTheDark`). */
   private doorStep: Phaser.Tweens.Tween | undefined;
   /** When this raid was last written down (`run/raidResume.ts`), by the page's clock. */
@@ -2215,6 +2223,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.battleWipe = undefined;
     this.openingDoors = undefined;
     this.waysOpening = undefined;
+    this.snorlax = undefined;
     this.doorStep = undefined;
     this.tappedWalk = null;
     // Its picture went with the last raid's scene.
@@ -2961,6 +2970,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.tendBadgeWon(deltaMs);
     this.tendDoors(deltaMs);
     this.tendWaysOpening(deltaMs);
+    this.snorlax?.update(deltaMs, !this.dialogBox.visible, this.currentTile);
     this.drawOnAirBeam();
     this.tendFigureGlints(deltaMs);
     this.hiddenGlints?.update(deltaMs);
@@ -4461,6 +4471,12 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // last is above the player, which is what lets a wood have an inside. The
     // tops of the crowns go in that band too, after the crowns themselves,
     // because a tree's brim is in front of whatever stands in the row behind it.
+    //
+    // After dark the crowns over the figures take the night's wash through
+    // their own art, as the harbour's brims do: the wash under the marks never
+    // reaches them. No crown and brim share a tile, so nothing is washed twice.
+    const wash = this.nightWash();
+    const evening = wash?.light ? wash : null;
     for (const [name, layer, depth] of [
       ['ground', layers.ground, atRow(TERRAIN_DEPTH, 0)],
       ['overlay', layers.overlay, atRow(TERRAIN_DEPTH, 1)],
@@ -4468,13 +4484,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       ['canopy', layers.canopy, CANOPY_BAND],
       ['brim', layers.brim, CANOPY_BAND],
     ] as const) {
-      this.createTileLayer(map, sheets, name, layer, depth, { streamed: true });
+      this.createTileLayer(map, sheets, name, layer, depth, { streamed: true, light: depth === CANOPY_BAND ? evening : null });
     }
-    // After dark the crowns over the figures take the night's wash through
-    // their own art, as the harbour's brims do: the wash under the marks never
-    // reaches them. No crown and brim share a tile, so nothing is washed twice.
-    const wash = this.nightWash();
-    if (wash) {
+    if (wash && !evening) {
       this.createTileLayer(map, sheets, 'canopy-night', layers.canopy, CANOPY_BAND + NIGHT_WASH_OVER, { streamed: true, wash });
       this.createTileLayer(map, sheets, 'brim-night', layers.brim, CANOPY_BAND + NIGHT_WASH_OVER, { streamed: true, wash });
     }
@@ -4735,11 +4747,12 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // After dark each layer of the lid takes the night's wash a hair over its
     // own art, so a pixel of hillside under what stands on it is washed once.
     const wash = this.nightWash();
+    const light = wash?.light ? wash : null;
     const lid = [
-      ...this.createTileLayer(map, sheets, 'roofGround', layers.roofGround, ROOF_BAND),
-      ...(wash ? this.createTileLayer(map, sheets, 'roofGround-night', layers.roofGround, ROOF_BAND + NIGHT_WASH_OVER, { wash }) : []),
-      ...this.createTileLayer(map, sheets, 'roof', layers.roof, ROOF_BAND + 0.01),
-      ...(wash ? this.createTileLayer(map, sheets, 'roof-night', layers.roof, ROOF_BAND + 0.01 + NIGHT_WASH_OVER, { wash }) : []),
+      ...this.createTileLayer(map, sheets, 'roofGround', layers.roofGround, ROOF_BAND, { light }),
+      ...(wash && !light ? this.createTileLayer(map, sheets, 'roofGround-night', layers.roofGround, ROOF_BAND + NIGHT_WASH_OVER, { wash }) : []),
+      ...this.createTileLayer(map, sheets, 'roof', layers.roof, ROOF_BAND + 0.01, { light }),
+      ...(wash && !light ? this.createTileLayer(map, sheets, 'roof-night', layers.roof, ROOF_BAND + 0.01 + NIGHT_WASH_OVER, { wash }) : []),
     ];
     for (const interior of this.currentMap.interiors) {
       this.roofLayers.set(interior.id, lid);
@@ -4902,7 +4915,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     name: string,
     layer: TileLayer,
     depth: number,
-    { streamed = false, wash = null }: { readonly streamed?: boolean; readonly wash?: HarbourWash | null } = {},
+    { streamed = false, wash = null, light = null }: { readonly streamed?: boolean; readonly wash?: HarbourWash | null; readonly light?: HarbourWash | null } = {},
   ): Phaser.Tilemaps.TilemapLayer[] {
     const chunks = new Map<string, { readonly x: number; readonly y: number; readonly layer: Phaser.Tilemaps.TilemapLayer }>();
     const make = (chunk: LayerChunk): Phaser.Tilemaps.TilemapLayer => {
@@ -4938,6 +4951,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
           tile.tint = wash.colour;
           tile.tintFill = true;
           tile.alpha = wash.alpha;
+        } else if (light) {
+          // The evening is a light and no film, so the art is drawn in it and needs no copy of itself.
+          tile.tint = tintInLight(tint >= 0 ? tint : 0xffffff, light);
         } else if (tint >= 0) {
           tile.tint = tint;
         }
@@ -5672,6 +5688,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
           this.otherColours(entity),
           this.standsShiny(entity),
         );
+        this.laySnorlaxDown(entity);
         if (this.isAloft(entity)) {
           this.npcSprites.get(entity.id)?.setVisible(false);
           this.birdsAloft = [...(this.birdsAloft ?? []), entity];
@@ -5786,6 +5803,90 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         (this.waysOpening ??= new WaysOpening(this, this.currentMap.tileset)).stand(gate);
       }
     }
+  }
+
+  /** Whether this is SNORLAX in his glade: asleep with a flute in the pack or without one, as only playing it wakes him. */
+  private isSnorlaxAsleep(entity: WorldEntity): boolean {
+    return SNORLAX_SLEEPS && entity.pokemon === 'snorlax' && (this.isAsleep(entity) || this.openSecret(entity.secret)?.reward?.kind === 'meet');
+  }
+
+  private laySnorlaxDown(entity: WorldEntity): void {
+    const figure = this.npcSprites.get(entity.id);
+    if (figure && this.isSnorlaxAsleep(entity)) {
+      this.snorlax?.destroy();
+      this.snorlax = new SnorlaxSleeps(this, figure, entity.position, this.reducedMotion);
+    }
+  }
+
+  /** The flute has been played to him: he cries as he comes down on his feet, and whoever is at heel knows about it. */
+  private playToSnorlax({ position }: WorldEntity, cry: number | undefined): void {
+    let hasCried = false;
+    this.snorlax?.wakes({
+      facing: OPPOSITE_DIRECTION[this.facing],
+      from: { x: this.player.x + TILE_SIZE / 2, y: this.player.y + this.headDrop() },
+      crowns: this.crownsRound(position),
+      bystanders: this.everybodyRound(position),
+      stomped: ({ shakes }) => {
+        audioManager.play('landThud');
+        if (!this.reducedMotion) {
+          this.cameras.main.shake(220, shakes);
+        }
+        if (hasCried) {
+          return;
+        }
+        hasCried = true;
+        if (cry !== undefined) {
+          audioManager.play('cry', { species: cry });
+        }
+        this.partner?.showBubble('exclaim');
+      },
+    });
+  }
+
+  /** Everybody near enough to a tile to be thrown in the air from it, the player and whoever is at heel among them. */
+  private everybodyRound({ x, y }: GridPosition): readonly Bystander[] {
+    const { player, partner } = this;
+    const camera = this.cameras.main;
+    const away = (sprite: Phaser.GameObjects.Sprite): number => Math.hypot(sprite.x / TILE_SIZE - x - 0.5, sprite.y / TILE_SIZE - y - 1);
+    // Put where they were by whatever moves them, and lifted from there.
+    const lifts = (sprite: { y: number }): ((pixels: number) => void) => {
+      let [rest, put] = [sprite.y, Number.NaN];
+      return (pixels) => {
+        rest = sprite.y === put ? rest : sprite.y;
+        put = rest - pixels;
+        sprite.y = put;
+      };
+    };
+    const him = this.currentMap.entities.find((entity) => entity.position.x === x && entity.position.y === y)?.id;
+    const others = [...this.npcSprites].flatMap(([id, sprite]) => (id === him || away(sprite) > THROWN_WITHIN ? [] : [{ tiles: away(sprite), lift: lifts(sprite) }]));
+    const [liftPlayer, follows] = [lifts(player), camera.followOffset.y];
+    return [
+      ...others,
+      ...(partner ? [{ tiles: 1.5, lift: (pixels: number) => partner.setDropHeight(pixels) }] : []),
+      {
+        tiles: 1,
+        lift: (pixels) => {
+          liftPlayer(pixels);
+          // The view is on the ground, and stays there.
+          camera.setFollowOffset(camera.followOffset.x, follows - pixels);
+        },
+      },
+    ];
+  }
+
+  /** The feet of the trees round a tile, for what falls out of them: each the last of its crown down that column. */
+  private crownsRound({ x, y }: GridPosition): readonly GridPosition[] {
+    const canopy = this.currentMap.layers.canopy.tiles;
+    const isCrown = (column: number, row: number): boolean => (canopy[row]?.[column] ?? -1) >= 0;
+    const crowns: GridPosition[] = [];
+    for (let row = y - 6; row <= y + 5; row += 1) {
+      for (let column = x - 7; column <= x + 7; column += 1) {
+        if (isCrown(column, row) && !isCrown(column, row + 1)) {
+          crowns.push({ x: column, y: row });
+        }
+      }
+    }
+    return crowns;
   }
 
   private tendWaysOpening(deltaMs: number): void {
@@ -9167,15 +9268,22 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     if (!this.player || !this.playerHeadMark) {
       return;
     }
-    const figures: Phaser.GameObjects.Sprite[] = [];
+    const figures: { readonly x: number; readonly y: number }[] = [];
     for (const id of this.npcAppearances.keys()) {
       const sprite = this.npcSprites.get(id);
       if (sprite?.visible) {
         figures.push(sprite);
       }
     }
+    // A Pokemon stood there has a face too, and its icon hangs from its feet rather than from its head.
+    this.pokemonSoles?.forEach((sole, id) => {
+      const sprite = this.npcSprites.get(id);
+      if (sprite?.visible) {
+        figures.push({ x: sprite.x - TILE_SIZE / 2, y: sprite.y - sole - TILE_SIZE + PLAYER_SPRITE_Y_OFFSET });
+      }
+    });
     // And to what is held up over their head, which it was drawn over the foot of.
-    this.playerHeadMark.setAlpha(this.heldUp || this.badgeWon || headMarkCoversSomebody(this.player, figures, TILE_SIZE) ? 0 : 1);
+    this.playerHeadMark.setAlpha(this.snorlax?.isWaking || this.heldUp || this.badgeWon || headMarkCoversSomebody(this.player, figures, TILE_SIZE) ? 0 : 1);
   }
 
   // -- the partner -----------------------------------------------------------
@@ -10751,6 +10859,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // key still held when the box closes must not also walk a tile.
     this.spentPresses.spendHeld(this.directionKeys);
 
+    this.snorlax?.straightUp();
     if (this.dialogBox.isCurrentMessageComplete) {
       audioManager.play('textAdvance');
       this.dialogBox.advance();
@@ -11412,6 +11521,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // A sleeper says nothing and is not woken by being spoken to: only what
     // its secret waits for wakes it (`Secret.shutLines`).
     if (entity?.pokemon && this.isAsleep(entity)) {
+      if (this.isSnorlaxAsleep(entity)) {
+        this.snorlax?.prodded();
+      }
       this.dialogBox.showMessages([...(secretById(entity.secret!)?.shutLines ?? [])]);
       return;
     }
@@ -11422,7 +11534,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     if (sound) {
       audioManager.play(sound);
     }
-    if (cryOf !== undefined) {
+    // SNORLAX has to be woken before there is a cry to hear.
+    if (entity && wakes && this.snorlax && this.isSnorlaxAsleep(entity)) {
+      this.playToSnorlax(entity, cryOf);
+    } else if (cryOf !== undefined) {
       audioManager.play('cry', { species: cryOf });
     }
 
@@ -12650,7 +12765,6 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // The clock is on the bag's own screen while it stands still.
     this.raidHud?.standAside();
     this.scene.pause();
-    const { layers, tileset } = this.currentMap;
     const session = this.runSession;
     this.scene.launch('bag', {
       at,
@@ -12666,11 +12780,27 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       bike: { riding: this.riding, toggle: () => this.toggleBike() },
       repel: { spray: (item: ItemDefinition) => this.sprayRepel(item) },
       finds: this.findsUnderThePack(),
-      ground: groundTileRound(this.textures, tileset.sources, { ground: layers.ground.tiles, overlay: layers.overlay.tiles }, this.currentTile, (x, y) => this.collisionData[y]?.[x] === false),
+      ground: this.groundUnderfoot(),
       ...(session?.secureSlot.partner ? { partner: session.secureSlot.partner } : {}),
       ...(session?.packItemId === undefined ? {} : { packItemId: session.packItemId }),
       ...(session && !this.outForAPidgey() ? { clock: formatRaidClock(Math.max(0, session.manager.remainingMs())) } : {}),
     } satisfies BagSceneData);
+  }
+
+  /** The ground the player is on, as the map draws it. */
+  private groundUnderfoot(): GroundTile | undefined {
+    const { layers, tileset } = this.currentMap;
+    return groundTileRound(this.textures, tileset.sources, { ground: layers.ground.tiles, overlay: layers.overlay.tiles }, this.currentTile, (x, y) => this.collisionData[y]?.[x] === false);
+  }
+
+  /** What a screen that can be opened anywhere stands on, and who with (`ui/roomFigures.ts`). */
+  public hereWithYou(): RoomPlace {
+    return {
+      ground: this.groundUnderfoot(),
+      player: this.walkingTexture(),
+      partner: this.partner?.figureTexture,
+      partnerDex: this.partner ? getSpeciesById(this.partner.species)?.dexId : undefined,
+    };
   }
 
   /**
@@ -15244,6 +15374,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.openingDoors = undefined;
     this.waysOpening?.destroy();
     this.waysOpening = undefined;
+    this.snorlax?.destroy();
+    this.snorlax = undefined;
     this.reactions?.clear();
     this.chunkStream.clear();
     this.chunkAnchor = null;

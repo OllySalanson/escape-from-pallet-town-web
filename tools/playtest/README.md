@@ -503,6 +503,13 @@ every state. It fails on anybody who cannot be reached, is off the glass, under
 somebody else or smaller than a fingertip, and on a word or a picture over its frame.
 `--moves` films them coming up round the player (`docs/screens/favours-round-you/`).
 
+`settingsRoom.mjs <url> <dir> [--window=1280x720 | --device=portrait|small|landscape] [--moves] [--before]`
+plays SETTINGS (`ui/SettingsRoomPage.ts`) in the harbour, over the title and on a raid:
+each thing in it is reached by the arrows or a finger and pressed once, and it fails
+when the sound is not then off, the names are not on, the letter box is not FEEDBACK,
+or anything is off the glass, over another or smaller than a fingertip. `--moves` films
+the radio and the names going off and on (`docs/screens/settings-room/`).
+
 `treasureHunt.mjs <cdp port> <url> <dir> [--save-out=path.json]` plays THE
 TREASURE MAP's harbour half (`src/game/treasure/`): the bottle on THE BEACH,
 MARLOW opening the library's end bookcase, THE CHART ROOM and every piece pinned
@@ -687,12 +694,13 @@ the prize a first raid lays past Joy's bag, walks out, and goes down again: what
 the second raid's pack holds of it (`OPENING_STAKE` in `world/raidStake.ts`,
 `docs/screens/first-prize-potion/`).
 
-`quietSeconds.mjs <plain build url> <dir> [--phone=portrait|small] [--mash] [--step]`
+`quietSeconds.mjs <plain build url> <dir> [--phone=portrait|small] [--mash] [--look|--step]`
 plays a new save's first raid at its own speed as far as JOY's bag and the hunter
-it brings, and times the moments nothing new comes on to the screen: feet down to
-Oak, the bag held up, the last box to the hunter, and every word the street calls
-out with one after them. `--mash` taps OK as fast as a thumb goes, and `--step`
-takes a step as they land (`docs/screens/quiet-seconds/`).
+it brings, and times the moments nothing new comes on to the screen: the bag held
+up, the last box to the hunter, and every word the street calls out with one after
+them. `--mash` taps OK as fast as a thumb goes. `--look` is only MISSION 1's
+landing, feet down to Oak, and `--step` takes a step as they land
+(`docs/screens/quiet-seconds/`).
 
 `catchKeptSafe.mjs <test-mode build url> <dir> <name> [--phone=portrait|small] [--before]`
 catches a PIDGEY on a new save's first raid, loses the raid, and reads who came

@@ -259,7 +259,8 @@ try {
   await until(`${GAME}.scene.isActive('base') && ${GAME}.scene.getScene('base').ready`, 'the harbour');
   await readThrough();
   try {
-    await walkIntoBase(page, 'raid-arena', { press, until, wait });
+    // The hall and no further: the bench is the other side of the great doors, shut on a first mission.
+    await walkIntoBase(page, 'raid-arena', { press, until, wait, hallOnly: true });
     await throughTheTelescope();
     // Over their shoulder at the pit's edge, before the jump: the bag stands on the vale where it lies.
     await openHallPanel(page, 'rim', { press, until, wait });

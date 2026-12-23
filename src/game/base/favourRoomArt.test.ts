@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { FINGERTIP, type Box } from './bagRoomArt';
-import { favourRoom, HELD, nextOne, paintFavourRoom, THOUGHT, THOUGHT_UP, type FavourRoomAsk, type Feet } from './favourRoomArt';
-import { floorboards } from './learnRoomArt';
+import { favourRoom, HELD, paintFavourRoom, THOUGHT, THOUGHT_UP, type FavourRoomAsk } from './favourRoomArt';
+import { floorboards } from './roomGround';
+import { type Feet, nextOne } from './roomMeasures';
 
 const LAPTOP: FavourRoomAsk = { width: 1280, height: 720, ratio: 1, world: 3, touch: false, asking: 1, helped: 0 };
 /** 412x915 and 375x667 as the game has the whole glass of them. */

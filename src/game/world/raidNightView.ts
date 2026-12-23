@@ -1,5 +1,5 @@
 import type Phaser from 'phaser';
-import type { HarbourWash } from '../base/harbourLight';
+import { washBlend, type HarbourWash } from '../base/harbourLight';
 import { LAMP, LAMP_GLOW, WINDOW_GLOW_ALPHA } from '../base/harbourNight';
 import { findWindows, isPane, windowPanes, type PixelBox } from '../base/litWindows';
 import type { TileRect } from './chunkStream';
@@ -92,6 +92,7 @@ export class RaidNightView {
       .rectangle(0, 0, scene.scale.width * 4, scene.scale.height * 4, options.wash.colour, options.wash.alpha)
       .setOrigin(0, 0)
       .setScrollFactor(0)
+      .setBlendMode(washBlend(options.wash))
       .setDepth(RAID_NIGHT_DEPTH);
     this.objects.push(this.wash);
     if (!options.lightsOn) {

@@ -1,6 +1,5 @@
-import { dithered } from './arenaHall';
-import { FINGERTIP, SAID, type Box } from './bagRoomArt';
-import { paintLitGround, type GroundTile } from './packDownArt';
+import { paintLitGround, shadeUnder, type GroundTile } from './roomGround';
+import { FINGERTIP, SAID, type Box, type Feet } from './roomMeasures';
 
 /**
  * Everybody who has asked you for something, come up round you (Olly, 22 Dec
@@ -28,12 +27,6 @@ export interface FavourRoomAsk {
   readonly asking: number;
   /** And how many have had it. */
   readonly helped: number;
-}
-
-/** Where somebody has their feet. */
-export interface Feet {
-  readonly x: number;
-  readonly y: number;
 }
 
 /** Everything but `unit` is in game pixels. */
@@ -182,50 +175,8 @@ export function favourRoom(ask: FavourRoomAsk): FavourRoom {
 /** The ground, and the shade under each of them: four bytes a pixel. */
 export function paintFavourRoom(into: Uint8ClampedArray, room: FavourRoom, tile?: GroundTile, withPartner = true): void {
   paintLitGround(into, room, tile);
-  const shaded = (feet: Feet, wide: number): void => {
-    for (let y = -2; y <= 2; y += 1) {
-      for (let x = -wide; x <= wide; x += 1) {
-        const [px, py] = [Math.round(feet.x) + x, Math.round(feet.y) - 1 + y];
-        const out = (x / wide) ** 2 + (y / 2.4) ** 2;
-        if (px < 0 || py < 0 || px >= room.width || py >= room.height || out > 1 || (out > 0.75 && !dithered(0.5, px, py))) {
-          continue;
-        }
-        const at = (py * room.width + px) * 4;
-        into[at] *= 0.6;
-        into[at + 1] *= 0.58;
-        into[at + 2] *= 0.66;
-      }
-    }
-  };
-  [...room.asking, ...room.helped, room.you].forEach((feet) => shaded(feet, 7));
+  [...room.asking, ...room.helped, room.you].forEach((feet) => shadeUnder(into, room, feet, 7));
   if (withPartner) {
-    shaded(room.partner, 8);
+    shadeUnder(into, room, room.partner, 8);
   }
-}
-
-/**
- * Who an arrow goes to from one of them: the nearest that way, somebody a
- * little further straight on before somebody nearer off to the side.
- */
-export function nextOne(everybody: readonly Feet[], from: number, key: string): number | undefined {
-  const way = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[key];
-  if (!way) {
-    return undefined;
-  }
-  const [wx, wy] = way;
-  let best: { readonly at: number; readonly far: number } | undefined;
-  everybody.forEach(({ x, y }, at) => {
-    const [dx, dy] = [x - everybody[from].x, y - everybody[from].y];
-    const along = dx * wx + dy * wy;
-    const aside = Math.abs(dx * wy) + Math.abs(dy * wx);
-    // Up and down is a row away; left and right is anybody that side, on whichever row.
-    if (at === from || along <= (wy === 0 ? 0 : 10)) {
-      return;
-    }
-    const far = along + aside * (wy === 0 ? 1.2 : 1.6);
-    if (!best || far < best.far) {
-      best = { at, far };
-    }
-  });
-  return best?.at;
 }
