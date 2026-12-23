@@ -4,7 +4,7 @@ A small one jumps in the basket on the front. A big one gets up on the back.
 
 ![Before on the left, after on the right](bike.gif)
 
-![Up, in the basket, away from you, towards you, and SNORLAX](moments.png)
+![Up, in the basket, away from you, towards you, and SNORLAX the same](moments.png)
 
 ![On a small phone, 375x667](phone.png)
 
