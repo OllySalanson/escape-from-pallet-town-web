@@ -161,8 +161,10 @@ export class ConsoleScene extends Phaser.Scene implements ProvidesFeedbackContex
     const session = this.session;
     // A game names the keys being used: the pad's buttons, or the keyboard's once one is picked up.
     const stopFollowingTouch = onTouchPlayChange((on) => session.setTouch(on));
+    const stopFollowingSound = audioManager.onMuteChange((muted) => session.setMuted(muted));
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       stopFollowingTouch();
+      stopFollowingSound();
       session.takeDown();
       takeDownConsoleNote();
     });

@@ -181,6 +181,7 @@ export class AudioManager {
   public onAsked: ((name: SoundEffectName, options: PlayOptions) => void) | null = null;
   private context: AudioContext | null = null;
   private muted = false;
+  private readonly muteListeners = new Set<(muted: boolean) => void>();
   private volume = DEFAULT_VOLUME;
   private theme: AudioTheme = 'title';
   /** Whether a scene wants its theme, whatever the mute or the volume says about hearing it. */
@@ -247,8 +248,18 @@ export class AudioManager {
     return this.volume;
   }
 
+  /** Told each time the sound is turned off or on, whoever turned it. Returns the unsubscribe. */
+  public onMuteChange(listener: (muted: boolean) => void): () => void {
+    this.muteListeners.add(listener);
+    return () => void this.muteListeners.delete(listener);
+  }
+
   public setMuted(muted: boolean): void {
+    const changed = muted !== this.muted;
     this.muted = muted;
+    if (changed) {
+      this.muteListeners.forEach((listener) => listener(muted));
+    }
 
     if (muted) {
       this.hushMusic(MUSIC_HUSH_S);

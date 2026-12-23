@@ -3,7 +3,8 @@
 // on a phone), leaves the game by QUIT, and walks away. The house's sound and
 // the game's are listened to apart, and it exits 1 if both had a tune on at
 // once, if the house's did not come back, if the game's sound setting was not
-// the house's, or if the score left by QUIT is not on this console's board.
+// the house's, or if the score left by QUIT is not on this console's board. A
+// phone's own sound button, over the game all the while, is pressed as well.
 // Then, on a laptop, it sits down once more with the house muted, and the game
 // has to open silent and unmute them both.
 //
@@ -12,7 +13,7 @@
 // The first page only makes the save. The second is the game as it ships, built
 // with `VITE_EPTW_MUSIC=on` while the harbour's own music is switched off
 // (`BACKGROUND_MUSIC`, `audio/AudioManager.ts`), or there is nothing to hand
-// over. `--phone` plays it on a 360x740 phone, by touch alone. `--only-film` is
+// over. `--phone` plays it on a small phone (375x667), by touch alone. `--only-film` is
 // for the build from before, which breaks every one of those promises.
 // Writes film.mp4 (needs ffmpeg), pictures along the way and heard.json.
 import { spawnSync } from 'node:child_process';
@@ -34,8 +35,8 @@ const CONSOLE = `${GAME}.scene.getScene('console')`;
 const BOARD_KEY = 'escape-from-pallet-town.console.board.pallet-blocks';
 const MUTED_KEY = 'escape-from-pallet-town.muted';
 const NAME = 'ASH';
-const window = phone ? { width: 360, height: 740 } : { width: 1280, height: 720 };
-const device = { ...DEVICES.narrow, deviceScaleFactor: 2 };
+const device = DEVICES.small;
+const window = phone ? { width: device.width, height: device.height } : { width: 1280, height: 720 };
 
 /**
  * Every AudioContext the page makes is one, so one recorder hears them all, and
@@ -54,7 +55,8 @@ const NOT_FROM_THE_BETA = `for (const mark of ['', '.explorer']) localStorage.se
 /** Louder than this is a tune: one going out with the room lent is well under it in a second. */
 const HEARD = 0.0008;
 
-const browser = await launchBrowser({ window });
+// A film is as sharp as the browser's own screen, whatever screen the page is told it has.
+const browser = await launchBrowser({ window, args: phone ? [`--force-device-scale-factor=${device.deviceScaleFactor}`] : [] });
 const faults = [];
 const heard = [];
 let page;
@@ -68,15 +70,22 @@ try {
   await maker.close?.();
 
   page = await browser.openPage(null, { save, init: `${NOT_FROM_THE_BETA}${EARS}` });
+  // This sizes the tab, which is what is filmed; a phone's own shoes do not.
+  await page.send('Emulation.setDeviceMetricsOverride', { ...window, deviceScaleFactor: phone ? device.deviceScaleFactor : 1, mobile: false });
   if (phone) await emulateDevice(page, device);
-  else await page.send('Emulation.setDeviceMetricsOverride', { ...window, deviceScaleFactor: 1, mobile: false });
   await page.send('Page.navigate', { url: liveUrl });
   await page.waitFor(sceneIs('title'), { timeoutMs: 90_000 });
   await page.evaluate(`localStorage.setItem('escape-from-pallet-town.player.name', '${NAME}')`);
 
-  // The pad's buttons at 360x740, and the keys they stand for.
-  const PAD = { ArrowLeft: [45, 648], ArrowRight: [131, 648], ArrowUp: [88, 603], ArrowDown: [88, 693], Space: [305, 615], Escape: [218, 690] };
-  const press = async (code, holdMs = 60) => (phone && PAD[code] ? touchTap(page, ...PAD[code], holdMs) : page.tap(code, holdMs));
+  /** Where on the pad each key is: a button's middle, or that far along an arm of the d-pad. */
+  const onThePad = async (code) => {
+    const arm = { ArrowLeft: [-0.36, 0], ArrowRight: [0.36, 0], ArrowUp: [0, -0.36], ArrowDown: [0, 0.36] }[code];
+    const selector = arm ? '.touch-pad .tp-dpad' : code === 'Sound' ? '.touch-pad [data-action="sound"]' : `.touch-pad .tp-button[data-key="${code}"]`;
+    const spot = await page.evaluate(`(() => { const box = document.querySelector(${JSON.stringify(selector)})?.getBoundingClientRect(); return box && [box.left + box.width * ${0.5 + (arm?.[0] ?? 0)}, box.top + box.height * ${0.5 + (arm?.[1] ?? 0)}]; })()`);
+    if (!spot) throw new Error(`no ${code} on the pad`);
+    return spot;
+  };
+  const press = async (code, holdMs = 60) => (phone ? touchTap(page, ...(await onThePad(code)), holdMs) : page.tap(code, holdMs));
   await press('Space');
   await page.waitFor(`${sceneIs('base')} && ${BASE}.ready`, { timeoutMs: 90_000, what: 'the harbour' }).catch(async () => {
     await page.evaluate(`(() => { const t = ${GAME}.scene.getScene('title'); t.choice = 'continue'; t.chooseSelected(); })()`);
@@ -156,11 +165,12 @@ try {
   /** The sound turned off in the game and on again, which is the house's own mute. */
   const muteAndBack = async (name, change) => {
     await change();
-    await listen(`${name} turned off in the game`, 'nobody', { afterMs: 700, forMs: 700 });
-    if ((await page.evaluate(`localStorage.getItem('${MUTED_KEY}')`)) !== 'true') faults.push(`${name} in the game did not mute the house`);
-    await page.screenshot(join(out, '3-muted.png'));
+    await listen(`off by ${name}`, 'nobody', { afterMs: 700, forMs: 700 });
+    if ((await page.evaluate(`localStorage.getItem('${MUTED_KEY}')`)) !== 'true') faults.push(`${name} did not mute the house`);
+    if (phone && !(await page.evaluate(`document.querySelector('.touch-pad [data-action="sound"]').classList.contains('is-off')`))) faults.push(`${name}: the phone's sound button still says on`);
+    await page.screenshot(join(out, `3-off-by-${name.replaceAll(/\W+/g, '-').toLowerCase()}.png`));
     await change();
-    await listen(`${name} turned on again`, 'game', { afterMs: 400, forMs: 800 });
+    await listen(`on again by ${name}`, 'game', { afterMs: 400, forMs: 800 });
   };
 
   await sleep(700);
@@ -193,6 +203,8 @@ try {
     if (i === 3) await listen('playing', 'game', { afterMs: 0 });
   }
   await page.screenshot(join(out, '2-playing.png'));
+  // The town's own button, over the game: it turns the game off with the town, and shows it.
+  if (phone) await muteAndBack("the phone's sound button", () => press('Sound'));
   if (!phone) await muteAndBack('M', () => page.tap('KeyM'));
   await press('Escape');
   await sleep(700);
@@ -230,8 +242,8 @@ try {
   for (const spent of ['frames', 'frames.txt', 'sound.webm']) rmSync(join(out, spent), { recursive: true });
 
   if (!onlyFilm && !phone) {
-    // Sat down at with the house muted: the game opens so, and M in it is the house's too.
-    await page.tap('KeyM');
+    // Sat down at with the house muted: the game opens so, and M in it is the house's too (N, in the house).
+    await page.tap('KeyN');
     await sleep(900);
     await sitDown();
     await start();

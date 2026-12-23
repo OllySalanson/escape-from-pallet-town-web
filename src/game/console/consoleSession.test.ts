@@ -5,7 +5,7 @@ import type { Board, ConsoleScore, Posted } from './leaderboard';
 
 /** A stand-in game that remembers what the console handed it. */
 function fakeGame(options: { fails?: boolean } = {}) {
-  const seen: { element?: HTMLElement; host?: ConsoleGameHost; destroyed: number; touch: boolean[] } = { destroyed: 0, touch: [] };
+  const seen: { element?: HTMLElement; host?: ConsoleGameHost; destroyed: number; touch: boolean[]; muted: boolean[] } = { destroyed: 0, touch: [], muted: [] };
   const game: ConsoleGame = {
     id: 'pallet-blocks',
     name: 'PALLET BLOCKS',
@@ -18,7 +18,11 @@ function fakeGame(options: { fails?: boolean } = {}) {
       }
       seen.element = element;
       seen.host = host;
-      return Promise.resolve({ setTouch: (on: boolean) => void seen.touch.push(on), destroy: () => void (seen.destroyed += 1) });
+      return Promise.resolve({
+        setTouch: (on: boolean) => void seen.touch.push(on),
+        setMuted: (muted: boolean) => void seen.muted.push(muted),
+        destroy: () => void (seen.destroyed += 1),
+      });
     },
   };
   return { game, seen };
@@ -109,6 +113,18 @@ describe('handing a game over from the console and back', () => {
     // The scene shutting down takes down whatever is up: nothing, by now.
     session.takeDown();
     expect(lent).toEqual(['the game', 'the house']);
+  });
+
+  it('tells the game when the sound is turned off or on over it, while it is played', async () => {
+    const { game, seen } = fakeGame();
+    const { session } = harness();
+    await session.play(game, 'ASH');
+    session.setMuted(true);
+    session.setMuted(false);
+    expect(seen.muted).toEqual([true, false]);
+    session.leave();
+    session.setMuted(true);
+    expect(seen.muted).toEqual([true, false]);
   });
 
   it('gives the house its sound back when the game would not start', async () => {
@@ -209,7 +225,7 @@ describe('handing a game over from the console and back', () => {
       ...fakeGame().game,
       mount: () =>
         new Promise((resolve) => {
-          release = () => resolve({ setTouch: () => undefined, destroy: () => void destroyed.push('destroyed') });
+          release = () => resolve({ setTouch: () => undefined, setMuted: () => undefined, destroy: () => void destroyed.push('destroyed') });
         }),
     };
     const { session, hosts } = harness();

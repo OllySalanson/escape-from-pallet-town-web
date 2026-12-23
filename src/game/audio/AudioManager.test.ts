@@ -564,6 +564,18 @@ describe('the music', () => {
     expect(audio.currentTheme).toBe('raid');
   });
 
+  it('tells whoever follows it each time it is turned off or on, and nobody once they stop', () => {
+    const { audio } = playing();
+    const heard: boolean[] = [];
+    const stop = audio.onMuteChange((muted) => heard.push(muted));
+    audio.toggleMute();
+    audio.setMuted(true);
+    audio.toggleMute();
+    stop();
+    audio.toggleMute();
+    expect(heard).toEqual([true, false]);
+  });
+
   it('does not come back from the console to a house that was muted there', async () => {
     const { audio, stub, sounding, settle } = playing();
     await audio.startTheme('title');

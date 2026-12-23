@@ -143,6 +143,11 @@ export class ConsoleSession {
     this.current?.handle?.setTouch(on);
   }
 
+  /** The sound was turned off or on: the game being played, if one is, follows it. */
+  public setMuted(muted: boolean): void {
+    this.current?.handle?.setMuted(muted);
+  }
+
   /** Back to the house, with any game taken down first. */
   public leave(): void {
     this.takeDown();

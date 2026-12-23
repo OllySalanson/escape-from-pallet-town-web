@@ -5,7 +5,7 @@ const mounted = vi.hoisted(() => ({ options: undefined as Record<string, unknown
 vi.mock('./vendor/pallet-blocks/pallet-blocks.js', () => ({
   mountPalletBlocks: (_element: unknown, options: Record<string, unknown>) => {
     mounted.options = options;
-    return { setTouch: () => {}, destroy: () => {} };
+    return { setTouch: () => {}, setMuted: () => {}, destroy: () => {} };
   },
 }));
 

@@ -73,6 +73,8 @@ export interface ConsoleGameHost {
 export interface ConsoleGameHandle {
   /** Touch play started or stopped while the game is up (a keyboard picked up, or the screen touched). */
   setTouch(on: boolean): void;
+  /** The player turned the sound off or on outside the game: a phone's own button is over it all the while. */
+  setMuted(muted: boolean): void;
   /** Stops the game and leaves its element as the game found it. */
   destroy(): void;
 }
