@@ -56,7 +56,7 @@ export interface TeamScreen {
 }
 
 /** Kept to an even count, so the middle of it is on a pixel. */
-const even = (wide: number): number => wide - (wide % 2);
+export const even = (wide: number): number => wide - (wide % 2);
 
 const spokenName = ({ pokemon }: TeamOne): string => `${pokemon.name}, level ${pokemon.level}`;
 
@@ -79,7 +79,8 @@ export function headOf(dexId: number): number {
   return SPRITE - under + lift - over;
 }
 
-function oneMarkup(one: TeamOne, stand: Stand, wide: number, place: string, target: string, hand: InHand | undefined): string {
+/** One of them stood on their place, to be pressed: on TEAM's bench or its lawn, or on THE DAY-CARE's. */
+export function oneMarkup(one: TeamOne, stand: Stand, wide: number, place: string, target: string, hand?: InHand): string {
   const { pokemon } = one;
   const held = getHeldItem(pokemon.heldItemId);
   const classes = [
@@ -97,6 +98,10 @@ function oneMarkup(one: TeamOne, stand: Stand, wide: number, place: string, targ
   ].join('');
   return `<button type="button" class="${classes.join(' ')}" data-mon="${escapeAttribute(one.id)}" ${one.away || hand ? '' : dragSource('one', one.id)} ${target} aria-label="${escapeAttribute(spokenName(one))}" style="${standAt(stand, wide, pokemon.base.dexId)}">${pixelPortrait(pokemon.base.dexId, pokemon.name, pokemon.shiny)}${marks}</button>`;
 }
+
+/** The arrow on to the rest of them, on the lawn's last place. */
+export const moreMarkup = (places: readonly Stand[], wide: number): string =>
+  `<button type="button" class="kit-more team-more" data-lawn-page aria-label="More" style="${standAt(places[places.length - 1], wide)}"></button>`;
 
 /** The whole screen: what hangs from the rail, the bench, the lawn, and the foot for the one the cursor is on. */
 export function teamScreen(view: TeamScreen): string {
@@ -118,8 +123,7 @@ export function teamScreen(view: TeamScreen): string {
       return one ? oneMarkup(one, stand, wide, 'is-home', dropTarget('lawn', 'all'), view.hand) : '';
     })
     .join('');
-  const last = room.places[room.places.length - 1];
-  const more = view.turnsPage ? `<button type="button" class="kit-more team-more" data-lawn-page aria-label="More" style="${standAt(last, wide)}"></button>` : '';
+  const more = view.turnsPage ? moreMarkup(room.places, wide) : '';
   return kitRoomScreen(
     room,
     {

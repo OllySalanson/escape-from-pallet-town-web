@@ -1,6 +1,6 @@
 // A new game's YES at THE RAID ARENA's rail, filmed a frame at a time: the
-// partner out of its ball (`base/partnerSendOut.ts`), and every box Oak hands it
-// over in, until BLUE has gone over the rail.
+// partner up off the rail at the player (`feel/partnerArrives.ts`), and every box
+// Oak hands it over in, until BLUE has gone over the rail.
 //
 //   node tools/playtest/partnerSendOut.mjs <test-mode build url> <out dir> [--port=N] [--window=1280x720] [--before]
 //
@@ -9,10 +9,10 @@
 // press (`frames/`), then each line Oak and BLUE say (`lines/`), and lays both
 // out as `clip.gif` and `strip.png`. It fails unless the hall is the same
 // picture either side of YES (no fade to black: the frame after the press has
-// light in it), the camera has not moved, the partner is out by the end, and the
+// light in it), the camera has not moved, the partner is on its way up, and the
 // talk box comes up along the foot of the screen, where the question was; and
 // then that the first step off the rail puts the pack on and lets the view down
-// on its spring. `--before` only films, for a build from before the send-out.
+// on its spring. `--before` only films, for a build from before it.
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -122,7 +122,7 @@ try {
   if (!before) {
     check(lit > 20, `the frame after YES is the hall, not black (mean ${lit?.toFixed(1)})`);
     check(asked.x === after.x && asked.y === after.y, `the camera stays where it was (${JSON.stringify(asked)} then ${JSON.stringify(after)})`);
-    check(await page.evaluate(`${BASE}.partner !== null`), 'the partner is out of its ball');
+    check(await page.evaluate(`Boolean(${BASE}.arrival ?? ${BASE}.partner)`), 'the partner has leapt up at the player');
   }
   // Every box Oak and BLUE say, until the hall is the player's.
   let line = 0;

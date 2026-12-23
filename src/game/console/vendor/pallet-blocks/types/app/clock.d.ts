@@ -19,4 +19,4 @@ export declare function frameDelta(lastMs: number | null, nowMs: number): number
  * Moves a game on by a frame's worth of time, in steps no longer than a 60 Hz
  * frame, so a slow frame plays out exactly as several quick ones would.
  */
-export declare function advance(game: Game, dtMs: number): void;
+export declare function advance(game: Pick<Game, 'isOver' | 'update'>, dtMs: number): void;

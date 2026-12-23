@@ -164,14 +164,14 @@ try {
   await press('KeyP');
   await until(`!${sceneIs('team')} && ${baseReady}`, 'the hall again');
 
-  // The Day-Care Man's list: everybody kept.
-  await page.evaluate(`void ${BASE}.scene.start('hub', { view: 'daycare' })`);
-  await until(`${sceneIs('hub')} && Boolean(document.querySelector('#screens .dc-layout .dc-tile'))`, 'the Day-Care list');
+  // The Day-Care Man's yard: everybody kept.
+  await page.evaluate(`${BASE}.openDayCare()`);
+  await until(`document.querySelector('.day-care [data-mon]') !== null`, "the Day-Care's yard");
   await wait(300);
-  const stays = await page.evaluate(`[...document.querySelectorAll('#screens .dc-layout .dc-tile .dc-tile-name')].map((name) => name.textContent.trim().toUpperCase())`);
+  const stays = await page.evaluate(`[...document.querySelectorAll('.day-care [data-mon] > .px-portrait')].map((each) => each.getAttribute('aria-label').toUpperCase())`);
   console.log(`day-care: ${stays.join(', ')}`);
   for (const kept of ['CHARMANDER', 'PIDGEY', 'RATTATA', 'MANKEY']) {
-    if (!stays.includes(kept)) fail(`the Day-Care list leaves out ${kept}: ${stays.join(', ')}`);
+    if (!stays.includes(kept)) fail(`the Day-Care leaves out ${kept}: ${stays.join(', ')}`);
   }
   await shoot('08-day-care');
   console.log('teamAnywhere: every check passed');

@@ -7,6 +7,8 @@ import type { Direction, GridPosition } from '../movement/gridMovement';
 import { HarbourLink, type HarbourWire, type NamedFigure } from '../harbour/harbourLink';
 import { LOCAL_NAME_KEY, localIdentity, pageHarbourMode } from '../harbour/harbour';
 import { loadPlayerName } from '../console/playerName';
+import { FriendGoings, encodeOver, encodeWhere, goneLine, readOver, readWhere, type GoingFigure, type GoneHow, type OverSignal } from './friendGoing';
+import { FriendLandings } from './friendLanding';
 import { HunterBoard, encodeHunterSignal, readHunterSignal, type HunterSignal } from './groupHunter';
 import { mapPlace, type RaidPlace } from './raidProtocol';
 import { LootLedger, encodeTook, gameLootId, readTook, roomLootKey } from './roomLoot';
@@ -35,10 +37,10 @@ import {
  * keeps their own team, fights, clock and loot, exactly as a raid alone does,
  * and the other player is only ever drawn.
  *
- * Who came and went is noticed here too (`news`), so the raid can say "ASH
- * LEFT THE RAID" the moment the other browser goes quiet - leaving by an exit,
- * losing, or closing the tab all look the same from here, and all end the
- * same way: the friend's figure is gone and the raid carries on.
+ * Who came and went is noticed here too (`news`), and how: a friend whose raid
+ * ends says whether they got home (`over`), and one whose page only goes quiet
+ * has fallen asleep where they stand (`friendGoing.ts`). Either way the raid
+ * carries on.
  */
 
 /** How long a "came" or "went" line is news. */
@@ -55,6 +57,15 @@ export const ROOM_ANSWER_MS = 8_000;
 
 /** How often a piece the room did not answer for is asked about again. */
 export const ROOM_RETRY_MS = 3_000;
+
+/** How long a player whose page went looks for whoever they were raiding with before they are told nobody is there. */
+export const LOOK_FOR_MS = 10_000;
+
+/** How long somebody is off the channel before they have fallen asleep: a line that drops for a moment is nobody's news. */
+export const QUIET_FOR_MS = 2_500;
+
+/** How long somebody on this map goes without saying where before they are asked, and how often. */
+export const ASK_WHERE_MS = 1_500;
 
 /** How long the room may go without answering before what this player finds is their own. */
 export const ROOM_GIVE_UP_MS = 15_000;
@@ -101,6 +112,29 @@ export class FriendRoom {
   /** Who walks at this player's heel on the raid (`world/raidFollower.ts`), for the room to see it follow them. */
   private partner: RoomPartner | null = null;
   private known = new Map<string, string>();
+  /** Who has gone from this room since this player came into it: seen again, they are back. */
+  private readonly gone = new Set<string>();
+  /** Back in the room after their page went, and nobody seen there yet: the page time they began to look. */
+  private lookingSince: number | null = null;
+  private looking = false;
+  /** Who has been seen on the map: only a raid can be slept through. */
+  private readonly raiding = new Set<string>();
+  /** Who has gone quiet, and since when, by page time: asleep once it has been `QUIET_FOR_MS`. */
+  private readonly quiet = new Map<string, number>();
+  /** Whose raid is over, by their own word, until they are off the channel or back at the lab. */
+  private readonly ended = new Map<string, OverSignal['how']>();
+  /** Everybody who has gone and is still to be seen (`friendGoing.ts`). */
+  private readonly goings = new FriendGoings();
+  /** How whoever has gone since the world last asked went (`takeWent`). */
+  private wentLately: GoneHow[] = [];
+  /** Who is asleep, by name. */
+  private readonly asleep = new Map<string, string>();
+  /** The page time somebody on this map who has not said where is next asked. */
+  private askWhereAt: number | null = null;
+  /** Who in the room has been told of the fight this player is in (`tickInFight`). */
+  private toldOfFight = new Set<string>();
+  /** The page time the channel is next asked for, while it will not have this player. */
+  private joinAgainAt = 0;
   private lastNews: FriendNews | null = null;
   private now = 0;
   /** What this browser has heard of the room's one hunter (`groupHunter.ts`). */
@@ -111,6 +145,8 @@ export class FriendRoom {
    * fight, what it left of the hunter. Kept here because the world is not.
    */
   public fighting: 'wild' | 'hunter' | null = null;
+  /** Who has come down into this raid, and when (`friendLanding.ts`). */
+  public readonly landings = new FriendLandings();
   /** Who holds which piece of the room's loot (`roomLoot.ts`). */
   public readonly loot = new LootLedger();
   /**
@@ -168,8 +204,36 @@ export class FriendRoom {
     return answer;
   }
 
-  /** Out of the room, at the lab: the friend sees this player go. */
-  public leave(): void {
+  /**
+   * Back in the room a raid was being played in when its page went: a phone
+   * reloads a game it has had behind another one, and the player came back to
+   * the very tile they left with nobody there, no way to say anything, and not
+   * a word of it on either screen (two friends on their first night, 23 Dec
+   * 2026). Nothing is asked of the service that it was not asked before: the
+   * page going never left the room, so they are still in it, and the raid says
+   * where they stand (`inRaid`).
+   */
+  public backIn(room: HeldRoom): void {
+    if (this.held?.code === room.code) {
+      return;
+    }
+    this.leave();
+    this.held = room;
+    this.looking = true;
+    this.lookingSince = null;
+  }
+
+  /** Who this player is looking for, back in the room with nobody seen there yet: a name, if they were let in by one. */
+  public get lookingFor(): string | null {
+    return this.looking ? (this.held?.hostName ?? 'YOUR FRIEND') : null;
+  }
+
+  /**
+   * Out of the room, at the lab or as a raid ends: the friend sees this player go.
+   * `playedOn`: another window has taken this raid up and is in the room as
+   * this same player, so only the channel is left.
+   */
+  public leave(playedOn = false): void {
     const held = this.held;
     if (!held) {
       return;
@@ -178,9 +242,20 @@ export class FriendRoom {
     this.link?.leave();
     this.link = null;
     this.known.clear();
+    this.gone.clear();
+    this.raiding.clear();
+    this.quiet.clear();
+    this.ended.clear();
+    this.goings.clear();
+    this.wentLately = [];
+    this.asleep.clear();
+    this.askWhereAt = null;
+    this.looking = false;
+    this.toldOfFight.clear();
     this.lastNews = null;
     this.hunters.clear();
     this.fighting = null;
+    this.landings.clear();
     this.loot.clear();
     this.takenHeard = false;
     this.askingTaken = false;
@@ -191,7 +266,20 @@ export class FriendRoom {
     this.talk.clear();
     this.wins.clear();
     this.myWins.clear();
-    void this.service.leave(held.code);
+    if (!playedOn) {
+      void this.service.leave(held.code);
+    }
+  }
+
+  /**
+   * This player's raid is over, and how, said as it happens: the friend is
+   * waved to or seen lifted away there and then, and not once the ride home is
+   * done and the result is up (`leave`).
+   */
+  public over(how: OverSignal['how']): void {
+    if (this.held) {
+      this.link?.signal(encodeOver({ from: this.held.me, how }));
+    }
   }
 
   /** The player is getting ready at base, where nobody walks at their heel. */
@@ -245,21 +333,75 @@ export class FriendRoom {
   /** One frame: the friend walked on, anything owed sent, who came or went noticed, and the room asked again. */
   public tick(nowMs: number, deltaMs: number): void {
     this.now = nowMs;
-    this.link?.tick(nowMs, deltaMs);
+    this.toldOfFight.clear();
+    this.tickLink(nowMs, deltaMs);
     this.notice(nowMs);
     this.askAgain(nowMs);
   }
 
-  /** Everybody else on the room's channel, by name. */
+  /**
+   * One frame of a fight, which has no friends to draw and nowhere to say who
+   * came or went. Whoever comes into the room meanwhile is still told where
+   * this player stands and that they are in a fight: until now they were told
+   * neither until it was over, and saw nobody at all.
+   */
+  public tickInFight(nowMs: number, deltaMs: number): void {
+    this.tickLink(nowMs, deltaMs);
+    const held = this.held;
+    if (!held || !this.fighting) {
+      return;
+    }
+    const here = this.friends().map(({ id }) => id);
+    if (
+      here.some((id) => !this.toldOfFight.has(id)) &&
+      this.sayHunter({ kind: 'busy', from: held.me, busy: true, withHunter: this.fighting === 'hunter' })
+    ) {
+      this.toldOfFight = new Set(here);
+    }
+  }
+
+  private tickLink(nowMs: number, deltaMs: number): void {
+    this.link?.tick(nowMs, deltaMs);
+    if (this.held) {
+      this.goings.see(this.figuresOn(this.held.mapId));
+    }
+    if (this.standingNow !== 'closed' && nowMs >= this.joinAgainAt) {
+      this.joinAgainAt = nowMs + ROOM_RETRY_MS;
+      this.link?.tryAgain();
+    }
+  }
+
+  /** Everybody else on the room's channel whose raid is not over, by name. */
   public friends(): readonly FriendHere[] {
     return [...(this.link?.othersPresent() ?? [])]
+      .filter(([id]) => !this.ended.has(id))
       .map(([id, { name, place }]) => ({ id, name, place }))
       .sort((a, b) => a.name.localeCompare(b.name));
   }
 
   /** Everybody else as drawn on this map: where each walks, under their name. */
   public figuresOn(mapId: string): readonly NamedFigure<RaidPlace>[] {
-    return this.held?.mapId === mapId ? (this.link?.figuresIn(mapPlace(mapId)) ?? []) : [];
+    return this.held?.mapId === mapId ? (this.link?.figuresIn(mapPlace(mapId)) ?? []).filter(({ id }) => !this.ended.has(id)) : [];
+  }
+
+  /** Whoever has gone and is still to be seen on this map: waving, lifted away, or asleep on their feet. */
+  public goingOn(mapId: string, nowMs: number, still = false): readonly GoingFigure[] {
+    return this.held?.mapId === mapId ? this.goings.on(mapPlace(mapId), nowMs, still) : [];
+  }
+
+  /** Who is on this map with nobody behind them: gone quiet for a moment, or asleep. */
+  public nodding(): readonly { readonly id: string; readonly name: string; readonly asleep: boolean }[] {
+    return [
+      ...[...this.quiet.keys()].map((id) => ({ id, name: this.known.get(id) ?? '', asleep: false })),
+      ...[...this.asleep].map(([id, name]) => ({ id, name, asleep: true })),
+    ].filter(({ name }) => name !== '');
+  }
+
+  /** How whoever has just gone went, told once: for the world to be glad of it, or hear it. */
+  public takeWent(): readonly GoneHow[] {
+    const went = this.wentLately;
+    this.wentLately = [];
+    return went;
   }
 
   /** Everybody else on the room's map right now, by id. */
@@ -397,6 +539,7 @@ export class FriendRoom {
     }
     this.standingNow = standing;
     this.silentSince = null;
+    this.looking = false;
     this.tell(line);
     const me = this.held?.me;
     if (me) {
@@ -556,6 +699,13 @@ export class FriendRoom {
         if (won && won.from !== this.held?.me && !this.wins.has(won.bossId)) {
           this.wins.set(won.bossId, won.from);
         }
+        const over = readOver(payload);
+        if (over && over.from !== this.held?.me) {
+          this.ended.set(over.from, over.how);
+        }
+        if (readWhere(payload)?.to === this.held?.me) {
+          this.link?.sayWhere();
+        }
         const talk = readTalk(payload);
         if (talk && talk.from !== this.held?.me && this.talk.hear(talk, this.now)) {
           const name = this.nameOf(talk.from) ?? 'A FRIEND';
@@ -583,23 +733,113 @@ export class FriendRoom {
   }
 
   private notice(nowMs: number): void {
-    const present = this.link?.othersPresent() ?? new Map<string, { readonly name: string }>();
-    for (const [id, { name }] of present) {
+    const onChannel = this.link?.othersPresent() ?? new Map<string, { readonly name: string; readonly place: RaidPlace }>();
+    for (const id of this.ended.keys()) {
+      this.wentAs(id, this.ended.get(id)!, nowMs);
+      if (onChannel.get(id)?.place !== mapPlace(this.held?.mapId ?? '')) {
+        // Off the channel, or back at the lab for another go: what they do next is a raid of its own.
+        this.ended.delete(id);
+      }
+    }
+    const present = new Map([...onChannel].filter(([id]) => !this.ended.has(id)));
+    for (const [id, { name, place }] of present) {
+      const back = this.quiet.delete(id);
+      this.asleep.delete(id);
+      if (place !== 'lab') {
+        this.raiding.add(id);
+      }
+      if (back) {
+        this.tellWins();
+      }
       if (!this.known.has(id)) {
         this.known.set(id, name);
-        this.lastNews = { name, came: true, at: nowMs };
+        this.lastNews = {
+          name,
+          came: true,
+          at: nowMs,
+          ...(this.looking ? { line: `BACK WITH ${name}` } : this.gone.has(id) ? { line: `${name} IS BACK` } : {}),
+        };
+        this.looking = false;
         // Somebody new: they are told every boss this player beat this raid.
-        for (const bossId of this.myWins) {
-          this.link?.signal(encodeWon({ from: this.held!.me, bossId }));
+        this.tellWins();
+      }
+    }
+    for (const id of this.known.keys()) {
+      if (!present.has(id)) {
+        const since = this.quiet.get(id);
+        if (!this.raiding.has(id)) {
+          this.wentAs(id, 'left', nowMs);
+        } else if (since === undefined) {
+          this.quiet.set(id, nowMs);
+          this.goings.went(id, 'quiet', nowMs);
+        } else if (nowMs - since >= QUIET_FOR_MS) {
+          this.wentAs(id, 'asleep', nowMs);
         }
       }
     }
-    for (const [id, name] of this.known) {
-      if (!present.has(id)) {
-        this.known.delete(id);
-        this.hunters.forget(id);
-        this.talk.forget(id);
-        this.lastNews = { name, came: false, at: nowMs };
+    this.askWhere(nowMs);
+    if (this.looking) {
+      this.lookingSince ??= nowMs;
+      if (nowMs - this.lookingSince >= LOOK_FOR_MS) {
+        const who = this.lookingFor;
+        this.looking = false;
+        this.tell(`${who} HAS GONE`);
+      }
+    }
+  }
+
+  /** Every boss this player beat this raid, said again: a page that went and came back has forgotten them. */
+  private tellWins(): void {
+    for (const bossId of this.myWins) {
+      this.link?.signal(encodeWon({ from: this.held!.me, bossId }));
+    }
+  }
+
+  /** Somebody this player knew of has gone, and how: said, and drawn (`friendGoing.ts`). */
+  private wentAs(id: string, how: GoneHow, nowMs: number): void {
+    const name = this.known.get(id) ?? this.asleep.get(id);
+    if (name === undefined) {
+      return;
+    }
+    this.known.delete(id);
+    this.quiet.delete(id);
+    this.asleep.delete(id);
+    this.raiding.delete(id);
+    this.gone.add(id);
+    this.hunters.forget(id);
+    this.talk.forget(id);
+    this.goings.went(id, how, nowMs);
+    if (how === 'asleep') {
+      this.asleep.set(id, name);
+    }
+    this.wentLately.push(how);
+    this.lastNews = { name, came: false, line: goneLine(name, how), at: nowMs };
+  }
+
+  /**
+   * Somebody is on this map and has not said where: they are asked. A phone
+   * that wakes is seen by the others as somebody new, while to it nobody ever
+   * went away, so it had nobody to say hello to - and "JO ON THE MAP" was
+   * nowhere to be seen until JO took a step (two friends on their first night,
+   * 23 Dec 2026).
+   */
+  private askWhere(nowMs: number): void {
+    const held = this.held;
+    if (!held) {
+      return;
+    }
+    const seen = new Set(this.figuresOn(held.mapId).map(({ id }) => id));
+    const unseen = this.othersOn(held.mapId).filter(({ id }) => !seen.has(id));
+    if (unseen.length === 0) {
+      this.askWhereAt = null;
+      return;
+    }
+    // They have a moment to say it for themselves: everybody who comes does.
+    this.askWhereAt ??= nowMs + ASK_WHERE_MS;
+    if (nowMs >= this.askWhereAt) {
+      this.askWhereAt = nowMs + ASK_WHERE_MS;
+      for (const { id } of unseen) {
+        this.link?.signal(encodeWhere({ from: held.me, to: id }));
       }
     }
   }

@@ -55,6 +55,7 @@ import { getStarterSpecies, STARTER_SPECIES, type StarterSpeciesId, type Stashed
 import {
   ballAt,
   ballLookedAt,
+  ballByAThumb,
   ballsLeftFor,
   ballTile,
   CHOOSING_ROOM,
@@ -71,7 +72,9 @@ import {
   starterQuestion,
   oakNotYet,
 } from '../base/starterTable';
-import { StarterPreview } from '../ui/StarterPreview';
+import { PartnersAtTheRail, standsOnTheRail } from '../ui/PartnersAtTheRail';
+import { TheOtherTwo } from '../ui/TheOtherTwo';
+import { standsAt } from '../feel/partnerWaits';
 import { JOYS_BALL, ON_THE_MACHINE_MS, OPENS_MS } from '../feel/joysBall';
 import { GOES_DOWN_MS, LINE_AFTER_MS, PARTNER_ARRIVES } from '../feel/partnerArrives';
 import { PartnerArrival } from '../ui/PartnerArrival';
@@ -85,7 +88,7 @@ import { sendForColours, TradedAcross, walkingPicture, type Trader } from '../ui
 import { HandedOver, type Stack } from '../ui/HandedOver';
 import { JoysBall } from '../ui/JoysBall';
 import { TalkingFigure } from '../ui/TalkingFigure';
-import { ballMiddle, SEND_OUT_OPEN_MS, sendOutPose, SPARK_INKS, type Point } from '../base/partnerSendOut';
+import { ballMiddle, type Point } from '../base/partnerSendOut';
 import {
   ERRANDS,
   FAVOUR_ANSWERS,
@@ -410,6 +413,7 @@ import {
   dayCareTurnedAway,
   dayCareReport,
   dayCareStatusLine,
+  leftLines,
   NOT_TAKEN_BACK_LINE,
   raidsCompleted,
   takeBackQuestion,
@@ -549,6 +553,7 @@ import { oakBeforeHisBoard, surveyOakGives } from '../base/labBoard';
 import { corkBoard } from '../base/corkBoard';
 import { openCorkBoard } from '../ui/CorkBoardOverlay';
 import { friendRoom, friendRoomsOffered, raidName } from '../raidRoom/friendRoom';
+import { backInTheRoom } from '../raidRoom/backInRoom';
 import { abandonedRaidLines, awayOnRaid, boutHeartbeat, raidHeartbeat } from '../run/raidInFlight';
 import { retryUnsavedEnding, settleAtBase } from '../run/unsavedEnding';
 import { takenUpStart, takeUpRaid } from '../run/raidResume';
@@ -589,6 +594,7 @@ import { drawKitPlates } from '../ui/kitPlates';
 import { openChestMoment } from '../ui/ChestMoment';
 import { CameBack } from '../ui/CameBack';
 import { openFossilMoment } from '../ui/FossilMoment';
+import { openDayCare } from '../ui/DayCarePage';
 import { openFavourRoom } from '../ui/FavourRoomOverlay';
 import { groundTileRound } from '../ui/groundTile';
 import type { RoomPlace } from '../ui/roomFigures';
@@ -613,7 +619,7 @@ import { PanelLean } from '../ui/sidePanel';
 import { ROOM_MARGIN, WIDE_ROOM_MARGIN, harbourZoom, placeSpan, roomDown } from '../base/harbourZoom';
 import { isInTheStreet, streetUnder } from '../base/streetOutside';
 import { StreetOutsideView } from '../base/streetOutsideView';
-import { ScreenCamera, screenRectOnWorld, worldRectOnScreen, type ZoomRect } from '../display/screenCamera';
+import { ScreenCamera, screenRectOnWorld, viewCorner, worldRectOnScreen, type ZoomRect } from '../display/screenCamera';
 import { favourEntries } from '../hub/favourList';
 import { housePlace, SHARED_HARBOUR_ROOMS, type HarbourPlace } from '../harbour/harbourProtocol';
 import { HarbourFigures } from '../base/harbourFigures';
@@ -1470,10 +1476,11 @@ export class BaseScene extends Phaser.Scene {
   private keeperMark: Phaser.GameObjects.Graphics | null = null;
   /** There is a partner to choose at the rail, and no game in storage yet (`base/starterTable.ts`). */
   private choosing = false;
-  private starterPreview: StarterPreview | null = null;
+  /** The three there are to choose from, each out of its ball while it is looked at. */
+  private railPartners: PartnersAtTheRail | null = null;
   /** The ball the pointer is resting on, which only asks what is in it. */
   private pointedBall: StarterSpeciesId | null = null;
-  /** The three balls on the rail while there is one to choose, each as drawn: the one looked at is lifted (`settleStarterPreview`). */
+  /** The three balls on the rail while there is one to choose, each as drawn: the one looked at is open (`settleRailPartners`). */
   private railBalls = new Map<StarterSpeciesId, Phaser.GameObjects.Image>();
   /** Until the first raid has begun, what shows the way to it: over the Arena's door, and up the hall's runner. */
   private yardWayMark: YardWayMark | null = null;
@@ -1519,28 +1526,10 @@ export class BaseScene extends Phaser.Scene {
    * While he is, nothing is the player's to do.
    */
   private rivalAtTheRail: { readonly sprite: Phaser.GameObjects.Sprite; readonly ball: Phaser.GameObjects.Image | null } | null = null;
-  /** BLUE's ball, left on the rail from the moment the partner is chosen until he walks up for it. */
-  private rivalBall: Phaser.GameObjects.Image | null = null;
-  /**
-   * The partner coming out of its ball at the rail (`base/partnerSendOut.ts`):
-   * the ball in flight, the burst it opens in, and what the partner will be
-   * once it is out. Nothing is the player's to do while it plays.
-   */
-  private sendOut: {
-    elapsedMs: number;
-    /** The ball's top-left on the rail, lifted as it was looked at, and on the tile the partner will stand on. */
-    readonly from: Point;
-    readonly to: Point;
-    /** Over everybody while it is in the air; among them once it is down on the floor. */
-    readonly airDepth: number;
-    readonly floorDepth: number;
-    readonly ball: Phaser.GameObjects.Image;
-    readonly burst: Phaser.GameObjects.Graphics;
-    readonly starter: StarterSpeciesId;
-    readonly place: PartnerPlace;
-    readonly greeting: PartnerEmote | null;
-    readonly then: () => void;
-  } | null = null;
+  /** The two that were not chosen, out on the sill to see who was: BLUE's until he comes for it, and the one OAK keeps. */
+  private otherTwo: TheOtherTwo | null = null;
+  /** The partner on its way up off the rail, until its line goes up. Nothing is the player's to do meanwhile. */
+  private sendOut: { elapsedMs: number; readonly then: () => void } | null = null;
   /** What was last handed over, from one pair of hands to the other's and until it is put away (`feel/handedOver.ts`). */
   private handed: HandedOver | null = null;
   /** A Pokemon somebody is giving away, out of its ball beside them. */
@@ -1567,8 +1556,8 @@ export class BaseScene extends Phaser.Scene {
   private teamOnTheMachine = false;
   /** Whoever is speaking, moving as they do (`feel/talking.ts`). */
   private speaking: TalkingFigure | null = null;
-  /** The new partner up in its light, from its ball opening until it is down at the player's heel (`feel/partnerArrives.ts`). */
-  private arrival: { readonly shown: PartnerArrival; readonly place: PartnerPlace; readonly greeting: PartnerEmote | null } | null = null;
+  /** The new partner up in its light, from YES until it is down at the player's heel (`feel/partnerArrives.ts`). */
+  private arrival: { readonly shown: PartnerArrival; readonly place: PartnerPlace } | null = null;
   /**
    * From YES until the player's first step: the hall's view stays lifted for
    * the box along the foot, as it was while choosing, so the box Oak hands the
@@ -1578,8 +1567,8 @@ export class BaseScene extends Phaser.Scene {
    * again (`beginStep`).
    */
   private handingOver = false;
-  /** Where the partner just chosen will stand once it is out of its ball, and what it says as it comes out. */
-  private partnerInBall: { readonly place: PartnerPlace; readonly greeting: PartnerEmote | null } | null = null;
+  /** Where the partner just chosen will stand, once it has leapt up at the player. */
+  private partnerChosen: PartnerPlace | null = null;
   /**
    * Through a door with the partner still behind it: how long the player has
    * stood still since, until it comes out beside them by itself
@@ -2038,6 +2027,10 @@ export class BaseScene extends Phaser.Scene {
       const taken = takeUpRaid(this.saveManager, (raidId) => raidHeartbeat.liveElsewhere(raidId));
       if (taken) {
         this.leaving = true;
+        // Played with friends, it is taken up in the same room. Given up, there is nobody to go back to.
+        if (data.givesUpRaid !== true) {
+          backInTheRoom(taken);
+        }
         // Given up from the title, it is taken up only to be lost, as any raid is.
         const start = takenUpStart(taken, data.givesUpRaid === true);
         this.scene.start(start.key, start.data);
@@ -2151,7 +2144,7 @@ export class BaseScene extends Phaser.Scene {
     this.keeperMark = null;
     // Destroyed with the scene that drew him.
     this.rivalAtTheRail = null;
-    this.rivalBall = null;
+    this.otherTwo = null;
     this.sendOut = null;
     this.arrival = null;
     this.handed = null;
@@ -2163,7 +2156,7 @@ export class BaseScene extends Phaser.Scene {
     this.joysBall = null;
     this.teamOnTheMachine = false;
     this.handingOver = false;
-    this.partnerInBall = null;
+    this.partnerChosen = null;
     this.harbourMarks = new Map();
     this.thoughts = new Map();
     this.afterSaid = null;
@@ -2233,7 +2226,7 @@ export class BaseScene extends Phaser.Scene {
     this.pointedBall = null;
     this.railBalls = new Map();
     this.askedBall = null;
-    this.starterPreview = null;
+    this.railPartners = null;
 
     const room = data.room === undefined ? undefined : roomNamed(data.room);
     // Never over a game that exists: another tab may have started one since.
@@ -2471,8 +2464,7 @@ export class BaseScene extends Phaser.Scene {
     this.createCaptions();
     this.createDialogBox();
     this.createHint();
-    const { width, margin: top } = speechBox(this.scale);
-    this.starterPreview = this.choosing ? new StarterPreview(this, { width, top }) : null;
+    this.railPartners = this.choosing ? new PartnersAtTheRail(this, this.still, () => this.railPartnersStandAt()) : null;
     this.bindControls();
     // A direction still held from the step that came through the door is not
     // a step in here: it has to be let go and pressed again. That is what
@@ -2537,8 +2529,8 @@ export class BaseScene extends Phaser.Scene {
       if (this.doorTold) {
         harbourHouses()?.door.out();
       }
-      this.starterPreview?.destroy();
-      this.starterPreview = null;
+      this.railPartners?.destroy();
+      this.railPartners = null;
       this.knockScreen?.destroy();
       this.knockScreen = null;
       this.favoursScreen?.destroy();
@@ -2855,6 +2847,9 @@ export class BaseScene extends Phaser.Scene {
     if (this.arrival && !this.arrival.shown.update(deltaMs)) {
       this.arrival = null;
     }
+    if (this.otherTwo && !this.otherTwo.update(deltaMs)) {
+      this.otherTwo = null;
+    }
     if (this.handed && !this.handed.update(deltaMs)) {
       this.handed = null;
     }
@@ -2927,7 +2922,7 @@ export class BaseScene extends Phaser.Scene {
       this.cloud.stepped(this.currentTile);
     }
     this.cloud?.update(deltaMs);
-    this.settleStarterPreview();
+    this.settleRailPartners(deltaMs);
     this.settleHeadMark();
     this.settleOwnWave(deltaMs);
     this.settleOwnBubble();
@@ -3519,6 +3514,10 @@ export class BaseScene extends Phaser.Scene {
       (keeper !== undefined && sameTile(keeper, tile)) ||
       this.rivalOn(tile) ||
       this.leaderOn(tile) !== undefined ||
+      // The three there are to choose from, and OAK beside them: held along the rail to SQUIRTLE, a key went
+      // on round him and a step back from it, and there was SQUIRTLE gone again (23 Dec 2026).
+      (this.choosing && ballAt(tile) !== null) ||
+      (this.place.room?.people ?? []).some((person) => sameTile(person.tile, tile)) ||
       this.walkers.some((walker) => walker.holds(tile))
     );
   }
@@ -3875,9 +3874,10 @@ export class BaseScene extends Phaser.Scene {
     };
     const cover = this.panelCover();
     // While a new game chooses at the rail, Oak's box and its question come up
-    // along the foot as FireRed's do, with the ball's picture in the top corner:
-    // lifted by half the box's band, the player stands clear of it by the lean's
-    // own limit, so the box is never sent up over the picture to keep off them.
+    // along the foot as FireRed's do, with whoever is out of their ball stood on
+    // the rail over it: lifted by half the box's band, the player stands clear of
+    // it by the lean's own limit, so the box is never sent up over the rail to
+    // keep off them.
     // And from YES until the first step, so the box the partner is handed over
     // in comes up where the question was rather than over the stands.
     const box = speechBox(this.scale);
@@ -8591,6 +8591,11 @@ export class BaseScene extends Phaser.Scene {
     return { x: Math.floor(world.x / TILE_SIZE), y: Math.floor(world.y / TILE_SIZE) };
   }
 
+  /** The ball a pointer is on at the rail, or else the one whose Pokemon it is on: each stands over its neighbours' balls, and those come first. */
+  private ballUnder(pointer: Phaser.Input.Pointer): StarterSpeciesId | null {
+    return ballAt(this.tileUnder(pointer)) ?? this.railPartners?.over(this.cameras.main.getWorldPoint(pointer.x, pointer.y)) ?? null;
+  }
+
   /** Whether somebody or something on this tile of the room would answer SPACE, faced: the same things `tryInteract` asks after. */
   private roomAnswersAt(room: BaseRoom, tile: GridPosition): boolean {
     return (
@@ -8673,7 +8678,7 @@ export class BaseScene extends Phaser.Scene {
     if (this.choosing) {
       // While a new game chooses at the rail, the balls are all there is to
       // point at: resting on one asks what is in it, and asking commits nothing.
-      const ball = ballAt(this.tileUnder(pointer));
+      const ball = this.ballUnder(pointer);
       this.pointedBall = ball;
       this.game.canvas.style.cursor = this.canTakeAPointer() && ball ? 'pointer' : '';
       return;
@@ -8708,10 +8713,10 @@ export class BaseScene extends Phaser.Scene {
     if (this.choosing) {
       // A click on a ball walks up to the floor in front of it and asks, by the
       // press a player would make; anywhere else, nothing.
-      const tile = this.tileUnder(pointer);
-      const ball = ballAt(tile);
+      const ball = this.ballUnder(pointer) ?? (byTouch ? ballByAThumb(this.tileUnder(pointer)) : null);
       if (ball) {
-        this.walkThen([{ x: tile.x, y: tile.y + 1 }], 'up', () => this.askForBall(ball));
+        const { x, y } = ballTile(ball);
+        this.walkThen([{ x, y: y + 1 }], 'up', () => this.askForBall(ball));
       }
       return;
     }
@@ -9601,7 +9606,7 @@ export class BaseScene extends Phaser.Scene {
         [...(this.harbourLife?.standing('person') ?? []), ...(this.harbourLife?.standing('pokemon') ?? [])].some(
           (tile) => sameTile(tile, above),
         ));
-    this.playerHeadMark.setVisible(!covered && !this.cameBack?.hasYouDown && !this.pidgeyOut && !this.plateLook && this.startled === undefined && this.runnerWayMarks?.overThePlayer !== true && !this.headMarkOnAThought());
+    this.playerHeadMark.setVisible(!covered && !this.cameBack?.hasYouDown && !this.pidgeyOut && !this.plateLook && this.startled === undefined && this.runnerWayMarks?.overThePlayer !== true && !this.railPartners?.out && !this.headMarkOnAThought());
   }
 
   /** Where the player's head mark is drawn, in the world. A Graphics has no bounds of its own: the chevron's are its painted rectangles. */
@@ -10987,7 +10992,6 @@ export class BaseScene extends Phaser.Scene {
       return;
     }
     this.dialogBox.fit(speechBox(this.scale));
-    this.starterPreview?.place(this.scale.width);
     const hint = this.hintShown;
     const moment = this.momentLine;
     this.hintShown = '\u0000';
@@ -12135,9 +12139,10 @@ export class BaseScene extends Phaser.Scene {
             ? 'heart'
             : 'happy'
         : null;
-    // Just chosen at the rail, it is in the ball Oak handed over, and comes out of it (`sendOutPartner`).
+    // Just chosen at the rail, it is on its way up at the player (`sendOutPartner`). That is hello enough: its
+    // smile stood over one of the two on the sill watching it.
     if (data.chose && data.heldView) {
-      this.partnerInBall = { place, greeting };
+      this.partnerChosen = place;
       return;
     }
     // Home from a raid the house has the floor, and the chirp would talk over it.
@@ -12182,7 +12187,7 @@ export class BaseScene extends Phaser.Scene {
    * while no partner is out, so no way of healing it can forget to.
    */
   private partnerOutOfItsBall(greeting: PartnerEmote | null = 'happy'): void {
-    if (this.partner || this.leaving || this.jump || this.sendOut || this.arrival || this.partnerInBall || this.teamOnTheMachine) {
+    if (this.partner || this.leaving || this.jump || this.sendOut || this.arrival || this.partnerChosen || this.teamOnTheMachine) {
       return;
     }
     const partner = partnerOf(this.savedGame.stash);
@@ -12345,10 +12350,13 @@ export class BaseScene extends Phaser.Scene {
     const place = this.place.room?.room.id ?? 'yard';
     const reaction = partnerReaction(partner.pokemon, place, Math.random());
     partner.lookAtPlayer();
-    if (reaction.hops) {
-      partner.hop();
+    // Its trick for them, and then how it is over its head: or a hop, where it has no time for one.
+    if (!reaction.hops || !partner.showOff(reaction.emote)) {
+      if (reaction.hops) {
+        partner.hop();
+      }
+      partner.showBubble(reaction.emote);
     }
-    partner.showBubble(reaction.emote);
     this.player.stop();
     this.player.setFrame(getIdleFrame(this.facing));
     this.say([reaction.line], [partner.place.tile]);
@@ -14713,134 +14721,70 @@ export class BaseScene extends Phaser.Scene {
 
   /**
    * YES at the rail: the gate behind the balls swings open, and the one that was
-   * looked at is tossed down to the player's heel and opens with the partner in
-   * it (`base/partnerSendOut.ts`), then `then`. BLUE's ball stays on the sill for
-   * him meanwhile, and Oak takes the last. A partner with nowhere to stand is simply out.
+   * stood there leaps up at the player off the very spot it was picked from
+   * (`feel/partnerArrives.ts`), then `then`, as soon as it has been seen. The
+   * other two are out on the sill to watch it go (`feel/otherTwoWatch.ts`). A
+   * partner with nowhere to stand is simply out.
    */
   private sendOutPartner(starter: StarterSpeciesId, then: () => void): void {
-    const due = this.partnerInBall;
-    this.partnerInBall = null;
-    const texture = this.textures.get(BASE_SHEET_SOURCE.source.textureKey);
-    this.ballFrame();
-    const rival = ballTile(rivalStarterFor(starter));
-    this.rivalBall = this.add.image(rival.x * TILE_SIZE, rival.y * TILE_SIZE, texture.key, 'ball.one').setOrigin(0, 0).setDepth(atRow(MARKER_BAND, rival.y));
-    this.oakTakesTheRest(starter, texture.key);
+    const due = this.partnerChosen;
+    this.partnerChosen = null;
+    const [left] = ballsLeftFor(starter);
+    const hands = { x: OAK_AT_THE_RAIL.x * TILE_SIZE + TILE_SIZE / 2, y: (OAK_AT_THE_RAIL.y + 1) * TILE_SIZE - 4 };
+    this.otherTwo = new TheOtherTwo(this, [rivalStarterFor(starter), left], { who: left, to: hands }, this.still);
     const partner = partnerOf(this.savedGame.stash);
-    if (!due || !partner) {
-      then();
+    if (due?.out && partner && this.partnerLeapsUp(starter, due)) {
+      this.sendOut = { elapsedMs: 0, then };
       return;
     }
-    if (!due.place.out) {
-      this.partner = new PartnerFigure(this, this.partnerHost(), partner, due.place, { greeting: due.greeting });
-      then();
-      return;
+    if (due && partner) {
+      this.partner = new PartnerFigure(this, this.partnerHost(), partner, due);
     }
-    const at = ballTile(starter);
-    const lands = due.place.tile;
-    // Drawn from its middle, so a quarter turn keeps it on the pixel grid.
-    const ball = this.add.image(0, 0, texture.key, 'ball.one').setOrigin(0.5, 0.5);
-    this.sendOut = {
-      elapsedMs: 0,
-      from: { x: at.x * TILE_SIZE, y: at.y * TILE_SIZE - RAIL_BALL_LIFT },
-      to: { x: lands.x * TILE_SIZE, y: lands.y * TILE_SIZE },
-      airDepth: atRow(FIGURE_BAND, Math.max(at.y, lands.y) + 1.5),
-      floorDepth: atRow(FIGURE_BAND, lands.y + 0.5),
-      ball,
-      burst: this.add.graphics().setDepth(atRow(FIGURE_BAND, lands.y + 1.5)),
-      starter,
-      place: due.place,
-      greeting: due.greeting,
-      then,
-    };
-    this.advanceSendOut(0);
+    then();
   }
 
-  /**
-   * The ball nobody wants hops along the sill into Oak's hands as the gate
-   * swings, so the way through it is clear; it is next seen on his lab's table.
-   */
-  private oakTakesTheRest(starter: StarterSpeciesId, texture: string): void {
-    for (const left of ballsLeftFor(starter)) {
-      const at = ballTile(left);
-      const ball = this.add.image(at.x * TILE_SIZE, at.y * TILE_SIZE, texture, 'ball.one').setOrigin(0, 0).setDepth(atRow(FIGURE_BAND, OAK_AT_THE_RAIL.y) - 0.001);
-      const from = { x: ball.x, y: ball.y };
-      const to = { x: OAK_AT_THE_RAIL.x * TILE_SIZE, y: OAK_AT_THE_RAIL.y * TILE_SIZE - 4 };
-      if (this.still) {
-        ball.destroy();
-        continue;
-      }
-      this.tweens.addCounter({
-        from: 0,
-        to: 1,
-        duration: OAK_TAKES_BALL_MS,
-        onUpdate: (tween) => {
-          const share = tween.getValue() ?? 1;
-          ball.setPosition(Math.round(from.x + (to.x - from.x) * share), Math.round(from.y + (to.y - from.y) * share - Math.sin(share * Math.PI) * 14));
-        },
-        onComplete: () => ball.destroy(),
-      });
-    }
-  }
-
-  /** The ball's flight and the sparks it opens in, a frame at a time on the scene's clock. */
+  /** The partner on its way up, on the scene's clock, until there has been long enough to look at it. */
   private advanceSendOut(deltaMs: number): void {
     const out = this.sendOut;
     if (!out) {
       return;
     }
-    const wasOpen = out.elapsedMs >= SEND_OUT_OPEN_MS;
     out.elapsedMs += deltaMs;
-    const pose = sendOutPose(out.elapsedMs, out.from, out.to);
-    if (pose.ball) {
-      out.ball
-        .setPosition(pose.ball.x + TILE_SIZE / 2, pose.ball.y + TILE_SIZE / 2)
-        .setAngle(pose.ball.quarterTurns * 90)
-        .setDepth(pose.ball.y > out.to.y - SEND_OUT_ON_THE_FLOOR ? out.floorDepth : out.airDepth);
-    }
-    out.ball.setVisible(pose.ball !== null);
-    out.burst.clear();
-    for (const spark of pose.sparks) {
-      out.burst.fillStyle(spark.light ? SPARK_INKS.light : SPARK_INKS.deep, 1);
-      out.burst.fillRect(pose.middle.x + spark.x - Math.floor(spark.size / 2), pose.middle.y + spark.y - Math.floor(spark.size / 2), spark.size, spark.size);
-    }
-    if (pose.opened && !wasOpen) {
-      audioManager.play('sendOut');
-      const partner = partnerOf(this.savedGame.stash);
-      if (partner && !this.partner && !this.partnerLeapsOut(out.starter, pose.middle, out.place, out.greeting)) {
-        this.partner = new PartnerFigure(this, this.partnerHost(), partner, out.place, { greeting: out.greeting, outOfItsBall: true });
-      }
-    }
-    if (pose.done || (this.arrival && out.elapsedMs >= SEND_OUT_OPEN_MS + LINE_AFTER_MS)) {
-      out.ball.destroy();
-      out.burst.destroy();
+    if (out.elapsedMs >= LINE_AFTER_MS) {
       this.sendOut = null;
       out.then();
     }
   }
 
-  /** Out of its ball and up at the player, in its own light (`feel/partnerArrives.ts`). False where it is simply there. */
-  private partnerLeapsOut(starter: StarterSpeciesId, opened: Point, place: PartnerPlace, greeting: PartnerEmote | null): boolean {
+  /** Off the rail and up at the player, in its own light (`feel/partnerArrives.ts`). False where it is simply there. */
+  private partnerLeapsUp(starter: StarterSpeciesId, place: PartnerPlace): boolean {
     const texture = `pokemon-front-${getStarterSpecies(starter).dexId}`;
     if (!PARTNER_ARRIVES || this.still || !this.textures.exists(texture)) {
       return false;
     }
-    const ground = (): Point => {
-      const { x, y } = this.worldOnScreen({ x: opened.x, y: opened.y, width: 0, height: 0 });
-      return { x, y };
+    // Off the camera's own scroll: this is asked before the hall it is in has been drawn once.
+    const onScreen = ({ x, y }: Point) => (): Point => {
+      const camera = this.cameras.main;
+      const at = worldRectOnScreen({ x, y, width: 0, height: 0 }, viewCorner(camera), camera.zoom);
+      return { x: at.x, y: at.y };
     };
+    const heel = ballMiddle({ x: place.tile.x * TILE_SIZE, y: place.tile.y * TILE_SIZE });
     const box = speechBox(this.scale);
-    this.arrival = { shown: new PartnerArrival(this, starter, texture, box.height + box.margin * 2, ground), place, greeting };
+    const scale = this.railPartnersStandAt();
+    const stood = { at: onScreen(standsOnTheRail(starter, scale)), scale };
+    this.arrival = { shown: new PartnerArrival(this, starter, texture, box.height + box.margin * 2, stood, onScreen(heel)), place };
+    audioManager.play('partnerAppear');
     return true;
   }
 
   /** Its line read, it drops to the player's heel, and is the one that follows them from there. */
-  private partnerDropsToHeel({ shown, place, greeting }: NonNullable<BaseScene['arrival']>): void {
+  private partnerDropsToHeel({ shown, place }: NonNullable<BaseScene['arrival']>): void {
     const partner = partnerOf(this.savedGame.stash);
     shown.sendDown();
     if (!partner || this.partner) {
       return;
     }
-    this.partner = new PartnerFigure(this, this.partnerHost(), partner, place, { greeting, outOfItsBall: true, inMs: GOES_DOWN_MS });
+    this.partner = new PartnerFigure(this, this.partnerHost(), partner, place, { outOfItsBall: true, inMs: GOES_DOWN_MS });
   }
 
   /**
@@ -14866,6 +14810,7 @@ export class BaseScene extends Phaser.Scene {
       if (this.arrival) {
         this.partnerDropsToHeel(this.arrival);
       }
+      this.otherTwo?.cheer();
       hearHim();
     });
   }
@@ -14883,19 +14828,24 @@ export class BaseScene extends Phaser.Scene {
   private rivalTakesHisBall(rival: StarterSpeciesId, then: () => void): () => void {
     const at = ballTile(rival);
     const stand = { x: at.x, y: at.y + 1 };
+    const handed = { x: stand.x * TILE_SIZE + TILE_SIZE / 2, y: (stand.y + 1) * TILE_SIZE - 4 };
     const path = this.walkUpTheHallTo(stand, RIVAL_WALK_STEPS);
     if (!path) {
-      this.rivalBall?.destroy();
-      this.rivalBall = null;
+      this.otherTwo?.goesTo(rival, handed);
       return () => {
         this.saveManager.rivalHasGoneIn();
         then();
       };
     }
-    const texture = this.textures.get(BASE_SHEET_SOURCE.source.textureKey);
-    this.ballFrame();
-    const ball = this.rivalBall ?? this.add.image(at.x * TILE_SIZE, at.y * TILE_SIZE, texture.key, 'ball.one').setOrigin(0, 0).setDepth(atRow(MARKER_BAND, at.y));
-    this.rivalBall = null;
+    // Out on the sill and watching, or still in its ball there for somebody who comes back to him (`base/rivalGoesFirst.ts`).
+    let ball: Phaser.GameObjects.Image | null = null;
+    if (!this.otherTwo) {
+      this.ballFrame();
+      ball = this.add
+        .image(at.x * TILE_SIZE, at.y * TILE_SIZE, BASE_SHEET_SOURCE.source.textureKey, 'ball.one')
+        .setOrigin(0, 0)
+        .setDepth(atRow(MARKER_BAND, at.y));
+    }
     const appearance = getWorldCharacterAppearance('npc', 'blue');
     const [from] = path;
     const sprite = this.add
@@ -14926,7 +14876,8 @@ export class BaseScene extends Phaser.Scene {
     let there = false;
     let listening = false;
     const takeIt = (): void => {
-      ball.destroy();
+      ball?.destroy();
+      this.otherTwo?.goesTo(rival, handed);
       audioManager.play('lootPickup');
       sprite.setFrame(worldCharacterIdleFrame(appearance, facingToward(stand, this.currentTile)));
       there = true;
@@ -15017,23 +14968,22 @@ export class BaseScene extends Phaser.Scene {
     return walk;
   }
 
-  /** The picture of what is in the ball: the one asked about, else pointed at, else faced. */
-  private settleStarterPreview(): void {
-    if (!this.starterPreview) {
+  /** How many times its own size a partner stands on the rail, in what the box along the foot leaves of the screen. */
+  private railPartnersStandAt(): number {
+    const box = speechBox(this.scale);
+    return standsAt(this.scale.width, this.scale.height - (box.height + box.margin * 2));
+  }
+
+  /** Whoever is in the ball looked at, out of it and looking back: the one asked about, else pointed at, else faced. */
+  private settleRailPartners(deltaMs: number): void {
+    if (!this.railPartners) {
       return;
     }
     const faced = this.dialogBox.visible || this.targetTile ? null : ballLookedAt(this.currentTile, nextTileFromDirection(this.currentTile, this.facing));
     const looking = this.askedBall ?? (this.canTakeAPointer() ? (this.pointedBall ?? faced) : null);
-    this.starterPreview.show(looking ? getStarterSpecies(looking) : null);
-    // The ball looked at rises off the ledge and over whoever stands below
-    // it: walking up the runner faces the middle ball from the tile under it,
-    // and the marker over the player's head stood on the very ball being
-    // chosen (fresh-player playtest, 2 Dec 2026).
+    this.railPartners.update(looking, deltaMs);
     for (const [starter, image] of this.railBalls) {
-      const at = ballTile(starter);
-      const lifted = starter === looking;
-      image.setY(at.y * TILE_SIZE - (lifted ? RAIL_BALL_LIFT : 0));
-      image.setDepth(lifted ? atRow(FIGURE_BAND, at.y + 1.5) : atRow(MARKER_BAND, at.y));
+      image.setVisible(this.railPartners.inItsBall(starter));
     }
   }
 
@@ -15964,8 +15914,8 @@ export class BaseScene extends Phaser.Scene {
 
   /**
    * The Day-Care Man at his fence (`hub/dayCare.ts`): somebody with nobody in
-   * his care is asked in his own words and then chooses who from a short list,
-   * unless there is only one Pokémon at base, when he says so in the yard
+   * his care is asked in his own words and then sends somebody over his fence
+   * (`openDayCare`), unless there is only one Pokémon at base, when he says so in the yard
    * (`dayCareTurnedAway`); somebody he is raising a Pokémon for is told how it
    * has grown, and asked.
    */
@@ -15986,9 +15936,7 @@ export class BaseScene extends Phaser.Scene {
       return;
     }
     if (!stay) {
-      this.say(DAY_CARE_OFFER_LINES, [at], () =>
-        this.openHub({ savedGame: this.savedGame, view: 'daycare', at: { ...this.currentTile } }),
-      );
+      this.say(DAY_CARE_OFFER_LINES, [at], () => this.openDayCare());
       return;
     }
     const report = dayCareReport(stay, raidsCompleted(game.raidProgress, game.raidInFlight));
@@ -16025,6 +15973,32 @@ export class BaseScene extends Phaser.Scene {
         );
       }),
     );
+  }
+
+  /**
+   * His yard, from in front of the fence (`ui/DayCarePage.ts`). He says he will
+   * look after whoever went over it out here, where they are walking about in
+   * the pen behind him by then.
+   */
+  private openDayCare(): void {
+    if (this.leaving || this.favoursScreen || this.choosing) {
+      return;
+    }
+    this.standStill();
+    this.placeSign?.takeDown();
+    audioManager.play('menuOpen');
+    this.favoursScreen = openDayCare(this, { saves: this.saveManager }, (left) => {
+      this.favoursScreen = null;
+      // As FAVOURS does: a key held as it opened never came back up here.
+      this.input.keyboard?.resetKeys();
+      this.spentPresses.spendHeld(this.directionKeys());
+      const now = this.saveManager.load();
+      if (left !== undefined && now) {
+        this.goTo({ savedGame: now, at: { ...this.currentTile }, said: leftLines(left) }, 'interiorLeave');
+        return;
+      }
+      this.showMoment();
+    });
   }
 
   /**
@@ -16764,12 +16738,6 @@ export const RAIL_STOOD_MS = 1500;
 /** How many jumps the rail's SPACE is drawn on the screen for at once, the second one included. */
 export const RAIL_HINT_DRAWN_THROUGH_RAIDS = 2;
 
-/** How far a ball on the rail rises off its ledge while it is looked at, in pixels: clear of the marker over the head of whoever faces it from below. */
-export const RAIL_BALL_LIFT = 10;
-/** How near the floor, in pixels, the partner's ball tossed from the rail is down among the figures. */
-const SEND_OUT_ON_THE_FLOOR = 6;
-/** The sparks a partner's ball opens in at the rail: white, and every other one pale gold. */
-
 /**
  * The name the player gave, for this sitting. It is kept on the device
  * (`console/playerName.ts`), and this is only what a browser that cannot store
@@ -16831,8 +16799,6 @@ const SLEEP_DARK_MS = 600;
  * corners cut, and two small rounds trailing down to the head it rises from.
  * Room in it for one 16-pixel icon. Made once.
  */
-/** How long the last ball takes to hop off the gate's sill into Oak's hands. */
-const OAK_TAKES_BALL_MS = 420;
 /** How long BLUE takes over a tile of the hall: brisker than anybody's walk, because he is in a hurry. */
 const RIVAL_STEP_MS = 170;
 /** How long BLUE looks down at the pit, out of it, before he says what he read there. */

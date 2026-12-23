@@ -18,6 +18,8 @@ export declare class Music {
     private readonly waves;
     private tune;
     private steps;
+    /** Played once through and not round again. */
+    private once;
     private paused;
     private inDanger;
     /** The next step to book, and when it sounds; null until the clock is known. */
@@ -29,8 +31,8 @@ export declare class Music {
     constructor(speaker: Speaker, volume?: number);
     /** The tune that is on, whether or not it is paused. */
     get playing(): Tune | null;
-    /** Plays a tune from its beginning, at its own speed. */
-    play(tune: Tune): void;
+    /** Plays a tune from its beginning, at its own speed: round and round, or `once` through. */
+    play(tune: Tune, once?: boolean): void;
     stop(): void;
     /** Holds the tune where it is. */
     pause(): void;

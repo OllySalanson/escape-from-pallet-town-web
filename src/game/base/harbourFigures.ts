@@ -119,10 +119,18 @@ const BALL_GAP = 2;
 const HEAD_MARK_CLEARANCE = 8;
 
 /**
- * A figure to draw, whether its plate is carrying something it is saying, and
- * how far through a door it is, 0 (not there) to 1 - absent for everybody else.
+ * A figure to draw, whether its plate is carrying something it is saying, how
+ * far through a door it is, 0 (not there) to 1, how far above its tile it
+ * and its partner are, coming down into a raid or lifted out of one, and
+ * whether it is asleep on its feet - absent for everybody else.
  */
-export type PlateFigure = NamedFigure<string> & { readonly speaking?: boolean; readonly fade?: number };
+export type PlateFigure = NamedFigure<string> & {
+  readonly speaking?: boolean;
+  readonly fade?: number;
+  readonly lift?: number;
+  readonly heelLift?: number;
+  readonly sleeping?: boolean;
+};
 
 interface Heel {
   readonly species: FollowerSpeciesId;
@@ -149,8 +157,9 @@ interface Drawn {
   pips: readonly HonourId[];
   walking: string | null;
   heel: Heel | null;
-  /** The hand up over their head while they wave. */
+  /** The hand up over their head while they wave, or the Zs while they sleep, and which it is. */
   wave: Phaser.GameObjects.Graphics | null;
+  emote: 'wave' | 'sleepy' | null;
   /** The quick phrase over them while they say one, and where it was seated this frame. */
   bubble: SpeechBubble | null;
   bubbleBox: BubbleBox | null;
@@ -170,6 +179,7 @@ export class HarbourFigures {
   private readonly plateDepth: (row: number) => number;
   private readonly canStand: ((tile: GridPosition) => boolean) | null;
   private readonly placeWidth: (() => number) | null;
+  private readonly partnersBeside: boolean;
   /** The shiny walking sheets asked for, each once: a sheet that never arrives is walked in ordinary colours. */
   private readonly sheetsAsked = new Set<string>();
 
@@ -183,17 +193,22 @@ export class HarbourFigures {
    * @param placeWidth How wide the place is, in pixels, so a name plate stays
    * over it: a room is framed on the dark, and a plate wider than the tile its
    * owner stands on hung past the wall into the dark beside the stairs.
+   * @param partnersBeside Whether a partner arrives at its player's side rather
+   * than behind them: on a raid, where nobody walked in through a door, as this
+   * player's own does there.
    */
   public constructor(
     scene: Phaser.Scene,
     plateDepth: (row: number) => number = (row) => atRow(CAPTION_BAND, row),
     canStand: ((tile: GridPosition) => boolean) | null = null,
     placeWidth: (() => number) | null = null,
+    partnersBeside = false,
   ) {
     this.scene = scene;
     this.plateDepth = plateDepth;
     this.canStand = canStand;
     this.placeWidth = placeWidth;
+    this.partnersBeside = partnersBeside;
   }
 
   /**
@@ -246,7 +261,7 @@ export class HarbourFigures {
       const toward = figure.toward ?? figure.tile;
       const x = (figure.tile.x + (toward.x - figure.tile.x) * figure.progress) * TILE_SIZE;
       const row = figure.tile.y + (toward.y - figure.tile.y) * figure.progress;
-      const y = row * TILE_SIZE + SPRITE_Y_OFFSET;
+      const y = row * TILE_SIZE + SPRITE_Y_OFFSET - (figure.lift ?? 0);
       drawn.sprite.setPosition(x, y).setDepth(atRow(FIGURE_BAND, row) - OTHER_PLAYERS_BEHIND);
       const texture = lookTexture(this.scene, figure.look ?? null, figure.pack, figure.honours);
       if (drawn.texture !== texture) {
@@ -466,14 +481,18 @@ export class HarbourFigures {
     this.drawn.clear();
   }
 
-  /** A hand up over somebody while they wave, seated over the top of their name plate (or their head). */
+  /** A hand up over somebody while they wave, or their Zs while they sleep, seated over the top of their name plate (or their head). */
   private drawWave(drawn: Drawn, figure: PlateFigure, x: number, over: number): void {
-    if (!figure.waving) {
+    const emote = figure.waving ? 'wave' : figure.sleeping ? 'sleepy' : null;
+    if (drawn.emote !== emote) {
       drawn.wave?.destroy();
       drawn.wave = null;
+      drawn.emote = emote;
+    }
+    if (emote === null) {
       return;
     }
-    drawn.wave ??= drawEmoteBubble(this.scene, 'wave');
+    drawn.wave ??= drawEmoteBubble(this.scene, emote);
     drawn.wave.setPosition(Math.round(x + TILE_SIZE / 2 - BUBBLE_WIDTH / 2), Math.round(over - BUBBLE_HEIGHT));
   }
 
@@ -518,7 +537,10 @@ export class HarbourFigures {
       heel.restFor = figure.tile;
     } else if (!heel.restFor || !sameTile(heel.restFor, figure.tile)) {
       // Just come into view, or put somewhere new: it arrives beside them.
-      const arrived = this.canStand ? arrivalPlace(figure.tile, figure.facing, this.canStand, false, heel.species) : null;
+      // At their side is at their left or right however they are turned: one
+      // turned to this player had it on the row above, where it sat on their head.
+      const turned = this.partnersBeside ? 'down' : figure.facing;
+      const arrived = this.canStand ? arrivalPlace(figure.tile, turned, this.canStand, this.partnersBeside, heel.species) : null;
       heel.rest = arrived?.out ? arrived.tile : null;
       heel.restFor = figure.tile;
     }
@@ -530,7 +552,7 @@ export class HarbourFigures {
     const pose = partnerPose({ moving: at.moving, progress: figure.progress, walkPose: heel.walkPose });
     heel.sprite
       .setFrame(partnerFrame(at.facing, pose))
-      .setPosition(at.x * TILE_SIZE + PARTNER_SPRITE_X_OFFSET, at.y * TILE_SIZE + PARTNER_SPRITE_Y_OFFSET)
+      .setPosition(at.x * TILE_SIZE + PARTNER_SPRITE_X_OFFSET, at.y * TILE_SIZE + PARTNER_SPRITE_Y_OFFSET - (figure.heelLift ?? 0))
       // A hair behind its player, who is a hair behind this player's own figures.
       .setDepth(atRow(FIGURE_BAND, at.y) - OTHER_PLAYERS_BEHIND - HEEL_BEHIND);
   }
@@ -566,7 +588,7 @@ export class HarbourFigures {
     const sprite = this.scene.add.sprite(0, 0, texture, getIdleFrame(figure.facing)).setOrigin(0, 0);
     const plate = this.scene.add.graphics();
     const name = this.scene.add.text(0, 0, figure.name, NAME_STYLE);
-    const drawn: Drawn = { sprite, texture, plate, name, ball: null, pips: [], walking: null, heel: null, wave: null, bubble: null, bubbleBox: null };
+    const drawn: Drawn = { sprite, texture, plate, name, ball: null, pips: [], walking: null, heel: null, wave: null, emote: null, bubble: null, bubbleBox: null };
     drawPlate(drawn);
     this.drawn.set(figure.id, drawn);
     return drawn;
