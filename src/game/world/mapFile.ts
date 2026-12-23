@@ -152,6 +152,11 @@ export const MAP_FILE_LIMITS = {
    */
   maxBeatTiles: 0,
   /**
+   * How many levels below its measure a trainer's team may stand (`MapFileTrainer.younger`):
+   * none on a player's map, whose trainers field the teams as they were measured.
+   */
+  maxYounger: 0,
+  /**
    * Standing Pokemon marked legendary (`legends.ts`): none on a player's map,
    * where a legend would be a boss nobody measured. The game's own maps drawn as
    * files may stand them (`BUILT_IN_MAP_FILE_LIMITS`).
@@ -291,6 +296,7 @@ export const BUILT_IN_MAP_FILE_LIMITS: MapFileLimits = {
   // FireRed's Mewtwo is level 70, as the shipped four's list has it (`legends.ts`).
   maxPokemonLevel: 70,
   maxBeatTiles: 8,
+  maxYounger: 2,
   maxSpeechStages: 3,
   // One local to every place of the vale's plan (`world/locals.ts`).
   maxLocals: 36,
@@ -1682,6 +1688,12 @@ export interface MapFileTrainer extends MapFileSpot {
   /** How many tiles ahead they challenge on sight; nought is a trainer you walk up to. */
   readonly sight: number;
   readonly lines: readonly string[];
+  /**
+   * Levels the team stands below its measure, with the moves it was measured with:
+   * the same fight in fewer turns, for one trainer on an early road rather than for
+   * everybody who fields that team. Only on the game's own maps (`maxYounger`).
+   */
+  readonly younger?: number;
 }
 
 /**
@@ -2463,6 +2475,13 @@ export function readMapFile(
       trainer.sight > limits.maxSight
     ) {
       problems.push(`${what} watches 0 to ${limits.maxSight} tiles ahead.`);
+    }
+    if (trainer.younger !== undefined && (!isWholeNumber(trainer.younger) || trainer.younger < 1 || trainer.younger > limits.maxYounger)) {
+      problems.push(
+        limits.maxYounger === 0
+          ? `${what} fields a younger team only on a map the game draws.`
+          : `${what}'s team is 1 to ${limits.maxYounger} levels younger.`,
+      );
     }
     linesOf(what, trainer.lines);
   });
@@ -3675,9 +3694,9 @@ export function buildFileMap(
         const deeper = trainerDepthLevels(placed.area);
         // The measured team as measured: its own moves, not its level's - a
         // floor further down only stands it higher (`trainerDepthLevels`).
-        const fresh = (party: readonly Pokemon[]): Pokemon[] =>
+        const fresh = (party: readonly Pokemon[], younger = 0): Pokemon[] =>
           party.map((pokemon) => {
-            const copy = new Pokemon(pokemon.base, pokemon.level + deeper);
+            const copy = new Pokemon(pokemon.base, pokemon.level + deeper - younger);
             copy.moves = pokemon.moves.map((move) => new Move(move.base));
             return copy;
           });
@@ -3695,7 +3714,7 @@ export function buildFileMap(
           trainer: {
             id: trainerIds[index],
             name,
-            party: fresh(template.trainer.party),
+            party: fresh(template.trainer.party, placed.younger),
             defeatText: trainerDefeatLine(name),
             unitCount: template.trainer.unitCount,
           },

@@ -568,6 +568,17 @@ describe('people, signs, landmarks, districts and trainers in a file', () => {
     }
   });
 
+  it('fields a team younger than its measure for one trainer on a map the game draws, and for nobody on a player’s', () => {
+    expect(problemsOf({ ...full, trainers: [{ ...full.trainers![0], younger: 1 }] })).toContain(
+      'Trainer 1 fields a younger team only on a map the game draws.',
+    );
+    const teamOf = (name: string) =>
+      trainersOn('greystone-vale').find(({ trainer }) => trainer.name === name)!.trainer.party.map((pokemon) => `${pokemon.base.name} ${pokemon.level}`);
+    // The longest everyday fight on the road to BROCK's CRATE, and the same team as it was measured further on.
+    expect(teamOf('NETTER BRYN')).toEqual(['Shellder 5', 'Krabby 6']);
+    expect(teamOf('NETTER FEN')).toEqual(['Shellder 7', 'Krabby 8']);
+  });
+
   it('only ever fields a measured toll trainer\'s team, never a boss\'s', () => {
     for (const team of Object.keys(MAP_FILE_TRAINER_TEAMS) as (keyof typeof MAP_FILE_TRAINER_TEAMS)[]) {
       expect(trainerTemplate(team).bossId).toBeUndefined();

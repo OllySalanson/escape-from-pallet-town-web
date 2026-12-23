@@ -41,6 +41,7 @@ import { planetStandoffFor, standoffEncounter, standoffSeat, type StandoffGround
 import { tugSeat } from '../world/planetTug';
 import { hasShimmer, homewardSeats, layShimmer, rarestOf, shimmerFor, shimmerSeats, type Shimmer, type ShimmerRarity } from '../world/shimmer';
 import { nearestOpenExit } from '../world/nearestExit';
+import { withTheRideLate } from '../world/lateRides';
 import { hasOmens, layOmen, type Omen } from '../world/omens';
 import {
   createRunTrainerEncounters,
@@ -973,7 +974,11 @@ export function generateRunPlan(
   const shortfallMs =
     outfitting.raidClockMs === undefined ? 0 : clockShortfallMs(outfitting.raidClockMs);
   const extractionPoints = [
-    ...generateExtractionPoints(content.extractionPoints, rng, insertion, content.maps, isReachable, shortfallMs),
+    ...withTheRideLate(
+      generateExtractionPoints(content.extractionPoints, rng, insertion, content.maps, isReachable, shortfallMs),
+      outfitting.guidedMission?.errandId,
+      carriedContract?.requiredExitLabel,
+    ),
     ...beaconExit(insertion, content.extractionPoints, outfitting),
   ];
   const reservedTiles = new Map<WorldMapId, Set<string>>();
