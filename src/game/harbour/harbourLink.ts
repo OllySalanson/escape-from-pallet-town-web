@@ -232,6 +232,11 @@ export class HarbourLink<P extends string = HarbourPlace> {
     }
   }
 
+  /** Says where this player is standing, to somebody who does not know. */
+  public sayWhere(): void {
+    this.greetOwed = true;
+  }
+
   /** The player took a step onto `tile`. */
   public stepped(tile: GridPosition, facing: Direction): void {
     this.tile = { ...tile };

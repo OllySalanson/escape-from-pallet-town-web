@@ -55,14 +55,14 @@ try {
   await sleep(400);
   await olly.screenshot(`${out}/5-olly-sees-amy.png`);
 
-  // OLLY's tab goes: AMY is told, his figure goes, and her raid carries on.
+  // OLLY's tab goes: AMY is told, he is asleep on his feet where he stood, and her raid carries on.
   await olly.close();
   forget();
   await bring(amy);
-  const gone = await until(amy, 'AMY told OLLY left', (s) => s.chip.split(' / ')[0] === 'OLLY LEFT THE RAID' && s.seen.length === 0);
+  const gone = await until(amy, 'AMY told OLLY fell asleep', (s) => s.chip.split(' / ')[0] === 'OLLY FELL ASLEEP' && s.seen.some((f) => f.name === 'OLLY'));
   console.log(`OLLY's tab closed; AMY's chip says "${gone.chip}"`);
   await amy.screenshot(`${out}/6-amy-olly-left.png`);
-  const after = await until(amy, 'AMY still raiding, alone in the room', (s) => s.chip.split(' / ')[0] === `ROOM ${code}`, 8_000);
+  const after = await until(amy, 'AMY still raiding, OLLY asleep', (s) => s.chip.startsWith('OLLY ASLEEP'), 8_000);
   console.log(`AMY raids on: chip "${after.chip}" on ${after.map}`);
 } finally {
   await browser.close();
