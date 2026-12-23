@@ -1,5 +1,6 @@
 import type Phaser from 'phaser';
 import { audioManager } from '../audio/AudioManager';
+import { halfAsWide } from '../base/bayShadow';
 import { SpeechBubble, type BubbleBox } from '../base/speechBubble';
 import { DIRECTION_DELTAS, type Direction, type GridPosition } from '../movement/gridMovement';
 import { OPPOSITE } from './cutscenes';
@@ -319,12 +320,9 @@ export class PlanetFishingView {
 
   /** Something three tiles long, on its way. */
   private drawShadow(middle: Spot, long: number): void {
-    const wide = Math.round(long * 0.36);
     this.under.fillStyle(SHADOW, 0.5);
     for (let row = -long / 2; row < long / 2; row += 1) {
-      const share = row / (long / 2);
-      // Fat behind the head, and a tail to it.
-      const half = share < -0.62 ? wide * 0.5 * Math.abs(Math.sin((share + 0.62) * 5)) + 1 : (wide / 2) * Math.sqrt(Math.max(0, 1 - ((share - 0.15) / 0.86) ** 2));
+      const half = halfAsWide(row / (long / 2), long);
       const [x, y] = [middle.x + this.out.x * row, middle.y + this.out.y * row];
       this.under.fillRect(Math.round(x - this.across.x * half), Math.round(y - this.across.y * half), Math.max(1, Math.round(this.across.x * half * 2)), Math.max(1, Math.round(this.across.y * half * 2)));
     }

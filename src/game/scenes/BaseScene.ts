@@ -230,6 +230,8 @@ import { fixtureAt, fixtureTiles, standingFixtures, type BaseFixture } from '../
 import { placedAt, placedLine, placingCaption, placingHint, STANDS_BY_ITSELF_MS, standToSee, startPlacing, stepPlacing, type Placing, type PlacingAsk } from '../base/fixturePlacing';
 import { drawFixture, fixtureArt } from '../ui/fixturePicture';
 import { COURSE_GATE_FRONT, HARBOUR_LANDMARKS, landmarkFaced, landmarkHint, OUTDOOR_GAME_LANDMARKS, type OutdoorGameId } from '../base/landmarks';
+import { BAY_SHADOW_BANK } from '../base/bayShadow';
+import { BayShadowView } from '../base/bayShadowView';
 import { HarbourLifeFigures } from '../base/harbourLifeFigures';
 import { HomeGardenFigures } from '../base/homeGardenFigures';
 import { FOLLOWER_ART } from '../base/generated/followerArt';
@@ -1461,6 +1463,8 @@ export class BaseScene extends Phaser.Scene {
   } | null = null;
   /** The harbour's own townspeople and Pokemon (`base/harbourLife.ts`), outdoors only. */
   private harbourLife: HarbourLifeFigures | null = null;
+  /** The big one in THE COVE, once its cloud has gone (`base/bayShadow.ts`). */
+  private bayShadow: BayShadowView | undefined;
   /** The Pokémon walking about THE BOLTHOLE's garden (`base/homeGarden.ts`), outdoors only. */
   private garden: HomeGardenFigures | null = null;
   /** The plate across the PLAYTEST BOARD, in the explorer run's yard only. */
@@ -2153,6 +2157,7 @@ export class BaseScene extends Phaser.Scene {
     this.mapScreen = null;
     this.ownBubble = null;
     this.harbourLife = null;
+    this.bayShadow = undefined;
     this.fishing = null;
     this.theCast = undefined;
     this.reeledIn = undefined;
@@ -2961,6 +2966,7 @@ export class BaseScene extends Phaser.Scene {
     // The harbour's people keep their beats, and stand still while anything
     // is being read: somebody who walked off mid-sentence leaves their words
     // hanging in the air.
+    this.bayShadow?.update(deltaMs);
     this.harbourLife?.update(
       deltaMs,
       this.dialogBox.visible ||
@@ -10451,6 +10457,7 @@ export class BaseScene extends Phaser.Scene {
       const life = this.harbourLifeOutOfTheCloud();
       this.harbourLife = new HarbourLifeFigures(this, life);
       this.markHarbourGivers(life);
+      this.wakeTheBay();
       this.placeShoreKeeper();
       this.plantGarden();
       this.placeSign = new PlaceNameSign(this);
@@ -10463,6 +10470,8 @@ export class BaseScene extends Phaser.Scene {
       this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
         this.harbourLife?.destroy();
         this.harbourLife = null;
+        this.bayShadow?.destroy();
+        this.bayShadow = undefined;
         this.dropShoreKeeper();
         this.garden?.destroy();
         this.garden = null;
@@ -11836,6 +11845,14 @@ export class BaseScene extends Phaser.Scene {
     const life = this.harbourLifeOutOfTheCloud();
     this.harbourLife = new HarbourLifeFigures(this, life);
     this.markHarbourGivers(life);
+    this.wakeTheBay();
+  }
+
+  /** What came down the river with TEAM PLANET on its line lives in the bay from then on (`base/bayShadow.ts`). */
+  private wakeTheBay(): void {
+    if (!this.bayShadow && hasLifted(BAY_SHADOW_BANK, this.cloudOpen)) {
+      this.bayShadow = new BayShadowView(this, this.still);
+    }
   }
 
   /**
