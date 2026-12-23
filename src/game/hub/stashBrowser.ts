@@ -7,7 +7,7 @@ import { needsRecovery } from './recovery';
  * Finding a Pokemon in a stash that has grown past one screen.
  *
  * This decides how any list of the player's Pokemon is shown. It is pure and
- * reads nothing but the Pokemon, so the Day-Care's and the Trader's lists
+ * reads nothing but the Pokemon, so the Trader's list
  * order and search the same way,
  * and nothing here is saved: it is how the player is looking, not what they own.
  */
