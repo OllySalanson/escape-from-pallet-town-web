@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { FINGERTIP, type Box } from './bagRoomArt';
-import { bubbleAside, GROUND_TILE, groundRoundHere, packDown, paintPackDown, type PackDownAsk } from './packDownArt';
+import { bubbleAside, groundRoundHere, packDown, paintPackDown, type PackDownAsk } from './packDownArt';
+import { GROUND_TILE } from './roomGround';
 import { UNDERFOOT } from './teamRoomArt';
 
 const PACKS = [{ width: 4, height: 3 }, { width: 6, height: 3 }, { width: 6, height: 5 }];

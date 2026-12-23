@@ -204,7 +204,7 @@ export function controlsBarMarkup(keys: readonly TouchShortcut[], team: readonly
     + `<div class="cb-system">`
     + fullScreenTile(fullScreen)
     + `<button type="button" class="cb-tile cb-settings" data-open="settings" tabindex="-1" aria-label="Settings"><span class="cb-glyph cb-gear"></span><span class="cb-word">SETTINGS</span></button>`
-    + `<button type="button" class="cb-tile cb-help" data-open="help" tabindex="-1" aria-label="Help: every key"><span class="cb-cap">?</span><span class="cb-word">HELP</span></button>`
+    + `<button type="button" class="cb-tile cb-help" data-open="help" tabindex="-1" aria-label="Help: the keys"><span class="cb-cap">?</span><span class="cb-word">HELP</span></button>`
     + `</div>`;
 }
 

@@ -63,13 +63,13 @@ import {
   OAK_THAT_CAN_WAIT,
   CHOOSING_HINT,
   OAK_DONT_GO,
-  OAK_NOT_THAT_WAY,
   OAK_GO_ON,
   oakOpeningLines,
   receivedLine,
   rivalStarterFor,
   rivalTakesItLine,
   starterQuestion,
+  oakNotYet,
 } from '../base/starterTable';
 import { StarterPreview } from '../ui/StarterPreview';
 import { JOYS_BALL, ON_THE_MACHINE_MS, OPENS_MS } from '../feel/joysBall';
@@ -287,7 +287,7 @@ import {
 import { HarbourCloudView, type StandingInTheSpill } from '../base/harbourCloudView';
 import { paintCloudLying, standingArt } from '../base/harbourCloudPaint';
 import { BANK_MISSIONS, GUIDED_MISSIONS, beforeTheKeeper, keeperAtTheShore, keeperHasAWord, missionAskedFor, missionOfBank, missionTitle, missionWantedBy, withJoysMission, withMissionsGiven, type BankMission } from '../base/bankMissions';
-import { CAUGHT_IN_THE_HALL_STEPS, WALKS_PAST_STEPS, comesIntoSight, isFreeRoam, mayGoOut, whoComesBeforeThePit } from '../base/firstChapter';
+import { CAUGHT_IN_THE_HALL_STEPS, WALKS_PAST_STEPS, comesIntoSight, isFreeRoam, mayGoOut, whatComesFirst, whoComesBeforeThePit } from '../base/firstChapter';
 import { bossFilmOwed, missionsDone, posterOn, postersAreUp, type WantedPoster } from '../base/wantedPosters';
 import { WantedPostersView } from '../base/wantedPostersView';
 import { MISSION_STAMP_SHAKE_MS, MISSION_STAMP_SHAKE_PX, MissionStamp, STAMP_LEAST_MS, STAMP_WIND_UP_MS, type StampedMission } from '../base/missionStamp';
@@ -591,6 +591,7 @@ import { CameBack } from '../ui/CameBack';
 import { openFossilMoment } from '../ui/FossilMoment';
 import { openFavourRoom } from '../ui/FavourRoomOverlay';
 import { groundTileRound } from '../ui/groundTile';
+import type { RoomPlace } from '../ui/roomFigures';
 import {
   PLAYTEST_BOARD_NAME,
   PLAYTEST_BOARD_NOTE,
@@ -3487,7 +3488,7 @@ export class BaseScene extends Phaser.Scene {
         this.caughtUp();
         oak.face(facingToward(oak.tile, this.currentTile));
         this.turnToward(oak.tile);
-        this.say([OAK_NOT_THAT_WAY], [oak.tile], () => {
+        this.say([oakNotYet(whatComesFirst(this.savedGame.raidProgress))], [oak.tile], () => {
           oak.destroy();
           seated.setVisible(true);
           this.escort = null;
@@ -13220,7 +13221,6 @@ export class BaseScene extends Phaser.Scene {
       raidsDeployed(game.raidProgress),
       (tile) => !isUnderCloud(tile, lifted),
     );
-    const { sources, layers } = this.place;
     this.favoursScreen = openFavourRoom(
       this,
       entries,
@@ -13233,12 +13233,19 @@ export class BaseScene extends Phaser.Scene {
         audioManager.play('menuClose');
         this.showMoment();
       },
-      {
-        ground: groundTileRound(this.textures, sources, { ground: layers.ground.tiles, overlay: layers.overlay.tiles }, this.currentTile, (x, y) => this.collision[y]?.[x] === false),
-        player: this.playerTexture,
-        partner: this.partner?.figureTexture,
-      },
+      this.hereWithYou(),
     );
+  }
+
+  /** The ground the player is on, what they have on and who is at their heel, for a screen that is stood there (`ui/roomFigures.ts`). */
+  public hereWithYou(): RoomPlace {
+    const { sources, layers } = this.place;
+    return {
+      ground: groundTileRound(this.textures, sources, { ground: layers.ground.tiles, overlay: layers.overlay.tiles }, this.currentTile, (x, y) => this.collision[y]?.[x] === false),
+      player: this.playerTexture,
+      partner: this.partner?.figureTexture,
+      partnerIs: this.partner ? getSpeciesById(this.partner.species) : undefined,
+    };
   }
 
   /**

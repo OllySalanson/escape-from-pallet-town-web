@@ -10,6 +10,7 @@ import { PLAYER_MARKER_DEPTH } from '../world/characterPresentation';
 import { FIGURE_BAND, SPEECH_DEPTH, atRow } from '../world/depths';
 import type { Rect } from '../ui/labelPlacement';
 import { JOY_AFTER_MS, type PartnerJoyShown } from '../feel/partnerJoy';
+import { BASKET_INKS, basketOn, fitsTheBasket, LEAP_MS, leapingAt, RIDES_ALONG, seatOn, sunkInSeat, type Seat, type Spot } from '../feel/ridesAlong';
 import { prefersReducedMotion } from '../ui/reducedMotion';
 import { THOUGHT_HEIGHT, THOUGHT_WIDTH, thoughtBubble } from '../ui/thoughtBubble';
 import { TILE_SIZE } from '../worldMap';
@@ -122,6 +123,8 @@ export interface PartnerHost {
   /** How far through that step, 0 to 1 - the partner's own step keeps time with it. */
   stepProgress(): number;
   readonly player: Phaser.GameObjects.Sprite;
+  /** Which way the player rides the Bicycle, or null on foot: it rides with them (`feel/ridesAlong.ts`). */
+  riding?(): Direction | null;
   /** The mark over the player's head, which goes behind the partner while it walks right behind them. */
   readonly playerHeadMark: Phaser.GameObjects.Graphics;
   /** Whether a line is being read: the bubble waits, and so do the idle beats. */
@@ -190,6 +193,9 @@ export class PartnerFigure {
   private shining = false;
   /** How far above its tile it is drawn while it comes down out of the cloud with a raid's landing. */
   private droppingFrom = 0;
+  /** On the Bicycle with the player, or on its way up to it or down: how long since it leapt, and from where. */
+  private ride: { readonly facing: Direction | null; readonly from: Spot; ms: number } | null = null;
+  private basket: Phaser.GameObjects.Graphics | null = null;
   /** Time since it began to come into view, or null once it is in view. */
   private appearMs: number | null;
   /** How long since it came out of its ball, while it is still white or yet to say hello, and less than nothing before it is there to be seen; null otherwise. */
@@ -248,6 +254,7 @@ export class PartnerFigure {
       .setAlpha(this.appearMs === null ? 1 : 0)
       .setVisible(place.out);
     this.glints = who.pokemon.shiny ? new ShinyGlints(scene) : null;
+    this.getOnOrOff(0, true);
     this.draw();
   }
 
@@ -262,22 +269,27 @@ export class PartnerFigure {
 
   /** Whether it is out, settled and standing on `tile` - not tucked away, not on its way in. */
   public standsOn(tile: GridPosition): boolean {
-    return this.placeValue.out && this.tuck === null && !this.emerge && sameTile(this.placeValue.tile, tile);
+    return !this.isRiding && this.placeValue.out && this.tuck === null && !this.emerge && sameTile(this.placeValue.tile, tile);
   }
 
   /** The tile it stands on while it is out and settled, for a tap towards it to turn the player. */
   public standingTile(): GridPosition | null {
-    return this.placeValue.out && this.tuck === null && !this.emerge ? this.placeValue.tile : null;
+    return !this.isRiding && this.placeValue.out && this.tuck === null && !this.emerge ? this.placeValue.tile : null;
   }
 
   /** Every tile its feet are over as it is drawn: two of them part-way through a step. */
   public underfoot(): readonly GridPosition[] {
-    if (!this.placeValue.out) {
+    if (!this.placeValue.out || this.isRiding) {
       return [];
     }
     const { x, y } = this.position();
     const [near, far] = [{ x: Math.floor(x), y: Math.floor(y) }, { x: Math.ceil(x), y: Math.ceil(y) }];
     return sameTile(near, far) ? [near] : [near, far];
+  }
+
+  /** Whether it is on the Bicycle with the player, with no feet on the ground. */
+  public get isRiding(): boolean {
+    return typeof this.ride?.facing === 'string';
   }
 
   /** Whether it is saying hello: on its way into view with one, or with its bubble up. */
@@ -588,6 +600,7 @@ export class PartnerFigure {
     const reading = this.host.reading();
     this.feel(deltaMs);
     this.trail.update(deltaMs, this.wear, this.step !== null && this.host.playerStepping());
+    this.getOnOrOff(deltaMs);
     this.goOnToBed(deltaMs);
     if (this.tuck) {
       this.tuck.elapsedMs += deltaMs;
@@ -656,7 +669,7 @@ export class PartnerFigure {
   }
 
   /** Its figure on a tile, for the captions to keep clear of. */
-  public rect(tile: GridPosition = this.placeValue.tile): Rect {
+  public rect(tile: GridPosition = this.isRiding ? this.host.playerTile() : this.placeValue.tile): Rect {
     const top = FOLLOWER_ART[this.species].topPixelY;
     return {
       x: tile.x * TILE_SIZE,
@@ -680,6 +693,7 @@ export class PartnerFigure {
     this.dropBubble();
     this.thinkOf(null);
     this.beads.destroy();
+    this.basket?.destroy();
     this.glints?.destroy();
     this.sprite.destroy();
     this.host.playerHeadMark.setDepth(PLAYER_MARKER_DEPTH);
@@ -732,7 +746,7 @@ export class PartnerFigure {
 
   /** Where it is along its own footsteps while it trails behind its place, or null at the player's heel. */
   private trailed(): TrailPlace | null {
-    if (this.tuck || this.emerge || this.trot?.started) {
+    if (this.tuck || this.emerge || this.trot?.started || this.isRiding) {
       return null;
     }
     return this.trail.place(this.step && this.host.playerStepping() ? 1 - this.host.stepProgress() : 0);
@@ -892,8 +906,9 @@ export class PartnerFigure {
     const pose = partnerPose({ moving, progress, walkPose: trailed ? (trailed.step % 2 === 0 ? 0 : 1) : this.walkPose });
     const jumping = trotting && this.jumpingOn();
     const lift = (this.hopMs === null ? 0 : hopLift(this.hopMs)) + cushionLift(at, this.cushion) + (jumping ? jumpOnLift(progress) : 0);
-    const x = at.x * TILE_SIZE + PARTNER_SPRITE_X_OFFSET;
-    const y = at.y * TILE_SIZE + PARTNER_SPRITE_Y_OFFSET - lift - this.droppingFrom;
+    const afoot = { x: at.x * TILE_SIZE + PARTNER_SPRITE_X_OFFSET, y: at.y * TILE_SIZE + PARTNER_SPRITE_Y_OFFSET - lift - this.droppingFrom };
+    const seat = this.isRiding ? this.seat() : null;
+    const { x, y } = this.riddenTo(afoot, seat, lift);
     const player = this.host.player;
     const playerY = (player.y - PLAYER_SPRITE_Y_OFFSET) / TILE_SIZE;
     // A hair behind the player on the same row, so a swap passes behind them -
@@ -902,7 +917,12 @@ export class PartnerFigure {
     // feet, and a Charizard following the player up to a counter stood over
     // their legs (playtest wave 3, finding 4).
     const reaches = at.y > playerY && at.y - playerY < 2 && Math.abs(at.x - player.x / TILE_SIZE) < 2;
-    const depth = Math.min(atRow(FIGURE_BAND, at.y), reaches ? player.depth : Infinity) - 0.00005;
+    const isLeaping = this.ride !== null && this.ride.ms < LEAP_MS;
+    const depth = isLeaping || seat?.isInFront
+      ? player.depth + 0.00005
+      : seat
+        ? player.depth - 0.00005
+        : Math.min(atRow(FIGURE_BAND, at.y), reaches ? player.depth : Infinity) - 0.00005;
     const facing = trailed ? directionBetween(trailed.from, trailed.to) : undefined;
     const sunk = pantSunk(this.wear, this.wearMs, this.still);
     const sheet = sunk === 0 ? this.texture : sunkTexture(this.scene, this.texture, sunk);
@@ -911,14 +931,14 @@ export class PartnerFigure {
       this.sprite.setTexture(sheet);
     }
     this.sprite
-      .setFrame(partnerFrame(this.emerge?.facing ?? facing ?? this.placeValue.facing, pose))
+      .setFrame(seat ? partnerFrame(seat.facing, 0) : partnerFrame(this.emerge?.facing ?? facing ?? this.placeValue.facing, pose))
       .setPosition(x, y)
       .setDepth(depth);
     // The player's head mark rides above every figure so the player can always
     // be found - but the partner walking right behind them would wear it on its
     // own face, which reads as the Pokemon being the one marked. While it is
     // there, and only then, the mark goes behind it.
-    const behind = this.sprite.visible && at.y < playerY && Math.abs(at.x - player.x / TILE_SIZE) < 1;
+    const behind = this.sprite.visible && (seat ? seat.isOverHead : at.y < playerY && Math.abs(at.x - player.x / TILE_SIZE) < 1);
     this.host.playerHeadMark.setDepth(behind ? depth - 0.00001 : PLAYER_MARKER_DEPTH);
     let alpha = 1;
     if (this.appearMs !== null) {
@@ -931,6 +951,7 @@ export class PartnerFigure {
       alpha = progress;
     }
     this.sprite.setAlpha(this.outOfSight || (this.outOfBallMs !== null && this.outOfBallMs < 0) ? 0 : this.veiled ? Math.min(alpha, PARTNER_VEILED_ALPHA) : alpha);
+    this.drawBasket(depth);
     const shining =
       (this.healMs !== null && this.healMs % HEAL_CHIME_MS < HEAL_SHINE_MS) || (this.outOfBallMs !== null && this.outOfBallMs < OUT_OF_BALL_WHITE_MS);
     if (shining !== this.shining) {
@@ -968,8 +989,8 @@ export class PartnerFigure {
     this.drawThought(at);
     if (this.bubble) {
       const art = FOLLOWER_ART[this.species];
-      let bubbleX = Math.round(at.x * TILE_SIZE + TILE_SIZE / 2 - 5);
-      const bubbleY = Math.round(at.y * TILE_SIZE + PARTNER_SPRITE_Y_OFFSET + art.topPixelY - 16 - lift);
+      let bubbleX = Math.round(x + TILE_SIZE - 5);
+      const bubbleY = Math.round(y + this.droppingFrom + art.topPixelY - 16);
       // Over its head is where a bubble goes - unless the player is standing
       // there, as they are whenever the partner is right behind them on the way
       // down the screen. Then it is seated at the player's shoulder, so it
@@ -985,6 +1006,73 @@ export class PartnerFigure {
       }
       this.bubble.setPosition(bubbleX, bubbleY);
     }
+  }
+
+  /** Up on to the Bicycle as the player gets on it, and down as they get off: a leap, unless it came into the world riding. */
+  private getOnOrOff(deltaMs: number, atOnce = false): void {
+    const facing = RIDES_ALONG && this.placeValue.out ? (this.host.riding?.() ?? null) : null;
+    const { ride } = this;
+    if (ride === null && facing === null) {
+      return;
+    }
+    if (ride === null || (ride.facing === null) !== (facing === null)) {
+      const leaps = !atOnce && !this.still && this.sprite.visible && this.appearMs === null;
+      this.ride = { facing, from: { x: this.sprite.x, y: this.sprite.y }, ms: leaps ? Math.min(deltaMs, LEAP_MS - 1) : LEAP_MS * 2 };
+      return;
+    }
+    const ms = ride.ms + deltaMs;
+    if (facing === null && ms >= LEAP_MS) {
+      this.ride = null;
+      return;
+    }
+    this.ride = { facing, from: ride.from, ms };
+    if (facing === null || ride.ms >= LEAP_MS || ms < LEAP_MS) {
+      return;
+    }
+    if (!fitsTheBasket(FOLLOWER_ART[this.species].topPixelY)) {
+      audioManager.play('landThud');
+    }
+    if (this.wear === 'fine') {
+      audioManager.play('partnerHappy');
+      this.showBubble('happy');
+    }
+  }
+
+  private seat(): (Seat & { readonly facing: Direction }) | null {
+    const facing = this.ride?.facing;
+    return facing ? { facing, ...seatOn(facing, FOLLOWER_ART[this.species].topPixelY) } : null;
+  }
+
+  /** The top left of its picture: on its feet, in its seat, or in the air between the two. */
+  private riddenTo(afoot: Spot, seat: Seat | null, lift: number): Spot {
+    const { ride } = this;
+    if (!ride) {
+      return afoot;
+    }
+    const { player } = this.host;
+    const to = seat
+      ? { x: player.x + PARTNER_SPRITE_X_OFFSET + seat.x, y: player.y + seat.y - lift + sunkInSeat(ride.ms, this.host.playerStepping() && !this.still) }
+      : afoot;
+    return ride.ms < LEAP_MS ? leapingAt(ride.ms, ride.from, to) : to;
+  }
+
+  /** The basket on the front, for one small enough to be in it, over all of it but its head. */
+  private drawBasket(depth: number): void {
+    const facing = this.ride?.facing;
+    const basket = facing && this.sprite.visible && fitsTheBasket(FOLLOWER_ART[this.species].topPixelY) ? basketOn(facing) : null;
+    this.basket?.clear();
+    if (!basket) {
+      return;
+    }
+    const { player } = this.host;
+    const drawn = (this.basket ??= this.scene.add.graphics()).setDepth(depth + 0.00001).setAlpha(this.sprite.alpha);
+    basket.rows.forEach((row, y) =>
+      [...row].forEach((ink, x) => {
+        if (ink !== '.') {
+          drawn.fillStyle(BASKET_INKS[ink], 1).fillRect(player.x + PARTNER_SPRITE_X_OFFSET + basket.x + x, player.y + basket.y + y, 1, 1);
+        }
+      }),
+    );
   }
 
   /** What it is thinking of, over its head: only while it stands at the player's heel with nothing else said. */

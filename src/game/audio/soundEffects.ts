@@ -207,6 +207,12 @@ export const SOUND_EFFECTS = {
     moment: "Bag, party or Oak's wireless closes",
     tones: [tri(659, 0.05, 0.06), tri(440, 0.07, 0.06, 0.04)],
   },
+  floorKey: {
+    channel: 'ui',
+    moment: 'A key as big as a floorboard is jumped on in HELP: each has a note of its own (`noteOf`)',
+    // The lowest of them; the highest is ten times it, and still under the ceiling.
+    tones: [tri(131, 0.25, 0.09), sq(262, 0.12, 0.02)],
+  },
   pageTurn: {
     channel: 'ui',
     moment: 'A page of a book in THE GREAT LIBRARY turns over',
@@ -244,6 +250,12 @@ export const SOUND_EFFECTS = {
     moment: "The player's own foot on boards",
     // A knock on something with nothing under it.
     tones: [sweep(tri(233, 0.09, 0.023), 165), sweep(tri(466, 0.05, 0.007), 330), noise(1300, 0.03, 0.014)],
+  },
+  freewheel: {
+    channel: 'feet',
+    moment: "The Bicycle going along under the player, where their feet would have been heard",
+    // The wheel ticking round: three of them, and the tyre under it.
+    tones: [noise(4200, 0.012, 0.022), noise(3600, 0.012, 0.018, 0.045), noise(4200, 0.012, 0.02, 0.09), held(noise(900, 0.11, 0.006))],
   },
   grassRustle: {
     channel: 'world',
@@ -734,6 +746,12 @@ export const SOUND_EFFECTS = {
     moment: 'In a film: the lights of a place brought home come on, one after another',
     // Up a pentatonic, a window at a time: it is the town's own tune and nobody else's.
     tones: [523, 587, 659, 784, 880, 1047].map((note, index) => tri(note, 0.13, 0.062, index * 0.075)),
+  },
+  snore: {
+    channel: 'world',
+    moment: 'SNORLAX asleep in the bee wood, heard from near by; louder if it is prodded',
+    // In through the nose, like a saw as the woodsman says, and out in a puff.
+    tones: [sweep(saw(82, 0.24, 0.026), 112), noise(420, 0.22, 0.048, 0.02), sweep(noise(700, 0.2, 0.05, 0.32), 300)],
   },
   landThud: {
     channel: 'world',

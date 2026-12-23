@@ -1,7 +1,7 @@
 import type Phaser from 'phaser';
 import { audioManager } from '../audio/AudioManager';
-import { BUBBLE, floorboards, learnRoom, paintBubble, paintLearnRoom, paintShine, SHINES, TYPE_INK, type LearnRoom } from '../base/learnRoomArt';
-import type { GroundTile, Rgb } from '../base/packDownArt';
+import { BUBBLE, learnRoom, paintBubble, paintLearnRoom, paintShine, SHINES, TYPE_INK, type LearnRoom } from '../base/learnRoomArt';
+import { floorboards, type GroundTile, type Rgb } from '../base/roomGround';
 import { MOVE_AFTER_MS } from '../feel/moveMotion';
 import { moveSign, paintBit, shownBits, SHOWN_LANDS_MS, type SignBit, type SignRows } from '../feel/moveSigns';
 import { heardOff } from '../feel/showsOff';

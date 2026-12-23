@@ -20,7 +20,7 @@ import { restoreBase } from '../base/baseGames.testkit';
 import { BANK_MISSIONS } from '../base/bankMissions';
 import { CHAPTER_MISSIONS, mayGoOut } from '../base/firstChapter';
 import { saidBy } from '../base/oakEscort';
-import { OAK_AT_THE_RAIL, OAK_DONT_GO, OAK_NOT_THAT_WAY } from '../base/starterTable';
+import { OAK_AT_THE_RAIL, OAK_DONT_GO, oakNotYet } from '../base/starterTable';
 import { anyoneFitToRaid } from '../hub/recovery';
 import type { GridPosition } from '../movement/gridMovement';
 import type { RestoredGame } from '../save/SaveManager';
@@ -98,11 +98,22 @@ describe("THE RAID ARENA's great doors, before anything is won", () => {
     expect(scene.startled).toBeDefined();
     wait();
     expect(scene.startled).toBeUndefined();
-    expect(said).toEqual([saidBy('OAK', COMES_AFTER_YOU), OAK_NOT_THAT_WAY]);
+    expect(said).toEqual([saidBy('OAK', COMES_AFTER_YOU), oakNotYet('The PIDGEY')]);
     expect(scene.escort).toBeNull();
     expect(scene.upTheHall?.trail.at(-1)).toEqual(RUNNER_AT_THE_RAIL);
     expect(scene.walkers).toHaveLength(1);
     expect(swung()).toBe(0);
+  });
+
+  // Two friends on their first night, 23 Dec 2026: turned back from the friend
+  // board twice, with nobody saying what came before it.
+  it('says what comes first: the PIDGEY, and once JOY has asked for it her bag', () => {
+    for (const [save, first] of [[game(0), 'The PIDGEY'], [game(0, { met: true }), "JOY's MEDICINE BAG"]] as const) {
+      const { scene, said, wait } = hall(save);
+      scene.pushTheDoors();
+      wait();
+      expect(said.at(-1)).toBe(saidBy('OAK', `Not yet! ${first} first!`));
+    }
   });
 
   it('only calls to somebody with a partner still to choose', () => {

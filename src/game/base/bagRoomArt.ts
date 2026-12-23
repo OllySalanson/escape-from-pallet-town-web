@@ -1,6 +1,9 @@
 import type { GridSize, PackItemId } from '../items';
 import { dithered, scatter } from './arenaHall';
 import { paintKitRoom, type KitRoom } from './kitRoomArt';
+import { FINGERTIP, SAID, type Box } from './roomMeasures';
+
+export { FINGERTIP, SAID, type Box };
 
 /**
  * BAG (Olly, 22 Dec 2026): the pack the player is wearing, hung open from the
@@ -12,13 +15,6 @@ import { paintKitRoom, type KitRoom } from './kitRoomArt';
  * light and gold as RESCUE (`kitRoomArt.ts`). The things themselves are the
  * screen's own buttons, laid over it (`ui/bagView.ts`). Phaser-free.
  */
-
-export interface Box {
-  readonly x: number;
-  readonly y: number;
-  readonly width: number;
-  readonly height: number;
-}
 
 export interface BagRoomAsk {
   /** The room there is, in CSS pixels. */
@@ -63,8 +59,6 @@ export interface BagRoom {
   readonly stackedFoot: boolean;
 }
 
-/** The least a finger can be asked to hit, in CSS pixels. */
-export const FINGERTIP = 44;
 /** A square on a desk: an icon and two pixels all round it. */
 const SQUARE = 20;
 const RAIL = 4;
@@ -73,8 +67,6 @@ export const BAG = { side: 9, top: 18, foot: 9 } as const;
 /** The chest round its things. */
 const CHEST = { side: 7, top: 6, foot: 6 } as const;
 const EDGE = 5;
-/** A name and two lines of what it does, and a little air under them: more on a phone, where the button stands right under it. */
-export const SAID = { beside: 41, over: 44 } as const;
 /** The fewest places across a chest stands: under this it is a box. */
 const LEAST_COLUMNS = 5;
 const WIDE_CHEST = 12;

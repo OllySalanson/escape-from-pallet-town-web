@@ -7,7 +7,7 @@
  * The words and the shapes only, so they are tested without a browser;
  * `ui/kitRoomStage.ts` stands them on the page.
  */
-import { FINGERTIP, type Box } from '../base/bagRoomArt';
+import { FINGERTIP, type Box } from '../base/roomMeasures';
 import { escapeAttribute } from './pixelUi';
 
 /** The room a screen stands in. All but `unit` in game pixels. */
@@ -99,18 +99,32 @@ export interface KitRoomOptions {
   readonly cell?: number;
   /** False where the one way out is the big button along the foot, and an X would be a second. */
   readonly closes?: boolean;
+  /**
+   * A light on the ground with nothing hung over it has its X on the shoulder of
+   * the light: in the corner of the glass it stood on the sign that says where
+   * you are. Not on a phone, which is ground from edge to edge.
+   */
+  readonly light?: Box;
   /** What stands in the foot from the start, where some of it stays whatever is pointed at. */
   readonly foot?: string;
 }
 
+/** How big the X is, where it is not a finger's, and how near the edge of the glass anything comes. */
+const CLOSE = 17;
+const CLOSE_EDGE = 4;
+
+/** Just outside the light at the top right of it, as the X of a window is, and never off the glass. */
+const shoulderOf = ({ x, y, width }: Box, across: number): string =>
+  `left:calc(var(--u)*${Math.round(Math.min(across - CLOSE - CLOSE_EDGE, x + width - 6))});top:calc(var(--u)*${Math.round(Math.max(CLOSE_EDGE, y - 8))})`;
+
 /** The whole screen round what is in the room: the X, what hangs from the rail, and the foot to be written in. */
-export function kitRoomScreen(room: KitRoomFrame, { title, touch, boards, aside = 0, cell, closes = true, foot = '' }: KitRoomOptions, inside: string): string {
-  const tip = touch ? Math.ceil(FINGERTIP / room.unit - 0.01) : 17;
+export function kitRoomScreen(room: KitRoomFrame, { title, touch, boards, aside = 0, cell, closes = true, light, foot = '' }: KitRoomOptions, inside: string): string {
+  const tip = touch ? Math.ceil(FINGERTIP / room.unit - 0.01) : CLOSE;
   const wide = (title?.length ?? 0) * LETTER + 18;
   const taken = (side: KitBoard['side'], from: number): number => boards.filter((one) => one.side === side).reduce((sum, one) => sum + from + boardWide(one.word, one.key), 0);
   const sign = signLeft((room.signOver ?? room.width / 2) * 2, wide, taken('left', 0) + (touch ? tip + 5 : 30), room.width - taken('right', touch ? 3 : 12) - aside);
   return `<main class="kit-room${touch ? ' is-touch' : ''}${room.stackedFoot ? ' is-stacked' : ''}${room.keys ? ' has-keys' : ''}" style="width:calc(var(--u)*${room.width});height:calc(var(--u)*${room.height});${cell === undefined ? '' : `--cell:${cell};`}--across:${room.width};--tip:${tip}${room.keys ? `;--keys-wide:${room.keys.width};--keys-tall:${room.keys.height}` : ''}">
-${closes ? '<button type="button" class="kit-close" data-close tabindex="-1" aria-label="Close"></button>' : ''}${boards.map(board).join('')}${title === undefined ? '' : `<h1 class="kit-sign" style="--wide:${wide};--left:${sign}">${escapeAttribute(title)}</h1>`}${inside}<section class="kit-foot" data-hand-card style="${boxAt(room.foot)}">${foot}</section></main>`;
+${closes ? `<button type="button" class="kit-close" data-close tabindex="-1" aria-label="Close"${light && !touch ? ` style="${shoulderOf(light, room.width)}"` : ''}></button>` : ''}${boards.map(board).join('')}${title === undefined ? '' : `<h1 class="kit-sign" style="--wide:${wide};--left:${sign}">${escapeAttribute(title)}</h1>`}${inside}<section class="kit-foot" data-hand-card style="${boxAt(room.foot)}">${foot}</section></main>`;
 }
 
 /** Whoever or whatever the foot is about, over how it is, and beside them the presses for it. */

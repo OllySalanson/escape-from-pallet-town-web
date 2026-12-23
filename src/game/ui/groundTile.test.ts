@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { GROUND_TILE } from '../base/packDownArt';
+import { GROUND_TILE } from '../base/roomGround';
 import type { TileSource } from '../world/tileset/catalogue';
 import { groundTileRound } from './groundTile';
 
