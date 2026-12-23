@@ -173,7 +173,7 @@ try {
       for (const [code, label] of bar) {
         await press(code, 120);
         const now = await look();
-        check(now.down === code && stoodOn(now) && now.held.join() === code && now.says.endsWith(label === 'DEX' ? 'POKéDEX' : label), `${code.slice(3)} is ${label}, on somebody's head`, now.says);
+        check(now.down === code && stoodOn(now) && now.held.join() === code && now.says.endsWith(label === 'DEX' ? 'POKÉDEX' : label), `${code.slice(3)} is ${label}, on somebody's head`, now.says);
       }
       await shot('one-pressed');
       await fits('with the last of them pressed');

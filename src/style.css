@@ -9845,6 +9845,10 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
 .pixel-ui .kit-room .help-key.is-down > b {
   translate: 0 calc(var(--u) * 1);
 }
+/* What sat on it is over somebody's head, and they are stood on the middle of it. */
+.pixel-ui .kit-room .help-key.is-live.carries.is-down > b {
+  top: calc(var(--u) * 5);
+}
 .pixel-ui .kit-room .help-key.is-live.is-down > b {
   translate: 0 calc(var(--u) * 3);
 }
