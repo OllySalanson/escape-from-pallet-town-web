@@ -1,0 +1,81 @@
+// Draws LANCE with his back to you (`src/game/feel/lanceWaits.ts` says when he turns
+// round, `src/game/ui/LanceWaits.ts` draws him, and what is over the grass).
+//
+//   node scripts/draw-lance-turned.mjs
+//
+// Writes `public/assets/trainers/lance-turned.png`, pictures of him in a row, 80x64
+// each. His hair, his boots and the last of them are `public/assets/trainers/lance.png`,
+// FireRed's own picture as `cut-frlg-trainer-pics.mjs` cut it. The back of him is drawn
+// here in that picture's own colours.
+import { asset, write } from './planet-ink.mjs';
+import { picture } from './planet-ink.mjs';
+import { letters } from './trainer-ink.mjs';
+
+const INKS = {
+  a: '#c55a4a', b: '#e66a5a', c: '#ffe6cd', d: '#ac4a41', e: '#f6947b', f: '#000000', g: '#6a4a4a', h: '#8b6a5a', i: '#39395a', j: '#e6bd94', k: '#cd9c7b',
+  l: '#ffffff', m: '#5a5a83', n: '#7b7ba4', o: '#acacb4',
+};
+const [WIDE, TALL] = [80, 64];
+const HIM = letters(asset('trainers/lance.png'), INKS);
+/** His middle in a picture of him. */
+const MIDDLE = 40;
+const blank = () => Array.from({ length: TALL }, () => Array(WIDE).fill('.'));
+const put = (cell, x, y, ink) => { if (cell[y]?.[x] !== undefined) cell[y][x] = ink; };
+
+/** His head from behind: the hair he has, down to his collar. */
+function head(cell, middle, top = 2) {
+  for (let y = 2; y < 13; y += 1) for (let x = 20; x < 41; x += 1) if (HIM[y][x] !== '.' && !(y > 9 && 'fgi'.includes(HIM[y][x]))) put(cell, middle + x - 31, top + y - 2, HIM[y][x]);
+  // No face: hair, in points, as far as his collar.
+  const NAPE = ['.dabbeebbeebbaaad.', '.daabbebbebbaaadd.', '..dabbabbabaaadd..', '..daabaabaaadadd..', '...dadaadaadad....'];
+  NAPE.forEach((row, y) => [...row].forEach((ink, x) => { if (ink !== '.') put(cell, middle + x - 9, top + y + 9, ink); }));
+}
+/** The back of his cape: from his collar out, and each row of it so far over as the wind has it. */
+function cape(cell, middle, { foot = 57, blown = 0, wide = 15, phase = 0 }) {
+  const over = (y) => {
+    const down = (y - 15) / (foot - 15);
+    return down ** 2 * blown + Math.sin(down * 5 + phase) * down * (1.2 + Math.abs(blown) * 0.09);
+  };
+  const half = (y) => {
+    const down = (y - 15) / (foot - 15);
+    return y < 19 ? 7 + (y - 15) * 1.6 : 12.4 + (wide - 12.4) * down + Math.abs(blown) * 0.18 * down;
+  };
+  const hem = (x) => foot - Math.round(Math.abs(Math.sin((x - middle) * 0.42 + phase)) * 3) - Math.round(Math.abs(blown) * 0.12);
+  const inside = (x, y) => y >= 15 && y <= hem(x) && Math.abs(x - middle - over(y)) <= half(y);
+  for (let y = 14; y < TALL; y += 1) {
+    for (let x = 0; x < WIDE; x += 1) {
+      if (!inside(x, y)) continue;
+      const edge = !inside(x - 1, y) || !inside(x + 1, y) || !inside(x, y + 1) || !inside(x, y - 1);
+      // Folds, from his shoulders to the hem of it, opening as they go.
+      const across = (x - middle - over(y)) / half(y);
+      const fold = (across * 3.1 + 0.18 + Math.sin(y * 0.09 + phase) * 0.12) % 1;
+      const at = fold < 0 ? fold + 1 : fold;
+      put(cell, x, y, edge ? 'f' : at < 0.14 ? 'f' : at < 0.3 ? 'n' : at < 0.52 ? 'm' : 'i');
+    }
+  }
+  // Its collar stands up round the back of his neck.
+  ['..ffffffffffff..', '.fimmnnnnnmmiif.', 'fiimmmnnmmmiiiif', 'fiiiiiiiiiiiiiif'].forEach((row, y) => [...row].forEach((ink, x) => { if (ink !== '.') put(cell, middle + x - 8, 13 + y, ink); }));
+}
+function boots(cell, middle) {
+  for (const [left, from] of [[-11, 16], [2, 16]]) for (let y = 53; y < 63; y += 1) for (let x = from; x < 26; x += 1) if (HIM[y][x] !== '.') put(cell, middle + left + x - from, y, HIM[y][x]);
+}
+function back(wind) {
+  const cell = blank();
+  boots(cell, MIDDLE);
+  cape(cell, MIDDLE, wind);
+  head(cell, MIDDLE);
+  return cell;
+}
+/** Him as he is, facing you, in a wider picture. */
+function faces() {
+  const cell = blank();
+  HIM.forEach((row, y) => row.forEach((ink, x) => { if (ink !== '.') put(cell, x + 9, y, ink); }));
+  return cell;
+}
+
+const cells = [back({}), back({ phase: 1.1, blown: 2 }), back({ phase: 2.2, blown: 5 }), back({ phase: 0.6, blown: 14, wide: 17 }), back({ phase: 2.4, blown: 18, wide: 18 }), back({ phase: 1.2, blown: 27, wide: 20 }), faces()];
+const into = picture(WIDE * cells.length, TALL);
+cells.forEach((rows, cell) => rows.forEach((row, y) => row.forEach((ink, x) => {
+  if (ink === '.' || ink === undefined) return;
+  into.data.set([1, 3, 5].map((at) => Number.parseInt(INKS[ink].slice(at, at + 2), 16)).concat(255), (y * into.width + cell * WIDE + x) * 4);
+})));
+write(asset('trainers/lance-turned.png'), into);

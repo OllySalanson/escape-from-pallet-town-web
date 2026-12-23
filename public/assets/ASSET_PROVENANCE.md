@@ -1337,6 +1337,17 @@ committed. They stand on the field while a hunter challenges, as FireRed's do
   for this game on 22 Dec 2026 by `scripts/draw-bruno-unmoved.mjs`, in that
   picture's own colours. Edit the script and run it again; never the file.
 
+### `trainers/lance-turned.png` - LANCE with his back to his fight
+
+- **What it is.** Seven pictures of LANCE for the whole of his fight, 80x64 each in a
+  row: from behind with his cape at rest and moving, three of it in more and more
+  wind, and facing you (`src/game/feel/lanceWaits.ts`).
+- **Who made it.** The last is `trainers/lance.png` above, **ripped from a commercial
+  Pokemon game and accepted knowingly** on the same ruling. The back of him, and his
+  cape in the wind, were drawn for this game on 22 Dec 2026 by
+  `scripts/draw-lance-turned.mjs`, in that picture's own colours and with its own hair
+  and boots. Edit the script and run it again; never the file.
+
 ### `trainers/lorelei-freezing.png` - LORELEI on her own ice
 
 - **What it is.** Twelve pictures of LORELEI for the whole of her fight, 64x64 each
