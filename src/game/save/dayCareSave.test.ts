@@ -1,18 +1,9 @@
-import { describe, expect, it, vi } from 'vitest';
-
-vi.mock('phaser', () => ({
-  default: {
-    Scene: class {},
-    Scenes: { Events: { SHUTDOWN: 'shutdown', DESTROY: 'destroy' } },
-    Cameras: { Scene2D: { Events: { FADE_OUT_COMPLETE: 'camerafadeoutcomplete' } } },
-  },
-}));
+import { describe, expect, it } from 'vitest';
 
 import { Bag } from '../items';
 import { CHARMANDER, Pokemon, PokemonParty, getSpeciesById } from '../pokemon';
 import { createStartingStash } from '../stash';
-import { SaveManager, type StorageLike } from '../save/SaveManager';
-import { HubScene } from './HubScene';
+import { SaveManager, type StorageLike } from './SaveManager';
 import { checkOnLines, dayCareReport, raidsCompleted, takenBackReport } from '../hub/dayCare';
 
 class MemoryStorage implements StorageLike {
@@ -26,14 +17,6 @@ class MemoryStorage implements StorageLike {
   public removeItem(key: string): void {
     this.values.delete(key);
   }
-}
-
-interface DayCareHub {
-  init(data?: unknown): void;
-  overlay: { root: { innerHTML: string } };
-  scene: { start: ReturnType<typeof vi.fn> };
-  leaveAtDayCare(pokemonId: string): void;
-  render(): void;
 }
 
 /** The partner, a Pidgey, and a Charmander one level short of a move it has no room for. */
@@ -51,45 +34,13 @@ function seedSave(storage: MemoryStorage): { charmander: string; pidgey: string 
   return { charmander, pidgey };
 }
 
-/** Speaking to the Day-Care Man in the yard: his screen, opened on the save as it stands. */
-function speakToHim(storage: MemoryStorage): DayCareHub {
-  const hub = Object.create(HubScene.prototype) as DayCareHub;
-  Object.assign(hub as unknown as Record<string, unknown>, {
-    cameras: { main: { fadeIn: vi.fn(), fadeOut: vi.fn(), once: vi.fn() } },
-    scene: { start: vi.fn() },
-    saveManager: new SaveManager(storage),
-    counterCounts: new Map<string, number>(),
-    time: { delayedCall: vi.fn() },
-    overlay: {
-      root: { innerHTML: '', querySelector: () => null, querySelectorAll: () => [], classList: { toggle: () => false } },
-      focus: vi.fn(),
-      refocus: vi.fn(),
-      redraw(markup: string) {
-        this.root.innerHTML = markup;
-      },
-    },
-  });
-  hub.init({ view: 'daycare', at: { x: 33, y: 11 } });
-  hub.render();
-  return hub;
-}
-
-describe('the Day-Care screen', () => {
-  it('asks who stays, shows them in his pen, and leaving one takes it out of the vault', () => {
+describe('leaving somebody with the Day-Care Man, and having them back', () => {
+  it('takes them out of the vault in one write, and says who it was', () => {
     const storage = new MemoryStorage();
     const ids = seedSave(storage);
-    const hub = speakToHim(storage);
-    expect(hub.overlay.root.innerHTML).toContain('Who stays?');
-    expect(hub.overlay.root.innerHTML).toContain('day-care-pen.png');
-    expect(hub.overlay.root.innerHTML).toContain(`data-day-care-leave="${ids.charmander}"`);
 
-    hub.leaveAtDayCare(ids.charmander);
+    expect(new SaveManager(storage).leaveAtDayCare(ids.charmander)).toEqual({ name: 'Charmander' });
 
-    // He says so in the yard, back where the player spoke to him.
-    expect(hub.scene.start).toHaveBeenCalledWith(
-      'base',
-      expect.objectContaining({ at: { x: 33, y: 11 }, said: expect.arrayContaining(['Fine, I’ll look after your CHARMANDER for a while.']) as unknown }),
-    );
     const saved = new SaveManager(storage).load()!;
     expect(saved.stash.dayCare()?.id).toBe(ids.charmander);
     expect(saved.stash.listPokemon().map((stored) => stored.id)).not.toContain(ids.charmander);
@@ -98,7 +49,7 @@ describe('the Day-Care screen', () => {
   it('gives it back grown, saying so, and the next screen asks about a move with no room', () => {
     const storage = new MemoryStorage();
     const ids = seedSave(storage);
-    speakToHim(storage).leaveAtDayCare(ids.charmander);
+    new SaveManager(storage).leaveAtDayCare(ids.charmander);
 
     // Two raids go out and come home without it.
     new SaveManager(storage).recordDeployment('pallet-town');
@@ -135,12 +86,9 @@ describe('the Day-Care screen', () => {
       stash,
     });
     const before = storage.getItem([...(storage as unknown as { values: Map<string, string> }).values.keys()][0]);
-    const hub = speakToHim(storage);
 
-    hub.leaveAtDayCare(stash.partnerId()!);
+    expect(new SaveManager(storage).leaveAtDayCare(stash.partnerId()!)).toEqual({ refusal: 'Oh? You only have one Pokémon.' });
 
-    expect(hub.scene.start).not.toHaveBeenCalled();
-    expect(hub.overlay.root.innerHTML).toContain('Oh? You only have one Pokémon.');
     expect(storage.getItem([...(storage as unknown as { values: Map<string, string> }).values.keys()][0])).toBe(before);
   });
 });

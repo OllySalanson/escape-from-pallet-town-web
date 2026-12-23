@@ -9,9 +9,16 @@ import { prefersReducedMotion } from './reducedMotion';
 
 /** How long it is in the air. Short enough that pressing again never waits for it. */
 export const FLIGHT_MS = 240;
-const STEPS = 9;
-/** How high it goes over the straight way there, in game pixels. */
-const RISE = 16;
+
+/** How somebody or something goes through the air. */
+export interface Flight {
+  readonly ms: number;
+  readonly steps: number;
+  /** How high it goes over the straight way there, in game pixels. */
+  readonly rise: number;
+}
+
+const HOP: Flight = { ms: FLIGHT_MS, steps: 9, rise: 16 };
 
 export interface Point {
   readonly x: number;
@@ -19,13 +26,13 @@ export interface Point {
 }
 
 /** Where it is at each step, in whole game pixels of `unit`: over the straight line by most in the middle. */
-export function flightPath(from: Point, to: Point, unit: number): readonly Point[] {
+export function flightPath(from: Point, to: Point, unit: number, { rise, steps }: Pick<Flight, 'rise' | 'steps'> = HOP): readonly Point[] {
   const snap = (value: number): number => Math.round(value / unit) * unit;
-  return Array.from({ length: STEPS + 1 }, (_, step) => {
-    const along = step / STEPS;
+  return Array.from({ length: steps + 1 }, (_, step) => {
+    const along = step / steps;
     return {
       x: snap(from.x + (to.x - from.x) * along),
-      y: snap(from.y + (to.y - from.y) * along - Math.sin(Math.PI * along) * RISE * unit),
+      y: snap(from.y + (to.y - from.y) * along - Math.sin(Math.PI * along) * rise * unit),
     };
   });
 }
@@ -35,7 +42,7 @@ export function flightPath(from: Point, to: Point, unit: number): readonly Point
  * another, both on the glass, and calls `landed` when it is there - at once
  * where nothing moves.
  */
-export function flyAcross(air: HTMLElement, picture: string, from: DOMRect, to: DOMRect, unit: number, landed: () => void): void {
+export function flyAcross(air: HTMLElement, picture: string, from: DOMRect, to: DOMRect, unit: number, landed: () => void, how: Flight = HOP): void {
   if (typeof air.animate !== 'function' || !screensMove() || prefersReducedMotion() || from.width === 0 || to.width === 0) {
     landed();
     return;
@@ -47,8 +54,8 @@ export function flyAcross(air: HTMLElement, picture: string, from: DOMRect, to: 
   thing.innerHTML = picture;
   air.append(thing);
   const flight = thing.animate(
-    flightPath(middle(from), middle(to), unit).map(({ x, y }) => ({ transform: `translate(${x}px, ${y}px)`, easing: 'steps(1, end)' })),
-    { duration: FLIGHT_MS, fill: 'both' },
+    flightPath(middle(from), middle(to), unit, how).map(({ x, y }) => ({ transform: `translate(${x}px, ${y}px)`, easing: 'steps(1, end)' })),
+    { duration: how.ms, fill: 'both' },
   );
   let down = false;
   const land = (): void => {
