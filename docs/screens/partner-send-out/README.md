@@ -1,5 +1,7 @@
 # The partner out of its ball at the rail
 
+Since 23 Dec 2026 the ball is no longer thrown: the partner is already out, and leaps up at the player off the rail (`docs/screens/pick-your-partner/`).
+
 When a new player says YES to their first Pokémon, they see the ball thrown and
 the Pokémon pop out at their heel. It should feel like the game handed them a
 friend, not like it reloaded.
