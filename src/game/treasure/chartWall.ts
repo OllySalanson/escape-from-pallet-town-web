@@ -3,7 +3,7 @@ import type { PaintedPicture } from '../world/minimap';
 import { builtInFileMap } from '../world/playerMaps';
 import type { Material } from '../world/tileset/materials';
 import { getWorldMap } from '../worldMap';
-import { CHART_PIECES, chartWhole, NO_TREASURE_HUNT, TREASURE_SECRET_ID, type TreasureHunt } from './treasureMap';
+import { CHART_PIECES, chartWhole, NO_TREASURE_HUNT, TREASURE_SECRET_ID, type ChartPiece, type TreasureHunt } from './treasureMap';
 
 /**
  * THE CHART ROOM's board, painted from the save onto the stretch of wall the
@@ -257,6 +257,9 @@ export function chartPointOf(tile: GridPosition, width: number, height: number):
   };
 }
 
+/** The last chart painted, kept as its ground is: a piece going up on the board asks for the same one three times over. */
+let lastPainted: { readonly width: number; readonly height: number; readonly rows: readonly (readonly string[])[] } | undefined;
+
 /**
  * The whole chart, `width` by `height`, as a colour a pixel: the cove's own
  * ground under a chart-maker's hand - a dark line where the sea meets the land,
@@ -266,6 +269,13 @@ export function chartPointOf(tile: GridPosition, width: number, height: number):
  * dotted course down from the landing, and the X.
  */
 export function chartPicture(width: number, height: number): readonly (readonly string[])[] {
+  if (lastPainted?.width !== width || lastPainted.height !== height) {
+    lastPainted = { width, height, rows: paintChart(width, height) };
+  }
+  return lastPainted.rows;
+}
+
+function paintChart(width: number, height: number): readonly (readonly string[])[] {
   const cove = chartGround();
   const groundAt = (x: number, y: number): Ground => {
     const tx = Math.min(CHART_GROUND.width - 1, Math.max(0, Math.floor((x * CHART_GROUND.width) / width)));
@@ -428,8 +438,77 @@ export function pieceSlotAt(x: number, y: number, width: number, height: number)
   return { column: x < tearDown(y, width) ? 0 : 1, row: y < tearAcross(x, height) ? 0 : 1 };
 }
 
-/** The board as a picture of the save, `area` tiles big. */
-export function chartWallPicture(hunt: TreasureHunt | undefined, area: { readonly width: number; readonly height: number }): PaintedPicture {
+interface BoardArea {
+  readonly width: number;
+  readonly height: number;
+}
+
+/** Where the chart's sheet lies on a board `area` tiles big: inside the frame, and a pixel in from the baize's edge all round. */
+function sheetOn(area: BoardArea): { readonly x: number; readonly y: number; readonly width: number; readonly height: number } {
+  return { x: FRAME + 1, y: FRAME + 1, width: area.width * TILE - 2 * FRAME - 2, height: area.height * TILE - 2 * FRAME - 2 };
+}
+
+/** The top left of a piece's drawing pin, two pixels by two: in the outer top corner of it. */
+function pinOf(piece: ChartPiece, sheet: ReturnType<typeof sheetOn>): ChartPoint {
+  return {
+    x: piece.slot.column === 0 ? sheet.x + 3 : sheet.x + sheet.width - 5,
+    y: piece.slot.row === 0 ? sheet.y + 2 : sheet.y + sheet.height - 4,
+  };
+}
+
+/** One piece of the chart off the board, to be put up on it (`ui/ChartPinned.ts`). */
+export interface LoosePiece {
+  /** As big as the board, with the piece where it goes on it and nothing else. */
+  readonly picture: PaintedPicture;
+  /** The board with it lying flat in its place, and no pin in it yet. */
+  readonly laid: PaintedPicture;
+  /** The middle of the piece, and where its pin goes, on the board. */
+  readonly middle: ChartPoint;
+  readonly pin: ChartPoint;
+}
+
+/** `piece` cut out of the board as it is once it is up, without its pin. */
+export function loosePiece(piece: ChartPiece, hunt: TreasureHunt, area: BoardArea): LoosePiece {
+  const others = hunt.pinned.filter((id) => id !== piece.id);
+  const without = chartWallPicture({ ...hunt, pinned: others }, area);
+  const withIt = chartWallPicture({ ...hunt, pinned: [...others, piece.id] }, area, piece.id);
+  const sheet = sheetOn(area);
+  const data = new Uint8ClampedArray(withIt.data.length);
+  const edge = { left: withIt.width, right: 0, top: withIt.height, bottom: 0 };
+  for (let y = 0; y < sheet.height; y += 1) {
+    for (let x = 0; x < sheet.width; x += 1) {
+      const slot = pieceSlotAt(x, y, sheet.width, sheet.height);
+      const at = ((sheet.y + y) * withIt.width + sheet.x + x) * 4;
+      // What the board has there with it up and has not without it is the piece: baize shows at its worn edge either way.
+      if (slot.column !== piece.slot.column || slot.row !== piece.slot.row || [0, 1, 2].every((each) => without.data[at + each] === withIt.data[at + each])) {
+        continue;
+      }
+      data.set(withIt.data.subarray(at, at + 4), at);
+      edge.left = Math.min(edge.left, sheet.x + x);
+      edge.right = Math.max(edge.right, sheet.x + x);
+      edge.top = Math.min(edge.top, sheet.y + y);
+      edge.bottom = Math.max(edge.bottom, sheet.y + y);
+    }
+  }
+  return {
+    picture: { width: withIt.width, height: withIt.height, data },
+    laid: withIt,
+    middle: { x: Math.round((edge.left + edge.right) / 2), y: Math.round((edge.top + edge.bottom) / 2) },
+    pin: pinOf(piece, sheet),
+  };
+}
+
+/** The walk the red line is of, a point a step from the landing to the X, on a board `area` tiles big. */
+export function courseOnBoard(area: BoardArea): readonly ChartPoint[] {
+  const sheet = sheetOn(area);
+  return chartGround().course.map((tile) => {
+    const { x, y } = chartPointOf(tile, sheet.width, sheet.height);
+    return { x: sheet.x + x, y: sheet.y + y };
+  });
+}
+
+/** The board as a picture of the save, `area` tiles big. `unpinned` is a piece that is up and has no pin in it yet. */
+export function chartWallPicture(hunt: TreasureHunt | undefined, area: BoardArea, unpinned?: string): PaintedPicture {
   const pinned = new Set((hunt ?? NO_TREASURE_HUNT).pinned);
   const whole = chartWhole(hunt ?? NO_TREASURE_HUNT);
   const board = painter(area.width * TILE, area.height * TILE);
@@ -454,7 +533,7 @@ export function chartWallPicture(hunt: TreasureHunt | undefined, area: { readonl
   for (let y = inner.y; y < inner.y + inner.height; y += 1)
     for (let x = inner.x; x < inner.x + inner.width; x += 1) if (noise(x, y, 5) > 0.9) plot(x, y, INK.baizeDeep);
   // The sheet lies a pixel in from the baize's edge all round.
-  const sheet = { x: inner.x + 1, y: inner.y + 1, width: inner.width - 2, height: inner.height - 2 };
+  const sheet = sheetOn(area);
   const chart = chartPicture(sheet.width, sheet.height);
   const pieceIn = (column: number, row: number) => CHART_PIECES.find((piece) => piece.slot.column === column && piece.slot.row === row);
   const up = (cx: number, cy: number): boolean => {
@@ -532,9 +611,8 @@ export function chartWallPicture(hunt: TreasureHunt | undefined, area: { readonl
   }
   // A drawing pin in the outer top corner of every piece that is up.
   for (const piece of CHART_PIECES) {
-    if (!pinned.has(piece.id)) continue;
-    const pinX = piece.slot.column === 0 ? sheet.x + 3 : sheet.x + sheet.width - 5;
-    const pinY = piece.slot.row === 0 ? sheet.y + 2 : sheet.y + sheet.height - 4;
+    if (!pinned.has(piece.id) || piece.id === unpinned) continue;
+    const { x: pinX, y: pinY } = pinOf(piece, sheet);
     fill(pinX, pinY, 2, 2, INK.pin);
     plot(pinX, pinY, INK.pinLight);
     plot(pinX + 1, pinY + 2, INK.coast);
