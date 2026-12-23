@@ -1003,6 +1003,17 @@ map maker as possible" (the palette board, 2026-10-10).
   and run it again; never the picture.
 - **Licence.** This project's own work.
 
+### `planet-hat.png` - the SUN HAT with TEAM PLANET's MEOWTH under it, and a picnic
+
+- **What it is.** Nine cells of 32x32 for the raids out for the little girl's SUN HAT
+  (`world/planetHat.ts`): the hat four times bigger than the head it is on, from each of
+  the four ways a MEOWTH walks, the hat lying there with a tail out of the back of it and
+  the tail flicked, a picnic with its lunch on it and without its sandwich, and the sandwich.
+- **Who made it.** Drawn for this game, every pixel, by `scripts/draw-planet-hat.mjs`.
+  MEOWTH itself is not in it: it is drawn under the hat with the walking art it has
+  always had. Edit the script and run it again; never the picture.
+- **Licence.** This project's own work.
+
 ### `planet-tug.png` - the feed sack TEAM PLANET have an end each of
 
 - **What it is.** Two cells of 32x32 for the raids out for the DAY-CARE MAN's feed
