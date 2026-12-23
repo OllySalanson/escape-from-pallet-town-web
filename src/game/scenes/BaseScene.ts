@@ -1440,6 +1440,8 @@ export class BaseScene extends Phaser.Scene {
   private boxQuestion: { readonly prompt: ChoicePrompt; readonly answer: (yes: boolean) => void; readonly keysFrom?: number } | null = null;
   /** Whether the box up is somebody speaking to the player, seated clear of them both: the hall's view holds still under it. */
   private talkingWithSomebody = false;
+  /** Who the box was last seated clear of (`seatSpeech`), so a stage laid out again under it seats it clear of them again. */
+  private seatedClearOf: readonly GridPosition[] = [];
   /** The pointer came down while a box was up: read as the key that moves it on. */
   private boxClicked = false;
   /** The taps that went on what is being said, so the one just past the last box is not a walk. */
@@ -9090,7 +9092,8 @@ export class BaseScene extends Phaser.Scene {
     this.stepCarryMs = null;
     this.standStill();
     this.escort = { phase: 'talking', pause: null, oak: null, spot: null, arrive: () => undefined, mission: BANK_MISSIONS[0], joy: null };
-    this.say([saidBy('OAK', COMES_AFTER_YOU)], [], () => {
+    // The view holds from the first word: easing on round, it slid the two of them under the box on a small phone.
+    this.say([saidBy('OAK', COMES_AFTER_YOU)], [this.currentTile], () => {
       this.startle();
       const way = comesIntoSight(this.theirWay(ARENA_MAT, 'up', beside) ?? [beside], (tile) => this.onScreen(tile));
       const oak = ScriptedWalker.standing(this, OAK_DESIGN, way[0], facingToward(way[0], this.currentTile), ESCORT_RUN_MS);
@@ -9112,7 +9115,7 @@ export class BaseScene extends Phaser.Scene {
     this.edge?.destroy();
     this.edge = null;
     audioManager.play('denied');
-    this.say([line], []);
+    this.say([line], [this.currentTile]);
   }
 
   /** Whether somebody at base has a move waiting to be learned that was not put off (`hub/pendingMoves.ts`). */
@@ -10918,6 +10921,12 @@ export class BaseScene extends Phaser.Scene {
     this.showHint(hint);
     this.momentLine = moment;
     this.configureCamera();
+    // `fit` stood it along the foot, whoever it had been seated clear of.
+    if (this.dialogBox.visible) {
+      // Where the camera has them on this stage, before it has drawn one.
+      this.cameras.main.preRender();
+      this.seatSpeech(this.seatedClearOf);
+    }
   }
 
   /**
@@ -13088,6 +13097,7 @@ export class BaseScene extends Phaser.Scene {
 
   /** The box where it covers nobody and nothing it is about, if either end of the screen can. */
   private seatSpeech(about: readonly GridPosition[]): void {
+    this.seatedClearOf = about;
     const box = speechBox(this.scale);
     const seat = placeDialog({
       viewHeight: this.scale.height,

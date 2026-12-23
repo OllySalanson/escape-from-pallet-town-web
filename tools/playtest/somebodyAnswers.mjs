@@ -49,18 +49,19 @@ try {
     await page.screenshot(join(out, 'never-saw.png'));
     throw new Error(`never saw ${what}`);
   };
+  /** On a phone, pressed as its pad presses (`input/syntheticKeys.ts`): a real key takes the game out of touch play. */
+  const key = (type, code) => {
+    const keyCode = { ArrowUp: 38, ArrowDown: 40, ArrowLeft: 37, ArrowRight: 39, Space: 32, Escape: 27 }[code];
+    return page.evaluate(`(() => { const event = new KeyboardEvent('${type}', { code: '${code}', key: '${code === 'Space' ? ' ' : code}', bubbles: true, cancelable: true });
+      Object.defineProperty(event, 'keyCode', { value: ${keyCode} }); (document.activeElement ?? document.body).dispatchEvent(event); return true; })()`);
+  };
   const press = async (code) => {
-    await page.keyDown(code);
+    await (phone ? key('keydown', code) : page.keyDown(code));
     await wait(50);
-    await page.keyUp(code);
+    await (phone ? key('keyup', code) : page.keyUp(code));
     await wait(50);
   };
   const shot = async (name) => {
-    if (phone) {
-      // A key press takes a phone out of touch play; a touch puts it back, as the phone would show it.
-      await page.evaluate(`window.dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'touch' }))`);
-      await wait(50);
-    }
     await page.screenshot(join(out, `${name}.png`));
   };
   const title = async () => {
@@ -78,6 +79,13 @@ try {
     await page.send('Page.removeScriptToEvaluateOnNewDocument', { identifier });
   };
   const box = () => page.evaluate(`(() => { const each = ${sceneIs('world')} ? ${W} : ${B}; return each?.dialogBox?.visible ? each.describeForTest().dialogue?.text ?? '' : null; })()`);
+  /** Who the box is drawn over: the player, and whoever has come to them. */
+  const covered = () => page.evaluate(`(() => { const b = ${B}, camera = b.cameras.main, box = b.dialogBox; if (!box.visible) return [];
+    const foot = box.y + box.heightPx;
+    return [['the player', b.player], ...b.walkers.map((each) => ['whoever came', each.sprite ?? each.figure])].flatMap(([who, sprite]) => {
+      const at = sprite?.getBounds?.(); if (!at) return [];
+      const top = (at.y + 8 - camera.worldView.top) * camera.zoom, bottom = (at.bottom - camera.worldView.top) * camera.zoom;
+      return top < foot && bottom > box.y ? [who] : []; }); })()`);
   const asked = () => page.evaluate(`${B}.describeForTest().choice?.question ?? null`);
   const ready = `${sceneIs('base')} && ${B}.ready && !${B}.leaving`;
   const settled = `${ready} && !${B}.dialogBox.visible && !${B}.escort && !${B}.toJoysDoor && !${B}.missionStamp && !${B}.targetTile`;
@@ -307,6 +315,8 @@ try {
       await shot('joy-edge-1');
       const refused = (await box()) ?? '';
       check('nobody says a plain no', !/Nobody can jump/.test(refused), refused);
+      const hidden = await covered();
+      check('the words are not over the player', hidden.length === 0, hidden);
       await press('Space');
       await wait(700);
       await shot('joy-edge-2');
@@ -315,6 +325,8 @@ try {
       await wait(600);
       check('OAK is beside them to say it', /needs JOY first/.test((await box()) ?? ''), await box());
       await shot('joy-edge-3');
+      const under = await covered();
+      check('and the words are over neither of them', under.length === 0, under);
       await press('Space');
       await press('Space');
       await until(`${ready} && !${B}.place.room`, 'the yard');
