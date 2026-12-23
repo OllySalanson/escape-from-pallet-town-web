@@ -15,11 +15,13 @@ import type { SoundEffectName } from '../audio/soundEffects';
  * The last ten seconds have louder ones of their own (`lastSeconds.ts`), with the
  * ground's still there under each, or a chase would go quieter as they began.
  *
+ * On the Bicycle there are no feet to hear, and the wheel ticks round instead.
+ *
  * Pure: `WorldScene` tells it of each step. `OWN_FEET` false is a raid on tiptoe.
  */
 export const OWN_FEET = true;
 
-export type Footfall = Extract<SoundEffectName, 'footSoft' | 'footHard' | 'footBoards'>;
+export type Footfall = Extract<SoundEffectName, 'footSoft' | 'footHard' | 'footBoards' | 'freewheel'>;
 
 /** What the ground says underfoot. Water, ice and a spinning floor carry you, and say nothing. */
 export const UNDERFOOT: Partial<Readonly<Record<Material, Footfall>>> = {
@@ -60,6 +62,7 @@ export interface Step {
   /** How long they had stood still before it. */
   readonly stoodMs: number;
   readonly hunted: boolean;
+  readonly riding?: boolean;
   /** One of the last ten seconds' own: this foot is heard, whichever tile it is. */
   readonly last?: boolean;
 }
@@ -80,8 +83,9 @@ export class OwnFeet {
   private foot = 0;
 
   /** A step has landed: the foot that is heard, or null for one that is not. */
-  public step({ ground, stoodMs, hunted, last = false }: Step): FootHeard | null {
-    const name = ground && UNDERFOOT[ground];
+  public step({ ground, stoodMs, hunted, riding = false, last = false }: Step): FootHeard | null {
+    const foot = ground && UNDERFOOT[ground];
+    const name = foot && riding ? 'freewheel' : foot;
     const settingOff = stoodMs >= SETS_OFF_AFTER_MS || (this.tiles === 0 && this.foot === 0);
     this.newGround ||= name !== this.on;
     this.on = name;

@@ -251,6 +251,12 @@ export const SOUND_EFFECTS = {
     // A knock on something with nothing under it.
     tones: [sweep(tri(233, 0.09, 0.023), 165), sweep(tri(466, 0.05, 0.007), 330), noise(1300, 0.03, 0.014)],
   },
+  freewheel: {
+    channel: 'feet',
+    moment: "The Bicycle going along under the player, where their feet would have been heard",
+    // The wheel ticking round: three of them, and the tyre under it.
+    tones: [noise(4200, 0.012, 0.022), noise(3600, 0.012, 0.018, 0.045), noise(4200, 0.012, 0.02, 0.09), held(noise(900, 0.11, 0.006))],
+  },
   grassRustle: {
     channel: 'world',
     moment: 'A step enters tall grass, the only ground with a risk on it: said over the feet, once',

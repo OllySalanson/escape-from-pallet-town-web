@@ -9321,6 +9321,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       playerStepping: () => this.targetTile !== null,
       stepProgress: () => this.stepProgress,
       player: this.player,
+      riding: () => (this.riding ? this.facing : null),
       playerHeadMark: this.playerHeadMark,
       reading: () => this.dialogBox.visible,
       standingAbout: () => this.targetTile === null && !this.isWarping,
@@ -9392,7 +9393,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     if (!partner) {
       return;
     }
-    if (partner.place.out && !partner.tucking && this.isBlocked(partner.place.tile)) {
+    if (partner.place.out && !partner.tucking && !partner.isRiding && this.isBlocked(partner.place.tile)) {
       partner.tuckIn();
     }
     // Hurt, it trails a step behind that: out from under anybody coming through there.
@@ -14590,6 +14591,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         ground: this.currentMap.terrain[this.currentTile.y]?.[this.currentTile.x],
         stoodMs: this.setOffAfterMs,
         hunted: this.hunterStepsAfter() !== null,
+        riding: this.riding,
         last: heard !== null,
       });
       this.setOffAfterMs = 0;
