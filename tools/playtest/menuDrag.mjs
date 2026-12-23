@@ -382,18 +382,22 @@ try {
     }
 
     if (screens.has('daycare')) {
-      await hubOpen('daycare', '.dc-stage')();
+      const yardUp = `document.querySelector('.day-care [data-mon]') !== null`;
+      await page.evaluate(`${BASE}.openDayCare()`);
+      await until(yardUp, "the Day-Care's yard");
+      await wait(500);
       await shot('daycare-01-open');
-      await clickAt(await centre('.hub-menu [data-drag-source="daycare:pidgey-80"]'));
-      check((await saved()).dayCare == null && (await page.evaluate(sceneIs('hub'))), 'a click on Pidgey leaves nobody');
-      const refused = await offer('.hub-menu [data-drag-source="daycare:rattata-80"]', '.hub-menu .dc-stage');
+      await clickAt(await centre('.day-care [data-drag-source="one:pidgey-80"]'));
+      check((await saved()).dayCare == null && (await page.evaluate(yardUp)), 'a click on Pidgey leaves nobody');
+      const refused = await offer('.day-care [data-drag-source="one:rattata-80"]', '.day-care [data-pen]');
       check(/is-drag-refused/.test(refused), `the pen is greyed under the fainted Rattata (${refused})`);
       check((await saved()).dayCare == null, 'let go there, he takes nothing');
-      check((await statusSays()).length > 0, `and says why: "${await statusSays()}"`);
+      const why = await page.evaluate(`document.querySelector('.day-care .px-status-line')?.textContent ?? ''`);
+      check(why.length > 0, `and it is said why: "${why}"`);
       await shot('daycare-02-refused');
-      const lit = await offer('.hub-menu [data-drag-source="daycare:pidgey-80"]', '.hub-menu .dc-stage', 'daycare-03-carried');
+      const lit = await offer('.day-care [data-drag-source="one:pidgey-80"]', '.day-care [data-pen]', 'daycare-03-carried');
       check(/is-drag-over/.test(lit), `the pen is lit under Pidgey (${lit})`);
-      await until(`!${sceneIs('hub')}`, 'the yard after leaving');
+      await until(`!(${yardUp})`, 'the harbour after leaving');
       check((await saved()).dayCare?.id === 'pidgey-80', 'Pidgey dragged into the pen is left with him');
       await until(baseReady, 'the harbour again');
       for (let guard = 0; guard < 12; guard += 1) {
