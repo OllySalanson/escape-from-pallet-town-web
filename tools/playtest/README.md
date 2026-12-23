@@ -503,6 +503,13 @@ every state. It fails on anybody who cannot be reached, is off the glass, under
 somebody else or smaller than a fingertip, and on a word or a picture over its frame.
 `--moves` films them coming up round the player (`docs/screens/favours-round-you/`).
 
+`helpRoom.mjs <url> <dir> [--window=1280x720] [--moves] [--before]` plays HELP
+(`ui/HelpRoomPage.ts`): every key the yard answers is pressed for real, and it fails when
+the partner is not stood on that key with what sat on it over their head, when the foot has
+not the bar's word for it, when a walking key does not walk, or when a letter is off the
+middle of its key; then over the title, on a raid and in a fight. `--moves` films a tune
+(`docs/screens/help-keyboard/`).
+
 `settingsRoom.mjs <url> <dir> [--window=1280x720 | --device=portrait|small|landscape] [--moves] [--before]`
 plays SETTINGS (`ui/SettingsRoomPage.ts`) in the harbour, over the title and on a raid:
 each thing in it is reached by the arrows or a finger and pressed once, and it fails
@@ -1402,7 +1409,11 @@ The friend drivers (`friendRaid`, `friendHunter`, `friendTalk`, `friendBoss`,
 `friendLoot.mjs --keep-going` says each fault and plays on, to photograph an old
 build, and `friendFollowers.mjs` always does: each friend's lead walking at
 their heel on the other's screen, and gone once their party faints
-(`docs/screens/raid-friend-followers/`). On a loaded machine the stand-in
+(`docs/screens/raid-friend-followers/`). `friendLanding.mjs <pixels test-mode
+build url> <dir> [--jo=portrait|small] [--apart] [--film]` is SAM on a laptop
+and JO on a phone, a save each in one browser, going over the edge together (or
+JO after SAM): it fails unless they come down side by side and each sees the
+other at once, and `--film` keeps every frame of both screens. On a loaded machine the stand-in
 forgets a tab it has not heard from for four seconds while the watchdog pauses
 the browser for ten, so a friend can blink out between a read and a picture:
 give the drivers `EPTW_WAIT_MS=60000`, which `friendTabs.mjs`'s own waits now

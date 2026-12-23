@@ -429,18 +429,18 @@ export const hunterTierFor = (
  * that can fight, because a fainted Pokemon cannot be revived in the field and
  * so is nobody the hunter has to answer.
  *
- * On a save's first turn round the five, a rival with something of their own to
- * bring (`HunterRival.firstTurn`) brings that one Pokemon, whoever it faces, at
- * the level their lead would have had.
+ * The first time they catch a save, a rival with something of their own to bring
+ * (`HunterRival.firstMeeting`) brings that one Pokemon, whoever it faces, at the
+ * level their lead would have had, or lower where theirs is held down (`most`).
  */
 export function hunterTeamFor(
   tier: HunterTier,
   opponents: readonly HunterOpponent[],
   rivalId: HunterRivalId = FIRST_HUNTER_RIVAL,
   ace?: string,
-  firstTurn = false,
+  firstMeeting = false,
 ): readonly HunterTeamMember[] {
-  const first = firstTurn ? hunterRival(rivalId).firstTurn : undefined;
+  const first = firstMeeting ? hunterRival(rivalId).firstMeeting : undefined;
   const lineup = first ? [species(first.species)] : hunterLineupFor(rivalId, ace);
   // Strongest first: the hunter's lead answers the party's strongest, whoever
   // walks in front. Paired in the party's own order, a Lv 4 Drowzee leading a
@@ -457,7 +457,8 @@ export function hunterTeamFor(
     // A rung above the party stops at FireRed's level 100: answering a Lv 100
     // team, the enrage's +3 made a Lv 103 nobody can be, and the catch threw
     // and stopped the raid dead at 0:00 (found driving the time-up, 16 Dec 2026).
-    const level = Math.min(MAX_LEVEL, Math.max(HUNTER_MINIMUM_LEVEL, opponentLevel + offset));
+    const most = first?.most === undefined ? MAX_LEVEL : Math.floor(opponentLevel * first.most);
+    const level = Math.min(MAX_LEVEL, Math.max(HUNTER_MINIMUM_LEVEL, Math.min(most, opponentLevel + offset)));
     return { species: hunterSpeciesAt(lineup[index], level), level };
   });
 }
@@ -490,14 +491,18 @@ export const createHunterTrainer = (
   const rival = hunterRival(tuning.rivalId);
   const ace = pastTime && rival.id === 'blue' ? tuning.rivalStarter : undefined;
   // Staying past 0:00 is met by the team they always bring to it.
-  const first = tuning.firstTurn && !pastTime ? rival.firstTurn : undefined;
+  const first = tuning.firstMeeting && !pastTime ? rival.firstMeeting : undefined;
   const party = hunterTeamFor(hunterTierFor(elapsedMs, isEnraged, tuning), opponents, rival.id, ace, first !== undefined).map(
     (member) => new Pokemon(member.species, member.level),
   );
   if (first) {
-    const opener = requiredMove(first.opens);
-    opener.setPp(1);
-    party[0].moves = [opener, ...first.then.map(requiredMove)];
+    party[0].moves = [...new Set([...first.opens, ...first.then])].map((identifier) => {
+      const move = requiredMove(identifier);
+      if (!first.then.includes(identifier)) {
+        move.setPp(first.opens.filter((each) => each === identifier).length);
+      }
+      return move;
+    });
   }
   return {
     id: HUNTER_ID,
@@ -505,7 +510,7 @@ export const createHunterTrainer = (
     frontPic: rival.id,
     party,
     defeatText: rival.defeat,
-    ...(first ? { opensWith: party[0].moves[0].base.name } : {}),
+    ...(first ? { opensWith: first.opens.map((identifier) => requiredMove(identifier).base.name) } : {}),
   };
 };
 

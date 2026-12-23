@@ -21,7 +21,7 @@ const UNTOUCHED = 'script, style, textarea, input, [contenteditable="true"]';
 /**
  * A key drawn as a cap on a menu: every screen's (`ui/keycaps.ts`), SETTINGS'
  * own, and the letters on THE HARBOUR BOUTIQUE's pager, which are arrows to a
- * thumb (`pagerButton`). HELP's caps are the keyboard's list, and stay.
+ * thumb (`pagerButton`). HELP is a keyboard, and a phone has none.
  */
 export const KEYCAPS = '.px-keycap, .bq-step-key';
 
@@ -123,15 +123,13 @@ export function watchMenuWords(layer: HTMLElement, playing: () => boolean): Menu
   /**
    * A keycap on a button or a tag says the pad's word for its key, or goes
    * while touch plays (`touchKeycap`): "[L] LOCK" is LOCK, "[ENTER] Put
-   * down" is "[OK] Put down". SETTINGS' caps are keyboard shortcuts for a
-   * row a thumb taps anyway (N for sound, ALT ENTER for full screen), so
-   * each goes. The cap is hidden by an attribute, so nothing a screen wrote
+   * down" is "[OK] Put down". The cap is hidden by an attribute, so nothing a screen wrote
    * is lost, and stopping touch play shows it again.
    */
   const rewordCap = (node: Text, cap: HTMLElement) => {
     const known = sources.get(node);
     const source = known && known.written === node.data ? known.source : node.data;
-    const word = !playing() ? source : cap.matches('.cs-cap') ? undefined : touchKeycap(source);
+    const word = !playing() ? source : touchKeycap(source);
     const written = word ?? source;
     sources.set(node, { source, written });
     if (node.data !== written) {

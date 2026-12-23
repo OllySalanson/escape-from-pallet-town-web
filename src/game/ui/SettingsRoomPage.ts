@@ -52,7 +52,7 @@ export class SettingsRoomPage {
     this.desk = desk;
     this.ground = place.ground ?? floorboards();
     this.people = peopleOf(scene.textures, place);
-    this.cry = place.partnerDex;
+    this.cry = place.partnerIs?.dexId;
     this.state = desk.read();
     this.overlay = new MenuOverlay(scene, 'controls-menu settings-room pixel-ui', (event) => this.key(event));
     const { overlay } = this;
