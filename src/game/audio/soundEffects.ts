@@ -670,6 +670,21 @@ export const SOUND_EFFECTS = {
     // Paper on something flat, and nothing after it.
     tones: [noise(1500, 0.05, 0.08), sweep(tri(240, 0.06, 0.05), 130)],
   },
+  chartPin: {
+    channel: 'world',
+    moment: "A drawing pin goes into THE CHART ROOM's board, through a piece of the chart",
+    // A thumb on it, and the cork behind.
+    tones: [noise(1500, 0.015, 0.07), sweep(tri(300, 0.06, 0.08), 150), tri(120, 0.07, 0.05, 0.015)],
+  },
+  lineRuns: {
+    channel: 'hall',
+    moment: 'The chart is whole: the red line on it runs from the landing to the X',
+    // Quick feet on paper, closer together and higher all the way.
+    tones: [0, 0.17, 0.32, 0.45, 0.57, 0.67, 0.76, 0.84, 0.91, 0.97].flatMap((at, step) => [
+      noise(1400, 0.02, 0.02, at),
+      tri([392, 440, 523, 587, 659, 784, 880, 1047, 1175, 1319][step], 0.07, 0.03 + step * 0.002, at),
+    ]),
+  },
   leavingOrbit: {
     channel: 'hall',
     moment: "In a film: TEAM PLANET's ship is knocked clean out of the sky and goes, over and over, until it is a star",

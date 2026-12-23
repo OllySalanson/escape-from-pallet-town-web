@@ -11,6 +11,8 @@ import {
   chartPicture,
   chartPointOf,
   chartWallPicture,
+  courseOnBoard,
+  loosePiece,
   pieceSlotAt,
   tearAcross,
   tearDown,
@@ -199,5 +201,49 @@ describe('the four pieces are one picture', () => {
     expect([whole.width, whole.height]).toEqual([BOARD.width, BOARD.height]);
     expect(pixel(three, 20, 2)).not.toBe(CHART_INK.gilt);
     expect(pixel(whole, 20, 2)).toBe(CHART_INK.gilt);
+  });
+});
+
+describe('a piece on its way up', () => {
+  it('is just what the board has once it is up, and nothing else of the board', () => {
+    for (const [index, piece] of CHART_PIECES.entries()) {
+      const hunt = pinned(every.slice(0, index + 1));
+      const { picture, middle, pin } = loosePiece(piece, hunt, CHART_WALL);
+      const board = chartWallPicture(hunt, CHART_WALL);
+      let drawn = 0;
+      for (let y = 0; y < BOARD.height; y += 1) {
+        for (let x = 0; x < BOARD.width; x += 1) {
+          if (picture.data[(y * BOARD.width + x) * 4 + 3] === 0) continue;
+          drawn += 1;
+          const slot = pieceSlotAt(x - SHEET.x, y - SHEET.y, SHEET.width, SHEET.height);
+          expect(slot, piece.id).toEqual(piece.slot);
+          const onThePin = x >= pin.x && x < pin.x + 2 && y >= pin.y && y < pin.y + 3;
+          if (!onThePin && pixel(picture, x, y) !== pixel(board, x, y)) expect.fail(`${piece.id} is another colour at ${x},${y}`);
+        }
+      }
+      // A quarter of the sheet, near enough, and its middle is in it.
+      expect(drawn).toBeGreaterThan((SHEET.width * SHEET.height) / 4 - 200);
+      expect(pieceSlotAt(middle.x - SHEET.x, middle.y - SHEET.y, SHEET.width, SHEET.height)).toEqual(piece.slot);
+      // Its pin is on the board and not on it yet.
+      expect(pixel(board, pin.x + 1, pin.y)).toBe(CHART_INK.pin);
+      expect(pixel(picture, pin.x + 1, pin.y)).not.toBe(CHART_INK.pin);
+    }
+  });
+
+  it('has the red line to run, from the ring at the landing to the middle of the X', () => {
+    const course = courseOnBoard(CHART_WALL);
+    const cove = chartGround();
+    const at = (tile: { x: number; y: number }) => {
+      const point = chartPointOf(tile, SHEET.width, SHEET.height);
+      return { x: SHEET.x + point.x, y: SHEET.y + point.y };
+    };
+    expect(course[0]).toEqual(at(cove.landing));
+    expect(course[course.length - 1]).toEqual(at(cove.spot));
+    const board = chartWallPicture(pinned(every), CHART_WALL);
+    expect(pixel(board, course[course.length - 1].x, course[course.length - 1].y)).toBe(CHART_INK.red);
+    // No step of it jumps.
+    course.slice(1).forEach((point, step) => {
+      expect(Math.abs(point.x - course[step].x) + Math.abs(point.y - course[step].y)).toBeLessThanOrEqual(4);
+    });
   });
 });

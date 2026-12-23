@@ -39,6 +39,8 @@ import { getCharacterDesign, type CharacterDesignId } from '../world/characterDe
 import { DOORS_OPEN } from '../feel/doorOpens';
 import { BOOKCASE_GIVES } from '../feel/bookcaseGives';
 import { BookcaseGives } from '../ui/BookcaseGives';
+import { CHART_PINNED } from '../feel/chartPinned';
+import { ChartPinned } from '../ui/ChartPinned';
 import { TILE_SIZE, type TileLayer } from '../worldMap';
 import { DialogBox } from '../ui/DialogBox';
 import { WORLD_ICONS, iconTextureKey, itemIconName } from '../ui/icons';
@@ -181,10 +183,12 @@ import {
   piecesToPin,
   PIN_QUESTION,
   pinnedLines,
+  wholeChartLines,
   PLAYTEST_PIECES_LINE,
   type TreasureHunt,
 } from '../treasure/treasureMap';
 import { chartLeads } from '../treasure/chartTable';
+import { courseOnBoard, loosePiece } from '../treasure/chartWall';
 import { BASE_TILESET, type BasePropName } from '../base/baseTileset';
 import { BASE_DOORS, HOUSE_DOOR_ID, doorAt, doorFace, doorNamed, doorstep, isHouseDoor, type BaseDoor, type BaseScreen } from '../base/doors';
 import type { SceneDescription } from '../dev/testDescribe';
@@ -199,6 +203,7 @@ import {
   BASE_ROOMS,
   buildRoom,
   ARENA_STATION_NAMES,
+  CHART_WALL,
   END_BOOKCASE,
   LIBRARY_CHART_STAIR,
   homeFloorPlans,
@@ -1530,6 +1535,8 @@ export class BaseScene extends Phaser.Scene {
   /** The library's end bookcase, sticking and then giving, and what is to happen once it stands open. */
   private bookcase: { readonly shown: BookcaseGives; whenOpen: (() => void) | undefined } | undefined;
   private cameBack: CameBack | undefined;
+  /** A piece of the treasure map going up on its board, and the line on it running once it is whole (`feel/chartPinned.ts`). */
+  private chartGoesUp: { readonly shown: ChartPinned; whenPinned: (() => void) | undefined } | undefined;
   /** The partner going on JOY's machine and coming off it, while her counter has the player (`feel/joysBall.ts`). */
   private joysBall: JoysBall | null = null;
   /** Whether Joy has the team, so nobody healed is let out before she hands them back. */
@@ -2120,6 +2127,7 @@ export class BaseScene extends Phaser.Scene {
     this.handed = null;
     this.newFriend = undefined;
     this.cameBack = undefined;
+    this.chartGoesUp = undefined;
     this.tradedAcross = undefined;
     this.bookcase = undefined;
     this.joysBall = null;
@@ -2998,7 +3006,7 @@ export class BaseScene extends Phaser.Scene {
       }
     }
 
-    if (this.tendTheBookcase(deltaMs)) {
+    if (this.tendTheBookcase(deltaMs) || this.tendTheChart(deltaMs)) {
       this.closePhrases();
       return;
     }
@@ -4682,6 +4690,7 @@ export class BaseScene extends Phaser.Scene {
         this.rivalAtTheRail ||
         this.pidgeyOut ||
         this.sendOut ||
+        this.chartGoesUp?.shown.isGoingUp ||
         this.cloudLook ||
         this.cheer ||
         this.bookcase ||
@@ -8654,6 +8663,7 @@ export class BaseScene extends Phaser.Scene {
       !this.placing &&
       !this.seaGlass &&
       !this.sendOut &&
+      !this.chartGoesUp?.shown.isGoingUp &&
       !this.cheer &&
       !this.bookcase &&
       !this.resting &&
@@ -15026,6 +15036,27 @@ export class BaseScene extends Phaser.Scene {
     return true;
   }
 
+  /** The chart, a frame at a time. Answers whether it has the player watching: any press then has the piece up at once. */
+  private tendTheChart(deltaMs: number): boolean {
+    const { chartGoesUp } = this;
+    if (!chartGoesUp) {
+      return false;
+    }
+    if (chartGoesUp.shown.listens && (this.isInteractionPressed() || this.anyKeyPressed())) {
+      chartGoesUp.shown.straightUp();
+    } else if (!chartGoesUp.shown.update(deltaMs)) {
+      chartGoesUp.shown.destroy();
+      this.chartGoesUp = undefined;
+    }
+    if (chartGoesUp.shown.isGoingUp) {
+      return true;
+    }
+    const { whenPinned } = chartGoesUp;
+    chartGoesUp.whenPinned = undefined;
+    whenPinned?.();
+    return whenPinned !== undefined;
+  }
+
   /**
    * THE CHART ROOM's board: a piece the vault holds is pinned up on YES, one at
    * a time, and MARLOW says what he sees on it. With nothing to pin it says
@@ -15051,17 +15082,33 @@ export class BaseScene extends Phaser.Scene {
         this.say(['It could not be pinned: the game could not be saved.'], about);
         return;
       }
-      audioManager.play(chartWhole(after) ? 'itemObtained' : 'confirm');
-      this.goTo(
-        {
-          savedGame: this.saveManager.load() ?? this.savedGame,
-          room: 'chart-room',
-          at: { ...this.currentTile },
-          facing: this.facing,
-          said: pinnedLines(piece, after, name, this.partnerName(), coastOpen, chartLeads(after)),
-        },
-        'confirm',
-      );
+      const lines = pinnedLines(piece, after, name, this.partnerName(), coastOpen, chartLeads(after));
+      if (!CHART_PINNED || this.still) {
+        audioManager.play(chartWhole(after) ? 'itemObtained' : 'confirm');
+        this.goTo({ savedGame: this.saveManager.load() ?? this.savedGame, room: 'chart-room', at: { ...this.currentTile }, facing: this.facing, said: lines }, 'confirm');
+        return;
+      }
+      audioManager.play('confirm');
+      // Seen to go up, so not told it did.
+      const said = lines.slice(1);
+      const isWhole = said.length - wholeChartLines(coastOpen).length;
+      this.chartGoesUp?.shown.destroy();
+      this.chartGoesUp = {
+        shown: new ChartPinned(this, {
+          board: CHART_WALL,
+          hands: { x: this.player.x + TILE_SIZE / 2, y: this.player.y + TILE_SIZE },
+          piece: loosePiece(piece, after, CHART_WALL),
+          course: chartWhole(after) ? courseOnBoard(CHART_WALL) : null,
+          pinned: () => this.redrawRoom(this.freshGame()),
+          glad: () => this.figures.get(MARLOW.id),
+        }),
+        whenPinned: () =>
+          this.say(said, about, undefined, (index) => {
+            if (index === isWhole) {
+              this.chartGoesUp?.shown.lineRuns();
+            }
+          }),
+      };
     });
     // The explorer run's kit put every piece in the vault: it says so before
     // the first goes up, so nobody thinks the hunt was done for them by accident.
