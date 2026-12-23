@@ -1,5 +1,5 @@
 import type Phaser from 'phaser';
-import { PARTNER_FEET_PIXEL_Y, PARTNER_FRAME, followerTextureKey, partnerFrame } from '../base/partner';
+import { PARTNER_FEET_PIXEL_Y, PARTNER_FRAME, followerTextureKey, isFollowerSpecies, partnerFrame } from '../base/partner';
 import type { Point } from '../base/partnerSendOut';
 import { ballTile } from '../base/starterTable';
 import { WATCH_MS, otherAt } from '../feel/otherTwoWatch';
@@ -27,7 +27,7 @@ export class TheOtherTwo {
   /** `oaks` is the one nobody wants, and where OAK's hands are. */
   public constructor(scene: Phaser.Scene, who: readonly StarterSpeciesId[], oaks: { readonly who: StarterSpeciesId; readonly to: Point } | null) {
     this.oaks = oaks;
-    this.two = who.map((each) => {
+    this.two = who.filter(isFollowerSpecies).map((each) => {
       const tile = ballTile(each);
       return {
         who: each,
