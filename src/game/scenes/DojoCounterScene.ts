@@ -82,9 +82,9 @@ export interface DojoCounterSceneData {
 }
 
 /**
- * Who the player brought last time, by stash id, for the page's life: the
- * counter opens on that team again, and nothing about it is ever saved, because
- * a bout keeps nothing but its result.
+ * Who the player chose last, fought with or not, by stash id, for the page's
+ * life: the counter opens on that team again, and nothing about it is ever
+ * saved, because a bout keeps nothing but its result.
  */
 let lastDojoTeam: readonly string[] = [];
 
@@ -870,7 +870,7 @@ export class DojoCounterScene extends Phaser.Scene implements ProvidesFeedbackCo
       this.lawn = comesHome(this.lawn, pokemonId, this.cameFrom.get(pokemonId), first, first + this.perPage);
       this.team = this.team.filter((id) => id !== pokemonId);
     }
-    this.wanted = [...this.team];
+    this.remember();
     this.chosen = pokemonId;
     audioManager.play(going ? 'cancel' : 'select');
     if (from) {
@@ -910,6 +910,12 @@ export class DojoCounterScene extends Phaser.Scene implements ProvidesFeedbackCo
     playRefusal(this.overlay?.root.querySelector<HTMLElement>(`${one(id)} > .px-portrait`));
   }
 
+  /** These are who is wanted from now on, in a cup as in a bout, and when the counter opens again. */
+  private remember(): void {
+    this.wanted = [...this.team];
+    lastDojoTeam = this.wanted;
+  }
+
   /** One of the other two goes out first instead. */
   private goesFirst(): void {
     const id = this.chosen;
@@ -917,7 +923,7 @@ export class DojoCounterScene extends Phaser.Scene implements ProvidesFeedbackCo
       return;
     }
     this.team = [id, ...this.team.filter((each) => each !== id)];
-    this.wanted = [...this.team];
+    this.remember();
     audioManager.play('select');
     this.render([one(id)]);
   }

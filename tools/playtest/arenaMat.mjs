@@ -168,7 +168,9 @@ try {
     await shot('who-goes');
   } else if (filming) {
     await page.evaluate(HOLD_THE_CLOCK);
-    await open(0);
+    await page.evaluate(`(${base}.openDojoCounter(), true)`);
+    // The clock is held, so the counter opens only as it is stepped.
+    await until(`window.__step(40).then(() => document.querySelector('${ROOM} [data-mode]') !== null)`, 'the counter');
     await roll(900);
     for (const code of ['ArrowRight', 'ArrowRight', 'ArrowLeft']) {
       await page.tap(code, 30);

@@ -1,5 +1,6 @@
 import { classBallPixels } from '../arena/classBall';
 import { DOJO_CLASS_IDS } from '../arena/dojoRecord';
+import type { Pixels } from '../look/composeLook';
 import type { PaintedPicture } from '../world/minimap';
 import { FINGERTIP, SAID, type Box, type Feet } from './roomMeasures';
 import { putInto, type Put, type Rgb } from './roomGround';
@@ -117,7 +118,8 @@ function matFitted(ask: ArenaAsk & { readonly regulars: number }, unit: number, 
     : { x: width / 2 + aside, y: least + (wallFoot - WALL) + Math.round(over * 0.4) };
   const yours = { x: beside ? Math.round(side / 2) + 1 : width / 2 - aside, y: floor };
   const hung = hang(wallFoot, beside ? { from: along + 2, to: width - 4 } : { from: ask.touch ? tip + 7 : 26, to: width - 4 });
-  const margin = Math.max(4, Math.min(40, Math.round((width - 180) * 0.16)));
+  // Under all six of them: on a short glass the two sides stand out at its very edges.
+  const margin = beside ? 4 : Math.max(4, Math.min(40, Math.round((width - 180) * 0.16)));
   const matWide = Math.floor((width - margin * 2) / TILE) * TILE;
   const matTop = rowFeet + 6;
   return {
@@ -266,15 +268,9 @@ export function whoGoesRoom(ask: ArenaAsk & { readonly home: number }): WhoGoesR
 
 /* --- Painting them ------------------------------------------------------------ */
 
-/** The room's own sheet, four bytes a pixel. */
-export interface DojoSheetPixels {
-  readonly width: number;
-  readonly height: number;
-  readonly data: Uint8ClampedArray;
-}
-
 export interface ArenaPaint {
-  readonly sheet?: DojoSheetPixels;
+  /** The room's own sheet. */
+  readonly sheet?: Pixels;
   /** Your class and your run, and the cup of the week, as they hang in the room (`arena/classBoard.ts`, `arena/cupBoard.ts`). */
   readonly classBoard?: PaintedPicture;
   readonly cupBoard?: PaintedPicture;
@@ -293,13 +289,13 @@ const ON_SHEET = {
 /** Down the wall: the row its paper can be cut at and gone on from, and how much of it is one repeat. */
 const PAPER = { at: 8, repeat: 8 } as const;
 
-const inkAt = ({ width, data }: DojoSheetPixels, x: number, y: number): Rgb | null => {
+const inkAt = ({ width, data }: Pixels, x: number, y: number): Rgb | null => {
   const at = (y * width + x) * 4;
   return data[at + 3] > 0 ? [data[at], data[at + 1], data[at + 2]] : null;
 };
 
 /** FireRed's floor, wherever nothing stands on it. */
-function paintBoards(put: Put, sheet: DojoSheetPixels | undefined, { x: left, y: top, width, height }: Box): void {
+function paintBoards(put: Put, sheet: Pixels | undefined, { x: left, y: top, width, height }: Box): void {
   for (let y = top; y < top + height; y += 1) {
     for (let x = left; x < left + width; x += 1) {
       put(x, y, (sheet && inkAt(sheet, ON_SHEET.boards.x + (x % TILE), ON_SHEET.boards.y + (y % TILE))) ?? PLAIN.boards);
@@ -308,7 +304,7 @@ function paintBoards(put: Put, sheet: DojoSheetPixels | undefined, { x: left, y:
 }
 
 /** Its wall as wide as the glass, and as tall as an upright phone leaves room for: only the paper is any longer. */
-function paintWall(put: Put, sheet: DojoSheetPixels | undefined, { width, wallFoot }: ArenaMat, windows: readonly number[]): void {
+function paintWall(put: Put, sheet: Pixels | undefined, { width, wallFoot }: ArenaMat, windows: readonly number[]): void {
   const taller = wallFoot - WALL;
   for (let y = 0; y < wallFoot + TILE; y += 1) {
     // Past the paper's cut it is the wall as it is; over that it goes round again.
@@ -323,7 +319,7 @@ function paintWall(put: Put, sheet: DojoSheetPixels | undefined, { width, wallFo
 }
 
 /** The mat, five tiles square on the sheet, as many across and down as there is room for. One end of it goes on out of the picture (`open`). */
-function paintMat(put: Put, sheet: DojoSheetPixels | undefined, { x: left, y: top, width, height }: Box, open: 'top' | 'bottom'): void {
+function paintMat(put: Put, sheet: Pixels | undefined, { x: left, y: top, width, height }: Box, open: 'top' | 'bottom'): void {
   const { x: from, y: down, side } = ON_SHEET.mat;
   // From whichever edge is nearer, and the middle tiles over and over between them.
   const edged = (near: number, far: number): number => (near < TILE ? near : far <= TILE ? side - far : TILE + (near % TILE));

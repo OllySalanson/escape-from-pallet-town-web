@@ -54,6 +54,9 @@ describe("where everybody is at THE BATTLE ARENA's mat", () => {
         expect(x - 32).toBeGreaterThanOrEqual(-3);
         expect(x + 32).toBeLessThanOrEqual(room.width + 3);
         expect(y).toBeLessThan(room.foot.y);
+        // Nobody has a foot off the mat: a phone on its side had GROWLITHE and ONIX stood on the boards (23 Dec 2026).
+        expect(x - 16).toBeGreaterThanOrEqual(room.mat.x);
+        expect(x + 16).toBeLessThanOrEqual(room.mat.x + room.mat.width);
       }
       const across = theirs.every((one) => yours.every((other) => one.y <= other.y - 50 || Math.abs(one.x - other.x) >= 60));
       expect(across, `${count} a side`).toBe(true);

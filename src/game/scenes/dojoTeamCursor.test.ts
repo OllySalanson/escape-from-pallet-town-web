@@ -91,6 +91,22 @@ describe('choosing who goes at the BATTLE ARENA', () => {
     expect(counter.picking).toBe(false);
   });
 
+  // Three stood in their rings and the counter shut without a bout had the strongest three back in them (23 Dec 2026).
+  it('has whoever was chosen there still when it opens again, fought with or not', () => {
+    const { game_: game } = counterWith(3) as Counter & { readonly game_: { readonly stash: ReturnType<typeof createStartingStash> } };
+    game.stash.addPokemon(new Pokemon(CHARMANDER, 30), 'the-strongest');
+    const opened = (): Counter => {
+      const counter = counterWith(0);
+      Object.assign(counter, { saveManager: { load: () => game }, events: { once: vi.fn() } });
+      (counter as unknown as { init(data: object): void }).init({ pausedBase: true });
+      return counter;
+    };
+    const counter = opened();
+    counter.team = [];
+    counter.toggle('pidgey-2');
+    expect(opened().team).toEqual(['pidgey-2']);
+  });
+
   it('sends another of them out first', () => {
     const counter = counterWith(1);
     counter.team = counter.entries().map(({ id }) => id);
