@@ -20,7 +20,7 @@ import type { GridPosition } from '../movement/gridMovement';
  * the middle of it.
  */
 export const EMPTY_BALL_SAYS = {
-  go: 'Hands off! Go, MEOWTH!',
+  go: 'Go, MEOWTH!',
   where: '...MEOWTH?',
   /** PLUTO's, with it at the player's home and not beside them. */
   movedOut: 'Sorry! It moved out!',

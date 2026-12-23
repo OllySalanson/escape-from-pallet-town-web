@@ -95,6 +95,10 @@ const moveThem = `(b) => { b.focus(); document.querySelector('.team-menu [data-h
 export const takePokemon = (name = null) =>
   `(() => { const wanted = ${JSON.stringify(name?.toLowerCase() ?? '')}; const rows = [...document.querySelectorAll(${JSON.stringify(BENCH_ROW)})].filter((b) => (b.getAttribute('aria-label') ?? '').toLowerCase().includes(wanted)); if (rows.length === 0) return false; if (rows.some(${going})) return true; const row = rows.find((b) => !b.classList.contains('is-fainted') && !b.classList.contains('is-away')); if (!row) return false; (${moveThem})(row); return true; })()`;
 
+/** An expression that has one of those going stay at home, and is true once they do. */
+const staysHome = (name) =>
+  `(() => { const b = [...document.querySelectorAll('.team-one.is-coming')].find((each) => (each.getAttribute('aria-label') ?? '').toLowerCase().includes(${JSON.stringify(name.toLowerCase())})); if (!b) return true; (${moveThem})(b); return false; })()`;
+
 /** An expression that puts one of those going in front, and is true once they lead. The last one going cannot be stood down, so this is how the lead changes. */
 export const leadWith = (name) =>
   `(() => { const all = [...document.querySelectorAll('.team-one.is-coming')]; const b = all.find((each) => (each.getAttribute('aria-label') ?? '').toLowerCase().includes(${JSON.stringify(name.toLowerCase())})); if (!b) return false; if (b === all[0]) return true; b.focus(); document.querySelector('.team-menu [data-hand="first"]')?.click(); return false; })()`;
@@ -680,6 +684,10 @@ async function enterRaid(page, { press, click, until, wait, insertion, starter, 
       break;
     }
     await sleep(150);
+  }
+  for (const entry of resting) {
+    const [who] = entry.split(':');
+    await until(staysHome(who), `${who} left at home`);
   }
   // --pack=itemId[:n],.. packs exactly n of a supply at BAG, which the rack
   // opens, by the keys a player presses: BACKSPACE on one in the bag puts it

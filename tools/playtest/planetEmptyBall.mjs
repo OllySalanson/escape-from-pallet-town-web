@@ -34,7 +34,7 @@ const { page, goal, wait, press, until, world, battle, shoot, look, hold, readOn
 const film = async (name, ms, each = async () => {}) => {
   for (let at = 0; at <= ms; at += every) {
     await shoot(`${name}-${String(at).padStart(5, '0')}`);
-    await each(at);
+    if ((await each(at)) === 'over') return;
     await wait(every);
   }
 };
@@ -53,8 +53,9 @@ try {
     for (let guard = 0; guard < 1200 && (await page.evaluate(sceneIs('battle'))); guard += 1) {
       const at = await battle(`({ mode: b.mode, text: b.dialog.visible ? b.dialog.shownText ?? '' : '', whole: b.dialog.isCurrentMessageComplete !== false, on: b.commandTexts[b.selectedCommand]?.text ?? '' })`);
       if (at.whole && at.text && at.text !== said) console.log(`  ${(said = at.text).replaceAll('\n', ' ')}`);
-      if (at.mode === 'main' && !at.on.includes('BALL')) await press(guard % 2 ? 'ArrowRight' : 'ArrowDown');
-      else await press(/nickname|name it/i.test(at.text) ? 'Escape' : 'Space');
+      if (at.mode === 'nickname') await press('ArrowDown');
+      if (at.mode === 'main' && !at.on.includes('BALL')) await press('ArrowRight');
+      else await press('Space');
       await wait(110);
     }
     await until(`${sceneIs('world')} && ${GAME}.scene.getScene('world').dialogBox?.visible === true`, 'what is said on the way back');
@@ -79,6 +80,8 @@ try {
       await press('Space');
       await wait(900);
       await shoot('spoken-to');
+      await press('ArrowUp');
+      await wait(100);
       await press('Space');
       await wait(100);
     } else {
@@ -109,6 +112,7 @@ try {
         over ??= (await world('!b.planetBall && !b.planet')) ? at : undefined;
         if (await page.evaluate(sceneIs('battle'))) throw new Error('a fight began');
         if (await world('b.dialogBox.visible && !b.collectedLootIds.has("errand-brocks-crate")')) failures.push('a box came up to be read');
+        return over !== undefined && at >= over + 500 ? 'over' : undefined;
       });
       console.log(over === undefined ? 'still at it after eight seconds' : `over, with nothing pressed, after ${over}ms`);
       if (over === undefined) failures.push('they were still at it after eight seconds');

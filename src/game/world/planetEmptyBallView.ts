@@ -6,7 +6,7 @@ import { SPARK_INKS, sendOutPose, sparksAt, type Point } from '../base/partnerSe
 import { SpeechBubble, type BubbleBox } from '../base/speechBubble';
 import type { Direction, GridPosition } from '../movement/gridMovement';
 import { TILE_SIZE } from '../worldMap';
-import { FIGURE_BAND, atRow } from './depths';
+import { FIGURE_BAND, SPEECH_DEPTH, atRow } from './depths';
 import { lookingAt } from './planetCat';
 import {
   ANSWER_AT_MS,
@@ -26,12 +26,19 @@ import {
 } from './planetEmptyBall';
 import { seatWords, type PlanetEye } from './planetSightingView';
 
+/** The player's MEOWTH where it walks behind them, which is the partner's own figure (`base/partnerFigure.ts`). */
+export interface MeowthAtTheHeel {
+  readonly hop: () => void;
+  readonly lookAt: (tile: GridPosition) => void;
+  readonly glad: () => void;
+}
+
 export interface PlanetEmptyBallOptions {
   readonly spots: EmptyBallSpots;
   /** The two of them as they are drawn, hers then his: whoever moves them, moves them. */
   readonly people: () => readonly Phaser.GameObjects.Sprite[];
   /** The player's own MEOWTH: the sheet it walks on, or already at their heel, where it does something of its own. None, and it is at home. */
-  readonly theirs: { readonly sheet: string } | { readonly at: GridPosition; readonly showItself: () => void } | undefined;
+  readonly theirs: { readonly sheet: string } | { readonly at: GridPosition; readonly heel: MeowthAtTheHeel } | undefined;
   readonly player: () => GridPosition;
   /** Whoever may be about to stand where it is. */
   readonly comingAt: () => readonly (GridPosition | null | undefined)[];
@@ -63,7 +70,8 @@ export class PlanetEmptyBallView {
     this.scene = scene;
     this.options = options;
     const { ball, beside } = options.spots;
-    this.shut = scene.add.image(0, 0, options.ball).setOrigin(0.5, 0.5).setDepth(atRow(FIGURE_BAND, ball.y + 1.5)).setVisible(false);
+    // Over what she is shouting, which is over her head, and so is the way it goes.
+    this.shut = scene.add.image(0, 0, options.ball).setOrigin(0.5, 0.5).setDepth(SPEECH_DEPTH + 0.001).setVisible(false);
     this.open = scene.add.graphics().setDepth(atRow(FIGURE_BAND, ball.y) - 0.001).setPosition(ball.x * TILE_SIZE, ball.y * TILE_SIZE).setVisible(false);
     OPEN_BALL.forEach((row, y) =>
       [...row].forEach((ink, x) => {
@@ -98,7 +106,11 @@ export class PlanetEmptyBallView {
   }
 
   public get gone(): boolean {
-    return !this.waiting && this.bubble === null && (this.theirs === undefined || (this.wentMs !== undefined && sparksAt(this.ms - this.wentMs).length === 0)) && !this.shut.visible;
+    const { theirs } = this.options;
+    if (this.waiting || (theirs && 'heel' in theirs && this.ms <= GLAD_AT_MS)) {
+      return false;
+    }
+    return this.bubble === null && (this.theirs === undefined || (this.wentMs !== undefined && sparksAt(this.ms - this.wentMs).length === 0)) && !this.shut.visible;
   }
 
   public update(deltaMs: number, eye: PlanetEye, clearOf: () => readonly BubbleBox[]): void {
@@ -143,8 +155,8 @@ export class PlanetEmptyBallView {
       this.say(1, EMPTY_BALL_SAYS.movedOut);
       return;
     }
-    if ('showItself' in theirs) {
-      theirs.showItself();
+    if ('heel' in theirs) {
+      theirs.heel.hop();
     } else {
       audioManager.play('sendOut');
     }
@@ -200,6 +212,15 @@ export class PlanetEmptyBallView {
   /** Out, a hop, and a long look at the pair of them; and once they are off, a smile at the player and home. */
   private moveTheirs(passes: (at: number) => boolean): void {
     const { theirs: sprite, options } = this;
+    const theirTile = (): GridPosition => ({ x: Math.floor((this.standsAt(0).x + TILE_SIZE / 2) / TILE_SIZE), y: Math.floor((this.standsAt(0).y + TILE_SIZE) / TILE_SIZE) });
+    if (options.theirs && 'heel' in options.theirs) {
+      if (this.ms >= ANSWER_AT_MS && this.ms < GLAD_AT_MS) {
+        options.theirs.heel.lookAt(theirTile());
+      } else if (passes(GLAD_AT_MS)) {
+        options.theirs.heel.glad();
+      }
+      return;
+    }
     const at = options.spots.beside;
     if (!sprite || !at) {
       return;
@@ -226,7 +247,7 @@ export class PlanetEmptyBallView {
       audioManager.play('partnerHappy');
     }
     const glad = this.ms >= GLAD_AT_MS;
-    const facing: Direction = lookingAt(at, glad ? options.player() : { x: Math.floor((this.standsAt(0).x + TILE_SIZE / 2) / TILE_SIZE), y: Math.floor((this.standsAt(0).y + TILE_SIZE) / TILE_SIZE) });
+    const facing: Direction = lookingAt(at, glad ? options.player() : theirTile());
     const lift = options.still ? 0 : hopLift(glad ? this.ms - GLAD_AT_MS : out);
     const [x, y] = [Math.round(middle.x - PARTNER_FRAME / 2), (at.y + 1) * TILE_SIZE - PARTNER_FEET_PIXEL_Y];
     sprite.setVisible(true).setPosition(x, y - lift).setFrame(partnerFrame(facing, 0));

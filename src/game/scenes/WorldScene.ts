@@ -6299,7 +6299,20 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     }
     const { partner } = this;
     if (partner?.place.out && partner.pokemon === pokemon) {
-      return { at: partner.place.tile, showItself: () => partner.hop() };
+      return {
+        at: partner.place.tile,
+        heel: {
+          hop: () => partner.hop(),
+          // Not while it is walking, which is where it is looking.
+          lookAt: (tile) => partner.standsOn(partner.place.tile) && partner.lookAt(tile),
+          glad: () => {
+            if (partner.standsOn(partner.place.tile)) {
+              partner.lookAtPlayer();
+            }
+            partner.showBubble('happy');
+          },
+        },
+      };
     }
     const sheet = [followerTextureKey(species, pokemon.shiny), followerTextureKey(species)].find((key) => this.textures.exists(key));
     return sheet ? { sheet } : undefined;
