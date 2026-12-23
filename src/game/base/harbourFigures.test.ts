@@ -428,7 +428,7 @@ describe('another player\'s partner, walking at their heel', () => {
     expect(heelOf(off, null)).toEqual({ x: 10, y: 10, facing: 'up', moving: false });
   });
 
-  function yard(canStand: ((tile: GridPosition) => boolean) | null = null) {
+  function yard(canStand: ((tile: GridPosition) => boolean) | null = null, partnersBeside = false) {
     const sprites: { key: string; drawn: Drawn }[] = [];
     const scene = {
       add: {
@@ -441,7 +441,7 @@ describe('another player\'s partner, walking at their heel', () => {
         text: (_x: number, _y: number, text: string) => new Drawn().setText(text),
       },
     } as unknown as Phaser.Scene;
-    const others = new HarbourFigures(scene, undefined, canStand);
+    const others = new HarbourFigures(scene, undefined, canStand, null, partnersBeside);
     const heel = () => sprites.find((sprite) => sprite.key.startsWith('partner-'));
     const amy = sprites;
     return { others, heel, amy };
@@ -475,6 +475,14 @@ describe('another player\'s partner, walking at their heel', () => {
     expect(heel()!.drawn.visible).toBe(true);
     expect(heel()!.drawn.x).toBe(11 * TILE_SIZE - 8);
     expect(heel()!.drawn.y).toBe(10 * TILE_SIZE + PARTNER_SPRITE_Y_OFFSET);
+  });
+
+  it('stands at the side of a friend who has jumped down, whichever way they are turned: a row above them it sat on their head', () => {
+    for (const facing of ['up', 'down', 'left', 'right'] as const) {
+      const { others, heel } = yard(() => true, true);
+      others.update([{ ...still, facing, tile: { x: 10, y: 10 }, behind: null, name: 'JO', partner: 'squirtle' }]);
+      expect(heel()!.drawn.y, facing).toBe(10 * TILE_SIZE + PARTNER_SPRITE_Y_OFFSET);
+    }
   });
 
   it('waits out of sight where nothing says where it may arrive', () => {

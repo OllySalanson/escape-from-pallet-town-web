@@ -28,7 +28,6 @@ import {
   LAB_TABLE,
   OAK_AT_THE_RAIL,
   OAK_DONT_GO,
-  OAK_NOT_THAT_WAY,
   OAK_GO_ON,
   OAK_SEE_JOY,
   OAK_THAT_CAN_WAIT,
@@ -37,6 +36,7 @@ import {
   RAIL_BALLS,
   receivedLine,
   starterQuestion,
+  oakNotYet,
 } from '../base/starterTable';
 import { OAK_WANTS_A_PIDGEY } from '../base/pidgeyFindsJoy';
 import { buildRoom, roomNamed } from '../base/rooms';
@@ -249,7 +249,7 @@ describe('the three balls Oak brings to THE RAID ARENA’s rail', () => {
   });
 
   it('are said over in boxes that hold, whatever the player is called', () => {
-    for (const line of [...oakOpeningLines(), OAK_GO_ON, OAK_DONT_GO, OAK_NOT_THAT_WAY, receivedLine('ABCDEFGHIJ', getStarterSpecies('charmander'))]) {
+    for (const line of [...oakOpeningLines(), OAK_GO_ON, OAK_DONT_GO, oakNotYet(null), oakNotYet("JOY's MEDICINE BAG"), receivedLine('ABCDEFGHIJ', getStarterSpecies('charmander'))]) {
       expect(line.length).toBeLessThanOrEqual(68);
     }
   });

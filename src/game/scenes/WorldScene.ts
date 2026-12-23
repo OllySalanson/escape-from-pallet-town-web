@@ -22,6 +22,8 @@ import {
   ARRIVAL_CLOUD_MS,
   ARRIVAL_FALL_HEIGHT,
   ARRIVAL_MS,
+  DUST_DARK_INK,
+  DUST_LIGHT_INK,
   TOUCH_DOWN_MS,
   arrivalPose,
   cleanLandingLine,
@@ -466,6 +468,8 @@ import {
   overTheTrees,
 } from '../world/depths';
 import { hiddenInArea, placedAreaAt, type PlacedArea } from '../world/mapAreas';
+import { isSeat, justLandedAt, seatAmongFriends } from '../raidRoom/friendLanding';
+import { FriendLandingView } from '../raidRoom/friendLandingView';
 import { friendRoom } from '../raidRoom/friendRoom';
 import { hunterKeeper, hunterLife, nearestQuarry, type SharedHunter } from '../raidRoom/groupHunter';
 import { ROOM_PHRASES, TALK_LIST_OPEN_MS } from '../raidRoom/roomTalk';
@@ -1296,7 +1300,6 @@ const SEEN_BY: ReadonlySet<HunterMode> = new Set(['alerted', 'chase', 'search', 
 const ARRIVAL_CLOUD_DEPTH = 100000;
 /** The wipe into a fight goes over everything the raid draws, the cloud of a landing included. */
 const BATTLE_WIPE_DEPTH = ARRIVAL_CLOUD_DEPTH + 10;
-const DUST_LIGHT_INK = 0xb8a880;
 /** The ground taking the landing: how long it shakes, how hard, and how many dashes make the ring. */
 const LANDING_SHAKE_MS = 170;
 const LANDING_SHAKE_PX = 4;
@@ -1304,7 +1307,6 @@ const LANDING_SHAKE_PX = 4;
 const STAMP_SHAKE_MS = 90;
 const STAMP_SHAKE_PX = 1;
 const SHOCK_DASHES = 30;
-const DUST_DARK_INK = 0x806848;
 
 const OPPOSITE_DIRECTION: Record<Direction, Direction> = {
   up: 'down',
@@ -1383,6 +1385,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     readonly ring: Phaser.GameObjects.Graphics;
     /** Told to somebody who has never stuck one what the ring is for. */
     readonly ringHint: Phaser.GameObjects.Text | null;
+    /** How far under their feet it stands. */
+    readonly ringHintDrop: number;
     /** When the key was pressed, for the one press a landing gets. */
     pressedAtMs: number | null;
     /** The screen touched, which is that press: a finger goes to the ring or its `[OK]`, and either is the whole of what there is to do. */
@@ -2138,6 +2142,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   private pressedBeforeMs = 0;
   /** The other player in a raid room, drawn where they walk (`raidRoom/`). */
   private friendFigures: HarbourFigures | null = null;
+  /** The shadow and the dust of a friend coming down beside this player (`raidRoom/friendLanding.ts`). */
+  private friendLandingView: FriendLandingView | null = null;
   /** This raid's part in the room's one hunter last frame (`huntRole`). */
   private huntRoleWas: HuntRole = 'solo';
   /** The "!" over each hunter of the pack that has just seen the player, and when it went up. */
@@ -2401,6 +2407,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.wantedMedicineAtMs = undefined;
     // And the friend's, for the same reason.
     this.friendFigures = null;
+    this.friendLandingView = null;
     // The room's hunter is read afresh after every rebuild: the last word heard
     // is taken again, and nothing said before is assumed still said.
     this.huntRoleWas = 'solo';
@@ -2593,6 +2600,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.liftBeatenWatches();
     this.standWonDoors();
     this.resumeHunterProximity();
+    if (!data.returnLocation) {
+      this.landBesideFriends();
+    }
     this.createPlayer();
     this.joinFriendRoom();
     // Back on the Bicycle after a fight, if it is still in the pack.
@@ -2928,6 +2938,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     }
     if (this.arrival) {
       this.advanceArrival(this.arrival.dive ? (this.arrival.dive.frameMs() ?? TOUCH_DOWN_MS + ARRIVAL_MS) : deltaMs);
+      // A friend is there from the moment this player's feet are on the ground.
+      if (!this.arrival || this.arrival.landed) {
+        this.drawFriends(deltaMs);
+      }
       return;
     }
     if (this.moment) {
@@ -3022,11 +3036,13 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     const dust = this.add.graphics().setDepth(atRow(FIGURE_BAND, this.currentTile.y) + 0.0005);
     const ground = { x: this.player.x + TILE_SIZE / 2, y: this.player.y + this.player.height - 2 };
     const ring = this.add.graphics().setDepth(ARRIVAL_CLOUD_DEPTH + 1);
+    // Over their head, or under their feet where a friend beside them has a name over theirs.
+    const ringHintDrop = this.friendFigures ? 10 : -42;
     const ringHint = !ringNamesItsKey(held ? raidsDeployed(held) : 0, held?.landings?.best ?? 0)
       ? null
       : this.add
-          .text(ground.x, ground.y - 42, '[SPACE]', { fontFamily: GAME_FONT, fontSize: CHIP_FONT_SIZE, color: '#f8f7dd', backgroundColor: '#221d1e', padding: { x: 3, y: 1 } })
-          .setOrigin(0.5, 1)
+          .text(ground.x, ground.y + ringHintDrop, '[SPACE]', { fontFamily: GAME_FONT, fontSize: CHIP_FONT_SIZE, color: '#f8f7dd', backgroundColor: '#221d1e', padding: { x: 3, y: 1 } })
+          .setOrigin(0.5, ringHintDrop > 0 ? 0 : 1)
           .setDepth(ARRIVAL_CLOUD_DEPTH + 1)
           .setVisible(false);
     // Nothing is seated until the raid is the player's, and a caption never seated
@@ -3041,6 +3057,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       dust,
       ring,
       ringHint,
+      ringHintDrop,
       pressedAtMs: null,
       tapped: false,
       landed: false,
@@ -3605,7 +3622,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     const down = arrival.elapsedMs >= TOUCH_DOWN_MS;
     const off = down ? { x: 0, y: 0 } : arrival.dive.draw(arrival.elapsedMs);
     arrival.ring.setPosition(off.x, off.y);
-    arrival.ringHint?.setPosition(arrival.ground.x + off.x, arrival.ground.y - 42 + off.y);
+    arrival.ringHint?.setPosition(arrival.ground.x + off.x, arrival.ground.y + arrival.ringHintDrop + off.y);
     if (down) {
       arrival.dive.destroy();
       arrival.dive = null;
@@ -3656,6 +3673,23 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     });
   }
 
+  /** Two friends who jump together come down side by side, and never on one tile (`raidRoom/friendLanding.ts`). */
+  private landBesideFriends(): void {
+    const rooms = friendRoom();
+    const room = rooms?.room;
+    if (!this.runSession?.plan || !rooms || room?.mapId !== this.currentMap.id) {
+      return;
+    }
+    this.currentTile = seatAmongFriends({
+      at: this.currentTile,
+      me: room.me,
+      others: rooms.friends().map(({ id }) => id),
+      standing: rooms.figuresOn(this.currentMap.id).map(({ tile }) => tile),
+      open: (tile) => this.partnerCanStand(tile),
+      clear: (tile) => this.boulderMayRest(tile) && this.seenStandingOn(tile),
+    });
+  }
+
   /**
    * The raid room this raid is in, if any: this raid's map is the room's, and
    * the player is said to be standing on it. Asked on every rebuild - the
@@ -3679,7 +3713,14 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     );
     // A friend's follower arrives beside them on first sight, on ground this
     // player's own could stand on, rather than waiting for their first step.
-    this.friendFigures = new HarbourFigures(this, () => RAID_NAME_PLATE_DEPTH, (tile) => this.partnerCanStand(tile));
+    this.friendFigures = new HarbourFigures(
+      this,
+      () => RAID_NAME_PLATE_DEPTH,
+      (tile) => this.partnerCanStandAmongFriends(tile) && !(tile.x === this.currentTile.x && tile.y === this.currentTile.y),
+      null,
+      true,
+    );
+    this.friendLandingView = new FriendLandingView(this);
     // Anything the others took before this player dropped in, or while they
     // were in a fight, is already gone.
     rooms.askWhatWasTaken();
@@ -3937,12 +3978,27 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     );
   }
 
+  /** The room's part in this frame: the friends drawn, and everything a room shares seen to. */
+  private updateFriend(deltaMs: number): void {
+    const rooms = friendRoom();
+    if (!this.friendFigures || !rooms?.room) {
+      return;
+    }
+    this.drawFriends(deltaMs);
+    this.settleRoomLoot();
+    this.talkInTheRoom(deltaMs);
+    this.drawPings();
+    this.openRoomDoors();
+    this.surveyWithFriends(rooms.figuresOn(this.currentMap.id));
+  }
+
   /**
    * Tells the room where the player stands - a step, a door or a warp are all
-   * only a new tile - and draws the friend where they walk. Off the raid clock
-   * and before nothing: the friend is the world going on around the player.
+   * only a new tile - and draws the friend where they walk, coming down out of
+   * the sky if they have just come. Off the raid clock and before nothing: the
+   * friend is the world going on around the player.
    */
-  private updateFriend(deltaMs: number): void {
+  private drawFriends(deltaMs: number): void {
     const rooms = friendRoom();
     if (!this.friendFigures || !rooms?.room) {
       return;
@@ -3950,22 +4006,40 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.carryFollowerToRoom();
     rooms.moved(this.currentTile, this.facing);
     rooms.tick(this.time.now, deltaMs);
-    // What somebody is saying rides on their name plate while it is said. Two
-    // friends dropping in by the same door land on one tile, and a friend's
-    // bare name over the head they share reads as this player's own, so it is
-    // left off until one of them walks away; a plate saying something is kept.
-    this.friendFigures.update(
-      rooms.figuresOn(this.currentMap.id).map((figure) => {
-        const said = rooms.talk.saying(figure.id, this.time.now);
-        return said ? { ...figure, name: `${figure.name}: ${said}`, speaking: true } : figure;
-      }),
-      this.player,
-    );
-    this.settleRoomLoot();
-    this.talkInTheRoom(deltaMs);
-    this.drawPings();
-    this.openRoomDoors();
-    this.surveyWithFriends(rooms.figuresOn(this.currentMap.id));
+    // What somebody is saying rides on their name plate while it is said. A
+    // friend walked on to this player's own tile has their bare name left off,
+    // which over the head they share reads as this player's own; a plate saying
+    // something is kept.
+    const now = this.time.now;
+    const figures = rooms.figuresOn(this.currentMap.id);
+    const landings = insertionsOn(this.currentMap.id).map(({ position }) => position);
+    const landed = rooms.landings.see(figures.map(({ id }) => id), now, (id) => {
+      const figure = figures.find((each) => each.id === id);
+      return figure !== undefined && !this.reducedMotion && justLandedAt(figure.tile, landings);
+    });
+    if (landed.length > 0) {
+      audioManager.play('landThud');
+    }
+    const drawn = figures.map((figure) => {
+      const said = rooms.talk.saying(figure.id, now);
+      const pose = rooms.landings.poseOf(figure.id, figure.tile, this.currentTile, now);
+      return {
+        ...figure,
+        ...(said ? { name: `${figure.name}: ${said}`, speaking: true } : {}),
+        ...(pose
+          ? {
+              lift: pose.lift,
+              heelLift: pose.heelLift,
+              waving: pose.waving,
+              // Off already, they look where they are going.
+              facing: figure.toward ? figure.facing : (pose.facing ?? figure.facing),
+              sinceLanding: pose.sinceLanding,
+            }
+          : {}),
+      };
+    });
+    this.friendFigures.update(drawn, this.player);
+    this.friendLandingView?.draw(drawn);
   }
 
   /**
@@ -9310,8 +9384,27 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // onto the tile of the trainer just beaten in front of them, and landing
     // it comes to their side too, never onto the row above a player who fell
     // in facing down, where it sat on their head (`arrivalPlace`'s `besideFirst`).
-    const place = arrivalPlace(this.currentTile, this.facing, (tile) => this.partnerCanStand(tile), true);
+    // Never on a friend either, who comes down at the player's other side.
+    const place = arrivalPlace(
+      this.currentTile,
+      this.facing,
+      (tile) => this.partnerCanStandAmongFriends(tile),
+      true,
+    );
     this.partner = new PartnerFigure(this, this.partnerHost(), who, place, { fadeIn });
+  }
+
+  /** Where a follower may arrive in a room: never on a friend, nor on the square one is about to come down on. */
+  private partnerCanStandAmongFriends(tile: GridPosition): boolean {
+    const rooms = friendRoom();
+    if (rooms?.room?.mapId !== this.currentMap.id) {
+      return this.partnerCanStand(tile);
+    }
+    return (
+      this.partnerCanStand(tile) &&
+      !rooms.figuresOn(this.currentMap.id).some((friend) => friend.tile.x === tile.x && friend.tile.y === tile.y) &&
+      !isSeat(tile, insertionsOn(this.currentMap.id).map(({ position }) => position))
+    );
   }
 
   /** The player, as the partner reads them (`PartnerHost`). */
@@ -9321,6 +9414,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       playerStepping: () => this.targetTile !== null,
       stepProgress: () => this.stepProgress,
       player: this.player,
+      riding: () => (this.riding ? this.facing : null),
       playerHeadMark: this.playerHeadMark,
       reading: () => this.dialogBox.visible,
       standingAbout: () => this.targetTile === null && !this.isWarping,
@@ -9392,7 +9486,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     if (!partner) {
       return;
     }
-    if (partner.place.out && !partner.tucking && this.isBlocked(partner.place.tile)) {
+    if (partner.place.out && !partner.tucking && !partner.isRiding && this.isBlocked(partner.place.tile)) {
       partner.tuckIn();
     }
     // Hurt, it trails a step behind that: out from under anybody coming through there.
@@ -14590,6 +14684,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         ground: this.currentMap.terrain[this.currentTile.y]?.[this.currentTile.x],
         stoodMs: this.setOffAfterMs,
         hunted: this.hunterStepsAfter() !== null,
+        riding: this.riding,
         last: heard !== null,
       });
       this.setOffAfterMs = 0;

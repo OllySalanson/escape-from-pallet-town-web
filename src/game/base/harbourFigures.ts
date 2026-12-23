@@ -116,10 +116,16 @@ const BALL_GAP = 2;
 const HEAD_MARK_CLEARANCE = 8;
 
 /**
- * A figure to draw, whether its plate is carrying something it is saying, and
- * how far through a door it is, 0 (not there) to 1 - absent for everybody else.
+ * A figure to draw, whether its plate is carrying something it is saying, how
+ * far through a door it is, 0 (not there) to 1, and how far above its tile it
+ * and its partner are, coming down into a raid - absent for everybody else.
  */
-export type PlateFigure = NamedFigure<string> & { readonly speaking?: boolean; readonly fade?: number };
+export type PlateFigure = NamedFigure<string> & {
+  readonly speaking?: boolean;
+  readonly fade?: number;
+  readonly lift?: number;
+  readonly heelLift?: number;
+};
 
 interface Heel {
   readonly species: FollowerSpeciesId;
@@ -167,6 +173,7 @@ export class HarbourFigures {
   private readonly plateDepth: (row: number) => number;
   private readonly canStand: ((tile: GridPosition) => boolean) | null;
   private readonly placeWidth: (() => number) | null;
+  private readonly partnersBeside: boolean;
   /** The shiny walking sheets asked for, each once: a sheet that never arrives is walked in ordinary colours. */
   private readonly sheetsAsked = new Set<string>();
 
@@ -180,17 +187,22 @@ export class HarbourFigures {
    * @param placeWidth How wide the place is, in pixels, so a name plate stays
    * over it: a room is framed on the dark, and a plate wider than the tile its
    * owner stands on hung past the wall into the dark beside the stairs.
+   * @param partnersBeside Whether a partner arrives at its player's side rather
+   * than behind them: on a raid, where nobody walked in through a door, as this
+   * player's own does there.
    */
   public constructor(
     scene: Phaser.Scene,
     plateDepth: (row: number) => number = (row) => atRow(CAPTION_BAND, row),
     canStand: ((tile: GridPosition) => boolean) | null = null,
     placeWidth: (() => number) | null = null,
+    partnersBeside = false,
   ) {
     this.scene = scene;
     this.plateDepth = plateDepth;
     this.canStand = canStand;
     this.placeWidth = placeWidth;
+    this.partnersBeside = partnersBeside;
   }
 
   /**
@@ -243,7 +255,7 @@ export class HarbourFigures {
       const toward = figure.toward ?? figure.tile;
       const x = (figure.tile.x + (toward.x - figure.tile.x) * figure.progress) * TILE_SIZE;
       const row = figure.tile.y + (toward.y - figure.tile.y) * figure.progress;
-      const y = row * TILE_SIZE + SPRITE_Y_OFFSET;
+      const y = row * TILE_SIZE + SPRITE_Y_OFFSET - (figure.lift ?? 0);
       drawn.sprite.setPosition(x, y).setDepth(atRow(FIGURE_BAND, row) - OTHER_PLAYERS_BEHIND);
       const texture = lookTexture(this.scene, figure.look ?? null, figure.pack, figure.honours);
       if (drawn.texture !== texture) {
@@ -515,7 +527,10 @@ export class HarbourFigures {
       heel.restFor = figure.tile;
     } else if (!heel.restFor || !sameTile(heel.restFor, figure.tile)) {
       // Just come into view, or put somewhere new: it arrives beside them.
-      const arrived = this.canStand ? arrivalPlace(figure.tile, figure.facing, this.canStand, false, heel.species) : null;
+      // At their side is at their left or right however they are turned: one
+      // turned to this player had it on the row above, where it sat on their head.
+      const turned = this.partnersBeside ? 'down' : figure.facing;
+      const arrived = this.canStand ? arrivalPlace(figure.tile, turned, this.canStand, this.partnersBeside, heel.species) : null;
       heel.rest = arrived?.out ? arrived.tile : null;
       heel.restFor = figure.tile;
     }
@@ -527,7 +542,7 @@ export class HarbourFigures {
     const pose = partnerPose({ moving: at.moving, progress: figure.progress, walkPose: heel.walkPose });
     heel.sprite
       .setFrame(partnerFrame(at.facing, pose))
-      .setPosition(at.x * TILE_SIZE + PARTNER_SPRITE_X_OFFSET, at.y * TILE_SIZE + PARTNER_SPRITE_Y_OFFSET)
+      .setPosition(at.x * TILE_SIZE + PARTNER_SPRITE_X_OFFSET, at.y * TILE_SIZE + PARTNER_SPRITE_Y_OFFSET - (figure.heelLift ?? 0))
       // A hair behind its player, who is a hair behind this player's own figures.
       .setDepth(atRow(FIGURE_BAND, at.y) - OTHER_PLAYERS_BEHIND - HEEL_BEHIND);
   }
