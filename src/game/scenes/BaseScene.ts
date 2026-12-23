@@ -552,6 +552,7 @@ import { oakBeforeHisBoard, surveyOakGives } from '../base/labBoard';
 import { corkBoard } from '../base/corkBoard';
 import { openCorkBoard } from '../ui/CorkBoardOverlay';
 import { friendRoom, friendRoomsOffered, raidName } from '../raidRoom/friendRoom';
+import { backInTheRoom } from '../raidRoom/backInRoom';
 import { abandonedRaidLines, awayOnRaid, boutHeartbeat, raidHeartbeat } from '../run/raidInFlight';
 import { retryUnsavedEnding, settleAtBase } from '../run/unsavedEnding';
 import { takenUpStart, takeUpRaid } from '../run/raidResume';
@@ -2024,6 +2025,10 @@ export class BaseScene extends Phaser.Scene {
       const taken = takeUpRaid(this.saveManager, (raidId) => raidHeartbeat.liveElsewhere(raidId));
       if (taken) {
         this.leaving = true;
+        // Played with friends, it is taken up in the same room. Given up, there is nobody to go back to.
+        if (data.givesUpRaid !== true) {
+          backInTheRoom(taken);
+        }
         // Given up from the title, it is taken up only to be lost, as any raid is.
         const start = takenUpStart(taken, data.givesUpRaid === true);
         this.scene.start(start.key, start.data);

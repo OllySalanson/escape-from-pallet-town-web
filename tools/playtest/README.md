@@ -1419,6 +1419,13 @@ the browser for ten, so a friend can blink out between a read and a picture:
 give the drivers `EPTW_WAIT_MS=60000`, which `friendTabs.mjs`'s own waits now
 honour too.
 
+`friendReload.mjs <pixels test-mode build url> <out dir> [--jo=portrait|small]`
+reloads JO's page in the middle of a raid with SAM - on the map, in a fight, and
+once SAM has gone for good - and fails unless JO is back in the room, both are
+told, and SAM sees JO before JO has taken a step
+(`docs/screens/back-with-a-friend/`). It and `friendLanding.mjs` start from the
+same two players at the pit's edge (`samAndJo.mjs`).
+
 `friendOk.mjs <pixels test-mode build url> <out dir> [--jo=portrait|small]` presses
 OK in a raid room somebody has only just got into, on a phone and on a laptop, and
 fails if it takes them out again (`docs/screens/lets-go/`).

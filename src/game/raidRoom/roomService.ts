@@ -54,6 +54,22 @@ export interface RaidRoomService {
   lootTaken(code: string): Promise<ReadonlyMap<string, string> | 'closed' | null>;
 }
 
+/** A room as a raid wrote it down (`run/raidResume.ts`), read back, or null for anything that is not one. */
+export function readHeldRoom(value: unknown): HeldRoom | null {
+  if (typeof value !== 'object' || value === null) {
+    return null;
+  }
+  const { code, mapId, role, me, hostName, seed } = value as Partial<Record<keyof HeldRoom, unknown>>;
+  return isRoomCode(code) &&
+    typeof mapId === 'string' &&
+    (role === 'host' || role === 'guest') &&
+    isPlayerId(me) &&
+    (hostName === null || typeof hostName === 'string') &&
+    typeof seed === 'number'
+    ? { code, mapId, role, me, hostName, seed }
+    : null;
+}
+
 /** Said when the database could not be reached, or said nothing the game understands. */
 export const ROOM_UNREACHABLE = 'Pallet Town is not answering. Check your connection and try again.';
 

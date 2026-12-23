@@ -57,6 +57,9 @@ export const ROOM_ANSWER_MS = 8_000;
 /** How often a piece the room did not answer for is asked about again. */
 export const ROOM_RETRY_MS = 3_000;
 
+/** How long a player whose page went looks for whoever they were raiding with before they are told nobody is there. */
+export const LOOK_FOR_MS = 10_000;
+
 /** How long the room may go without answering before what this player finds is their own. */
 export const ROOM_GIVE_UP_MS = 15_000;
 
@@ -102,6 +105,15 @@ export class FriendRoom {
   /** Who walks at this player's heel on the raid (`world/raidFollower.ts`), for the room to see it follow them. */
   private partner: RoomPartner | null = null;
   private known = new Map<string, string>();
+  /** Who has gone from this room since this player came into it: seen again, they are back. */
+  private readonly gone = new Set<string>();
+  /** Back in the room after their page went, and nobody seen there yet: the page time they began to look. */
+  private lookingSince: number | null = null;
+  private looking = false;
+  /** Who in the room has been told of the fight this player is in (`tickInFight`). */
+  private toldOfFight = new Set<string>();
+  /** The page time the channel is next asked for, while it will not have this player. */
+  private joinAgainAt = 0;
   private lastNews: FriendNews | null = null;
   private now = 0;
   /** What this browser has heard of the room's one hunter (`groupHunter.ts`). */
@@ -171,8 +183,36 @@ export class FriendRoom {
     return answer;
   }
 
-  /** Out of the room, at the lab: the friend sees this player go. */
-  public leave(): void {
+  /**
+   * Back in the room a raid was being played in when its page went: a phone
+   * reloads a game it has had behind another one, and the player came back to
+   * the very tile they left with nobody there, no way to say anything, and not
+   * a word of it on either screen (two friends on their first night, 23 Dec
+   * 2026). Nothing is asked of the service that it was not asked before: the
+   * page going never left the room, so they are still in it, and the raid says
+   * where they stand (`inRaid`).
+   */
+  public backIn(room: HeldRoom): void {
+    if (this.held?.code === room.code) {
+      return;
+    }
+    this.leave();
+    this.held = room;
+    this.looking = true;
+    this.lookingSince = null;
+  }
+
+  /** Who this player is looking for, back in the room with nobody seen there yet: a name, if they were let in by one. */
+  public get lookingFor(): string | null {
+    return this.looking ? (this.held?.hostName ?? 'YOUR FRIEND') : null;
+  }
+
+  /**
+   * Out of the room, at the lab or as a raid ends: the friend sees this player go.
+   * `playedOn`: another window has taken this raid up and is in the room as
+   * this same player, so only the channel is left.
+   */
+  public leave(playedOn = false): void {
     const held = this.held;
     if (!held) {
       return;
@@ -181,6 +221,9 @@ export class FriendRoom {
     this.link?.leave();
     this.link = null;
     this.known.clear();
+    this.gone.clear();
+    this.looking = false;
+    this.toldOfFight.clear();
     this.lastNews = null;
     this.hunters.clear();
     this.fighting = null;
@@ -195,7 +238,9 @@ export class FriendRoom {
     this.talk.clear();
     this.wins.clear();
     this.myWins.clear();
-    void this.service.leave(held.code);
+    if (!playedOn) {
+      void this.service.leave(held.code);
+    }
   }
 
   /** The player is getting ready at base, where nobody walks at their heel. */
@@ -249,9 +294,39 @@ export class FriendRoom {
   /** One frame: the friend walked on, anything owed sent, who came or went noticed, and the room asked again. */
   public tick(nowMs: number, deltaMs: number): void {
     this.now = nowMs;
-    this.link?.tick(nowMs, deltaMs);
+    this.toldOfFight.clear();
+    this.tickLink(nowMs, deltaMs);
     this.notice(nowMs);
     this.askAgain(nowMs);
+  }
+
+  /**
+   * One frame of a fight, which has no friends to draw and nowhere to say who
+   * came or went. Whoever comes into the room meanwhile is still told where
+   * this player stands and that they are in a fight: until now they were told
+   * neither until it was over, and saw nobody at all.
+   */
+  public tickInFight(nowMs: number, deltaMs: number): void {
+    this.tickLink(nowMs, deltaMs);
+    const held = this.held;
+    if (!held || !this.fighting) {
+      return;
+    }
+    const here = this.friends().map(({ id }) => id);
+    if (
+      here.some((id) => !this.toldOfFight.has(id)) &&
+      this.sayHunter({ kind: 'busy', from: held.me, busy: true, withHunter: this.fighting === 'hunter' })
+    ) {
+      this.toldOfFight = new Set(here);
+    }
+  }
+
+  private tickLink(nowMs: number, deltaMs: number): void {
+    this.link?.tick(nowMs, deltaMs);
+    if (this.standingNow !== 'closed' && nowMs >= this.joinAgainAt) {
+      this.joinAgainAt = nowMs + ROOM_RETRY_MS;
+      this.link?.tryAgain();
+    }
   }
 
   /** Everybody else on the room's channel, by name. */
@@ -401,6 +476,7 @@ export class FriendRoom {
     }
     this.standingNow = standing;
     this.silentSince = null;
+    this.looking = false;
     this.tell(line);
     const me = this.held?.me;
     if (me) {
@@ -591,7 +667,13 @@ export class FriendRoom {
     for (const [id, { name }] of present) {
       if (!this.known.has(id)) {
         this.known.set(id, name);
-        this.lastNews = { name, came: true, at: nowMs };
+        this.lastNews = {
+          name,
+          came: true,
+          at: nowMs,
+          ...(this.looking ? { line: `BACK WITH ${name}` } : this.gone.has(id) ? { line: `${name} IS BACK` } : {}),
+        };
+        this.looking = false;
         // Somebody new: they are told every boss this player beat this raid.
         for (const bossId of this.myWins) {
           this.link?.signal(encodeWon({ from: this.held!.me, bossId }));
@@ -601,9 +683,18 @@ export class FriendRoom {
     for (const [id, name] of this.known) {
       if (!present.has(id)) {
         this.known.delete(id);
+        this.gone.add(id);
         this.hunters.forget(id);
         this.talk.forget(id);
         this.lastNews = { name, came: false, at: nowMs };
+      }
+    }
+    if (this.looking) {
+      this.lookingSince ??= nowMs;
+      if (nowMs - this.lookingSince >= LOOK_FOR_MS) {
+        const who = this.lookingFor;
+        this.looking = false;
+        this.tell(`${who} HAS GONE`);
       }
     }
   }

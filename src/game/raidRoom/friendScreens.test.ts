@@ -15,6 +15,8 @@ describe('the friend chip', () => {
   it('says the room has closed, once it has under this raid, rather than a code nobody can join', () => {
     expect(friendChipLines({ code: 'BHRK', standing: 'closed', news: null, friends: [] })).toEqual(['ROOM CLOSED']);
     expect(friendChipLines({ code: 'BHRK', standing: 'offline', news: null, friends: [] })).toEqual(['NO CONNECTION']);
+    // A player whose page went is told who is being looked for, never a code nobody needs.
+    expect(friendChipLines({ code: 'BHRK', looking: 'ASH', news: null, friends: [] })).toEqual(['FINDING ASH']);
   });
 
   it('says the room is not answering above everything else, for as long as a piece waits on it', () => {
