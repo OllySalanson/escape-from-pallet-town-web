@@ -20,7 +20,7 @@ import {
 import { BASE_LOADOUT_CAPACITY, DeploymentFlow } from '../hub/deploymentFlow';
 import { PrimaryStatus } from '../pokemon/battle/status';
 import { Bag, EMPTY_ARRANGEMENT, STARTING_PACK_ID } from '../items';
-import { DEFAULT_RAID_PROGRESS, SAVE_KEY, SaveManager, copyPokemon } from './SaveManager';
+import { DEFAULT_RAID_PROGRESS, SAVE_KEY, SaveManager, copyPokemon, riddenHome } from './SaveManager';
 import { TICKET_PRIZES } from '../minigames/tickets';
 import { ownedFurniture } from '../home/arrangement';
 import { FURNITURE } from '../home/furniture';
@@ -1529,8 +1529,12 @@ describe('SaveManager', () => {
     });
 
     expect(saves.recordRaidEnded('floodplain-relay', 'wiped')).toBe(true);
+    // Lost, no ride has taken them home yet.
+    expect(riddenHome(saves.load()?.raidProgress)).toBe(false);
     expect(saves.recordDeployment('floodplain-relay')).toBe(true);
     expect(saves.recordRaidEnded('floodplain-relay', 'extracted')).toBe(true);
+    expect(riddenHome(saves.load()?.raidProgress)).toBe(true);
+    expect(riddenHome(undefined)).toBe(false);
     // Another map keeps its own count, and neither touches the other.
     expect(saves.recordDeployment('route-1')).toBe(true);
 

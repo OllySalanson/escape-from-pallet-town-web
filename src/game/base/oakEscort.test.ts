@@ -8,6 +8,9 @@ import { getBaseMapFor } from './baseMap';
 import { doorAt, doorNamed } from './doors';
 import { CLOUD_BANK_COUNT, cloudBankIndexAt, isUnderCloud } from './harbourCloud';
 import {
+  ESCORT_RUN_MS,
+  ESCORT_STEP_MS,
+  escortPaceMs,
   JOY_HOME,
   OAK_FREE_TO_EXPLORE,
   OAK_GOES_BACK,
@@ -55,6 +58,17 @@ function turns(path: readonly GridPosition[]): number {
   }
   return count;
 }
+
+describe('how fast Oak walks the player', () => {
+  it('is a walk to JOY the first time, a run on every walk after it, and the same after a reload', () => {
+    expect(escortPaceMs({})).toBe(ESCORT_STEP_MS);
+    expect(escortPaceMs({ cloudEarned: 1 })).toBe(ESCORT_STEP_MS);
+    for (let lifted = 1; lifted <= CLOUD_BANK_COUNT; lifted += 1) {
+      expect(escortPaceMs({ cloudEarned: lifted, cloudLifted: lifted })).toBe(ESCORT_RUN_MS);
+    }
+    expect(ESCORT_RUN_MS * 2).toBe(ESCORT_STEP_MS);
+  });
+});
 
 describe('when Oak takes the player to Joy', () => {
   it('is due once a mission has come home whose piece nobody has watched wake, for the first two', () => {

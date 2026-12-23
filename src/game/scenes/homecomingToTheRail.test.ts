@@ -17,12 +17,13 @@ vi.mock('phaser', () => ({
 import { ARENA_MAT } from '../base/arenaHall';
 import { isArenaDoor } from '../base/arenaHall';
 import { baseGame } from '../base/baseGames.testkit';
-import { BANK_MISSIONS } from '../base/bankMissions';
+import { BANK_MISSIONS, missionTitle } from '../base/bankMissions';
 import { doorNamed } from '../base/doors';
 import { GYM_TELESCOPE, OAK_TO_THE_TELESCOPE } from '../base/firstGym';
 import { HARBOUR_AWAKE_LINES } from '../base/harbourAwake';
 import { CLOUD_BANK_COUNT } from '../base/harbourCloud';
-import { OAK_GOES_BACK, OAK_GOODBYES, saidBy } from '../base/oakEscort';
+import { STAMP_LEAST_MS, STAMP_WIND_UP_MS } from '../base/missionStamp';
+import { ESCORT_RUN_MS, OAK_GOES_BACK, OAK_GOODBYES, saidBy } from '../base/oakEscort';
 import { buildRoom, roomNamed } from '../base/rooms';
 import { LEAD_REACH, type ScriptedWalker } from '../base/scriptedWalker';
 import { CHOOSING_ROOM, OAK_AT_THE_RAIL } from '../base/starterTable';
@@ -49,6 +50,12 @@ interface Driven {
   walkers: ScriptedWalker[];
   currentTile: GridPosition;
   targetTile: GridPosition | null;
+}
+
+interface Stamped {
+  stampTheMission(escort: unknown, then: () => void, speaking?: boolean): void;
+  advanceEscort(deltaMs: number): boolean;
+  escort: unknown;
 }
 
 function aScene(fields: Record<string, unknown>): Driven {
@@ -90,7 +97,7 @@ describe('home from the first raid, Oak leads the player back to the rail', () =
     const said: string[] = [];
     const shown: GridPosition[] = [];
     const went: unknown[] = [];
-    const oak = { tile: { x: doorstep.x + 3, y: doorstep.y + 4 }, gone: false, patient: false, face: vi.fn(), walk: vi.fn(), holds: () => false };
+    const oak = { tile: { x: doorstep.x + 3, y: doorstep.y + 4 }, gone: false, patient: false, face: vi.fn(), walk: vi.fn(), pace: vi.fn(), holds: () => false };
     const plan = { oak: [oak.tile, { x: doorstep.x + 1, y: doorstep.y }], player: [doorstep], front: doorstep, beside: { x: doorstep.x - 1, y: doorstep.y }, aside: { x: doorstep.x + 1, y: doorstep.y }, face: 'up' };
     const savedGame = { raidProgress: { cloudEarned: 2, cloudLifted: 2, firstWordsHeard: [] } };
     const scene = aScene({
@@ -152,7 +159,7 @@ describe('home from the first raid, Oak leads the player back to the rail', () =
     const goesBack = (defeatedBosses: readonly string[], way = true) => {
       const said: string[] = [];
       const went: unknown[] = [];
-      const oak = { tile: { x: doorstep.x + 3, y: doorstep.y + 4 }, gone: false, patient: false, face: vi.fn(), walk: vi.fn(), holds: () => false };
+      const oak = { tile: { x: doorstep.x + 3, y: doorstep.y + 4 }, gone: false, patient: false, face: vi.fn(), walk: vi.fn(), pace: vi.fn(), holds: () => false };
       const plan = { oak: [oak.tile, { x: doorstep.x + 1, y: doorstep.y }], player: [doorstep], front: doorstep, beside: { x: doorstep.x - 1, y: doorstep.y }, aside: { x: doorstep.x + 1, y: doorstep.y }, face: 'up' };
       const savedGame = { raidProgress: { cloudEarned: CLOUD_BANK_COUNT, cloudLifted: CLOUD_BANK_COUNT, errands, defeatedBosses, firstWordsHeard: [] as string[] } };
       const say = (lines: readonly string[], _about: unknown, then: () => void): void => {
@@ -202,6 +209,8 @@ describe('home from the first raid, Oak leads the player back to the rail', () =
     const walkers: ScriptedWalker[] = [];
     let pushes = 0;
     const scene = aScene({
+      // Up the hall is never his first walk: he runs it, and waits where they are slower.
+      savedGame: { raidProgress: { cloudEarned: 1, cloudLifted: 1 } },
       figures: new Map([['prof-oak', seated]]),
       currentTile: { ...ARENA_MAT },
       collision,
@@ -246,7 +255,7 @@ describe('home from the first raid, Oak leads the player back to the rail', () =
     expect(oak.tile).toEqual({ x: ARENA_MAT.x, y: ARENA_MAT.y - 2 });
     expect(oak.gone).toBe(false);
     expect(pushed()).toBe(0);
-    // They walk up the runner behind him, a tile a step, while nobody is on the tile ahead.
+    // They run up the runner behind him, as he runs, a tile a step while nobody is on the tile ahead.
     let sinceStep = 0;
     let behindHim = 0;
     let frames = 0;
@@ -255,7 +264,7 @@ describe('home from the first raid, Oak leads the player back to the rail', () =
       scene.tendTheHallWalk();
       sinceStep += ms;
       const up = { x: scene.currentTile.x, y: scene.currentTile.y - 1 };
-      if (sinceStep >= 150 && !(collision[up.y]?.[up.x] ?? true) && (oak.gone || !oak.holds(up))) {
+      if (sinceStep >= ESCORT_RUN_MS && !(collision[up.y]?.[up.x] ?? true) && (oak.gone || !oak.holds(up))) {
         sinceStep = 0;
         scene.currentTile = up;
       }
@@ -269,21 +278,21 @@ describe('home from the first raid, Oak leads the player back to the rail', () =
         behindHim += oak.tile.y < scene.currentTile.y ? 1 : 0;
       }
     };
-    for (let ms = 0; ms < 20_000 && pushed() === 0; ms += 50) {
-      tick(50);
+    for (let ms = 0; ms < 20_000 && pushed() === 0; ms += 25) {
+      tick(25);
     }
     // At the doors, shut: he pushes them, and waits for them to open rather than walking through them.
     expect(pushed()).toBe(1);
     const atTheDoors = { ...oak.tile };
     expect(isArenaDoor({ x: atTheDoors.x, y: atTheDoors.y - 1 })).toBe(true);
-    for (let ms = 0; ms < 2_000; ms += 50) {
-      tick(50);
+    for (let ms = 0; ms < 2_000; ms += 25) {
+      tick(25);
     }
     expect(oak.tile).toEqual(atTheDoors);
     doors.open = true;
     doors.swinging = false;
-    for (let ms = 0; ms < 20_000 && !seated.visible; ms += 50) {
-      tick(50);
+    for (let ms = 0; ms < 20_000 && !seated.visible; ms += 25) {
+      tick(25);
     }
     expect(seated.visible).toBe(true);
     expect(oak.gone).toBe(true);
@@ -410,5 +419,52 @@ describe("Oak's parcel, said at his lab's cloud", () => {
     scene.speakToShoreKeeper(parcel, parcel.shore);
     expect(said).toEqual([...asks, ...asks]);
     expect(stamped).toEqual(['oaks-parcel']);
+  });
+
+  // Near three seconds with nothing to press but look at it, every mission (the judge of the first ten minutes, 22 Dec 2026).
+  it('the ribbon is walked under: their feet are back as it lands, and somebody speaking next waits only until it is seen', () => {
+    const heldFor = (still: boolean, speaking: boolean): { ms: number; up: number } => {
+      let up = 0;
+      const scene = aScene({ still, putTheRibbonUp: () => (up += 1) }) as unknown as Stamped;
+      const then = vi.fn();
+      const escort = { phase: 'talking', pause: null, mission: parcel };
+      scene.escort = escort;
+      scene.stampTheMission(escort, then, speaking);
+      let ms = 0;
+      for (; then.mock.calls.length === 0 && ms < 5_000; ms += 10) {
+        expect(scene.advanceEscort(10)).toBe(false);
+      }
+      return { ms, up };
+    };
+    expect(heldFor(false, false)).toEqual({ ms: STAMP_WIND_UP_MS, up: 1 });
+    expect(heldFor(false, true)).toEqual({ ms: STAMP_WIND_UP_MS + STAMP_LEAST_MS, up: 1 });
+    expect(heldFor(true, false)).toEqual({ ms: 10, up: 1 });
+  });
+
+  it('an OK too many as his ribbon comes down does not have him say it all again, and one once it has gone does', () => {
+    const spoken: unknown[] = [];
+    const number = missionTitle(parcel.errand)!.number;
+    const scene = aScene({
+      place: { room: null },
+      currentTile: { x: parcel.shore.x, y: parcel.shore.y + 1 },
+      facing: 'up',
+      shoreKeeper: { mission: parcel },
+      oakAtTheHouseDoor: null,
+      missionStamp: { given: number },
+      waitingPastThePartner: () => null,
+      readPlaytestBoard: () => false,
+      partnerAt: () => false,
+      waveAt: () => false,
+      pickUpBottle: () => false,
+      speakToShoreKeeper: (mission: unknown) => spoken.push(mission),
+    }) as unknown as { tryInteract(): void; missionStamp: unknown };
+    scene.tryInteract();
+    expect(spoken).toEqual([]);
+    // Put up as a reminder on a game come back to, it is nobody's words.
+    scene.missionStamp = { given: null };
+    scene.tryInteract();
+    scene.missionStamp = null;
+    scene.tryInteract();
+    expect(spoken).toEqual([parcel, parcel]);
   });
 });
