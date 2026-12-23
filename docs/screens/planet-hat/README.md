@@ -6,7 +6,7 @@ Now it lies beside a picnic, and there is a tail sticking out of the back. Go ne
 
 Chase it and it is always just round the corner. **Turn round, and it runs into you.**
 
-![The hat gets up, runs round the picnic rug, and runs into the player, who has it on their own head a moment later](whole.gif)
+![The hat gets up, runs round the picnic rug, laps the player and runs into the back of them, and the hat goes from its head to theirs](whole.gif)
 
 | | Before: a hat on the ground | After |
 | --- | --- | --- |
