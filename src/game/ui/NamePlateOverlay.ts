@@ -4,7 +4,7 @@ import type { ZoomRect } from '../display/screenCamera';
 import { NameAsking } from '../names/nameAsking';
 import { namePlateMarkup, plateLine, PLATE_LINE } from '../names/nameScreen';
 import type { NameService } from '../names/nameService';
-import type { ClearRows } from '../base/plateView';
+import { ROWS_OVER_THE_BOX, type ClearRows } from '../base/plateView';
 import { MenuOverlay } from './MenuOverlay';
 import { NAMING_SCREEN_ARMING_MS } from './NamingScreenOverlay';
 import type { NameScreenEnd } from './PlayerNameOverlay';
@@ -37,7 +37,9 @@ export interface NamePlateHost {
  * line they are typed in, laid unseen over the plate, and a box as wide as the
  * one people speak in with LATER and OK. A tap anywhere is a tap on the line,
  * because that is the only thing that brings up a phone's own keyboard; the box
- * rides up on top of it, and the view is told what is left (`plateView.ts`).
+ * rides up on top of it, and the view is told what is left (`plateView.ts`). On
+ * a phone on its side next to nothing is: there the box is taken away, and the
+ * two buttons stand either side of the plate.
  *
  * Calls back once: a name that is theirs now, or put off till later.
  */
@@ -60,6 +62,8 @@ export function openNamePlate(scene: Phaser.Scene, host: NamePlateHost, onDone: 
   const say = (text: string): void => {
     if (line) {
       line.textContent = text;
+      // Beside the plate there is no room to say what goes without saying.
+      box?.classList.toggle('is-told', text !== PLATE_LINE);
     }
   };
   const asking = new NameAsking({
@@ -108,13 +112,29 @@ export function openNamePlate(scene: Phaser.Scene, host: NamePlateHost, onDone: 
     form.style.setProperty('--u', `${unit}px`);
     form.style.setProperty('--thumb', `${THUMB}px`);
     field.style.fontSize = `${Math.max(TYPED_IN, unit * MENU_LETTERS)}px`;
-    box.style.left = `${Math.max(0, speech.x) * pixel}px`;
-    box.style.width = `${Math.min(speech.width, scene.scale.width) * pixel}px`;
+    const stand = (beside: boolean): void => {
+      box.classList.toggle('px-window', !beside);
+      box.classList.toggle('is-beside', beside);
+      box.style.left = beside ? '0' : `${Math.max(0, speech.x) * pixel}px`;
+      box.style.width = `${beside ? canvas.width : Math.min(speech.width, scene.scale.width) * pixel}px`;
+    };
+    stand(false);
     const seen = keyboard ? { top: keyboard.offsetTop, bottom: keyboard.offsetTop + keyboard.height } : { top: canvas.top, bottom: canvas.bottom };
+    const [first, last] = [Math.max(canvas.top, seen.top), Math.min(canvas.bottom, seen.bottom)];
     const foot = Math.min(canvas.top + (speech.y + speech.height) * pixel, seen.bottom - OFF_THE_KEYBOARD);
-    const top = foot - box.offsetHeight;
-    box.style.top = `${top - canvas.top}px`;
-    const plate = host.seenIn({ top: Math.max(0, (seen.top - canvas.top) / pixel), bottom: Math.max(0, (top - canvas.top) / pixel) });
+    const beside = (foot - box.offsetHeight - first) / pixel < ROWS_OVER_THE_BOX;
+    let clear: ClearRows;
+    if (beside) {
+      stand(true);
+      box.style.top = `${(first + last - box.offsetHeight) / 2 - canvas.top}px`;
+      const widest = Math.max(...[...box.querySelectorAll('button')].map((button) => button.offsetWidth));
+      clear = { top: (first - canvas.top) / pixel, bottom: (last - canvas.top) / pixel, across: (canvas.width - 2 * (widest + unit * MENU_LETTERS)) / pixel };
+    } else {
+      const top = foot - box.offsetHeight;
+      box.style.top = `${top - canvas.top}px`;
+      clear = { top: (first - canvas.top) / pixel, bottom: Math.max(0, (top - canvas.top) / pixel) };
+    }
+    const plate = host.seenIn(clear);
     field.style.left = `${plate.x * pixel}px`;
     field.style.top = `${plate.y * pixel}px`;
     field.style.width = `${plate.width * pixel}px`;

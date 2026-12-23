@@ -13750,7 +13750,7 @@ export class BaseScene extends Phaser.Scene {
   private hangTheNamePlate(): void {
     const doorway = this.place.room ? undefined : doorNamed(HOUSE_DOOR_ID)?.tiles[0];
     if (doorway) {
-      this.namePlate = new NamePlate(this, doorway, houseName(), this.still);
+      this.namePlate = new NamePlate(this, doorway, houseName(), { lit: lightsAreOn(new Date()), still: this.still });
     }
   }
 

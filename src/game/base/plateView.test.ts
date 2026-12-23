@@ -38,6 +38,24 @@ describe('the view in close on the plate', () => {
     expect(view.zoom).toBe(plateView(PLATE, stage, { top: 0, bottom: 306 }).zoom);
   });
 
+  it('and between the two buttons when there is room for nothing under it', () => {
+    // 800x315 with 200 of it keyboard: 76 rows of the picture, and LATER and OK either side.
+    const stage = { width: 352, height: 227 };
+    const clear = { top: 0, bottom: 76, across: 170 };
+    const view = plateView(PLATE, stage, clear);
+    const plate = plateOnStage(PLATE, stage, view);
+    expect(view.zoom).toBe(2);
+    expect(plate.width).toBeLessThanOrEqual(clear.across);
+    expect(Math.abs(plate.x + plate.width / 2 - stage.width / 2)).toBeLessThanOrEqual(view.zoom);
+    expect(Math.abs(plate.y + plate.height / 2 - 38)).toBeLessThanOrEqual(view.zoom);
+  });
+
+  it.each(Object.entries(STAGES))('is where the camera can be, which scrolls by whole pixels, on %s', (_window, [stage, bottom]) => {
+    const { middle } = plateView(PLATE, stage, { top: 0, bottom });
+    expect(middle.x - stage.width / 2).toBe(Math.round(middle.x - stage.width / 2));
+    expect(middle.y - stage.height / 2).toBe(Math.round(middle.y - stage.height / 2));
+  });
+
   it('and up past what the phone has scrolled away', () => {
     const [stage] = STAGES['a phone on its side'];
     const plate = plateOnStage(PLATE, stage, plateView(PLATE, stage, { top: 60, bottom: 170 }));

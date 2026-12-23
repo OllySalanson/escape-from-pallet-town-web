@@ -6012,6 +6012,28 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   min-width: max(var(--thumb), calc(var(--u) * 30));
   min-height: max(var(--thumb), calc(var(--u) * 20));
 }
+/* A phone on its side with its keyboard up has room for the plate and nothing
+   under it: LATER one side of it and OK the other, and only a no is said. */
+.pixel-ui .plate-box.is-beside {
+  display: block;
+  padding: 0 calc(var(--u) * 4);
+}
+:where(.pixel-ui) .plate-box.is-beside .plate-answers {
+  justify-content: space-between;
+}
+:where(.pixel-ui) .plate-box.is-beside :is(strong, .plate-asks > span) {
+  display: none;
+}
+:where(.pixel-ui) .plate-box.is-beside.is-told .plate-asks > span {
+  position: absolute;
+  top: calc(100% - var(--u) * 6);
+  left: 50%;
+  display: block;
+  padding: calc(var(--u) * 1) calc(var(--u) * 4);
+  background: var(--paper);
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
 /* The player naming themselves has no Pokemon beside the line, so the line has
    the window to itself. */
 :where(.pixel-ui) .naming-body.is-single {

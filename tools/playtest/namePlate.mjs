@@ -5,13 +5,15 @@
 // a thumb's size, when the plate or a button is off the glass or under a phone's
 // own keyboard, when it is asked twice, or when what is typed is not what is up.
 //
-//   node tools/playtest/namePlate.mjs <test-mode build url> <out dir> [--window=1280x720 | --device=portrait|small|landscape] [--film | --before]
+//   node tools/playtest/namePlate.mjs <test-mode build url> <out dir> [--window=1280x720 | --device=portrait|small|landscape] [--hour=14] [--film | --before]
 //
 // ASH is somebody else's here (`?harbour=local`, which never reaches the live
 // project). A headless browser has no keyboard to bring up, so on a phone one is
 // stood in for: `window.visualViewport` is told the rows it takes, as a phone's
 // own browser is, and a grey block is laid where it would be. `--film` steps the
 // game 40ms at a time through SAM going up, for a film of 25 pictures a second.
+//
+// `--hour` is what the page's clock says: by day unless it is given, and the plate has a lamp on it from dusk.
 //
 // `--before` only pictures the form an older build brings down as a raid comes home.
 //
@@ -58,7 +60,12 @@ const FAKE_VIEWPORT = `(() => {
 })()`;
 
 const browser = await launchBrowser({ window: { width, height } });
-const page = await browser.openPage('about:blank', { init: `sessionStorage.setItem('eptw-names-local-taken', 'ASH');${phone ? FAKE_VIEWPORT : ''}` });
+/** The hour the harbour's light is for: a page's own clock, put on or back by whole hours. */
+const AT_THE_HOUR = `(() => {
+  const Real = Date, shift = ((${Number(option('hour') ?? 14)} - new Date().getHours() + 24) % 24) * 3600000;
+  window.Date = class extends Real { constructor(...given) { if (given.length) super(...given); else super(Real.now() + shift); } static now() { return Real.now() + shift; } };
+})();`;
+const page = await browser.openPage('about:blank', { init: `sessionStorage.setItem('eptw-names-local-taken', 'ASH');${AT_THE_HOUR}${phone ? FAKE_VIEWPORT : ''}` });
 let failed = false;
 const check = (ok, what, detail = '') => {
   failed ||= !ok;
@@ -109,6 +116,7 @@ const LOOK = `(() => {
   return {
     up: ${UP}, plate: b.namePlate?.name.name ?? null, zoom: camera.zoom, look: Boolean(b.plateLook), tile: b.currentTile,
     said: document.querySelector('[data-name-line]')?.textContent ?? null,
+    beside: Boolean(document.querySelector('.plate-box.is-beside')), hour: new Date().getHours(),
     line: box(document.querySelector('[data-name-field]')), box: box(document.querySelector('[data-plate-box]')),
     later: box(document.querySelector('[data-name-away]')), ok: box(document.querySelector('[data-name-ok]')),
     board: at && { left, top, right: left + at.width * camera.zoom * pixel, bottom: top + at.height * camera.zoom * pixel },
@@ -127,7 +135,10 @@ const fits = async (when) => {
   for (const [what, r] of Object.entries({ plate: now.board, box: now.box, LATER: now.later, OK: now.ok })) {
     if (!r || r.left < -0.5 || r.top < -0.5 || r.right > width + 0.5 || r.bottom > now.seen + 0.5) faults.push(`${what} is off the glass ${JSON.stringify(r)}`);
   }
-  if (now.board.bottom > now.box.top) faults.push('the box is over the plate');
+  if (now.beside) {
+    // A phone on its side: a button either side of the plate, and no box.
+    if (now.later.right > now.board.left || now.ok.left < now.board.right) faults.push('a button is over the plate');
+  } else if (now.board.bottom > now.box.top) faults.push('the box is over the plate');
   if (Math.abs(now.board.left - now.line.left) > 2 || Math.abs(now.board.top - now.line.top) > 2) faults.push(`the line it is typed in is not over the plate ${JSON.stringify([now.board, now.line])}`);
   for (const what of ['later', 'ok']) {
     if (phone && Math.min(now[what].width, now[what].height) < 44) faults.push(`${what} is ${now[what].width}x${now[what].height}`);
@@ -273,6 +284,9 @@ try {
   await reload();
   check((await upToTheDoor()) === 'there', 'nor another day');
   if (phone) {
+    // The keys walked them here, and a page played by keys has its pad put away: the first finger brings it back and is no more than that.
+    await touchTap(page, 4, 4);
+    await sleep(600);
     const plate = (await look()).board;
     await touchTap(page, (plate.left + plate.right) / 2, (plate.top + plate.bottom) / 2);
   } else {
@@ -289,7 +303,7 @@ try {
 } catch (error) {
   if (!error.filmed) {
     failed = true;
-    console.log(`FAIL ${error.message}`);
+    console.log(`FAIL ${error.message} ${JSON.stringify(await look().catch(() => null))}`);
     await page.screenshot(`${out}/where-it-stopped.png`).catch(() => undefined);
   }
 } finally {
