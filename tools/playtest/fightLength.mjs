@@ -51,6 +51,7 @@ import { launchBrowser } from './browser.mjs';
 import { GAME, NO_RAID_RESUME, deploy, sceneIs } from './deploy.mjs';
 
 const CHOOSE_MS = 800;
+const SETTLE_MS = 700;
 const FRAME_MS = 50;
 const GIVE_UP_MS = 15 * 60_000;
 
@@ -266,7 +267,11 @@ try {
           const roster = seen.commands.findIndex((label) => /^(POK|TEAM)/.test(label.replace(/^\W+/, '')));
           slept ||= seen.asleep;
           confused ||= seen.confused;
-          if ((seen.asleep || seen.confused || seen.resting) && args.includes('--shoot-answer') && !shot.has('answer')) await shoot('answer');
+          if ((seen.asleep || seen.confused || seen.resting) && args.includes('--shoot-answer') && !shot.has('answer')) {
+            // The menu is up before a big hit has finished flashing and the bar has finished falling.
+            await step('choosing', SETTLE_MS);
+            await shoot('answer');
+          }
           const other = seen.team.find((each) => each.able && !each.asleep && each.name !== seen.out)?.name ?? null;
           sending = answers && (seen.asleep || seen.confused || calledBack === other) ? other : null;
           calledBack = answers && seen.confused && sending ? seen.out : null;
