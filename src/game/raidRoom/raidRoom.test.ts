@@ -357,6 +357,7 @@ describe('raiding with a friend', () => {
       wire.signalFromFriend({ k: 'o', u: ASH, h: how });
       // Not alone until it has been said: the corner said JUST YOU for a frame first.
       expect(room.friends()).toHaveLength(1);
+      expect(room.figuresOn('route-1')).toHaveLength(1);
       room.tick(2_000, 16);
       expect(room.news()?.line).toBe(line);
       expect(room.takeWent()).toEqual([how]);

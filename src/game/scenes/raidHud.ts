@@ -315,8 +315,8 @@ export function friendChipLines(input: FriendChipInput): readonly string[] {
     ? [input.news.line ?? (input.news.came ? `${input.news.name} IS IN THE ROOM` : `${input.news.name} LEFT THE RAID`)]
     : [];
   const friends = input.friends
-    // Not said twice: the news is that they came, or that they fell asleep.
-    .filter((friend) => !(input.news?.name === friend.name && (friend.asleep || (input.news.came && !input.news.line))))
+    // Not said twice: the news is that they came, got home or fell asleep.
+    .filter((friend) => !(input.news?.name === friend.name && (friend.asleep || friend.home || (input.news.came && !input.news.line))))
     .map(friendLine);
   const lines = [...(input.standing === 'not-answering' ? [ROOM_NOT_ANSWERING_LINE] : []), ...news, ...friends];
   if (lines.length > 0) {

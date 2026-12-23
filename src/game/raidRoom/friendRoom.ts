@@ -617,6 +617,11 @@ export class FriendRoom {
     }
   }
 
+  /** Whether somebody's raid is over and it has been said: until it has, they are still where they were. */
+  private isOver(id: string): boolean {
+    return this.ended.has(id) && !this.known.has(id);
+  }
+
   /** Whether somebody in the room has been down and is home again, rather than getting ready to go. */
   public isHome(id: string): boolean {
     return this.home.has(id);
@@ -625,14 +630,14 @@ export class FriendRoom {
   /** Everybody else on the room's channel whose raid is not over, or whose going has yet to be said, by name. */
   public friends(): readonly FriendHere[] {
     return [...(this.link?.othersPresent() ?? [])]
-      .filter(([id]) => !this.ended.has(id) || this.known.has(id))
+      .filter(([id]) => !this.isOver(id))
       .map(([id, { name, place }]) => ({ id, name, place }))
       .sort((a, b) => a.name.localeCompare(b.name));
   }
 
   /** Everybody else as drawn on this map: where each walks, under their name. */
   public figuresOn(mapId: string): readonly NamedFigure<RaidPlace>[] {
-    return this.held?.mapId === mapId ? (this.link?.figuresIn(mapPlace(mapId)) ?? []).filter(({ id }) => !this.ended.has(id)) : [];
+    return this.held?.mapId === mapId ? (this.link?.figuresIn(mapPlace(mapId)) ?? []).filter(({ id }) => !this.isOver(id)) : [];
   }
 
   /** Whoever has gone and is still to be seen on this map: waving, lifted away, or asleep on their feet. */
