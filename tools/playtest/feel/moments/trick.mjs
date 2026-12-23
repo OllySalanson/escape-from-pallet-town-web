@@ -15,7 +15,7 @@ export default async ({ deploy, world, press, wait, until, film, sceneIs }) => {
     const seen = [];
     for (let y = hy - 12; y <= hy + 12; y += 1) for (let x = hx - 14; x <= hx + 14; x += 1) {
       let clear = true;
-      for (let dy = -4; clear && dy <= 4; dy += 1) for (let dx = -4; clear && dx <= 4; dx += 1) clear = open(x + dx, y + dy);
+      for (let dy = -2; clear && dy <= 2; dy += 1) for (let dx = -2; clear && dx <= 2; dx += 1) clear = open(x + dx, y + dy);
       if (clear) seen.push({ x, y, far: Math.abs(x - hx) + Math.abs(y - hy) });
     }
     const [best] = seen.sort((a, b) => a.far - b.far);

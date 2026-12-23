@@ -121,7 +121,8 @@ describe('the partner, asked for its trick', () => {
     expect(inTheAir()).toBeGreaterThan(3);
     figure.follow({ x: 5, y: 5 }, { x: 6, y: 5 });
     expect([inTheAir(), figure.watchedFrom]).toEqual([0, null]);
-    expect(figure.showOff()).toBe(false);
+    wait(TRICK_MS);
+    expect([inTheAir(), played]).toEqual([0, ['partnerHappy', 'statusMove']]);
   });
 
   it('only looks up when it is hurt', () => {
