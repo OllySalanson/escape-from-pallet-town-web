@@ -9,7 +9,7 @@ import { jobsForMap, type RaidContract } from '../objectives';
 import { jobFitsTheRaid, jobsTheChestCanFillFirst, jobsThatFitFirst } from '../objectives/standingBoard';
 import { getSpeciesById } from '../pokemon/species';
 import { requireInsertion, type RunInsertionId } from '../run/runGeneration';
-import { spareAtBase, type RestoredGame } from '../save/SaveManager';
+import { raidsDeployed, spareAtBase, type RestoredGame } from '../save/SaveManager';
 import { getWorldMap } from '../worldMap';
 import { errandsInHand, errandsToLay, type Errand, type MissionErrand } from './errands';
 import { isFirstRaid, isOpeningRaid, raidClockFor } from './firstRaid';
@@ -44,7 +44,7 @@ export function cycleChoice<T>(choices: readonly T[], current: T, by: -1 | 1): T
 export interface RaidPicks {
   /** A darker sky to wait for (`base/raidSky.ts`), or none: the player's own clock. */
   readonly sky?: WindowLight;
-  /** The mission, a job's id, or nothing (`hub/raidAim.ts`); undefined for the mission in hand and else the board's own job. */
+  /** The mission, a job's id, or nothing (`hub/raidAim.ts`); undefined for the job Oak has just given, else the mission in hand and else the board's own job. */
   readonly aim?: string;
 }
 
@@ -172,7 +172,13 @@ export class RaidOutlook {
 
   /** What a raid inserting here is out for, as picked (`hub/raidAim.ts`). */
   public aimAt(insertionId: RunInsertionId): RaidAim {
-    return aimChosen(this.missionAt(insertionId), this.jobsAt(insertionId), this.picks.aim, this.gymAt(insertionId));
+    return aimChosen(this.missionAt(insertionId), this.jobsAt(insertionId), this.picks.aim ?? this.jobJustGiven, this.gymAt(insertionId));
+  }
+
+  /** The job Oak gave since the last raid went down (`JobGiven`): what this one is for, unless something else is picked. */
+  private get jobJustGiven(): string | undefined {
+    const { jobGiven } = this.game.raidProgress;
+    return jobGiven?.raids === raidsDeployed(this.game.raidProgress) ? jobGiven.id : undefined;
   }
 
   /** Whether what it is out for is a job longer than this raid's clock, from this landing. */
