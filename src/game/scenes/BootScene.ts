@@ -25,6 +25,7 @@ import {
 } from '../world/characterDesigns';
 import { TRAINER_FRONT_PIC_IDS, trainerFrontPicPath, trainerFrontPicTextureKey } from '../pokemon/battle/trainerFrontPics';
 import { BLUE_POKEDEX_SHEET, BLUE_WATCHING_SHEET } from '../ui/BlueWatches';
+import { AGATHA_SHADOW_SHEET } from '../ui/AgathaStands';
 import { BRUNO_UNMOVED_SHEET } from '../ui/BrunoSits';
 import { LORELEI_FREEZING_SHEET } from '../ui/LoreleiFreezes';
 import { FOLLOWER_SPECIES, PARTNER_FRAME, followerAssetPath, followerTextureKey } from '../base/partner';
@@ -229,6 +230,7 @@ export class BootScene extends Phaser.Scene {
     for (const { key, path, size } of [BLUE_WATCHING_SHEET, BLUE_POKEDEX_SHEET, LORELEI_FREEZING_SHEET, BRUNO_UNMOVED_SHEET]) {
       art.spritesheet(key, path, { frameWidth: size, frameHeight: size });
     }
+    art.spritesheet(AGATHA_SHADOW_SHEET.key, AGATHA_SHADOW_SHEET.path, { frameWidth: AGATHA_SHADOW_SHEET.width, frameHeight: AGATHA_SHADOW_SHEET.height });
   }
 
   public create(): void {

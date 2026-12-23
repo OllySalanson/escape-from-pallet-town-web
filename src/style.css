@@ -1675,6 +1675,11 @@ body.touch-play .pixel-ui .moment-buttons .px-button {
   display: grid;
   place-items: center;
 }
+/* A fossil waking (`ui/FossilMoment.ts`) is said at twice the one size, so its stems stay whole pixels: one line on a laptop, two on a phone. */
+.pixel-ui.fossil-moment .moment-stage-words {
+  font-size: calc(var(--u) * 25);
+  line-height: calc(var(--u) * 24);
+}
 /* Who beat you, on a phone, is as big as anybody talking there: it is two short
    sentences now, and at the small letter they were read with the nose on the
    glass. A stage with no room for it takes it back (`LOSS_FIT_STEPS`). */
@@ -5837,6 +5842,16 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
 }
 .pixel-ui .moment-stage-press [hidden] {
   display: none;
+}
+/* A fossil waking is over OAK's lab and nothing of a menu: the lab is what goes dark behind it (`ui/FossilMoment.ts`). */
+.menu-overlay.pixel-ui.fossil-moment {
+  overflow: hidden;
+  background: none;
+}
+.pixel-ui.fossil-moment .moment-stage {
+  height: 100%;
+  padding: 0;
+  background: none;
 }
 .pixel-ui .moment-stage-words.tried-on-you-words {
   display: flex;
