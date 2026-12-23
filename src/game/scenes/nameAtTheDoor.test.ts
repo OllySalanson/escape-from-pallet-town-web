@@ -191,7 +191,7 @@ describe('the board for raiding with a friend, read by somebody with no name yet
       showMoment: () => undefined,
       openFriendRoom: () => views.push('friend'),
     };
-    (prototype.askAtTheFriendBoard as (this: unknown) => void).call(hall);
+    prototype.askAtTheFriendBoard.call(hall);
     return { views, named };
   };
 

@@ -15950,7 +15950,7 @@ export class BaseScene extends Phaser.Scene {
     const held = heldRoomMapId();
     if (arena && held && held !== arena.mapId) {
       this.leaving = true;
-      this.scene.start('base', { room: this.place.room?.id, at: going ? RUNNER_AT_THE_RAIL : { ...this.currentTile }, facing: going ? 'up' : this.facing } satisfies BaseSceneData);
+      this.scene.start('base', { room: this.place.room?.room.id, at: going ? RUNNER_AT_THE_RAIL : { ...this.currentTile }, facing: going ? 'up' : this.facing } satisfies BaseSceneData);
       return;
     }
     if (going && arena) {
