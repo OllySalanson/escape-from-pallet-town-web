@@ -4,7 +4,7 @@
 // machine was, so the board is this console's.
 //
 // Continues a save into THE BOLTHOLE upstairs, sits at the console, photographs
-// the GAMES menu with PALLET BLOCKS' keys on its help line, plays a game by
+// PALLET BLOCKS on the telly, plays a game by
 // hard drops (SPACE) until it tops out, photographs ENTER YOUR NAME, presses
 // ESC, and photographs the board the game shows and the line over it. It reads
 // this console's board out of storage and exits 1 if the score is not on it.
@@ -45,11 +45,9 @@ try {
   await sleep(1000);
   // Sat at the console, as facing it and pressing OK does (`BaseScene.openGames`).
   await page.evaluate(`${BASE}.openGames()`);
-  await page.waitFor(`${GAME}.scene.isActive('console') && /PALLET BLOCKS/.test(document.querySelector('#screens')?.innerText ?? '')`, { what: 'the GAMES menu' });
+  await page.waitFor(`${GAME}.scene.isActive('console') && document.querySelector('#screens [data-play=pallet-blocks]') !== null`, { what: 'the telly' });
   await sleep(1500);
-  report.menuHelp = await page.evaluate(`document.querySelector('#screens .px-help')?.innerText.replace(/\\s+/g, ' ').trim() ?? null`);
-  console.log(`the GAMES menu's help line: ${report.menuHelp}`);
-  await page.screenshot(join(out, '1-games-menu.png'));
+  await page.screenshot(join(out, '1-the-telly.png'));
   await page.tap('Enter', 60);
   await page.waitFor(`${CONSOLE}.session.playing !== undefined`, { what: 'PALLET BLOCKS mounted' });
   await sleep(1500);

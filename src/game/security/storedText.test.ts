@@ -313,10 +313,7 @@ describe('the two places the security review ran script from storage (F2)', () =
     );
     const entries = new DeviceBoard(storage).entries('pallet-blocks', null);
     expect(entries.map((entry) => entry.name)).toEqual(['ASH']);
-    const rows = boardRows(
-      { id: 'pallet-blocks', name: 'PALLET BLOCKS', blurb: '', help: '', touchKeys: [], mount: () => Promise.reject(new Error('not here')) },
-      { where: 'device', entries: [{ name: PAYLOAD, score: 5, mine: false }] },
-    );
+    const rows = boardRows({ where: 'device', entries: [{ name: PAYLOAD, score: 5, mine: false }] });
     expect(rows).not.toContain('<img');
   });
 });

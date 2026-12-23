@@ -231,13 +231,13 @@ try {
     asked.length = 0;
     await page.evaluate(`localStorage.setItem('escape-from-pallet-town.console.waiting', JSON.stringify([{ game: 'pallet-blocks', name: 'ASH', score: { score: 1200, lines: 10, level: 2, durationMs: 120000 }, at: 1 }])); localStorage.setItem('escape-from-pallet-town.player.name', 'ASH'); window.__check = 'fail'; true`);
     await page.evaluate(`${GAME}.scene.start('console', { pausedBase: false }); true`);
-    await page.waitFor(`/still waiting/.test(document.querySelector('.console-menu .px-status-line')?.textContent ?? '')`, { what: 'the waiting line', timeoutMs: 20_000 });
+    await page.waitFor(`/still waiting/.test(document.querySelector('.console-note')?.textContent ?? '')`, { what: 'the waiting line', timeoutMs: 20_000 });
     await shot('5-console-score-waiting');
     check(asked.includes('rpc console_leaderboard') && signUps().length === 0, `the board is read with no sign-up (${asked.join(', ')})`);
     await page.evaluate(`${GAME}.scene.stop('console'); window.__check = 'pass'; true`);
     await sleep(200);
     await page.evaluate(`${GAME}.scene.start('console', { pausedBase: false }); true`);
-    await page.waitFor(`/on the Pallet Town board now/.test(document.querySelector('.console-menu .px-status-line')?.textContent ?? '')`, { what: 'the score sent', timeoutMs: 20_000 });
+    await page.waitFor(`/on the Pallet Town board now/.test(document.querySelector('.console-note')?.textContent ?? '')`, { what: 'the score sent', timeoutMs: 20_000 });
     await shot('6-console-score-sent');
     check(asked.includes('rpc submit_console_score') && signUps().join() === 'sign up with token stub-token', `the kept score went up behind the check (${asked.join(', ')})`);
     check(await page.evaluate(`localStorage.getItem('escape-from-pallet-town.console.waiting') === '[]'`), 'and is no longer waiting');

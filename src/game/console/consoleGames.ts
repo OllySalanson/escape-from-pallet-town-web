@@ -5,7 +5,7 @@
  * is vendored here at a pinned commit by `scripts/fetch-console-games.mjs` and
  * imported only when somebody picks it, so the game costs nobody a byte until
  * they sit down to play. A row here is the whole of what this game knows about
- * one: its leaderboard id, what the GAMES menu calls it, and `mount`, which
+ * one: its leaderboard id, what it is called, and `mount`, which
  * translates the console's one contract (`ConsoleGameHost`) into that game's
  * own embed API.
  *
@@ -82,12 +82,8 @@ export interface ConsoleGameHandle {
 export interface ConsoleGame {
   /** The leaderboard's id for it, and its vendor folder's name. */
   readonly id: string;
-  /** What the GAMES menu calls it. */
+  /** What it is called. */
   readonly name: string;
-  /** One line about it, under its name. */
-  readonly blurb: string;
-  /** How to play, said on the help bar when the cursor is on it. */
-  readonly help: string;
   /**
    * The game's keys that are not the touch pad's own - its d-pad is the
    * arrows, OK is SPACE and BACK is ESC - offered on the pad's tray while it
@@ -95,26 +91,25 @@ export interface ConsoleGame {
    */
   readonly touchKeys: readonly TouchShortcut[];
   /**
-   * How a finger plays it on its own picture, with no pad, said on the help bar
-   * in place of `help`; or left out by a game that needs the pad. Held upright,
-   * a phone gives such a game its whole screen (`console/consoleSeat.ts`).
+   * A finger plays it on its own picture, with no pad, and the game says how on
+   * its own screens; left out by a game that needs the pad. Held upright, a
+   * phone gives such a game its whole screen (`console/consoleSeat.ts`).
    */
-  readonly byFinger?: string;
+  readonly byFinger?: true;
   /** Starts it in `element`, which it fills. */
   mount(element: HTMLElement, host: ConsoleGameHost): Promise<ConsoleGameHandle>;
 }
 
+/**
+ * Every game there is to play. THE CONSOLE's telly shows one (`ui/ConsoleRoomPage.ts`),
+ * so a second needs its own picture on the glass and a cartridge to put in.
+ */
 export const CONSOLE_GAMES: readonly ConsoleGame[] = [
   {
     id: 'pallet-blocks',
     name: 'PALLET BLOCKS',
-    blurb: 'Falling blocks. Fill a row to clear it.',
-    // Its turn keys as the game names them - Z X TURN while it is played, Z X UP
-    // TURN on its title - not UP alone, which read as two games' rules (Finn,
-    // usability test, 15 Dec 2026).
-    help: 'ARROWS move, Z X or UP turns, SPACE drops, C holds. ESC on its title screen comes back to the house.',
     touchKeys: [{ code: 'KeyC', label: 'HOLD' }],
-    byFinger: 'SLIDE to move, TAP to turn, FLICK down to drop, SWIPE up to hold. EXIT on its title screen comes back to the house.',
+    byFinger: true,
     async mount(element, host) {
       const { mountPalletBlocks } = await import('./vendor/pallet-blocks/pallet-blocks.js');
       return mountPalletBlocks(element, {

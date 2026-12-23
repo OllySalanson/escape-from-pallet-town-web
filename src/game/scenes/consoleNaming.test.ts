@@ -16,7 +16,7 @@ interface ConsoleHarness {
   rendered: number;
 }
 
-/** The GAMES menu with the name form open on a half-typed name. */
+/** The console with a name half written. */
 function namingConsole(): ConsoleHarness {
   const scene = Object.create(ConsoleScene.prototype) as ConsoleScene;
   const harness = scene as unknown as ConsoleHarness;
@@ -48,7 +48,7 @@ function pressOnButton(key: string): KeyboardEvent {
 }
 
 describe('the console name form', () => {
-  it('is put down by Escape from its own buttons, leaving the GAMES menu open', () => {
+  it('is put down by Escape from its own buttons, leaving the console open', () => {
     const scene = namingConsole();
     scene.onKey(pressOnButton('Escape'));
     expect(scene.naming).toBeNull();

@@ -180,7 +180,7 @@ try {
     await press(facing.x < stood.x ? 'ArrowLeft' : facing.x > stood.x ? 'ArrowRight' : 'ArrowUp', 60);
     await sleep(350);
     await press('Space');
-    await page.waitFor(`${GAME}.scene.isActive('console') && /PALLET BLOCKS/.test(document.querySelector('#screens')?.innerText ?? '')`, { what: 'the GAMES menu' });
+    await page.waitFor(`${GAME}.scene.isActive('console') && document.querySelector('#screens [data-play=pallet-blocks]') !== null`, { what: 'the telly' });
   };
   const start = async () => {
     await press(phone ? 'Space' : 'Enter');
@@ -254,7 +254,7 @@ try {
 
   await sleep(700);
   await sitDown();
-  await listen('at the GAMES menu', 'house', { afterMs: 300 });
+  await listen('at the telly', 'house', { afterMs: 300 });
   await start();
   await listen("on the game's title", 'game');
   await page.screenshot(join(out, '1-title.png'));

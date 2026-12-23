@@ -1,5 +1,6 @@
-import { paintLitGround, shadeUnder, type GroundTile, type LitGround, type Put, type Rgb } from './roomGround';
+import { mixed, paintLitGround, shadeUnder, type GroundTile, type LitGround, type Put, type Rgb } from './roomGround';
 import { FINGERTIP, type Box, type Feet } from './roomMeasures';
+import { box, disc, filled, GOLD, INK, lettered, lightRound, RED, SKY, WHITE } from './thingArt';
 
 /**
  * SETTINGS (Olly, 22 Dec 2026: "a place with somebody in it"): the things in the
@@ -170,49 +171,7 @@ export const HELD_BY: Readonly<Record<SettingsThing, { readonly wide: number; re
 };
 const SHADES: Readonly<Record<SettingsThing, number>> = { names: 14, music: 12, screen: 14, rumble: 12, sound: 14, feedback: 8 };
 
-const INK: Rgb = [38, 32, 40];
-const WHITE: Rgb = [250, 248, 240];
-const GOLD: Rgb = [240, 196, 84];
-const RED: Rgb = [214, 60, 56];
 const WOOD: Rgb = [184, 112, 64];
-const SKY: Rgb = [136, 200, 240];
-
-const mixed = (a: Rgb, b: Rgb, share: number): Rgb => [0, 1, 2].map((at) => Math.round(a[at] + (b[at] - a[at]) * share)) as unknown as Rgb;
-
-function filled(put: Put, x: number, y: number, wide: number, tall: number, ink: Rgb): void {
-  for (let down = 0; down < tall; down += 1) {
-    for (let across = 0; across < wide; across += 1) {
-      put(x + across, y + down, ink);
-    }
-  }
-}
-
-/** A box with its corners off: ink round it, lit along the top and down the left, dark along the foot. */
-function box(put: Put, x: number, y: number, wide: number, tall: number, ink: Rgb): void {
-  for (let j = 0; j < tall; j += 1) {
-    for (let i = 0; i < wide; i += 1) {
-      const [side, end] = [i === 0 || i === wide - 1, j === 0 || j === tall - 1];
-      if (!(side && end)) {
-        put(x + i, y + j, side || end ? INK : j === 1 ? mixed(ink, WHITE, 0.45) : i === 1 ? mixed(ink, WHITE, 0.22) : j === tall - 2 ? mixed(ink, INK, 0.38) : i === wide - 2 ? mixed(ink, INK, 0.2) : ink);
-      }
-    }
-  }
-}
-
-function disc(put: Put, cx: number, cy: number, far: number, ink: (dx: number, dy: number, out: number) => Rgb): void {
-  for (let y = Math.floor(cy - far); y <= cy + far; y += 1) {
-    for (let x = Math.floor(cx - far); x <= cx + far; x += 1) {
-      const out = Math.hypot(x - cx, y - cy);
-      if (out <= far) {
-        put(x, y, ink(x - cx, y - cy, out));
-      }
-    }
-  }
-}
-
-function lettered(put: Put, x: number, y: number, rows: readonly string[], ink: Rgb): void {
-  rows.forEach((line, down) => [...line].forEach((each, across) => each === '#' && put(x + across, y + down, ink)));
-}
 
 const NOTES: readonly (readonly string[])[] = [
   ['.######', '.######', '.#....#', '.#....#', '##...##', '##...##'],
@@ -444,18 +403,5 @@ export function paintThing(into: Uint8ClampedArray, thing: SettingsThing, look: 
   }
   if (thing === 'sound') {
     notes(put, look);
-  }
-}
-
-/** The gold the cursor puts round whatever it is on. */
-function lightRound(into: Uint8ClampedArray, wide: number, tall: number, put: Put): void {
-  const there = Array.from({ length: wide * tall }, (_pixel, at) => into[at * 4 + 3] > 0);
-  for (let y = 0; y < tall; y += 1) {
-    for (let x = 0; x < wide; x += 1) {
-      const beside = (x > 0 && there[y * wide + x - 1]) || (x < wide - 1 && there[y * wide + x + 1]) || (y > 0 && there[(y - 1) * wide + x]) || (y < tall - 1 && there[(y + 1) * wide + x]);
-      if (!there[y * wide + x] && beside) {
-        put(x, y, GOLD);
-      }
-    }
   }
 }

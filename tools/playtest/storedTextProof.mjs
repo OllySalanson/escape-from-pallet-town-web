@@ -40,10 +40,10 @@ try {
     const board = await import('/src/game/console/leaderboard.ts');
     const entries = new board.DeviceBoard(localStorage).entries('pallet-blocks', null);
     const host = document.createElement('div');
-    host.innerHTML = menu.boardRows({ id: 'pallet-blocks', name: 'PALLET BLOCKS' }, { where: 'device', entries: [...entries, { name: '<img src=x onerror="window.__xssBoard2=1">', score: 1, mine: false }] });
+    host.innerHTML = menu.boardRows({ where: 'device', entries: [...entries, { name: '<img src=x onerror="window.__xssBoard2=1">', score: 1, mine: false }] });
     document.body.append(host);
     await new Promise((resolve) => setTimeout(resolve, 600));
-    const out = { names: entries.map((e) => e.name), ran: window.__xssBoard ?? window.__xssBoard2 ?? null, images: host.querySelectorAll('img').length, drawn: host.querySelector('.px-name:last-of-type')?.textContent };
+    const out = { names: entries.map((e) => e.name), ran: window.__xssBoard ?? window.__xssBoard2 ?? null, images: host.querySelectorAll('img').length, drawn: host.querySelector('li:last-of-type > span')?.textContent };
     host.remove();
     return out;
   })()`);

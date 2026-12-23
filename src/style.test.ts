@@ -672,8 +672,8 @@ describe('the shops on the wood floor', () => {
 
 /**
  * The last of the white screens went onto the wood floor on 27 Nov 2026:
- * TEAM, the favours and the knock at a door, the Battle Arena's counter,
- * the feedback panel and the console's games.
+ * TEAM, the favours and the knock at a door, the Battle Arena's counter and
+ * the feedback panel. (The console is a room of its own since 23 Dec 2026.)
  */
 describe('the last white screens on the wood floor', () => {
   const plain = stylesheet.replace(/\/\*[\s\S]*?\*\//g, '');
@@ -687,7 +687,6 @@ describe('the last white screens on the wood floor', () => {
     ['scenes/TeamScene', 'team-menu pixel-ui wood-floor'],
     ['scenes/DojoCounterScene', 'dojo-counter pixel-ui wood-floor'],
     ['scenes/FeedbackScene', 'feedback-panel side-panel pixel-ui wood-floor'],
-    ['scenes/ConsoleScene', 'console-menu pixel-ui wood-floor'],
     ['ui/KnockOverlay', 'knock-menu side-panel is-hugging pixel-ui wood-floor'],
     // The raid's own pack, whose lists the menu audit never opens.
     ['scenes/BagScene', 'bag-menu raid-pack pixel-ui wood-floor'],
