@@ -41,8 +41,8 @@ export const SEATS: readonly (readonly [who: Watcher, x: number, front: number])
   ['caterpie', 45, 13], ['jigglypuff', 20, 12], ['pidgey', 12, -4],
   ['rattata', -6, 11], ['jigglypuff', -14, -5], ['pidgey', -30, 12], ['caterpie', -38, -3],
 ];
-/** How many have come: before a blow, at first blood, as his MANKEY goes down, as it nearly does again, and for the end of it. */
-export const GATHERED = { first: 3, blood: 5, down: 9, nearly: 12, over: SEATS.length } as const;
+/** How many have come: before a blow, at first blood, once he is worried, as his MANKEY goes down, as it gets up, and for the end of it. */
+export const GATHERED = { first: 3, blood: 5, worried: 7, down: 9, again: 12, over: SEATS.length } as const;
 /** They come in from off the left of the widest field, this fast. */
 const COMES_FROM = -76;
 const RUN_MS_A_PIXEL = 3;
@@ -105,6 +105,8 @@ export class RufusRefusing {
   /** Since each of them set out, in the order of `SEATS`: as many as have come. */
   private readonly came: number[] = [];
   private hop: { ms: number; readonly high: number; readonly times: number } = { ms: Number.POSITIVE_INFINITY, high: 0, times: 0 };
+  /** His MANKEY has been down, and is on its feet again. */
+  private gotUp = false;
   private mad = false;
   private clock = 0;
   private flinch = Number.POSITIVE_INFINITY;
@@ -121,6 +123,7 @@ export class RufusRefusing {
   public update(deltaMs: number, left: TeamsLeft['theirs']): void {
     // Taken up after it had been down once, there is only the one that got up.
     const theirs = left.length === 1 ? [0, ...left] : left;
+    this.gotUp ||= left.length === 1;
     const met = this.left.length > 0;
     const wentDown = (this.left[0] ?? 0) > 0 && theirs[0] <= 0;
     this.left = theirs;
@@ -163,6 +166,7 @@ export class RufusRefusing {
 
   /** "That one didn't count!" */
   public again(): void {
+    this.gotUp = true;
     this.go('refuses');
   }
 
@@ -244,9 +248,9 @@ export class RufusRefusing {
       return GATHERED.over;
     }
     if (first <= 0) {
-      return (second ?? 1) <= WORRIED / 2 ? GATHERED.nearly : GATHERED.down;
+      return this.gotUp ? GATHERED.again : GATHERED.down;
     }
-    return first < 1 ? GATHERED.blood : GATHERED.first;
+    return first <= WORRIED ? GATHERED.worried : first < 1 ? GATHERED.blood : GATHERED.first;
   }
 
   private gather(due: number, since: number): void {

@@ -758,15 +758,17 @@ export const ERRANDS: readonly Errand[] = [
     // And he is: a spoilt boy who lost the final, with the one MANKEY that
     // lost it for him. Measured against the team a ladder player took to
     // this, the twelfth mission (BULBASAUR 6, PIDGEY 3, EEVEE 6, the missions
-    // phone test's save): at 8 it wins 99 fights in 100 for about two
-    // Potions; at 9 it lost one in eight with BULBASAUR hurt going in. Each
-    // starter alone at the toll band's 8 wins 96-98% (`heldThings.test.ts`).
+    // phone test's save): at 6, and up again with a quarter of its health, it
+    // wins 99.8 fights in 100 for 1.1 Potions, where the one MANKEY at 7 that
+    // did not get up was 99.9 for 1.0 (3,000 fights each, 23 Dec 2026). At 7
+    // and up with half, it lost three in 100 and drank two. Each starter alone
+    // at the toll band's 8 wins 98-100% (`heldThings.test.ts`).
     heldBy: {
       name: 'SORE LOSER RUFUS',
       look: 'rich-boy',
-      party: [['mankey', 7]],
+      party: [['mankey', 6]],
       pic: 'rufus',
-      again: { says: "That one didn't count!", health: 0.5 },
+      again: { says: "That one didn't count!", health: 0.25 },
       says: "This belt's MINE! The ref blinked, so that final doesn't count!",
       beaten: "That one doesn't count either!",
     },

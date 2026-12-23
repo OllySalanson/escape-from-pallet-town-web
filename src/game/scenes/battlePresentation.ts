@@ -7,6 +7,7 @@ import type { PokemonType } from '../pokemon/PokemonType';
 import { getTypeEffectiveness } from '../pokemon/battle/typeChart';
 import { BATTLE_PIC_COORDS } from '../pokemon/generated/battlePicCoords';
 import { WeatherId, weatherLabel } from '../pokemon/battle/weather';
+import { trainerBeatenLine } from '../pokemon/battle/battleFlow';
 import { battleCaps, withArticle } from '../pokemon/battle/battleItems';
 import { statusAbbreviation, type PrimaryStatus } from '../pokemon/battle/status';
 export { partyStatusBadge } from '../pokemon/battle/status';

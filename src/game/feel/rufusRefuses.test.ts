@@ -21,8 +21,12 @@ const last = <T>(all: readonly T[]): T => all[all.length - 1];
 describe('RUFUS, who will not have it', () => {
   it('has more and more of them stop to watch, and never fewer', () => {
     const rufus = new RufusRefusing();
-    const came = [[1, 0.5], [0.6, 0.5], [0, 0.5], [0, 0.2], [0, 0]].map((theirs) => last(over(rufus, 400, theirs)).crowd.length);
-    expect(came).toEqual([GATHERED.first, GATHERED.blood, GATHERED.down, GATHERED.nearly, GATHERED.over]);
+    const comes = (...theirs: number[]) => last(over(rufus, 400, theirs)).crowd.length;
+    const came = [comes(1, 0.25), comes(0.6, 0.25), comes(0.4, 0.25), comes(0, 0.25)];
+    rufus.again();
+    // However little it gets up with, one more blow is one more lot of them.
+    came.push(comes(0, 0.25), comes(0, 0));
+    expect(came).toEqual([GATHERED.first, GATHERED.blood, GATHERED.worried, GATHERED.down, GATHERED.again, GATHERED.over]);
     // Every one of them is seen to come, and none is long about it.
     const fresh = new RufusRefusing();
     for (const [theirs, before, now] of [[[1, 0.5], 0, GATHERED.first], [[0.6, 0.5], GATHERED.first, GATHERED.blood]] as const) {
@@ -85,7 +89,7 @@ describe('RUFUS, who will not have it', () => {
   it('is taken up half way with everybody there already, and one MANKEY left', () => {
     const rufus = new RufusRefusing();
     const [first] = over(rufus, 16, [0.4]);
-    expect(first.crowd.map(({ x }) => x)).toEqual(SEATS.slice(0, GATHERED.down).map(([, x]) => x));
+    expect(first.crowd.map(({ x }) => x)).toEqual(SEATS.slice(0, GATHERED.again).map(([, x]) => x));
     expect(first.cell).toBe(CELLS.bites);
   });
 
