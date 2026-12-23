@@ -43,7 +43,7 @@ export default async ({ page, GAME, press, until, wait, sceneIs, film }) => {
     return;
   }
   // YES; what he sees on it; and that it is whole.
-  await film(3300, { 0: 'Space' });
+  await film(2700, { 0: 'Space' });
   await film(3600, { 0: 'Space' });
   await film(1500, { 0: 'Space' });
 };
