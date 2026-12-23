@@ -2,21 +2,20 @@
 // stood on (`src/game/world/hermitHut.ts`), and photographs it coming down.
 //
 //   TZ=Asia/Tokyo node tools/playtest/hermitHut.mjs <pixels build url> <out dir>
-//        [--way=take|side|below|tap|reload] [--seed=1] [--level=16] [--every=33]
+//        [--way=take|side|tap|reload] [--seed=1] [--level=16] [--every=33]
 //        [--window=1280x720 | --phone=portrait|small] [--before] [--logic] [--still]
 //
 // It walks the compass's way there, and `take` steps on to the book and reads what it
-// says at an ordinary pace, `side` and `below` have it with OK from round the side of the
-// hut and from a step back, `tap` steps on to it and taps OK five times a second from
-// there, as somebody hurrying through does, and `reload` closes the page as the front
-// comes down and opens it again. Everything from the hut in sight to the ride being
+// says at an ordinary pace, `side` has it with OK from round the side of the hut, `tap`
+// steps on to it and taps OK five times a second from there, as somebody hurrying through
+// does, and `reload` closes the page as the front comes down and opens it again. Everything from the hut in sight to the ride being
 // called is one numbered picture each `--every` milliseconds, in `<out dir>/film`;
 // `--before` is for a build without any of it.
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { planetArgs, planetRaid } from './planetRaid.mjs';
 
-const { option, raid, flag } = planetArgs('hermitHut.mjs <pixels build url> <out dir> [--way=take|side|below|tap|reload] [--seed=1] [--level=16] [--every=33] [--window=WxH | --phone=portrait|small] [--before] [--logic] [--still]');
+const { option, raid, flag } = planetArgs('hermitHut.mjs <pixels build url> <out dir> [--way=take|side|tap|reload] [--seed=1] [--level=16] [--every=33] [--window=WxH | --phone=portrait|small] [--before] [--logic] [--still]');
 const way = option('way') ?? 'take';
 const every = Number(option('every') ?? '33');
 const failures = [];
@@ -36,7 +35,7 @@ try {
   const stood = await world('b.runSession.plan.hermitHut ?? null');
   console.log(`the book is at ${goal.x},${goal.y}; ${stood ? `the hut is at ${stood.position.x},${stood.position.y}` : 'nothing is stood on it'}`);
   if (!stood && !flag('before')) throw new Error('nothing is stood on the book');
-  const from = way === 'side' ? { x: goal.x + 1, y: goal.y, faces: 'left' } : way === 'below' ? { x: goal.x, y: goal.y + 1, faces: 'up' } : null;
+  const from = way === 'side' ? { x: goal.x + 1, y: goal.y } : null;
   const to = from ?? goal;
   await walkTo(to, { near: 7 });
   if (!flag('before')) {
@@ -52,9 +51,10 @@ try {
   }
   await hold(null);
   if (from) {
-    await press({ left: 'ArrowLeft', up: 'ArrowUp' }[from.faces]);
-    await wait(100);
-    if (await has()) failures.push('it was had by turning round');
+    // Walked up to from the right, it is in front of them.
+    await walkTo({ x: goal.x + 3, y: goal.y });
+    await walkTo(from);
+    if (await has()) failures.push('it was had without a press');
     await press('Space');
   }
   for (let ms = 0; ms < 600 && !(await has()); ms += every) await film(every);

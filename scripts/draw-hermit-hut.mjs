@@ -171,12 +171,13 @@ const MIDDLE = (FALL_WIDE - 1) / 2;
 for (let x = 2; x < FALL_WIDE - 2; x += 1) {
   for (let y = 0; y < 7; y += 1) dot(14, FALL_LEFT + x, HINGE - 2 + y, y === 0 || y === 6 || x === 2 || x === FALL_WIDE - 3 ? D : y < 3 ? E : y < 5 ? B : A);
 }
-const LONG = 42;
+/** As far as the trees there are along the end of the glade, and no farther. */
+const LONG = 34;
 /** Half as wide as it is, `v` down it from the foot: square, and then the gable. */
-const half = (v) => (v <= 29 ? FALL_WIDE / 2 : FALL_WIDE / 2 - (v - 29) * 1.05);
+const half = (v) => (v <= 25 ? FALL_WIDE / 2 : FALL_WIDE / 2 - (v - 25) * 1.1);
 /** The way in, which is as wide as whoever is stood in it, and the window over it. */
 const DOOR = [8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 7, 7, 6, 4];
-const WINDOW = { 25: 3, 26: 5, 27: 5, 28: 5, 29: 5, 30: 5, 31: 5, 32: 5 };
+const WINDOW = { 22: 4, 23: 6, 24: 6, 25: 6, 26: 6, 27: 6, 28: 6, 29: 6 };
 const isHole = (u, v) => Math.abs(u - MIDDLE) < (DOOR[v] ?? WINDOW[v] ?? 0);
 /** `long` is how much of it is seen: all of it once it is down. */
 function lying(cell, long) {
@@ -187,13 +188,13 @@ function lying(cell, long) {
     for (let u = 0; u < FALL_WIDE; u += 1) {
       if (!there(u, v)) continue;
       const edge = !there(u - 1, v) || !there(u + 1, v) || !there(u, v - step) || !there(u, v + step);
-      const batten = (v >= 20 && v <= 22) || (v >= 35 && v <= 37);
+      const batten = (v >= 19 && v <= 21) || v >= 30;
       const nail = batten && v % 5 === 1 && u % 6 === 3;
-      dot(cell, FALL_LEFT + u, HINGE + row, edge || nail ? D : batten ? (v === 20 || v === 35 ? '#c0a078' : E) : u % 6 === 0 ? A : u % 6 === 1 ? '#a88868' : B);
+      dot(cell, FALL_LEFT + u, HINGE + row, edge || nail ? D : batten ? (v === 19 || v === 30 ? '#c0a078' : E) : u % 6 === 0 ? A : u % 6 === 1 ? '#a88868' : B);
     }
   }
 }
-lying(15, 22);
+lying(15, 19);
 lying(16, LONG);
 draw(16, FALL_LEFT + 30, HINGE + 4, ['..k...', 'kkkkk.', 'kwpwk.', 'kpwpk.', 'kwpwk.', 'kpwpk.', 'kwpwk.', 'kpwpk.', 'kwpwk.', 'kpwpk.', '.kkkkk'], { k: '#803840', w: '#ffffff', p: '#f0a0a0' });
 write(asset('hermit-hut.png'), out);

@@ -6623,6 +6623,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     }
     this.bringTheHouseDown();
     const reading = this.heldUp !== null && this.dialogBox.visible;
+    if (this.hermitHut.openToView && this.runSession?.onAir) {
+      // The light the lift brings down on them starts when the curtain does.
+      this.liftedAtMs = this.time.now;
+    }
     this.hermitHut.update(deltaMs, { quiet, reading }, view, () => [...this.callKeepsClear(), ...offScreenSides(view)]);
   }
 
@@ -12164,7 +12168,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    * so they stand in it (`ON_AIR_BEAM_DEPTH`).
    */
   private drawOnAirBeam(): void {
-    const shown = this.runSession?.onAir === true && this.ridePlace() === 'outdoors' && this.player.visible;
+    // Nor across somebody who is in the bath: it comes down when his curtain does (`tendHermitHut`).
+    const shown = this.runSession?.onAir === true && this.ridePlace() === 'outdoors' && this.player.visible && this.hermitHut?.openToView !== true;
     if (!shown) {
       this.onAirBeam?.sky.setVisible(false);
       this.onAirBeam?.foot.setVisible(false);

@@ -35,8 +35,12 @@ import { seatWords, type PlanetEye } from './planetSightingView';
 const FOOT_UP = 2;
 /** The top of his head, over that foot. */
 const HEAD_UP = 19;
+/** Once there is no wall, what soap there is goes up from over it and not across his face. */
+const SOAP_FROM = 26;
 /** The eaves, over it: words are put up over the roof and never over him. */
 const ROOF_UP = 42;
+/** How far to one side the book is held up, which is as far as the light round it goes and a little more. */
+const ARMS_LENGTH = 20;
 const SINGS_EVERY_MS = 2_900;
 const SINGS_FOR_MS = 1_500;
 /** Near enough to hear him. */
@@ -105,6 +109,11 @@ export class HermitHutView {
     return this.ms !== undefined && (this.shutMs === null || this.shutMs < ACROSS_AT_MS + SAYS_FOR_MS);
   }
 
+  /** From the book coming out to the curtain starting across: he is what there is to look at. */
+  public get openToView(): boolean {
+    return this.ms !== undefined && this.shutMs === null;
+  }
+
   /** What there is to be said for it. */
   public get says(): readonly string[] {
     return this.waiting ? HUT_SAYS : HUT_AFTER;
@@ -114,7 +123,7 @@ export class HermitHutView {
   public heldAside(player: GridPosition): number {
     const { x, y } = this.options.hut.position;
     const before = y + HUT_HIGH;
-    return player.y < before || player.y > before + 1 || player.x < x || player.x >= x + HUT_WIDE ? 0 : player.x === x ? -TILE_SIZE / 2 - 2 : TILE_SIZE / 2 + 2;
+    return player.y < before || player.y > before + 1 || player.x < x || player.x >= x + HUT_WIDE ? 0 : player.x === x ? -ARMS_LENGTH : ARMS_LENGTH;
   }
 
   /** The book has been pulled out from under it. */
@@ -239,7 +248,11 @@ export class HermitHutView {
       });
     }
     if (this.shutMs === null) {
+      const isOpen = this.ms !== undefined && this.ms >= DOWN_AT_MS;
       for (const { x, y, size } of soapAt(this.bathMs)) {
+        if (isOpen && y > -SOAP_FROM - size) {
+          continue;
+        }
         const [left, top] = [this.foot.x + x, this.foot.y + y];
         this.air
           .fillStyle(SOAP.edge, 0.9)
