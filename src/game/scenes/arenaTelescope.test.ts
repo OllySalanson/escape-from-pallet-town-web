@@ -176,3 +176,63 @@ describe("THE RAID ARENA's telescope keys", () => {
     expect(labels(['walk', 'look', 'things', 'team'])).toEqual(['LOOK', 'BAG', 'TEAM']);
   });
 });
+
+/** MISTY picked through the glass, and the pit still said THREE POSTS (playtest, 22 Dec 2026). */
+describe('the gym picked through the glass', () => {
+  const landings = [{ id: 'old-quay', tile: { x: 0, y: 0 } }, { id: 'mill-square', tile: { x: 90, y: 90 } }];
+  /** The glass with its cursor out over the country, on the gym's badge unless told. */
+  const glass = (onGym = true) => {
+    const cursor = { wayIn: null as string | null, hop: (id: string) => (cursor.wayIn = id) };
+    const view = Object.create(ValeOverviewView.prototype) as { goOrRefuse(): void; hopWay(by: number): void; finished: unknown };
+    Object.assign(view, { source: { landings }, gym: { door: { x: 80, y: 80 } }, view: cursor, still: true, ending: null });
+    Object.defineProperty(view, 'onGym', { get: () => onGym && cursor.wayIn === null });
+    return { view, cursor };
+  };
+
+  it('is what the raid is for, gone down by the way in OK on its badge goes to', () => {
+    const { view, cursor } = glass();
+    view.goOrRefuse();
+    expect(cursor.wayIn).toBe('mill-square');
+    view.goOrRefuse();
+    expect(view.finished).toEqual({ kind: 'go', landing: landings[1], forTheGym: true });
+  });
+
+  it('is not, by a way in picked for itself, before the badge or after it', () => {
+    const straight = glass(false);
+    straight.cursor.wayIn = 'mill-square';
+    straight.view.goOrRefuse();
+    expect(straight.view.finished).toMatchObject({ forTheGym: false });
+
+    const after = glass();
+    after.view.goOrRefuse();
+    after.view.hopWay(1);
+    after.view.goOrRefuse();
+    expect(after.view.finished).toMatchObject({ kind: 'go', landing: landings[0], forTheGym: false });
+  });
+
+  it.each([
+    ['the gym', true, 'none'],
+    ['the job they had, by any other way in', false, 'three-posts'],
+  ] as const)('stands them at the edge with the raid out for %s', (_what, forTheGym, aim) => {
+    const chosen: string[] = [];
+    const lookDown = vi.fn();
+    const key = { isDown: false };
+    const scene = {
+      telescope: { update: () => undefined, finished: { kind: 'go', landing: landings[1], forTheGym }, destroy: () => undefined },
+      controls: { up: key, down: key, left: key, right: key, w: key, a: key, s: key, d: key, interact: [key, key] },
+      keyPresses: { justPressed: () => false },
+      spentPresses: { spendHeld: () => undefined },
+      directionKeys: () => [],
+      arena: null,
+      currentTile: { x: 1, y: 1 },
+      adjacent: () => false,
+      walkThen: (_rail: unknown, _facing: unknown, then: () => void) => then(),
+      kit: { flow: { chooseInsertion: (id: string) => chosen.push(id) }, picks: { aim: 'three-posts', sky: 'night' } },
+      lookDown,
+    };
+    (BaseScene.prototype as unknown as { advanceTelescope(this: unknown, ms: number): void }).advanceTelescope.call(scene, 16);
+    expect(chosen).toEqual(['mill-square']);
+    expect(scene.kit.picks).toEqual({ aim, sky: 'night' });
+    expect(lookDown).toHaveBeenCalledOnce();
+  });
+});

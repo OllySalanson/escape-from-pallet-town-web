@@ -1,6 +1,7 @@
 import { cloudBankIndex, cloudBanksEarned } from '../base/harbourCloud';
 import { missionToFollow } from '../base/bankMissions';
 import { isFreeRoam } from '../base/firstChapter';
+import { gymLeads, gymOnTheGlass } from '../base/firstGym';
 import { windowLight, type WindowLight } from '../base/homeClock';
 import { clockAfterWaiting, raidSky, waitableSkies } from '../base/raidSky';
 import { isPlaytestRun, PLAYTEST_RAID_DURATION_MS } from '../dev/playtestMode';
@@ -9,11 +10,12 @@ import { jobFitsTheRaid, jobsTheChestCanFillFirst, jobsThatFitFirst } from '../o
 import { getSpeciesById } from '../pokemon/species';
 import { requireInsertion, type RunInsertionId } from '../run/runGeneration';
 import { spareAtBase, type RestoredGame } from '../save/SaveManager';
+import { getWorldMap } from '../worldMap';
 import { errandsInHand, errandsToLay, type Errand, type MissionErrand } from './errands';
 import { isFirstRaid, isOpeningRaid, raidClockFor } from './firstRaid';
 import { pidgeyStep } from './pidgeyMission';
 import { pokedexOwned } from './pokedex';
-import { aimChoiceOf, aimChoices, aimChosen, type AimMission, type RaidAim } from './raidAim';
+import { aimChoiceOf, aimChoices, aimChosen, type AimGym, type AimMission, type RaidAim } from './raidAim';
 import { clampPendingRecoveryMs, raidClockAfterRecovery } from './recovery';
 
 /**
@@ -158,9 +160,19 @@ export class RaidOutlook {
     return { errandId: mission.errand.id, held: mission.held, errand: mission.errand, ...alone, ...inTheLostHaul };
   }
 
+  /** The gym a raid inserting here can be out for: the next to beat, on the map it lands on, with the missions done. */
+  public gymAt(insertionId: RunInsertionId): AimGym | undefined {
+    if (isPlaytestRun()) {
+      return undefined;
+    }
+    const { raidProgress } = this.game;
+    const gym = gymOnTheGlass(raidProgress, getWorldMap(requireInsertion(insertionId).mapId));
+    return gym && { ...gym, leads: gymLeads(raidProgress) };
+  }
+
   /** What a raid inserting here is out for, as picked (`hub/raidAim.ts`). */
   public aimAt(insertionId: RunInsertionId): RaidAim {
-    return aimChosen(this.missionAt(insertionId), this.jobsAt(insertionId), this.picks.aim);
+    return aimChosen(this.missionAt(insertionId), this.jobsAt(insertionId), this.picks.aim, this.gymAt(insertionId));
   }
 
   /** Whether what it is out for is a job longer than this raid's clock, from this landing. */
@@ -175,7 +187,7 @@ export class RaidOutlook {
 
   /** Everything it could be out for (`aimChoices`): the mission in hand, each job on offer, and nothing. */
   public aimsAt(insertionId: RunInsertionId): readonly string[] {
-    return aimChoices(this.missionAt(insertionId), this.jobsAt(insertionId));
+    return aimChoices(this.missionAt(insertionId), this.jobsAt(insertionId), this.gymAt(insertionId));
   }
 
   /** The next thing along to be out for, picked. */

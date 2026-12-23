@@ -473,6 +473,7 @@ import { wayInCards } from '../base/wayInCard';
 import { isNightRaid } from '../world/nightRaids';
 import { ArenaFurniture } from '../base/arenaFurniture';
 import { MAX_RUN_PARTY, RIM_REFUSED_TITLE } from '../hub/deploymentFlow';
+import { NO_AIM } from '../hub/raidAim';
 import { RaidOutlook } from '../hub/raidOutlook';
 import { benchToKeep, flowForGame, heldRoomMapId, offeredInsertions, teamOnTheBar, type ArenaKit } from '../base/arenaKit';
 import { ArenaDiveView } from '../base/arenaDiveView';
@@ -1449,6 +1450,8 @@ export class BaseScene extends Phaser.Scene {
   private boxQuestion: { readonly prompt: ChoicePrompt; readonly answer: (yes: boolean) => void; readonly keysFrom?: number } | null = null;
   /** Whether the box up is somebody speaking to the player, seated clear of them both: the hall's view holds still under it. */
   private talkingWithSomebody = false;
+  /** Who the box was last seated clear of (`seatSpeech`), so a stage laid out again under it seats it clear of them again. */
+  private seatedClearOf: readonly GridPosition[] = [];
   /** The pointer came down while a box was up: read as the key that moves it on. */
   private boxClicked = false;
   /** The taps that went on what is being said, so the one just past the last box is not a walk. */
@@ -4139,7 +4142,13 @@ export class BaseScene extends Phaser.Scene {
       const over = this.arena ? rimTileOver(ended.landing.id, this.arena.share, this.currentTile) : null;
       const rail = over ? [over] : here ? railBeside(here) : [this.currentTile];
       this.walkThen(rail, null, () => {
-        this.kit?.flow.chooseInsertion(ended.landing.id as RunInsertionId);
+        if (this.kit) {
+          this.kit.flow.chooseInsertion(ended.landing.id as RunInsertionId);
+          // By way of the gym's badge, the raid is for the gym: the pit said THREE POSTS (playtest, 22 Dec 2026).
+          if (ended.forTheGym) {
+            this.kit.picks = { ...this.kit.picks, aim: NO_AIM };
+          }
+        }
         this.lookDown();
       });
     }
@@ -5259,7 +5268,7 @@ export class BaseScene extends Phaser.Scene {
    * said out at the door, where the yard is theirs (`walkToJoy`); on any
    * other, here.
    */
-  private oakTakesYouToJoy(to: OutWithOak): void {
+  private oakTakesYouToJoy(to: OutWithOak, from: GridPosition = OAK_AT_THE_RAIL): void {
     this.standStill();
     const out = (): void => {
       hallDoorsOpen = false;
@@ -5279,7 +5288,7 @@ export class BaseScene extends Phaser.Scene {
         : home
           ? oakComeAndSee(home.errand)
           : oakAtTheRail(this.savedGame.raidProgress, this.hurtAtBase());
-    this.say([line], [OAK_AT_THE_RAIL], out);
+    this.say([line], [from], out);
   }
 
   /**
@@ -5552,12 +5561,13 @@ export class BaseScene extends Phaser.Scene {
   }
 
   private tellTheGift(lines: readonly string[], then: () => void): void {
+    const giver = this.giverComesBack();
     this.say(
       lines,
-      [],
+      giver ? [giver.walker.tile] : [],
       () => {
         this.giftTold();
-        then();
+        this.giverGoesHome(giver, then);
       },
       // On what they gave, after their thanks, as the first time (`sayFavour`).
       (index) => {
@@ -5566,6 +5576,55 @@ export class BaseScene extends Phaser.Scene {
         }
       },
     );
+  }
+
+  /**
+   * Whoever was thanking them when the tab closed, stood beside them in the yard
+   * to say it: the box said DOCK WORKER: "Her bell!" outside THE RAID ARENA with
+   * nobody there, and the quay out of sight (playtest, 22 Dec 2026). In a room it
+   * is its keeper's to say, who is there already.
+   */
+  private giverComesBack(): { readonly walker: ScriptedWalker; readonly mission: BankMission } | null {
+    const untold = this.savedGame.raidProgress.giftUntold;
+    const mission = this.place.room ? undefined : BANK_MISSIONS.find(({ errand }) => errand.id === untold?.errand);
+    const at = mission && this.besideThePlayer(true);
+    if (!mission || !at) {
+      return null;
+    }
+    // One of the harbour's own people is not also at the end of their street.
+    const person = harbourPersonOf(mission.errand.giver);
+    if (person) {
+      this.offTheirBeat.add(person.id);
+      this.restockHarbourLife();
+    }
+    const walker = ScriptedWalker.standing(this, mission.errand.speaker, at, facingToward(at, this.currentTile), ESCORT_STEP_MS);
+    this.walkers.push(walker);
+    this.turnToward(at);
+    return { walker, mission };
+  }
+
+  /**
+   * Off home once it is said, and then the way on. Thanked by OAK, the way on is
+   * often OAK's too: he is the one who takes them, from where he stands, and not a
+   * second one beside the first.
+   */
+  private giverGoesHome(giver: { readonly walker: ScriptedWalker; readonly mission: BankMission } | null, then: () => void): void {
+    if (giver?.mission.errand.speaker === OAK_DESIGN) {
+      const { tile } = giver.walker;
+      giver.walker.destroy();
+      this.walkers = this.walkers.filter((walker) => walker !== giver.walker);
+      then();
+      if (!this.escort) {
+        const oak = ScriptedWalker.standing(this, OAK_DESIGN, tile, facingToward(tile, this.currentTile), ESCORT_STEP_MS);
+        this.walkers.push(oak);
+        this.oakGoesHome(oak);
+      }
+      return;
+    }
+    if (giver) {
+      this.walkBackToTheirBeat(giver.walker, giver.mission);
+    }
+    then();
   }
 
   /** The gift's last box is read: a tab closed from here on has nothing left to say about it. */
@@ -8454,6 +8513,9 @@ export class BaseScene extends Phaser.Scene {
 
   /** Whether SPACE, faced at this tile of the yard, would answer: the same things `tryInteract` asks after. */
   private yardAnswersAPointer(tile: GridPosition): boolean {
+    if (this.underCloud(tile)) {
+      return false;
+    }
     return (
       doorAt(tile) !== undefined ||
       this.barePlateAt(tile) ||
@@ -8909,7 +8971,9 @@ export class BaseScene extends Phaser.Scene {
     }
     const nobody = kit.flow.notReady;
     if (nobody !== undefined) {
-      this.nobodyJumps(`${RIM_REFUSED_TITLE}: ${nobody}`);
+      if (!kit.flow.everyoneFainted || !this.oakTakesTheFaintedToJoy()) {
+        this.nobodyJumps(`${RIM_REFUSED_TITLE}: ${nobody}`);
+      }
       return;
     }
     this.learnKey('rail');
@@ -9045,13 +9109,53 @@ export class BaseScene extends Phaser.Scene {
     }
   }
 
+  /**
+   * At the edge with nobody left standing, JOY told NOT NOW: Oak walks them to
+   * her again, as he did the first time, and she asks again. The hall said
+   * "Nobody can jump yet" and which way her door was: the one place on this road
+   * where a no was said by nobody (playtest, 22 Dec 2026). From the rail when he
+   * is there; his lab long awake, he comes in at the door after them. Says
+   * whether he has.
+   */
+  private oakTakesTheFaintedToJoy(): boolean {
+    const to = this.visit ? null : joyForTheFaintedPartner(this.savedGame, isPlaytestRun());
+    if (to === null) {
+      return false;
+    }
+    joyHasAsked = false;
+    const beside = this.besideThePlayer(true);
+    if (this.figures.has(OAK_DESIGN) || !beside) {
+      this.oakTakesYouToJoy(to);
+      return true;
+    }
+    this.walkPlan = null;
+    this.stepCarryMs = null;
+    this.standStill();
+    this.escort = { phase: 'talking', pause: null, oak: null, spot: null, arrive: () => undefined, mission: BANK_MISSIONS[0], joy: null };
+    // The view holds from the first word: easing on round, it slid the two of them under the box on a small phone.
+    this.say([saidBy('OAK', COMES_AFTER_YOU)], [this.currentTile], () => {
+      this.startle();
+      const way = comesIntoSight(this.theirWay(ARENA_MAT, 'up', beside) ?? [beside], (tile) => this.onScreen(tile));
+      const oak = ScriptedWalker.standing(this, OAK_DESIGN, way[0], facingToward(way[0], this.currentTile), ESCORT_RUN_MS);
+      this.walkers.push(oak);
+      this.turnToward(way[0]);
+      oak.walk(way, () => {
+        this.caughtUp();
+        this.turnToward(oak.tile);
+        oak.face(facingToward(oak.tile, this.currentTile));
+        this.oakTakesYouToJoy(to, oak.tile);
+      });
+    });
+    return true;
+  }
+
   /** The hall says no to a jump, in the box, with the edge put away behind it. */
   private nobodyJumps(line: string): void {
     this.closeHallPanel(true);
     this.edge?.destroy();
     this.edge = null;
     audioManager.play('denied');
-    this.say([line], []);
+    this.say([line], [this.currentTile]);
   }
 
   /** Whether somebody at base has a move waiting to be learned that was not put off (`hub/pendingMoves.ts`). */
@@ -10508,6 +10612,11 @@ export class BaseScene extends Phaser.Scene {
     this.showHint('');
   }
 
+  /** The yard's own keys, with nothing faced. On the touch pad they are its tray, so the line teaches only the d-pad. */
+  private yardKeysHint(): string {
+    return yardKeyHintLine(new Set(this.savedGame.raidProgress.keysLearned ?? []), isFirstRaid(this.savedGame.raidProgress) || touchPlay(), this.yardKeysInUse());
+  }
+
   private hintHere(): string {
     const room = this.place.room?.room;
     const facing = nextTileFromDirection(this.currentTile, this.facing);
@@ -10532,6 +10641,10 @@ export class BaseScene extends Phaser.Scene {
       // control hint used to be inside Oak's Lab (playtest 43).
       if (wave) {
         return wave;
+      }
+      // Nor does the line name what the cloud still hides.
+      if (!partner && this.underCloud(facing)) {
+        return this.yardKeysHint();
       }
       if (!partner && sameTile(facing, DAY_CARE_KEEPER.position)) {
         return `[SPACE] ${DAY_CARE_KEEPER.name}`;
@@ -10565,8 +10678,7 @@ export class BaseScene extends Phaser.Scene {
       if (!partner && this.canFishAt(facing)) {
         return '[SPACE] FISH';
       }
-      // On the touch pad the yard's keys are its tray, so the line teaches only the d-pad.
-      return partner ?? yardKeyHintLine(new Set(this.savedGame.raidProgress.keysLearned ?? []), isFirstRaid(this.savedGame.raidProgress) || touchPlay(), this.yardKeysInUse());
+      return partner ?? this.yardKeysHint();
     }
     const keeper = room.keeper ? `[SPACE] ${room.keeper.name}` : '';
     // Stood in an arch, the way through it is said as a mat's way out is.
@@ -10865,6 +10977,12 @@ export class BaseScene extends Phaser.Scene {
     this.showHint(hint);
     this.momentLine = moment;
     this.configureCamera();
+    // `fit` stood it along the foot, whoever it had been seated clear of.
+    if (this.dialogBox.visible) {
+      // Where the camera has them on this stage, before it has drawn one.
+      this.cameras.main.preRender();
+      this.seatSpeech(this.seatedClearOf);
+    }
   }
 
   /**
@@ -12768,6 +12886,13 @@ export class BaseScene extends Phaser.Scene {
       }
       return;
     }
+    // Nobody answers out of the cloud, and nothing in it is read or opened: it
+    // gives, as it does walked into. The DAY-CARE MAN did business through it a
+    // mission before anybody had seen him (playtest, 22 Dec 2026).
+    if (this.underCloud(target)) {
+      this.wonderAtTheCloud(target);
+      return;
+    }
     if (this.waveAt(target)) {
       return;
     }
@@ -13041,6 +13166,7 @@ export class BaseScene extends Phaser.Scene {
 
   /** The box where it covers nobody and nothing it is about, if either end of the screen can. */
   private seatSpeech(about: readonly GridPosition[]): void {
+    this.seatedClearOf = about;
     const box = speechBox(this.scale);
     const seat = placeDialog({
       viewHeight: this.scale.height,

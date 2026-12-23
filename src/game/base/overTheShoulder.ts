@@ -130,8 +130,8 @@ export interface EdgePlace {
 }
 
 export interface EdgeGoal {
-  /** Oak's mission, on his red ribbon; a job, on a plain plate; or neither. */
-  readonly kind: 'mission' | 'job' | 'none';
+  /** Oak's mission, on his red ribbon; a job, or the next gym, on a plain plate; or neither. */
+  readonly kind: 'mission' | 'job' | 'gym' | 'none';
   readonly name: string;
   readonly at: Point | null;
 }
