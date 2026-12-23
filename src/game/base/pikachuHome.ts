@@ -31,7 +31,7 @@ import { sameTile } from './partner';
 const SEEN_COMING_MS = 90;
 export const PIKACHU_LANDS_MS = 620;
 /** As far off as he can be with a key pressed: the last of the fall, which is always seen. */
-export const PIKACHU_DROPS_MS = 120;
+export const PIKACHU_DROPS_MS = 90;
 /** She is beside them. */
 export const GIRL_THERE_MS = 1_250;
 export const PIKACHU_JUMPS_MS = 1_420;
@@ -39,11 +39,11 @@ export const PIKACHU_CAUGHT_MS = 1_720;
 /** And that is long enough, with hearts. */
 export const PIKACHU_HOME_MS = 2_700;
 /** A key ends it from here on, and not before: he has landed, and they have seen who it is. */
-export const PIKACHU_SEEN_MS = 920;
+export const PIKACHU_SEEN_MS = 850;
 /** With less motion asked for, how long they are stood there. */
 export const PIKACHU_STILL_MS = 1_400;
-/** And with a key pressed. */
-export const PIKACHU_STILL_SEEN_MS = 450;
+/** And with a key pressed: they are stood there through all that follows, too. */
+export const PIKACHU_STILL_SEEN_MS = 180;
 
 /** The view on it: close enough for him to be the biggest thing in it, on every screen, with room for the three of them. */
 export const PIKACHU_ZOOM = 3;

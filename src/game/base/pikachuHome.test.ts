@@ -41,8 +41,8 @@ describe('PIKACHU comes home, on your head (Olly, 23 Dec 2026)', () => {
     expect(broughtDown(PIKACHU_LANDS_MS - 1)).toBe(PIKACHU_LANDS_MS - 1);
     expect(broughtDown(PIKACHU_HOME_MS)).toBe(PIKACHU_HOME_MS);
     // From the first press of somebody pressing all the way, to TEAM PLANET's film.
-    expect(PIKACHU_SEEN_MS - broughtDown(0)).toBeLessThanOrEqual(450);
-    expect(PIKACHU_SEEN_MS - PIKACHU_LANDS_MS).toBeGreaterThanOrEqual(300);
+    expect(PIKACHU_SEEN_MS - broughtDown(0)).toBeLessThanOrEqual(330);
+    expect(PIKACHU_SEEN_MS - PIKACHU_LANDS_MS).toBeGreaterThanOrEqual(200);
   });
 
   it('comes out of the sky onto their head, and is over hers at the end of it', () => {
