@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Move, Pokemon } from '../pokemon';
 import { MOVE_CATALOGUE, moveByIdentifier } from '../pokemon/moveCatalogue';
 import { getSpeciesById, PIDGEY } from '../pokemon/species';
-import { createTrainerBattleState, resolveTurn, slotRef, unitAt } from '../pokemon/battle/battleEngine';
+import { createTrainerBattleState, replacePlayerPokemon, resolveEnemyTurn, resolveTurn, slotRef, unitAt } from '../pokemon/battle/battleEngine';
 import { getTypeEffectiveness } from '../pokemon/battle/typeChart';
 import { createSeededRng } from '../run/rng';
 import { DEFAULT_HUNTER_TUNING, createHunterTrainer, HUNTER_TIERS } from './hunter';
@@ -146,6 +146,20 @@ describe("a hunter's first meeting with a save", () => {
     };
     expect(share(0)).toBeLessThan(0.65);
     expect(share(1)).toBeGreaterThan(0.9);
+  });
+
+  it('has AGATHA\'s ray muddle whoever is out, and calling them back clear their head', () => {
+    const [partner, bird] = facing(['bulbasaur', 8], ['pidgey', 2]);
+    const trainer = createHunterTrainer(0, false, { ...LORELEI, rivalId: 'agatha' }, [partner, bird]);
+    expect(trainer.party.map((each) => [each.base.id, each.level])).toEqual([['zubat', 2]]);
+    let state = resolveTurn(createTrainerBattleState(partner, trainer), [{ slot: 0, moveIndex: 0 }], () => 0.5).state;
+    expect(state.player.confusionTurns).toBeGreaterThan(0);
+    expect(trainer.party[0].moves.map((move) => [move.base.name, move.pp > 0])).toEqual([['Confuse Ray', false], ['Leech Life', true]]);
+    for (const next of [bird, partner]) {
+      state = resolveEnemyTurn(replacePlayerPokemon(state, next, 0).state, () => 0.5).state;
+      expect(state.player.pokemon).toBe(next);
+      expect(state.player.confusionTurns).toBe(0);
+    }
   });
 
   it('is won by a starter on its own pressing one button, three times in four at the worst', () => {

@@ -59,7 +59,8 @@ import type { CastCharacterDesignId } from './characterDesigns';
  * may bring something else to it (`firstMeeting`), because a fight that asks
  * nothing teaches a new player that fights ask nothing. Each asks one thing,
  * never the same one, and the answer is something the player already has:
- * LORELEI's is their PIDGEY, and BRUNO's their partner's other move.
+ * LORELEI's is their PIDGEY, BRUNO's their partner's other move, and AGATHA's
+ * calling the partner back.
  *
  * The other field that changes a fight is `temperament`: the five are
  * `ordinary`, and `GIOVANNI` below is the one `hard` hunter, who fights on a
@@ -318,6 +319,18 @@ export const HUNTER_RIVALS: readonly OrdinaryHunterRival[] = [
     // Her FireRed Arbok's Ekans, then poison and ghosts: the Gastly late,
     // because a Ghost is no fight for a team whose Pokemon only Tackle.
     escorts: ['ekans', 'koffing', 'grimer', 'gastly', 'venonat'],
+    // ZUBAT and an EKANS were six turns of the same button. Her ZUBAT opens on
+    // CONFUSE RAY, which never misses, and from there the partner hits itself
+    // every other time it is told to fight. Calling a Pokemon back clears its
+    // head: PIDGEY goes out, and the partner comes in again as good as new.
+    // One ray, because a second would catch PIDGEY. LEECH LIFE behind it and
+    // not ASTONISH, a Ghost's move that cannot touch PIDGEY: that is LORELEI's
+    // answer. Held to under a third of the partner's level, because the
+    // partner is the one doing the damage. Measured over 720 fights a starter
+    // at Lv 7 to 9: the first move all through wins every one, in 3.4, 2.8 and
+    // 3.4 turns for BULBASAUR, CHARMANDER and SQUIRTLE, from 6.8, 5.4 and 6.8,
+    // and the partner is down at the end of one in ten; calling it back, none.
+    firstMeeting: { species: 'zubat', opens: ['confuse-ray'], then: ['leech-life'], most: 0.3 },
     caught: ['AGATHA: "Hehehe! Is that pack for me? How kind!"', 'AGATHA: "That old duff OAK sent you out here alone? Hah!"'],
     lateCaught: ['AGATHA: "Hehehe! Out of time, child. Now you meet my nasty ones."', 'AGATHA: "Should\'ve gone home when the clock said so!"'],
     caughtAgain: ['AGATHA: "There you are, child! I wasn\'t finished. Hehehe!"'],
