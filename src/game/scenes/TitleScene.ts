@@ -588,9 +588,9 @@ export class TitleScene extends Phaser.Scene {
     }
   }
 
-  /** The two of them who run past, for SETTINGS to be opened over the title with them in it (`ui/roomFigures.ts`). */
+  /** The two of them who run past, for SETTINGS and HELP to be opened over the title with them in it (`ui/roomFigures.ts`). */
   public hereWithYou(): RoomPlace {
-    return { player: this.trainer?.texture.key, partner: this.partner?.texture.key, partnerDex: getSpeciesById(this.partnerSpecies)?.dexId };
+    return { player: this.trainer?.texture.key, partner: this.partner?.texture.key, partnerIs: getSpeciesById(this.partnerSpecies) };
   }
 
   private placeChase(since: number): void {

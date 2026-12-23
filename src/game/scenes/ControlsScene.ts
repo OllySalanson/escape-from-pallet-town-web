@@ -6,12 +6,14 @@ import { rumbleOffered, rumbleWith } from '../feel/rumble';
 import { mapTooltipsOn, setMapTooltips } from '../settings/mapTooltips';
 import { LOUDEST_MUSIC } from '../settings/musicVolume';
 import { rumbleOn, setRumble } from '../settings/rumbleSetting';
-import { KEY_GUIDE, type KeyGuideGroup } from '../input/keyGuide';
-import { MenuOverlay } from '../ui/MenuOverlay';
-import { escapeAttribute, pixelScreen, pixelWindow } from '../ui/pixelUi';
+import type { TouchShortcut } from '../input/touchShortcuts';
+import { menuOverTheGame } from '../ui/controlsBar';
+import { keysHere } from '../ui/helpRoom';
+import { HelpRoomPage } from '../ui/HelpRoomPage';
 import type { RoomPlace, StoodIn } from '../ui/roomFigures';
 import type { SettingsState } from '../ui/settingsRoom';
 import { SettingsRoomPage } from '../ui/SettingsRoomPage';
+import { shortcutsFrom } from '../ui/touchPad';
 
 /** Which of the controls bar's two screens is open. */
 export type ControlsView = 'help' | 'settings';
@@ -22,42 +24,20 @@ export interface ControlsSceneData {
   readonly openFeedback?: () => void;
   /** Puts back what the screen paused. */
   readonly onClose?: () => void;
-  /** Where the player is stood, for SETTINGS to be stood there too. */
+  /** Where the player is stood, to be stood there too. */
   readonly place?: RoomPlace;
-}
-
-/** A keycap as HELP draws it: each key of `Q E` its own cap. */
-function keycaps(keys: string): string {
-  return keys
-    .split(' ')
-    .map((key) => `<span class="cs-cap">${escapeAttribute(key)}</span>`)
-    .join('');
-}
-
-/** HELP: every key the game answers, a card for each place it works. */
-export function helpBody(guide: readonly KeyGuideGroup[] = KEY_GUIDE): string {
-  const cards = guide.map((group) =>
-    pixelWindow(
-      `<ul class="cs-keys">${group.keys
-        .map((key) => `<li class="cs-key">${keycaps(key.keys)}<span class="cs-does">${escapeAttribute(key.does)}</span></li>`)
-        .join('')}</ul>`,
-      { heading: group.title, className: 'cs-group' },
-    ),
-  );
-  // One pane that is read on with the arrows where it is taller than the
-  // window (`data-reads`, `MenuOverlay`): in an 800x600 window the four cards
-  // were cut through their rows, and the last keys of each could not be reached.
-  return `<main class="px-body cs-help-layout"><div class="px-scroll cs-help" data-reads>${cards.join('')}</div></main>`;
+  /** The keys the screen under it answers, for HELP. */
+  readonly keys?: readonly TouchShortcut[];
 }
 
 /**
- * The controls bar's two screens (`ui/controlsBar.ts`): HELP, every key the
- * game answers, and SETTINGS, which is a place with a radio in it
- * (`ui/SettingsRoomPage.ts`). Opened over the game, which is paused under it
+ * The controls bar's two screens (`ui/controlsBar.ts`), both of them places:
+ * HELP is a keyboard on the ground (`ui/HelpRoomPage.ts`), and SETTINGS has a
+ * radio in it (`ui/SettingsRoomPage.ts`). Opened over the game, which is paused under it
  * as it is under FEEDBACK (`openControlsScreen`), and closed with the X or ESC.
  */
 export class ControlsScene extends Phaser.Scene {
-  private overlay: MenuOverlay | undefined;
+  private help: HelpRoomPage | undefined;
   private settings: SettingsRoomPage | undefined;
   private data_: ControlsSceneData = { view: 'help' };
 
@@ -70,42 +50,19 @@ export class ControlsScene extends Phaser.Scene {
     const forget: (() => void)[] = [];
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       forget.forEach((each) => each());
-      this.overlay?.destroy();
-      this.overlay = undefined;
+      this.help?.destroy();
+      this.help = undefined;
       this.settings?.destroy();
       this.settings = undefined;
     });
     if (data.view === 'help') {
-      this.openHelp();
+      this.help = new HelpRoomPage(this, data.place ?? {}, keysHere(data.keys ?? [], fullScreenOffered(document)), () => this.close());
       return;
     }
     const page = new SettingsRoomPage(this, data.place ?? {}, { read: howItIsSet, change: (thing) => this.change(thing), close: () => this.close() });
     this.settings = page;
     // ALT ENTER works under it, and so do a phone's own two buttons.
     forget.push(audioManager.onMuteChange(() => page.refresh()), onFullScreenChange(document, () => page.refresh()));
-  }
-
-  private openHelp(): void {
-    const overlay = new MenuOverlay(this, 'controls-menu pixel-ui', (event) => this.handleKey(event));
-    overlay.root.addEventListener('click', (event) => (event.target as Element | null)?.closest('[data-close]') && this.close());
-    this.overlay = overlay;
-    overlay.root.setAttribute('aria-label', 'Help');
-    overlay.root.classList.add('wood-floor');
-    overlay.root.innerHTML = pixelScreen({ title: 'Help', aside: 'Every key', close: { attribute: 'data-close' }, body: helpBody(), hints: 'ARROWS read · ESC back' });
-    // HELP has nothing to choose, and a screen never starts its cursor on the
-    // way out, so it starts with none: ESC and the X still close it. Measured
-    // now, with no cursor to wait for: a pane taller than the window gets its
-    // MORE strip and becomes the stop the arrows read on from.
-    overlay.layout();
-  }
-
-  private handleKey(event: KeyboardEvent): void {
-    if (event.key === 'Escape') {
-      event.preventDefault();
-      this.close();
-    } else if (this.overlay?.moveCursor(event.key)) {
-      event.preventDefault();
-    }
   }
 
   /** One press on one of the things in SETTINGS. */
@@ -179,6 +136,9 @@ export function openControlsScreen(game: ControlsGame, view: ControlsView, openF
     return;
   }
   const cursor = document.activeElement;
+  // Asked before it is stopped: a scene that is paused has no keys.
+  const running = scenes.getScenes(true);
+  const keys = menuOverTheGame(running) ? [] : shortcutsFrom(running);
   const paused = scenes
     .getScenes(true)
     .map((scene) => scene.sys.settings.key)
@@ -190,7 +150,8 @@ export function openControlsScreen(game: ControlsGame, view: ControlsView, openF
   const data: ControlsSceneData = {
     view,
     openFeedback,
-    ...(view === 'settings' ? { place: whereYouAre(scenes) } : {}),
+    keys,
+    place: whereYouAre(scenes),
     onClose: () => {
       for (const key of paused) {
         if (scenes.isPaused(key)) {

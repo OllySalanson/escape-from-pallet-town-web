@@ -3,7 +3,7 @@ import { PARTNER_FRAME, partnerFrame } from '../base/partner';
 import type { GroundTile, Put } from '../base/roomGround';
 import type { Feet } from '../base/roomMeasures';
 import type { Direction } from '../movement/gridMovement';
-import { CHARACTER_FRAME_HEIGHT, CHARACTER_FRAME_WIDTH, getIdleFrame } from '../playerFrames';
+import { CHARACTER_FRAME_HEIGHT, CHARACTER_FRAME_WIDTH, getIdleFrame, getWalkFrames } from '../playerFrames';
 
 /**
  * Whoever is stood in a painted room as they are out there: you in what you
@@ -16,8 +16,8 @@ export interface RoomPlace {
   readonly ground?: GroundTile;
   readonly player?: string;
   readonly partner?: string | null;
-  /** Their partner's number in the Pokédex, for its cry. */
-  readonly partnerDex?: number;
+  /** Their partner's number in the Pokédex, for its cry, and the name it answers to. */
+  readonly partnerIs?: { readonly dexId: number; readonly name: string };
   /** There is a lot of white behind it - a fight's plates and its menu - so it is put further into the dark. */
   readonly crowded?: boolean;
 }
@@ -88,7 +88,7 @@ function sheetOf(textures: Phaser.Textures.TextureManager | undefined, key: stri
   const canvas = Object.assign(document.createElement('canvas'), { width: image.width, height: image.height });
   canvas.getContext('2d')?.drawImage(image, 0, 0);
   const columns = Math.floor(image.width / width);
-  return { url: canvas.toDataURL(), columns, width, height, sheetHeight: image.height, frame: frame ?? ((facing) => getIdleFrame(facing, columns)) };
+  return { url: canvas.toDataURL(), columns, width, height, sheetHeight: image.height, frame: frame ?? ((facing, pose = 0) => (pose ? getWalkFrames(facing, columns)[0] : getIdleFrame(facing, columns))) };
 }
 
 /** The player in the clothes they have on, and whoever is at their heel. */

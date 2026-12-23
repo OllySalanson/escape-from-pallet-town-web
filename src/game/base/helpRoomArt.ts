@@ -1,4 +1,5 @@
-import { mixed, paintLitGround, shadeUnder, type GroundTile, type LitGround, type Put, type Rgb } from './roomGround';
+import { mixed, paintLitGround, type GroundTile, type LitGround, type Put, type Rgb } from './roomGround';
+import type { Direction } from '../movement/gridMovement';
 import type { Box, Feet } from './roomMeasures';
 
 /**
@@ -44,14 +45,14 @@ export const FLOOR_KEYS: readonly FloorKey[] = [
   key('ShiftLeft', '', 0, DOWN * 2, 48),
   ...letters('ZXCVBNM', 50, DOWN * 2),
   key('Comma', '', 232, DOWN * 2, 32),
-  key('ArrowUp', '^', 266, DOWN * 2),
+  key('ArrowUp', '', 266, DOWN * 2),
   key('ShiftRight', '', 292, DOWN * 2),
   key('ControlLeft', '', 0, DOWN * 3, 30),
   key('AltLeft', 'ALT', 32, DOWN * 3, 38),
   key('Space', 'SPACE', 72, DOWN * 3, 166),
-  key('ArrowLeft', '<', 240, DOWN * 3),
-  key('ArrowDown', 'v', 266, DOWN * 3),
-  key('ArrowRight', '>', 292, DOWN * 3),
+  key('ArrowLeft', '', 240, DOWN * 3),
+  key('ArrowDown', '', 266, DOWN * 3),
+  key('ArrowRight', '', 292, DOWN * 3),
 ];
 export const BOARD = { wide: 316, tall: DOWN * 4 - GAP } as const;
 
@@ -131,8 +132,8 @@ const RED: Rgb = [214, 60, 56];
 const GOLD: Rgb = [240, 196, 84];
 const SKY: Rgb = [136, 200, 240];
 
-/** The ground, the tray the keys are in, and your own shade. */
-export function paintHelpRoom(into: Uint8ClampedArray, room: HelpRoom, tile: GroundTile | undefined, you: boolean): void {
+/** The ground, and the tray the keys are in. Nobody has a shade of their own on it: they do not stay where they are. */
+export function paintHelpRoom(into: Uint8ClampedArray, room: HelpRoom, tile: GroundTile | undefined): void {
   paintLitGround(into, room, tile);
   const { width, height, board } = room;
   // The tray: a shade round it on the ground, a dark edge, and darker between the keys.
@@ -154,10 +155,6 @@ export function paintHelpRoom(into: Uint8ClampedArray, room: HelpRoom, tile: Gro
       into.set([...ink, 255], at);
     }
   }
-  if (you) {
-    shadeUnder(into, room, room.you, 7);
-    shadeUnder(into, room, room.partner, 8);
-  }
 }
 
 /** How a key is just now: one that does something here, one that is not for here, and either with somebody stood on it. */
@@ -166,10 +163,15 @@ export interface KeyLook {
   readonly down: boolean;
   /** A mouse is on it, or it is the one the foot is about. */
   readonly looked: boolean;
+  /** Which way it points, for one of the four that do. */
+  readonly points?: Direction;
 }
 
+/** Up; the others are it turned round. */
+const POINTS: readonly string[] = ['...#...', '..###..', '.#####.', '#######', '..###..', '..###..', '..###..'];
+
 /** One key into a picture of its own, `wide` across and as tall as a key is with its front: four bytes a pixel. */
-export function paintKey(into: Uint8ClampedArray, wide: number, { live, down, looked }: KeyLook): void {
+export function paintKey(into: Uint8ClampedArray, wide: number, { live, down, looked, points }: KeyLook): void {
   into.fill(0);
   const put: Put = (x, y, [r, g, b]) => void (x >= 0 && x < wide && into.set([r, g, b, 255], (y * wide + x) * 4));
   // Up, its face is at the top and its front is seen; down, or never up, it is in the tray.
@@ -189,6 +191,15 @@ export function paintKey(into: Uint8ClampedArray, wide: number, { live, down, lo
     for (let x = 1; x < wide - 1; x += 1) {
       put(x, y, y === KEY_FACE + KEY_FRONT - 1 ? edge : live ? [176, 160, 128] : [62, 56, 68]);
     }
+  }
+  if (points) {
+    const [left, top, last] = [Math.floor(wide / 2) - 4, 7 + sunk, POINTS.length - 1];
+    POINTS.forEach((row, j) => [...row].forEach((each, i) => {
+      const [x, y] = { up: [i, j], down: [i, last - j], left: [j, i], right: [last - j, i] }[points];
+      if (each === '#') {
+        put(left + x, top + y, live ? INK : [128, 120, 138]);
+      }
+    }));
   }
 }
 

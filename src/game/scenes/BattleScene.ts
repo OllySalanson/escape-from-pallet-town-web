@@ -6609,12 +6609,12 @@ export class BattleScene extends Phaser.Scene {
   /** What a screen opened over the fight stands on, and who with: whoever is in it for you (`ui/roomFigures.ts`). */
   public hereWithYou(): RoomPlace {
     const { runSession } = this;
-    const { id, dexId } = this.state.player.pokemon.base;
+    const { base } = this.state.player.pokemon;
     return {
       ground: this.groundUnderfoot(),
       player: lookTexture(this, readLook(runSession?.look), runSession?.packItemId, runSession?.honours),
-      partner: isFollowerSpecies(id) ? followerTextureKey(id) : null,
-      partnerDex: dexId,
+      partner: isFollowerSpecies(base.id) ? followerTextureKey(base.id) : null,
+      partnerIs: base,
       crowded: true,
     };
   }

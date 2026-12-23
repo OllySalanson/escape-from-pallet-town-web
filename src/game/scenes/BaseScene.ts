@@ -13249,7 +13249,7 @@ export class BaseScene extends Phaser.Scene {
       ground: groundTileRound(this.textures, sources, { ground: layers.ground.tiles, overlay: layers.overlay.tiles }, this.currentTile, (x, y) => this.collision[y]?.[x] === false),
       player: this.playerTexture,
       partner: this.partner?.figureTexture,
-      partnerDex: this.partner ? getSpeciesById(this.partner.species)?.dexId : undefined,
+      partnerIs: this.partner ? getSpeciesById(this.partner.species) : undefined,
     };
   }
 
