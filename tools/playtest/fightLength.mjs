@@ -35,7 +35,8 @@
 // send out the next of the team who can stand, with it confused they do the same and
 // call it back out the turn after, and they drink the POTION sooner with it asleep
 // and nobody to send, or on a turn the foe has to rest. With the foe's DEFENSE up they
-// throw what does not have to get through it, LEECH SEED with the rest. Every result counts `presses` by
+// throw what does not have to get through it, LEECH SEED with the rest; and with
+// `--learns` they throw the first attack in the list until it goes up. Every result counts `presses` by
 // what was chosen, and `buttons`, how many different things that was. `--one-button`
 // never opens the bag and throws the first attack in the list every time, which is
 // what pressing OK all through throws. `--shoot-answer` photographs the menu the first
@@ -76,6 +77,7 @@ const hunter = option('hunter', '');
 const filming = args.includes('--film');
 const answers = args.includes('--answers');
 const oneButton = args.includes('--one-button');
+const learns = args.includes('--learns');
 const names = hunter ? [hunter.toUpperCase()] : wild.length > 0 ? wild.map(([id, at]) => `WILD ${id.toUpperCase()} ${at}`) : option('trainers', 'HIKER PELL').split(',');
 mkdirSync(out, { recursive: true });
 
@@ -174,7 +176,7 @@ try {
       mode: said.mode, line: said.message?.text ?? '', whole: said.message?.complete ?? false, asks: battle.dialog?.prompting !== false,
       cursor: battle.selectedCommand, best: scores.indexOf(Math.max(...scores)), commands: said.commands ?? [],
       asleep: said.yours?.status === 'sleep', confused: (battle.state.player.confusionTurns ?? 0) > 0, resting: battle.state.enemy?.pendingMove?.kind === 'recharge',
-      first: Math.max(0, (said.moves ?? []).findIndex((move) => move.power > 0 && move.pp > 0)), moves: (said.moves ?? []).map((move) => move.name), foe: said.foe?.name,
+      curled: (battle.state.enemy?.statStages?.defense ?? 0) > 0, first: Math.max(0, (said.moves ?? []).findIndex((move) => move.power > 0 && move.pp > 0)), moves: (said.moves ?? []).map((move) => move.name), foe: said.foe?.name,
       out: said.yours?.name, team: battle.party.pokemon.map((each) => ({ name: each.name, able: each.currentHp > 0, asleep: each.primaryStatus === 'sleep' })),
       hurt: (said.yours?.hp ?? 1) / (said.yours?.maxHp ?? 1), turns: battle.state.turnsPlayed ?? 0, outcome: said.outcome,
     };
@@ -272,7 +274,8 @@ try {
           await pick(sending && roster >= 0 ? roster : thirsty ? item : 0);
         } else if (seen.mode === 'moves') {
           if (args.includes('--shoot-moves') && !shot.has('moves')) await shoot('moves');
-          const row = oneButton ? seen.first : Math.max(0, seen.best);
+          if (seen.curled && args.includes('--shoot-answer') && !shot.has('answer')) await shoot('answer');
+          const row = oneButton || (learns && !seen.curled) ? seen.first : Math.max(0, seen.best);
           chose(seen.moves[row]);
           await pick(row);
         } else if (seen.mode === 'party' && sending) {
