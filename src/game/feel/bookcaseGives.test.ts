@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CASE_PX, DOORWAY, givesAt, GIVEN_MS, HITS_MS, LIGHT_MS, SHOVES, shoveMeets, shovingAt, SWUNG_PX, THUD_MS } from './bookcaseGives';
+import { CASE_PX, DOORWAY, givesAt, GIVEN_MS, HITS_MS, LIGHT_MS, NOBODY_FROM_MS, SHOVES, shoveMeets, shovingAt, SWUNG_PX, THUD_MS } from './bookcaseGives';
 
 const FROM = { x: -8, y: 48 };
 const every = (until: number): number[] => Array.from({ length: Math.ceil(until / 10) }, (_, index) => index * 10);
@@ -42,9 +42,10 @@ describe('the bookcase that sticks', () => {
     });
   });
 
-  it("gives to MARLOW's shoulder where nobody is at the player's heel", () => {
+  it("gives to MARLOW's shoulder where nobody is at the player's heel, who has nobody to get out of the way of", () => {
+    expect(givesAt(NOBODY_FROM_MS, null)).toMatchObject({ it: null, lean: 0, aside: 0, wide: CASE_PX });
     expect(givesAt(HITS_MS, null)).toMatchObject({ it: null, lean: 4 });
-    expect(givesAt(GIVEN_MS, null)).toMatchObject({ it: null, wide: SWUNG_PX, lit: true });
+    expect(givesAt(GIVEN_MS, null)).toMatchObject({ it: null, wide: SWUNG_PX, aside: 0, lit: true });
   });
 
   it('takes under two seconds', () => {

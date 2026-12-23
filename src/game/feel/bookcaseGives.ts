@@ -51,6 +51,8 @@ const BACKS_OFF_PX = 12;
 const RUNS_AT_MS = 380;
 const LEAPS_MS = 480;
 export const HITS_MS = 760;
+/** With nobody to wait for, MARLOW is up against it again this far in. */
+export const NOBODY_FROM_MS = 420;
 /** Over your head. */
 const LEAP_PX = 24;
 const STEPS_ASIDE_MS = 240;
@@ -134,7 +136,7 @@ export function givesAt(ms: number, from: Point | null): GivesNow {
   return {
     it: from && ranAt(ms, from),
     lean: from ? hopped(ms - HITS_MS - 40) : Math.round(LEAN_PX * leaning(ms - HITS_MS + LEAN_MS)),
-    aside: held(ms / STEPS_ASIDE_MS),
+    aside: from ? held(ms / STEPS_ASIDE_MS) : 0,
     wide: caseAt(ms - HITS_MS),
     dust: dustOut(ms - HITS_MS),
     lit: ms >= LIGHT_MS,

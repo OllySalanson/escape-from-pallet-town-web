@@ -3,7 +3,7 @@ import { audioManager } from '../audio/AudioManager';
 import { LIBRARY_PIECES, LIBRARY_SHEET_SOURCE } from '../base/librarySheet';
 import { partnerFrame, PARTNER_FEET_PIXEL_Y, PARTNER_FRAME } from '../base/partner';
 import type { Point } from '../base/partnerSendOut';
-import { ARCH, CASE_PX, givesAt, GIVEN_MS, HITS_MS, LIGHT_MS, shoveMeets, SHOVES, shovingAt, STANDS_OPEN_MS, SWUNG_PX, THUD_MS, type Grain } from '../feel/bookcaseGives';
+import { ARCH, CASE_PX, givesAt, GIVEN_MS, HITS_MS, LIGHT_MS, NOBODY_FROM_MS, shoveMeets, SHOVES, shovingAt, STANDS_OPEN_MS, SWUNG_PX, THUD_MS, type Grain } from '../feel/bookcaseGives';
 import type { GridPosition } from '../movement/gridMovement';
 import { atRow, FIGURE_BAND, FLOOR_FURNITURE_DEPTH } from '../world/depths';
 import { TILE_SIZE } from '../worldMap';
@@ -11,6 +11,8 @@ import { FRIEND_MIDDLE_Y } from './NewFriend';
 
 const DUST_INK = 0xe8dcc0;
 const LIGHT_INK = 0xf8d878;
+/** Over all of the room behind until somebody finds the light: a lamp in there is in the case's own picture. */
+const UNLIT_INK = 0x101020;
 /** The light on the boards before the arch, a row of steps wider as it comes. */
 const SPILL = [
   { out: 0, high: 5, alpha: 0.42 },
@@ -89,9 +91,9 @@ export class BookcaseGives {
 
   /** The last of his words has been read. */
   public gives(): void {
-    this.givesMs = this.still ? GIVEN_MS - STANDS_OPEN_MS : 0;
+    this.givesMs = this.still ? GIVEN_MS - STANDS_OPEN_MS : this.shown.partner ? 0 : NOBODY_FROM_MS;
     this.shown.partner?.hide();
-    this.drawGiving(this.givesMs);
+    this.drawGiving(this.still ? GIVEN_MS : this.givesMs);
   }
 
   /** False once it stands open and has been seen to. */
@@ -112,7 +114,7 @@ export class BookcaseGives {
     const was = this.givesMs;
     this.givesMs += deltaMs;
     this.sound(was, this.givesMs);
-    this.drawGiving(this.givesMs);
+    this.drawGiving(this.still ? GIVEN_MS : this.givesMs);
     return this.givesMs < GIVEN_MS;
   }
 
@@ -138,7 +140,7 @@ export class BookcaseGives {
     if (passed(HITS_MS)) {
       audioManager.play('barrierLifts');
       audioManager.play('arenaDoors');
-      this.scene.cameras.main.shake(130, 0.004);
+      this.scene.cameras.main.shake(130, 0.0025);
     }
     if (this.shown.partner && passed(THUD_MS)) {
       audioManager.play('landThud');
@@ -180,12 +182,14 @@ export class BookcaseGives {
     this.light.clear();
     if (now.lit) {
       this.drawLight();
+    } else if (now.wide < CASE_PX) {
+      this.glow.fillStyle(UNLIT_INK, 0.82).fillRect(this.left + ARCH.x, this.top + ARCH.y, ARCH.wide, ARCH.high);
     }
     this.drawDust(now.dust);
   }
 
   private drawLight(): void {
-    this.glow.fillStyle(LIGHT_INK, 0.5).fillRect(this.left + ARCH.x, this.top + ARCH.y, ARCH.wide, ARCH.high);
+    this.glow.fillStyle(LIGHT_INK, 0.34).fillRect(this.left + ARCH.x, this.top + ARCH.y, ARCH.wide, ARCH.high);
     let y = this.top + CASE_PX;
     for (const { out, high, alpha } of SPILL) {
       this.light.fillStyle(LIGHT_INK, alpha).fillRect(this.left + ARCH.x - out, y, ARCH.wide + out * 2, high);
