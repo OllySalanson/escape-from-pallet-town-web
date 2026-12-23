@@ -1,7 +1,7 @@
 import type Phaser from 'phaser';
 import { audioManager } from '../audio/AudioManager';
 import { PARTNER_FEET_PIXEL_Y, PARTNER_FRAME, followerTextureKey, partnerFrame } from '../base/partner';
-import type { Direction, GridPosition } from '../movement/gridMovement';
+import { DIRECTION_DELTAS, type Direction, type GridPosition } from '../movement/gridMovement';
 import { TILE_SIZE } from '../worldMap';
 import { FIGURE_BAND, WATCH_SHADING_DEPTH, atRow } from './depths';
 import { PlanetCat, lookingAt } from './planetCat';
@@ -28,9 +28,10 @@ const TAIL_MS = 170;
 const STRIDES = 2;
 /** How long it is before its feet are heard again. */
 const PATTER_MS = 224;
-/** The top of a MEOWTH's head over its feet, and how high it holds a sandwich. */
+/** The top of a MEOWTH's head over its feet, how high a sandwich sits on it, and how far in front of its middle that is seen from the side. */
 const HEAD_UP = 19;
-const SANDWICH_UP = 27;
+const SANDWICH_UP = 18;
+const SANDWICH_FORWARD = 5;
 
 export interface PlanetHatOptions {
   readonly hat: PlanetHat;
@@ -146,7 +147,9 @@ export class PlanetHatView {
   private comesOff(run: HatRun, into: 'you' | 'partner' | 'giddy'): void {
     this.dropMarks();
     this.satMs = 0;
-    this.sat = into === 'giddy' ? run.next : run.tile;
+    // Never on the tile the player is on, where nobody would see it.
+    const { x, y } = this.options.player();
+    this.sat = into === 'giddy' || (run.tile.x === x && run.tile.y === y) ? run.next : run.tile;
     audioManager.play('bump');
     this.options.hatOff(run.tile, into);
   }
@@ -169,7 +172,7 @@ export class PlanetHatView {
       this.sandwich
         ?.setVisible(!cat.gone)
         .setAlpha(cat.sprite.alpha)
-        .setPosition(cat.sprite.x + PARTNER_FRAME / 2, cat.sprite.y + PARTNER_FEET_PIXEL_Y - SANDWICH_UP)
+        .setPosition(cat.sprite.x + PARTNER_FRAME / 2 + DIRECTION_DELTAS[cat.facing].x * SANDWICH_FORWARD, cat.sprite.y + PARTNER_FEET_PIXEL_Y - SANDWICH_UP)
         .setDepth(cat.sprite.depth + 0.0003);
       return;
     }

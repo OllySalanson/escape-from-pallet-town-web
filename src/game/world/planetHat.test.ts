@@ -145,7 +145,8 @@ describe('MEOWTH in the SUN HAT, round the picnic (the last mission, 23 Dec 2026
     for (const way of [1, -1, 0] as const) {
       const [smooth, slow] = [16, 100].map((frame) => played({ from: 6, way, frame }));
       expect(slow.run.ended).toBe(smooth.run.ended);
-      expect(Math.abs(slow.ms - smooth.ms)).toBeLessThan(400);
+      // One tile further behind it is caught up with half a second later.
+      expect(Math.abs(slow.ms - smooth.ms)).toBeLessThan(700);
     }
   });
 

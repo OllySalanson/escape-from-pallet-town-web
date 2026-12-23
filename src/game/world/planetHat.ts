@@ -122,7 +122,7 @@ const facingTo = (from: GridPosition, to: GridPosition): Direction =>
  */
 export class HatRun {
   private readonly ring: readonly GridPosition[];
-  private readonly way: 1 | -1;
+  private way: 1 | -1;
   private at: number;
   private steps = 0;
   private stepMs = 0;
@@ -177,6 +177,9 @@ export class HatRun {
     this.ms += deltaMs;
     if (before < BOLTS_AT_MS && this.startledBy(around.player)) {
       this.ms = Math.max(this.ms, BOLTS_AT_MS);
+      if ([around.player.at, around.player.to].some((tile) => tile !== null && same(tile, this.next))) {
+        this.way = this.way === 1 ? -1 : 1;
+      }
       return;
     }
     let left = this.ms - Math.max(before, BOLTS_AT_MS);
@@ -205,12 +208,12 @@ export class HatRun {
     return this.ms > PEEPS_AT_MS && [at, to].some((tile) => tile !== null && Math.abs(tile.x - this.tile.x) + Math.abs(tile.y - this.tile.y) <= 1);
   }
 
-  /** Whether it has run into somebody: stood on the tile it is stepping to, stepping to it from the other side, or on to its own. */
+  /** Whether it has run into somebody: stood on the tile it is stepping to or on its own, or stepping to the one it is nearly on. */
   private meets({ player, partner }: InTheWay): boolean {
     const [on, next] = [this.tile, this.next];
-    // On to the tile it is just leaving is only close behind it.
-    const [leaving, there] = [this.stepMs >= HAT_STEP_MS / 2, player.to];
-    if (same(player.at, next) || same(player.at, on) || (there !== null && ((!leaving && same(there, on)) || (leaving && same(there, next))))) {
+    // Stepping on to the tile it is on is only close behind it: it is quicker, and gone by the time they are there.
+    const arriving = this.stepMs >= HAT_STEP_MS / 2;
+    if (same(player.at, next) || same(player.at, on) || (arriving && player.to !== null && same(player.to, next))) {
       this.stopped = 'you';
     } else if (partner && same(partner, next)) {
       this.stopped = 'partner';

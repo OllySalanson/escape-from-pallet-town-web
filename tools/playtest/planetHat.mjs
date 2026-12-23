@@ -68,11 +68,12 @@ try {
       if (!['lying', 'getting up', 'running'].includes(after.doing)) failures.push(`it was not there after a reload: ${after.doing}`);
     }
     const ring = [[-1, -1], [0, -1], [1, -1], [1, 0], [1, 1], [1, 2], [0, 2], [-1, 2], [-1, 1], [-1, 0]].map(([x, y]) => ({ x: hat.position.x + x, y: hat.position.y + y }));
-    const goes = await world('b.planetHat.run?.way ?? 1');
     let ms = 0;
     for (; ms < 9000 && ['lying', 'getting up', 'running'].includes((await up()).doing); ms += every) {
       const at = await world('({ x: (b.targetTile ?? b.currentTile).x, y: (b.targetTile ?? b.currentTile).y })');
       const on = ring.findIndex((tile) => tile.x === at.x && tile.y === at.y);
+      // Startled, it may turn about before it goes.
+      const goes = await world('b.planetHat.run?.way ?? 1');
       let next = null;
       if (way === 'leave') next = 'down';
       else if (way !== 'stand' && on < 0) next = (await look(ring.reduce((best, tile) => (Math.hypot(tile.x - at.x, tile.y - at.y) < Math.hypot(best.x - at.x, best.y - at.y) ? tile : best)))).way;
