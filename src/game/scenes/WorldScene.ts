@@ -520,7 +520,7 @@ import { routeDistances, stepDistances, type StepCosts } from '../world/mapStruc
 import { compassStepCosts } from '../world/compassRoute';
 import { districtAt, districtsForMap, weatherAt } from '../world/districts';
 import { stepDirection } from '../world/npcIdle';
-import { brimRuns, type MapLayers } from '../world/tiles';
+import { brimRuns, type MapLayers, type TileLayer } from '../world/tiles';
 import { chunkKey, chunkTiles, occupiedChunks, LAYER_CHUNK_TILES, type LayerChunk } from '../world/layerChunks';
 import { ChunkStream, type TileRect } from '../world/chunkStream';
 import {
@@ -663,6 +663,8 @@ import { wantedPosterTexture } from '../base/wantedPostersView';
 import { HOLE_AFTER, HOLE_SAYS, holeTiles, type PlanetHole } from '../world/planetHole';
 import { HONESTY_BOX, HONESTY_NOTE, bounceTiles, type PlanetBounce } from '../world/planetBounce';
 import { PlanetBounceView } from '../world/planetBounceView';
+import { DOWN_AT_MS, HERMIT_HUT_TEXTURE, hutTiles, type HermitHut } from '../world/hermitHut';
+import { HermitHutView } from '../world/hermitHutView';
 import { PLANET_HAT_TEXTURE, getsUp, rugTiles, type PlanetHat } from '../world/planetHat';
 import { PlanetHatView } from '../world/planetHatView';
 import { PLANET_HOLE_TEXTURE, PlanetHoleView } from '../world/planetHoleView';
@@ -2132,6 +2134,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   private planetCrows: PlanetScarecrowsView | undefined;
   private planetBounce: PlanetBounceView | undefined;
   private planetHat: PlanetHatView | undefined;
+  private hermitHut: HermitHutView | undefined;
   private standoffWatch: { readonly shading: readonly Phaser.GameObjects.GameObject[]; readonly caption: number } | undefined;
   /** How long the player has stood without a step or a turn, and the tile and facing they have stood with (`countStandingStill`). */
   private stoodStillMs = 0;
@@ -2265,6 +2268,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.planetCrows = undefined;
     this.planetBounce = undefined;
     this.planetHat = undefined;
+    this.hermitHut = undefined;
     this.planetCat = null;
     this.standoffWatch = undefined;
     this.reactions = null;
@@ -4621,7 +4625,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     for (const [name, layer, depth] of [
       ['ground', layers.ground, atRow(TERRAIN_DEPTH, 0)],
       ['overlay', layers.overlay, atRow(TERRAIN_DEPTH, 1)],
-      ['detail', layers.detail, atRow(TERRAIN_DEPTH, 2)],
+      ['detail', this.withoutTheHut(layers.detail), atRow(TERRAIN_DEPTH, 2)],
       ['canopy', layers.canopy, CANOPY_BAND],
       ['brim', layers.brim, CANOPY_BAND],
     ] as const) {
@@ -5236,7 +5240,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    */
   private streetHushed(): boolean {
     return (
-      this.isWarping || this.pendingHubTransition || this.trainerPrompt !== undefined || this.dialogBox.visible || this.landingBreathMs !== undefined || this.planetHasTheStage() || this.isHunted() || this.runSession?.manager.isEnraged === true
+      this.isWarping || this.pendingHubTransition || this.trainerPrompt !== undefined || this.dialogBox.visible || this.landingBreathMs !== undefined || this.planetHasTheStage() || this.hermitHut?.playing === true || this.isHunted() || this.runSession?.manager.isEnraged === true
     );
   }
 
@@ -5259,6 +5263,13 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    */
   private sayWhatWasFound(said: readonly string[]): void {
     this.dialogBox.showMessages([...said]);
+    if (this.bringTheHouseDown()) {
+      if (!this.reducedMotion) {
+        // Seen to come down, and then read about.
+        this.dialogBox.comeInAfter(DOWN_AT_MS);
+      }
+      return;
+    }
     const view = this.cameras?.main?.worldView;
     if (this.planetHasTheStage() || (view && this.planetFigures().some(({ x, y }) => view.contains(x, y)))) {
       this.dialogBox.comeInAfter(THEIRS_FIRST_MS);
@@ -5812,7 +5823,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.createLedgeLabels();
     this.idleFigures = [...createIdleFigures(this.currentMap.entities, Math.random), ...this.pursuerFromTheFight()];
     for (const entity of this.currentMap.entities) {
-      if (this.wasMet(entity) || this.racerAway(entity)) {
+      if (this.wasMet(entity) || this.racerAway(entity) || this.inTheBath(entity)) {
         continue;
       }
       if (entity.kind === 'sign') {
@@ -5878,6 +5889,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.createPlanetScarecrows();
     this.createPlanetBounce();
     this.createPlanetHat();
+    this.createHermitHut();
     this.createGuardReaches();
 
     this.createHunterSprite();
@@ -6552,6 +6564,68 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     });
   }
 
+  /** The hut that is stood on the LIBRARY BOOK, on this map, if this raid is out for it (`world/hermitHut.ts`). */
+  private hutHere(): HermitHut | undefined {
+    const hut = this.runSession?.plan?.hermitHut;
+    return hut?.mapId === this.currentMap.id ? hut : undefined;
+  }
+
+  /** Whose hut it is, who is in it with the door shut. */
+  private inTheBath(entity: WorldEntity): boolean {
+    return this.hutHere()?.hermit === entity.id;
+  }
+
+  /** The map's own picture of the hut comes off the map while it has one of its own to come to bits in. */
+  private withoutTheHut(layer: TileLayer): TileLayer {
+    const hut = this.hutHere();
+    if (!hut || !this.textures?.exists(HERMIT_HUT_TEXTURE)) {
+      return layer;
+    }
+    const off = hutTiles(hut.position);
+    return { ...layer, tiles: layer.tiles.map((row, y) => (off.some((tile) => tile.y === y) ? row.map((tile, x) => (off.some((each) => each.x === x && each.y === y) ? -1 : tile)) : row)) };
+  }
+
+  /** The hut, on the book and with somebody in it, or with the front of it on the grass. */
+  private createHermitHut(): void {
+    const hut = this.hutHere();
+    if (!hut || !this.textures?.exists(HERMIT_HUT_TEXTURE)) {
+      return;
+    }
+    const book = this.standoffThing()?.id ?? '';
+    // It is drawn under the corner of the house, and not lying there for a pack.
+    this.lootSprites.get(book)?.setVisible(false);
+    this.hermitHut = new HermitHutView(this, {
+      hut,
+      after: this.collectedLootIds.has(book),
+      player: () => this.currentTile,
+      raiseMark: (tile) => this.raiseMarkOver(tile),
+      onDown: () => {
+        this.cameras.main.shake(120, 0.004);
+        this.partner?.hop();
+      },
+      still: this.reducedMotion,
+    });
+  }
+
+  /** The book had, the house comes down off it: whether it has only now begun to. */
+  private bringTheHouseDown(): boolean {
+    const hut = this.hermitHut;
+    if (!hut?.waiting || !this.collectedLootIds.has(this.standoffThing()?.id ?? '')) {
+      return false;
+    }
+    hut.comeDown();
+    return true;
+  }
+
+  private tendHermitHut(deltaMs: number, view: Phaser.Geom.Rectangle, quiet: boolean): void {
+    if (!this.hermitHut) {
+      return;
+    }
+    this.bringTheHouseDown();
+    const reading = this.heldUp !== null && this.dialogBox.visible;
+    this.hermitHut.update(deltaMs, { quiet, reading }, view, () => [...this.callKeepsClear(), ...offScreenSides(view)]);
+  }
+
   /** The hat gets up as somebody comes, and it is off round the rug until it has run into them. */
   private tendPlanetHat(deltaMs: number, session: ActiveRunSession, quiet: boolean): void {
     const [hat, shown] = [this.hatHere(), this.planetHat];
@@ -6876,6 +6950,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.tendPlanetScarecrows(deltaMs, session, view, quiet);
     this.tendPlanetBounce(deltaMs, session, view, quiet);
     this.tendPlanetHat(deltaMs, session, quiet);
+    this.tendHermitHut(deltaMs, view, quiet);
     if (this.planetBall) {
       this.planetBall.update(deltaMs, view, () => [...this.callKeepsClear(), ...offScreenSides(view)]);
       if (this.planetBall.gone) {
@@ -8710,7 +8785,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
 
   /** Every tile a figure stands on now: none once it is out of the way, two mid-step. */
   private entityHeldTiles(entity: WorldEntity): readonly GridPosition[] {
-    if (this.wasMet(entity) || this.racerAway(entity)) {
+    if (this.wasMet(entity) || this.racerAway(entity) || this.inTheBath(entity)) {
       return [];
     }
     if (entity.boulder) {
@@ -11830,6 +11905,11 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     const trainer = this.trainerStoodOn(targetTile);
     if (this.theirsToWalkRound(targetTile)) {
       this.dialogBox.showMessages([...(this.planetBounce?.says ?? this.planetHat?.says ?? (this.crowsHere() ? CROWS_SAY : this.runSession?.planetSeen ? HOLE_AFTER : HOLE_SAYS))]);
+      return;
+    }
+    const hut = this.hutHere();
+    if (this.hermitHut && hut && hutTiles(hut.position).some((tile) => tile.x === targetTile.x && tile.y === targetTile.y)) {
+      this.dialogBox.showMessages([...this.hermitHut.says]);
       return;
     }
     if (entity?.kind === 'sign' && entity.dialogLines[0] === HONESTY_BOX && this.bounceHere() && this.runSession?.planetSeen) {
@@ -15829,6 +15909,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.planetBounce = undefined;
     this.planetHat?.destroy();
     this.planetHat = undefined;
+    this.hermitHut?.destroy();
+    this.hermitHut = undefined;
     this.planetCat?.destroy();
     this.planetCat = null;
     this.aceAtHeel?.sprite.destroy();
@@ -17953,7 +18035,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     }
     this.toHoldUp = this.toHoldUp.filter((each) => each !== next);
     const hands = (tile: GridPosition, y = 4): { readonly x: number; readonly y: number } => ({ x: tile.x * TILE_SIZE + TILE_SIZE / 2, y: tile.y * TILE_SIZE + y });
-    const to = hands(this.currentTile);
+    const on = hands(this.currentTile);
+    // Out to one side of somebody in the bath, who is what there is to look at.
+    const to = { x: on.x + (next.itemId === LIBRARY_BOOK ? (this.hermitHut?.heldAside(this.currentTile) ?? 0) : 0), y: on.y };
     const from = next.from ? hands(next.from) : hands(this.currentTile, TILE_SIZE - 2);
     const shown = HANDED_OVER ? HandedOver.of(this, [{ itemId: next.itemId, quantity: 1 }], from, to, { x: to.x, y: to.y - HELD_OVER_HEAD }, this.reducedMotion, () => this.caughtIt(next.itemId), this.whatItDoes(next.itemId, to.y - HELD_OVER_HEAD), this.player.depth - 0.0001) : null;
     this.heldUp = shown && { shown, line: next.line, itemId: next.itemId };
