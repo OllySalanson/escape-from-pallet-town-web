@@ -96,7 +96,7 @@ export function settingsFoot(thing: SettingsThing, state: SettingsState, touch: 
 export function settingsRoomMarkup(room: SettingsRoom, state: SettingsState, looked: SettingsThing, people: RoomPeople, touch: boolean): string {
   return kitRoomScreen(
     room,
-    { touch, boards: [], foot: settingsFoot(looked, state, touch) },
+    { touch, boards: [], light: room.light, foot: settingsFoot(looked, state, touch) },
     `<div class="kit-people">${room.places.map((place) => thingMarkup(place, place.thing === looked, touch, room.unit)).join('')}${peopleMarkup(people, room)}</div>`,
   );
 }

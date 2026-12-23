@@ -58,6 +58,7 @@ export class SettingsRoomPage {
     const { overlay } = this;
     const { root } = overlay;
     root.setAttribute('aria-label', 'Settings');
+    root.classList.toggle('is-crowded', place.crowded === true);
     root.addEventListener('focusin', (event) => this.lookedAt(event.target));
     root.addEventListener('click', (event) => this.click(event));
     overlay.stickyPreview = true;

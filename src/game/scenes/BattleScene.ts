@@ -6615,6 +6615,7 @@ export class BattleScene extends Phaser.Scene {
       player: lookTexture(this, readLook(runSession?.look), runSession?.packItemId, runSession?.honours),
       partner: isFollowerSpecies(id) ? followerTextureKey(id) : null,
       partnerDex: dexId,
+      crowded: true,
     };
   }
 
