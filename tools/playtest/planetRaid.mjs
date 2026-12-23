@@ -188,7 +188,17 @@ export async function planetRaid({ url, out, mission, seed, level = 5, window: s
     /** Walks there, reading and fighting whatever stops it, and calls `each` with every look on the way. Returns the last look. */
     const walkTo = async (to, { keepOff = [], near = 0, each = async () => {} } = {}) => {
       let now = await look(to, keepOff);
+      let [stoodAt, stoodFor] = ['', 0];
       for (let guard = 0; guard < 4000 && !(now.away <= near); guard += 1) {
+        // A key held through a screen opening over the raid (the map, at a shrine) is spent, and has to be let go of and pressed again.
+        const tile = now.at ? `${now.at.x},${now.at.y}` : '';
+        stoodFor = tile && tile === stoodAt ? stoodFor + 1 : 0;
+        stoodAt = tile;
+        if (stoodFor === 20) {
+          stoodFor = 0;
+          await hold(null);
+          await frames(2);
+        }
         if (now.fight) await fight(false, false);
         // Somebody else's scene may have the lane to itself for a moment.
         if (now.stuck && !now.scene) throw new Error(`there is no way to ${to.x},${to.y}`);
