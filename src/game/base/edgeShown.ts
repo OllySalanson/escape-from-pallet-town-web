@@ -70,7 +70,8 @@ export const landingJumpedFrom = (kit: EdgeKit): LastLanding => ({
 });
 
 /**
- * The way in the hall opens on. For a mission not yet gone out for, the one
+ * The way in the hall opens on. For a mission not yet gone out for, the one it
+ * lands by (`Errand.landsAt`), or for one that names none here the one
  * nearest the thing, so the light is beside Oak's ribbon and JUMP is a good
  * answer: a newcomer's third raid opened on the far one of two, the ribbon
  * plainly over the other (22 Dec 2026, finding 14). Out for the same thing
@@ -84,6 +85,10 @@ export function landingToOpenOn(kit: EdgeKit, last: LastLanding | null): RunInse
   const again = last && ways.some(({ id }) => id === last.id) ? last : null;
   if (again && (!mission || again.errandId === mission.errandId)) {
     return again.id;
+  }
+  const itsOwn = ways.find(({ id }) => id === mission?.errand.landsAt);
+  if (itsOwn) {
+    return itsOwn.id;
   }
   const lies = mission && missionLies(mission, kit);
   const near = lies ? ways.filter(({ mapId }) => mapId === mission.errand.mapId) : [];

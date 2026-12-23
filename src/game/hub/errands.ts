@@ -191,10 +191,18 @@ interface ErrandCommon {
    */
   readonly landing?: readonly string[];
   /**
-   * Where a raid out for it lands while it is the raid's guided mission: the
-   * way in the mission before it uncovered, beside its thing, and the only one
-   * the rim offers on its map (`base/arenaKit.ts` `offeredInsertions`), so the
-   * whole rim is over it and the rail keeps its shape. THE BOLTHOLE KEY's raid
+   * Where a raid out for it lands, walked to before or not, so the ladder goes
+   * somewhere: the first fourteen came down on two squares out of the six there
+   * are, and from the eighth on it felt like the same raid (nine players filmed,
+   * 23 Dec 2026). No two in a row are the same, and each is one a save on that
+   * mission may come down on (`base/bankMissions.test.ts`), picked from every
+   * landing's walk to the thing and out. The hall opens on it
+   * (`base/edgeShown.ts` `landingToOpenOn`), beside every other way in this
+   * save has, and it is one of them from then on.
+   *
+   * While it is the raid's guided mission it is the only one the rim offers on
+   * its map (`base/arenaKit.ts` `offeredInsertions`), so the whole rim is over
+   * it and the rail keeps its shape. THE BOLTHOLE KEY's raid
    * landed at Millbrook again, on the square raid 1 had, and its ride came to
    * WESTWARD ROAD, 86 steps back past the landing: THE CROSSING has no way out
    * of its own (first-session critic, 7 Dec 2026). From THE HERON HIDE the
@@ -286,6 +294,7 @@ export const ERRANDS: readonly Errand[] = [
     called: 'Prof. Oak',
     itemId: 'oaks-parcel',
     mapId: 'greystone-vale',
+    landsAt: 'greystone-vale',
     // FireRed's errand, where FireRed sends the player for it: the next place
     // up the road out of the first town. The parcel lay in MILLBROOK (#391),
     // which made the first raid after the vale opens - the plan's "the whole
@@ -389,6 +398,7 @@ export const ERRANDS: readonly Errand[] = [
     name: 'Brock',
     itemId: 'brocks-crate',
     mapId: 'greystone-vale',
+    landsAt: 'greystone-vale-moor-top',
     // The pass climbs past quarry benches to the caves: Brock's kind of rock.
     place: 'GREYSTONE PEAKS',
     oakOnward: "BROCK asking for help? That's a first!",
@@ -430,6 +440,7 @@ export const ERRANDS: readonly Errand[] = [
     name: 'Bill',
     itemId: 'old-amber',
     mapId: 'greystone-vale',
+    landsAt: 'greystone-vale-the-quarry',
     // Amber is old tree resin, and this is the vale's pine wood.
     place: 'PINE HOLLOW',
     oakOnward: "BILL's after something very old. Follow me!",
@@ -594,6 +605,7 @@ export const ERRANDS: readonly Errand[] = [
     called: 'Shopkeeper',
     itemId: 'pattern-book',
     mapId: 'greystone-vale',
+    landsAt: 'greystone-vale',
     place: 'THE LAST HOUSE',
     oakOnward: "The SHOPKEEPER can't sew a stitch. Come on!",
     asks: ['TEAM PLANET took our PATTERN BOOK! Every look is in it.', 'They left it at THE LAST HOUSE.'],
@@ -623,6 +635,7 @@ export const ERRANDS: readonly Errand[] = [
     titled: 'the LIBRARY BOOK',
     itemId: 'library-book',
     mapId: 'greystone-vale',
+    landsAt: 'greystone-vale-farmhouse',
     place: 'THE HERMIT’S GLADE',
     // The second line of a favour says where in the keeper's own words: seven
     // of them said "It's at THE PLACE." (6 Dec 2026).
@@ -645,6 +658,7 @@ export const ERRANDS: readonly Errand[] = [
     called: 'Day-Care Man',
     itemId: 'feed-sack',
     mapId: 'greystone-vale',
+    landsAt: 'greystone-vale-stepping-stones',
     place: 'THE DROVERS’ REST',
     oakOnward: "The DAY-CARE MAN's little ones are hungry!",
     asks: ["TEAM PLANET tipped my FEED SACK off the drovers' cart!", "Somewhere by THE DROVERS' REST. It's a heavy one!"],
@@ -667,6 +681,7 @@ export const ERRANDS: readonly Errand[] = [
     called: 'Angler',
     itemId: 'tackle-box',
     mapId: 'greystone-vale',
+    landsAt: 'greystone-vale-stepping-stones',
     place: 'THE ANGLERS’ STAGE',
     oakOnward: "Down to the cove! The ANGLER's waiting.",
     asks: ['TEAM PLANET pinched my TACKLE BOX, lures and all!', "On the boards at THE ANGLERS' STAGE, last I saw."],
@@ -689,6 +704,7 @@ export const ERRANDS: readonly Errand[] = [
     titled: 'the WATERING CAN',
     itemId: 'watering-can',
     mapId: 'greystone-vale',
+    landsAt: 'greystone-vale-the-strand',
     place: 'THE KITCHEN GARDEN',
     oakOnward: "The GARDENER's beds are parched. Over here!",
     asks: ["My WATERING CAN's still out under TEAM PLANET's cloud.", 'I left it by the beans at THE KITCHEN GARDEN.'],
@@ -709,6 +725,7 @@ export const ERRANDS: readonly Errand[] = [
     called: 'Dock worker',
     itemId: 'ships-bell',
     mapId: 'greystone-vale',
+    landsAt: 'greystone-vale-the-strand',
     place: 'GULL STRAND',
     oakOnward: 'The DOCK WORKER has a heavy job going!',
     // The ship as every box names her, THE S.S. ANNE, and her bell by the name
@@ -731,6 +748,7 @@ export const ERRANDS: readonly Errand[] = [
     called: 'Receptionist',
     itemId: 'champion-belt',
     mapId: 'greystone-vale',
+    landsAt: 'greystone-vale-moor-top',
     place: 'THE GREY STONES',
     oakOnward: 'Trouble at the BATTLE ARENA. Come on!',
     // Run once, and the place on one row: "ran off with ..." then "He ran it
@@ -768,6 +786,7 @@ export const ERRANDS: readonly Errand[] = [
     called: 'Attendant',
     itemId: 'coin-case',
     mapId: 'greystone-vale',
+    landsAt: 'greystone-vale-farmhouse',
     place: 'THE HONESTY BOX',
     oakOnward: "The GAME CORNER's ATTENDANT needs us. Hurry!",
     asks: ['TEAM PLANET walked off with our COIN CASE!', 'Last seen at THE HONESTY BOX, of all places!'],
@@ -789,6 +808,7 @@ export const ERRANDS: readonly Errand[] = [
     whose: 'the GIRL',
     itemId: 'sun-hat',
     mapId: 'greystone-vale',
+    landsAt: 'greystone-vale-the-quarry',
     place: 'THE LOST PICNIC',
     // The little girl on the beach by day is his.
     oakOnward: "Last one! The COURSE KEEPER's girl is upset.",
