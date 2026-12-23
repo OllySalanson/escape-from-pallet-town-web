@@ -3,6 +3,7 @@ import { audioManager } from '../audio/AudioManager';
 import { TILE_SIZE } from '../worldMap';
 import { smokeTexture } from './chimneySmoke';
 import { CLOUD_BANKS } from './harbourCloud';
+import { washBlend, type HarbourWash } from './harbourLight';
 import { FLAG_LANDS_MS, FLAG_PICTURE, flagFallingAt, flagPicture, PLANET_FLAGS } from './planetFlags';
 import { PLANET_THINGS_TEXTURE } from './planetHeist';
 
@@ -30,14 +31,14 @@ const PUFF_REACH = 13;
 export class PlanetFlagsView {
   private readonly scene: Phaser.Scene;
   private readonly depth: number;
-  private readonly wash: { readonly colour: number; readonly alpha: number } | null;
+  private readonly wash: HarbourWash | null;
   private readonly still: boolean;
   private flags: FlagUp[] = [];
   private puffs: Puff[] = [];
 
   public constructor(
     scene: Phaser.Scene,
-    options: { readonly depth: number; readonly wash: { readonly colour: number; readonly alpha: number } | null; readonly still: boolean },
+    options: { readonly depth: number; readonly wash: HarbourWash | null; readonly still: boolean },
   ) {
     this.scene = scene;
     this.depth = options.depth;
@@ -68,7 +69,7 @@ export class PlanetFlagsView {
         this.scene.add.image(0, 0, PLANET_THINGS_TEXTURE, frameOf(0)).setOrigin(FLAG_PICTURE.poleX / FLAG_PICTURE.width, 1);
       const cloth = image().setDepth(this.depth);
       // After dark it takes the night's wash, as the cloud it stands in does (`HarbourCloudView`).
-      const wash = this.wash ? image().setTintFill(this.wash.colour).setDepth(this.depth + 0.0001) : null;
+      const wash = this.wash ? image().setTintFill(this.wash.colour).setBlendMode(washBlend(this.wash)).setDepth(this.depth + 0.0001) : null;
       this.flags.push({ bank, cloth, wash, fallMs: null });
     }
     this.place(0);

@@ -1,7 +1,7 @@
 import type Phaser from 'phaser';
 import type { GridPosition } from '../movement/gridMovement';
 import { NIGHT_WASH_OVER, RAID_CLOUD_DEPTH, RAID_CLOUD_SPILL_DEPTH } from './depths';
-import type { HarbourWash } from '../base/harbourLight';
+import { washBlend, type HarbourWash } from '../base/harbourLight';
 import type { CloudPicture } from '../base/harbourCloudPaint';
 import type { TileRect } from '../base/harbourCloud';
 import { paintRaidCloud, type RaidCloud } from './raidCloud';
@@ -103,6 +103,7 @@ export class RaidCloudView {
         .setOrigin(0, 0)
         .setTintFill(this.wash.colour)
         .setAlpha(this.wash.alpha)
+        .setBlendMode(washBlend(this.wash))
         .setDepth(depth + NIGHT_WASH_OVER);
       return [
         { image, x: origin.x },

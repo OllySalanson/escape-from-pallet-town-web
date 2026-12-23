@@ -1,4 +1,4 @@
-import type { HarbourWash } from '../base/harbourLight';
+import { washedStrength, type HarbourWash } from '../base/harbourLight';
 import { ink, into } from '../homeward/homewardInks';
 import type { Pixels } from '../homeward/homewardTown';
 
@@ -57,8 +57,7 @@ const TABLES = new Map<HarbourWash | null, readonly Uint8ClampedArray[]>();
 function washed(wash: HarbourWash | null): readonly Uint8ClampedArray[] {
   let tables = TABLES.get(wash);
   if (!tables) {
-    const { colour, alpha } = wash ?? { colour: 0, alpha: 0 };
-    tables = [16, 8, 0].map((shift) => Uint8ClampedArray.from({ length: 256 }, (_, strength) => strength * (1 - alpha) + ((colour >> shift) & 255) * alpha));
+    tables = [16, 8, 0].map((shift) => Uint8ClampedArray.from({ length: 256 }, (_, strength) => (wash ? washedStrength(strength, wash, shift) : strength)));
     // One raid's light at a time is all anybody asks for.
     TABLES.clear();
     TABLES.set(wash, tables);
