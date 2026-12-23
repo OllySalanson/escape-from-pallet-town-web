@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Move, Pokemon } from '../pokemon';
 import { MOVE_CATALOGUE, moveByIdentifier } from '../pokemon/moveCatalogue';
 import { getSpeciesById, PIDGEY } from '../pokemon/species';
-import { createTrainerBattleState, resolveTurn, slotRef, unitAt, type BattleCombatant } from '../pokemon/battle/battleEngine';
+import { createTrainerBattleState, replacePlayerPokemon, resolveEnemyTurn, resolveTurn, slotRef, unitAt, type BattleCombatant, type BattleState } from '../pokemon/battle/battleEngine';
 import { getTypeEffectiveness } from '../pokemon/battle/typeChart';
 import { createSeededRng } from '../run/rng';
 import { DEFAULT_HUNTER_TUNING, createHunterTrainer, HUNTER_TIERS } from './hunter';
@@ -147,6 +147,24 @@ describe("a hunter's first meeting with a save", () => {
     };
     expect(share(0)).toBeLessThan(0.75);
     expect(share(1)).toBeGreaterThan(0.9);
+  });
+
+  it('has AGATHA\'s ray muddle whoever is out, and calling them back clear their head', () => {
+    const [partner, bird] = facing(['bulbasaur', 8], ['pidgey', 2]);
+    const trainer = createHunterTrainer(0, false, { ...LORELEI, rivalId: 'agatha' }, [partner, bird]);
+    expect(trainer.party.map((each) => [each.base.id, each.level])).toEqual([['zubat', 3]]);
+    // GROWL, so that it is still there to muddle anybody.
+    const growl = (state: BattleState): BattleState => resolveTurn(state, [{ slot: 0, moveIndex: 1 }], () => 0.5).state;
+    let state = growl(createTrainerBattleState(partner, trainer));
+    expect(state.player.confusionTurns).toBe(0);
+    state = growl(state);
+    expect(state.player.confusionTurns).toBeGreaterThan(0);
+    expect(unitAt(state, slotRef('enemy', 0))!.moves.map((move) => [move.base.name, move.pp > 0])).toEqual([['Leech Life', false], ['Confuse Ray', false], ['Bite', true]]);
+    for (const next of [bird, partner]) {
+      state = resolveEnemyTurn(replacePlayerPokemon(state, next, 0).state, () => 0.5).state;
+      expect(state.player.pokemon).toBe(next);
+      expect(state.player.confusionTurns).toBe(0);
+    }
   });
 
   it('is won by a starter on its own pressing one button, three times in four at the worst', () => {
