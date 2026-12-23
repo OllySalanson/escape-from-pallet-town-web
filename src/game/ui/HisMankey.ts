@@ -45,7 +45,12 @@ export class HisMankey {
 
   /** It has been seen with it: whoever won it may have it. */
   get gives(): boolean {
-    return this.still || this.ms >= GIVES_AT_MS;
+    return this.still || this.gave || this.ms >= GIVES_AT_MS;
+  }
+
+  /** Whoever won it has a hand out for it. */
+  hurry(): void {
+    this.ms = Math.max(this.ms, GIVES_AT_MS);
   }
 
   /** The middle of what it is holding up. */

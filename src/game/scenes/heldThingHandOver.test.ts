@@ -123,6 +123,18 @@ describe('a thing somebody holds, in the raid', () => {
     expect([(from.x + 0.5) * 16, from.y * 16 + 4]).toEqual([100, 60]);
   });
 
+  it('is thrown at a press while his MANKEY has it up, and is not on the ground to be found', () => {
+    const { scene, said, handed } = facingRufus({ beaten: true });
+    const mankey = { gives: false, hands: { x: 100, y: 60 }, hurry: () => { mankey.gives = true; }, give: vi.fn() };
+    Object.assign(scene as object, { hisMankey: mankey, toHoldUp: [] });
+    // Facing the very tile he stood on, where the belt was laid.
+    scene.tryInteract();
+    expect([handed, said]).toEqual([[], []]);
+    scene.handOverHeldThing();
+    expect(handed).toEqual([{ id: BELT.id, stepped: false, handedOver: true }]);
+    expect(mankey.give).toHaveBeenCalledOnce();
+  });
+
   it('waits for the box in front of it to be read', () => {
     const { scene, handed } = facingRufus({ beaten: true });
     scene.dialogBox.visible = true;

@@ -11852,6 +11852,11 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    * somebody tapped may have walked off by the time the player is there.
    */
   private tryInteract(tapped = false): void {
+    // His MANKEY has the thing up over its head. Pressed for, it is thrown there and then.
+    if (this.hisMankey?.gives === false) {
+      this.hisMankey.hurry();
+      return;
+    }
     // Within a guard's reach the interact key is answered by the guard, whatever
     // it was pressed at: a player back beside it from a fight they ran from
     // faces the landmark it guards, and the landmark is had by beating it.
@@ -12693,7 +12698,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    * Whether a piece is in somebody's hands this raid: its holder stands on it,
    * unbeaten (`world/heldThings.ts`). A raid without him - one generated before
    * he was - finds it on the ground, as ever. Or up in the air, with TEAM PLANET
-   * (`world/planetBell.ts`).
+   * (`world/planetBell.ts`), or over his own MANKEY's head (`feel/hisMankey.ts`).
    */
   private isStillHeld(loot: WorldLoot): boolean {
     if (loot.id === this.upInTheAir) {
@@ -12701,6 +12706,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     }
     if (!loot.heldBy) {
       return false;
+    }
+    if (this.hisMankey?.gives === false) {
+      return true;
     }
     const id = heldTrainerId(loot.id);
     return !this.defeatedTrainerIds.has(id) && this.trainerEncounters.some((encounter) => encounter.trainer.id === id);

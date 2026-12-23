@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { errandLoot, ERRANDS } from '../hub/errands';
+import { Pokemon } from '../pokemon';
+import { createTrainerBattleState, resolveTurn } from '../pokemon/battle/battleEngine';
+import { createSeededRng } from '../run/rng';
 import { generateRunPlan } from '../run/runGeneration';
 import { getWorldMap, isTallGrassInMap } from '../worldMap';
 import { getSpeciesById } from '../pokemon/species';
@@ -101,7 +104,31 @@ describe('a thing somebody holds (the missions phone test, 10 Dec 2026)', () => 
     // from 7 when it began to get up again (23 Dec 2026).
     const ladder = trainerMeasure(partyOf('the twelfth mission', ['bulbasaur', 6], ['pidgey', 3], ['eevee', 6]), trainer, 300, 0x7011, null, TOLL_BAND.potions);
     expect(ladder.winRate).toBeGreaterThanOrEqual(0.97);
-    expect(ladder.potionsOnWin).toBeGreaterThanOrEqual(0.9);
+    // This was 0.9 until 23 Dec 2026, when the one MANKEY cost 0.96 and getting
+    // up again made it 0.84. One more HP to get up with costs 1.10, and is harder
+    // on whoever only presses OK (below): there is nothing between the two.
+    expect(ladder.potionsOnWin).toBeGreaterThanOrEqual(0.8);
+  });
+
+  it('is no harder on somebody who only presses OK than one MANKEY who stayed down', () => {
+    const wins = (level: number, party: () => readonly Pokemon[]): number => {
+      let won = 0;
+      for (let fight = 0; fight < 500; fight += 1) {
+        const mine = new Pokemon(getSpeciesById('bulbasaur')!, level);
+        const first = mine.moves.findIndex((move) => move.base.power > 0);
+        const random = createSeededRng(0x7011 + fight * 7919).next;
+        let state = createTrainerBattleState(mine, { id: 'held', name: 'RUFUS', party: [...party()] });
+        for (let turn = 0; state.outcome === 'active' && turn < 60; turn += 1) {
+          state = resolveTurn(state, first, random).state;
+        }
+        won += state.outcome === 'victory' ? 1 : 0;
+      }
+      return won / 500;
+    };
+    const his = () => holderEncounter('errand-champion-belt', belt.heldBy!, 'greystone-vale', { x: 0, y: 0 }, 'down').trainer.party;
+    for (const level of [6, 8]) {
+      expect(wins(level, his), `BULBASAUR ${level}`).toBeGreaterThanOrEqual(wins(level, () => [new Pokemon(getSpeciesById('mankey')!, 7)]));
+    }
   });
 });
 
