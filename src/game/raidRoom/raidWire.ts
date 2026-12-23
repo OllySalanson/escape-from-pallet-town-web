@@ -68,7 +68,13 @@ export function liveRaidWire(code: string): HarbourWire<RaidPlace> {
           }
         });
       });
-      if (joined && as && place) {
+      if (!joined) {
+        // Taken down, or the client hands this same dead channel back to the next try (`FriendRoom.tick`).
+        if (channel === joining) {
+          channel = null;
+        }
+        await db.removeChannel(joining);
+      } else if (as && place) {
         await joining.track(encodeRaidPresence(place));
       }
       return joined;

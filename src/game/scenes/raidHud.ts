@@ -288,6 +288,8 @@ export interface FriendChipInput {
   readonly news: { readonly name: string; readonly came: boolean; readonly line?: string } | null;
   /** Everybody else in the room. */
   readonly friends: readonly FriendChipFriend[];
+  /** Who a player whose page went is looking for, back in the room (`FriendRoom.lookingFor`). */
+  readonly looking?: string | null;
 }
 
 /**
@@ -315,6 +317,9 @@ export function friendChipLines(input: FriendChipInput): readonly string[] {
   const lines = [...(input.standing === 'not-answering' ? [ROOM_NOT_ANSWERING_LINE] : []), ...news, ...friends];
   if (lines.length > 0) {
     return lines;
+  }
+  if (input.looking) {
+    return [`FINDING ${input.looking}`];
   }
   return [input.standing === 'closed' ? 'ROOM CLOSED' : input.standing === 'offline' ? 'NO CONNECTION' : `ROOM ${input.code}`];
 }

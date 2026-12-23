@@ -552,6 +552,7 @@ export abstract class OutdoorGameScene extends Phaser.Scene implements ProvidesF
       good: won.length > 0,
       ladder: payLadder(this.ladderGame(), today(record, new Date()).best[this.source]),
       tickets: record.tickets,
+      paid: written?.payout.tickets ?? 0,
       ...(again ? { again } : {}),
       canPick: this.canPick(),
     });

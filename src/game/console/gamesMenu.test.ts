@@ -10,6 +10,7 @@ const state = (overrides: Partial<GamesMenuState> = {}): GamesMenuState => ({
   boards: new Map(),
   playerName: 'ASH',
   naming: null,
+  helpFor: (game) => game.help,
   ...overrides,
 });
 
@@ -26,6 +27,13 @@ describe('the GAMES menu', () => {
     }
     expect(html).toContain('px-screen');
     expect(html).toContain('data-close');
+  });
+
+  it('says how to play on what the player has', () => {
+    expect(gamesMenuMarkup(state())).toContain('ARROWS move');
+    const byFinger = gamesMenuMarkup(state({ helpFor: (game) => game.byFinger ?? game.help }));
+    expect(byFinger).toContain('SLIDE to move, TAP to turn');
+    expect(byFinger).not.toContain('ARROWS move, Z X');
   });
 
   it('starts the cursor on the first game, not on the way out', () => {

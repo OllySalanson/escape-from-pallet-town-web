@@ -4,6 +4,8 @@ import { GAME_FONT } from '../ui/gameFont';
 import { iconTextureKey, itemIconName } from '../ui/icons';
 import { drawPixelWindow, WINDOW_INK, WINDOW_PAPER } from '../ui/pixelWindow';
 import { CHIP_FONT_SIZE, DIALOG_FONT_SIZE } from '../ui/screenType';
+import { TICKETS_POUR } from '../feel/ticketsPour';
+import { pourTickets } from '../ui/TicketsPour';
 import { isFigureSpecies, pokemonIconFrames, POKEMON_ICON_FRAME_MS, POKEMON_ICON_SIZE, POKEMON_ICON_TEXTURE } from '../world/pokemonFigures';
 import type { PayLadder } from '../minigames/payLadder';
 import type { Lineup } from '../minigames/whoPlays';
@@ -254,6 +256,8 @@ export interface ResultView {
   readonly ladder: PayLadder;
   /** The tickets the player holds after it. */
   readonly tickets: number;
+  /** How many of those this game paid: they come out from under the card (`feel/ticketsPour.ts`). */
+  readonly paid: number;
   /** What SPACE plays next, when it is not simply the same again: `race THE SANDS`. */
   readonly again?: string;
   /** Whether TAB opens the list of who plays from here (`PlateView.canPick`). */
@@ -304,7 +308,8 @@ export function drawResultCard(scene: Phaser.Scene, view: ResultView, depth = CA
   const asks = rungs.map((rung) => text(scene, 0, 0, rung.ask, { colour: rung.reached ? WINDOW_INK : QUIET_INK }));
   const berryAsk = view.ladder.berry ? text(scene, 0, 0, view.ladder.berry.ask, { colour: QUIET_INK }) : undefined;
   const pays = rungs.map((rung) => text(scene, 0, 0, `+${rung.tickets}`, { colour: rung.reached ? WINDOW_INK : QUIET_INK }));
-  const held = text(scene, centre, 0, `You hold ${view.tickets.toLocaleString('en-GB')} tickets`, { colour: QUIET_INK });
+  const holds = (tickets: number): string => `You hold ${tickets.toLocaleString('en-GB')} tickets`;
+  const held = text(scene, centre, 0, holds(view.tickets), { colour: QUIET_INK });
   const askHeight = asks[0]?.height ?? 12;
   const ladderHeight = askHeight + 18;
   const stack = (part: Phaser.GameObjects.Text | Phaser.GameObjects.Container): number => part.height;
@@ -347,6 +352,11 @@ export function drawResultCard(scene: Phaser.Scene, view: ResultView, depth = CA
   place(held, 2);
   place(keys, 0);
   parts.push(...words, held, keys);
+  if (TICKETS_POUR && view.paid > 0) {
+    const pour = { count: view.paid, mouth: { x: centre, y: top + boxHeight }, floorY: height - 4, room: width - 16 };
+    // From behind the card, over the dimmed game.
+    parts.push(pourTickets(scene, pour, depth + 0.5, (landed) => held.setText(holds(view.tickets - view.paid + landed))));
+  }
   return parts;
 }
 

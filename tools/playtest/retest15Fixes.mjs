@@ -195,19 +195,18 @@ try {
   };
 
   if (wanted('rail')) {
-    // The usability re-test's finding 5: "The quickest" beside "Beats water
-    // types" beside "Hardest to knock down" were three kinds of fact.
+    // Nobody picks by reading: whoever is in the ball faced is out of it.
     await newGame();
     // Oak's words read, then straight up the runner to the middle ball.
-    for (let guard = 0; guard < 80 && (await page.evaluate(`${base}.starterPreview?.shown?.id ?? null`)) === null; guard += 1) {
+    for (let guard = 0; guard < 80 && (await page.evaluate(`${base}.railPartners?.out ?? null`)) === null; guard += 1) {
       if (await page.evaluate(`${base}.dialogBox.visible`)) await press('Space');
       else if ((await page.evaluate(`${base}.currentTile.y`)) > 53) await press('ArrowUp');
       else await wait(200);
     }
     await wait(400);
-    const card = await page.evaluate(`JSON.stringify(${base}.describeForTest?.() ?? {})`);
     await shot('rail-charmander');
-    check('the partner card at the rail says what it beats', /Beats grass types/.test(card) || (await page.evaluate(`${base}.starterPreview?.shown?.id`)) === 'charmander', (await page.evaluate(`${base}.starterPreview?.shown?.id`)) ?? 'no card');
+    const out = await page.evaluate(`${base}.railPartners?.out ?? null`);
+    check('CHARMANDER is out of the ball at the rail', out === 'charmander', out ?? 'nobody');
   }
 
   if (wanted('board')) {

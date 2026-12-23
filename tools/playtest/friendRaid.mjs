@@ -23,18 +23,14 @@ mkdirSync(out, { recursive: true });
 const browser = await launchBrowser({ window: { width, height } });
 try {
   const { olly, amy, code, bring, press, until, forget } = await twoInARoom(browser, url, out);
-  // Both dropped in by the same door: on one tile, OLLY's name plate must not
-  // be drawn over the head AMY shares with him (playtest 48 finding 6, raid half).
-  const shared = await amy.evaluate(`(() => { const w = ${WORLD}; const me = w.currentTile;
-    const drawn = [...(w.friendFigures?.drawn?.values() ?? [])];
-    return { me, seen: w.friendFiguresShown, plates: drawn.map((d) => d.name.visible) }; })()`);
-  if (shared.seen.some((f) => f.tile.x === shared.me.x && f.tile.y === shared.me.y)) {
-    if (shared.plates.some(Boolean)) throw new Error(`AMY's screen names OLLY over the head they share: ${JSON.stringify(shared)}`);
-    console.log(`On one tile ${JSON.stringify(shared.me)}: no plate over the shared head`);
-    await amy.screenshot(`${out}/3b-amy-shares-a-tile.png`);
-  } else {
-    console.log(`Landed apart: AMY ${JSON.stringify(shared.me)}, OLLY ${JSON.stringify(shared.seen.map((f) => f.tile))}`);
+  // Both dropped in by the same door, and never on to one tile: they come down
+  // side by side (`raidRoom/friendLanding.ts`; `friendLanding.mjs` watches it).
+  const landed = await amy.evaluate(`(() => { const w = ${WORLD}; return { me: w.currentTile, seen: w.friendFiguresShown }; })()`);
+  if (landed.seen.some((f) => f.tile.x === landed.me.x && f.tile.y === landed.me.y)) {
+    throw new Error(`AMY came down on OLLY's own tile: ${JSON.stringify(landed)}`);
   }
+  console.log(`Side by side: AMY ${JSON.stringify(landed.me)}, OLLY ${JSON.stringify(landed.seen.map((f) => f.tile))}`);
+  await amy.screenshot(`${out}/3b-amy-lands-beside-olly.png`);
 
   // OLLY walks; AMY sees him get where he stopped.
   const ollyWalk = await olly.evaluate(`(() => { const w = ${WORLD}; const c = w.collisionData, s = w.currentTile;

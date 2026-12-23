@@ -618,9 +618,11 @@ say a thing twice. Then lays the player's own things on the porter's beat, and n
 with real pointer paths, clicks and keys at a normal and a small window, failing
 if looking at a ball writes anything, a NOT NOW takes one, the door lets a new
 game out, the save holds another Pokemon than the one chosen, or a swap card
-changes shape on any painted frame (`docs/screens/starter-balls/`), if the
-ball's picture or the player stands under the question, or if the ball faced
-does not rise over the marker on the player's head and drop back when looked away from. A driver that
+changes shape on any painted frame (`docs/screens/starter-balls/`), if
+whoever is out of their ball or the player stands under the question, if the
+ball faced is not the one that is open, or if the other two are not out to watch
+once one is chosen. `feel/moments/pickYourPartner.mjs` films it at its own speed
+(`docs/screens/pick-your-partner/`). A driver that
 is testing something else takes its partner with
 `scene.getScene('base').takeStarterForDriver(id)`, straight out into the yard,
 with the harbour's cloud gone so every door is there to walk to.
@@ -629,7 +631,7 @@ with the harbour's cloud gone so every door is there to walk to.
 films a new game's YES at the rail on stepped 60fps frames (`frames/`, every
 third frame, and `clip.gif` and `strip.png` of them) and each line Oak and BLUE
 say after it (`lines/`), failing if the frame after YES is black, the camera
-moves, the partner is not out of its ball, the first box is not along the foot,
+moves, the partner has not leapt up, the first box is not along the foot,
 the pack is not put on with the first step, or the view comes back down by more
 than a few pixels a frame (`docs/screens/partner-send-out/`). `--before` only
 films, for a build from before the send-out.
@@ -1414,11 +1416,26 @@ The friend drivers (`friendRaid`, `friendHunter`, `friendTalk`, `friendBoss`,
 `friendLoot.mjs --keep-going` says each fault and plays on, to photograph an old
 build, and `friendFollowers.mjs` always does: each friend's lead walking at
 their heel on the other's screen, and gone once their party faints
-(`docs/screens/raid-friend-followers/`). On a loaded machine the stand-in
+(`docs/screens/raid-friend-followers/`). `friendLanding.mjs <pixels test-mode
+build url> <dir> [--jo=portrait|small] [--apart] [--film]` is SAM on a laptop
+and JO on a phone, a save each in one browser, going over the edge together (or
+JO after SAM): it fails unless they come down side by side and each sees the
+other at once, and `--film` keeps every frame of both screens. On a loaded machine the stand-in
 forgets a tab it has not heard from for four seconds while the watchdog pauses
 the browser for ten, so a friend can blink out between a read and a picture:
 give the drivers `EPTW_WAIT_MS=60000`, which `friendTabs.mjs`'s own waits now
 honour too.
+
+`friendReload.mjs <pixels test-mode build url> <out dir> [--jo=portrait|small]`
+reloads JO's page in the middle of a raid with SAM - on the map, in a fight, and
+once SAM has gone for good - and fails unless JO is back in the room, both are
+told, and SAM sees JO before JO has taken a step
+(`docs/screens/back-with-a-friend/`). It and `friendLanding.mjs` start from the
+same two players at the pit's edge (`samAndJo.mjs`).
+
+`friendOk.mjs <pixels test-mode build url> <out dir> [--jo=portrait|small]` presses
+OK in a raid room somebody has only just got into, on a phone and on a laptop, and
+fails if it takes them out again (`docs/screens/lets-go/`).
 
 `firstHour.mjs <url> [out dir]` prints the first lines a new player meets: where
 the starter screen's cursor starts (a card, never CONFIRM), and two trainer
