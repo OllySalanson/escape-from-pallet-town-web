@@ -11,9 +11,10 @@
 // the house before the harbour is walked (`TitleScene.keepName`), hears 'taken',
 // gives the name up and asks YOUR NAME? there and then, saying who has it.
 // MATE picks MATE2, walks into the yard, and is on OLLY's knock list from the
-// garden sign. Then MATE comes home from a raid with no name, says LATER, and is
-// asked again on the next raid home. It fails loudly - a thrown error - when
-// any of that does not happen, and photographs the screens on the way.
+// garden sign. Then MATE comes home from a raid with no name, and is not asked
+// for one: that is their own front door's to do (`namePlate.mjs`). It fails
+// loudly - a thrown error - when any of that does not happen, and photographs
+// the screens on the way.
 import { mkdirSync } from 'node:fs';
 import { launchBrowser, sleep } from './browser.mjs';
 import { GAME, SAVE_KEY, sceneIs } from './deploy.mjs';
@@ -157,7 +158,7 @@ try {
   console.log(`OLLY's knock list: ${JSON.stringify(list.rows)}`);
   await press(olly, 'Escape');
 
-  // MATE home from a raid with no name: asked, LATER, and not asked again by the next raid home.
+  // MATE home from a raid with no name is not asked for one: the crowd and the partner are long done by five seconds.
   await mate.evaluate(`localStorage.removeItem('${NAME_KEY}')`);
   const homeFromARaid = (deployed) =>
     // The hall reads the stored save (`BaseScene.init`), so the raids are written there.
@@ -166,20 +167,12 @@ try {
       localStorage.setItem('${SAVE_KEY}', JSON.stringify(saved));
       const b = ${BASE}; b.scene.start('base', { savedGame: b.savedGame, arrival: 'raid', room: 'raid-arena' }); return true; })()`);
   await homeFromARaid(2);
-  const hall = await until(mate, 'YOUR NAME? home from a raid', (s) => s.naming, 60000);
-  // MATE2 was MATE's own, so nothing says a name was taken.
-  if (hall.lead?.includes('already called')) throw new Error(`the hall leads "${hall.lead}"`);
-  await sleep(450);
-  await mate.screenshot(`${out}/asked-after-raid.png`);
-  await press(mate, 'Escape');
-  await until(mate, 'LATER back to the hall', (s) => !s.naming && s.live);
-  // LATER is good for three missions (`names/nameDue.ts`), and the crowd and the partner are long done by five seconds.
-  await homeFromARaid(3);
   for (let look = 0; look < 25; look += 1) {
     await sleep(200);
-    if ((await state(mate)).naming) throw new Error('asked again on the next trip home, straight after LATER');
+    if ((await state(mate)).naming) throw new Error('asked for a name on the way home from a raid');
   }
-  console.log('home from a raid with no name: asked, LATER put it off, and the next raid home did not ask');
+  await mate.screenshot(`${out}/home-with-no-name.png`);
+  console.log('home from a raid with no name: not asked');
 } finally {
   await browser.close();
 }

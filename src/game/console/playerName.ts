@@ -139,8 +139,8 @@ type ForgettingStore = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 /**
  * The device's name is not the player's after all: the harbour said somebody
  * else has it (or the rules no longer allow it). It is forgotten, so the player
- * is nameless again and asked at the next calm moment (CONTINUE, home from a
- * raid, the garden sign), and remembered as given up so that screen says why.
+ * is nameless again, with a bare plate over their door, and it is remembered as
+ * given up so that CONTINUE asks for another and says why.
  * A name the player kept, or a different one, is left alone.
  */
 export function giveUpPlayerName(

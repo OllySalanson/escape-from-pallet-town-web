@@ -85,17 +85,6 @@ try {
   await tab.waitFor(sceneIs('title'));
   await sleep(800);
   await press('Space');
-  // A save with no name is asked for one on the way in - over the title or over
-  // the yard, a moment after it is drawn: that screen is a pop-up too.
-  for (let look = 0; look < 8; look += 1) {
-    await sleep(700);
-    if (await tab.evaluate(`!!document.querySelector('.player-name-menu')`)) {
-      if (want('name-screen')) await shoot('name-screen');
-      // LATER, by its button: the cursor starts in the name field, which keeps ESC.
-      await tab.evaluate(`[...document.querySelectorAll('.player-name-menu button')].find((b) => b.textContent.trim().toUpperCase() === 'LATER')?.click()`);
-      break;
-    }
-  }
   await tab.waitFor(`${BASE}.ready`).catch(async (error) => {
     await tab.screenshot(`${out}/stalled-${tag}.png`);
     console.log(await tab.evaluate(`JSON.stringify({ scenes: ${GAME}.scene.getScenes(true).map((s) => s.scene.key), overlay: document.querySelector(".menu-overlay")?.className ?? null, buttons: [...document.querySelectorAll(".menu-overlay button")].map((b) => b.textContent.trim()) })`));
