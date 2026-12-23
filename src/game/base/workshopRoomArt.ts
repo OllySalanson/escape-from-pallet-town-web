@@ -32,8 +32,10 @@ export interface WorkshopRoomAsk {
   readonly world: number;
   /** Played by finger: every machine on the wall is a fingertip across. */
   readonly touch: boolean;
-  /** What BROCK can build, in his own order. */
+  /** What BROCK has on his slate, in his own order: all he can build, or the first time the one. */
   readonly machines: readonly MachineSize[];
+  /** The corner a phone's OK and BACK keep, from its right and its foot, in CSS pixels (`display/wholePhone.ts`). */
+  readonly keys?: { readonly width: number; readonly height: number } | null;
 }
 
 /** A machine on the wall: the box a press on it is in, and how much smaller than the yard it is drawn. */
@@ -66,6 +68,8 @@ export interface WorkshopRoom {
   readonly hung: readonly HungMachine[];
   readonly foot: Box;
   readonly stackedFoot: boolean;
+  /** Upright, OK and BACK stand in the foot, beside BUILD: this much of its right end. */
+  readonly keys?: { readonly width: number; readonly height: number };
 }
 
 /** The chosen machine is drawn this many times the yard's size. */
@@ -102,7 +106,8 @@ function inARow(machines: readonly MachineSize[], from: number, width: number, f
 type Rows = readonly (readonly MachineSize[])[];
 
 /** Rows one under another in a stretch of the slate, or nothing when they do not go in. */
-function stacked(rows: Rows, area: Box, by: 1 | 2, least: number): readonly HungMachine[] | null {
+function stacked(every: Rows, area: Box, by: 1 | 2, least: number): readonly HungMachine[] | null {
+  const rows = every.filter((row) => row.length > 0);
   const deep = rows.map((row) => Math.max(least, Math.max(...row.map((one) => one.height)) / by));
   const spare = area.height - deep.reduce((sum, each) => sum + each, 0);
   if (spare < ROUND * (rows.length + 1)) {
@@ -125,12 +130,17 @@ function stacked(rows: Rows, area: Box, by: 1 | 2, least: number): readonly Hung
 }
 
 function fitted(ask: WorkshopRoomAsk, unit: number): WorkshopRoom | null {
-  const width = Math.floor(ask.width / unit / 2) * 2;
+  const across = Math.floor(ask.width / unit / 2) * 2;
   const height = Math.floor(ask.height / unit);
   const tip = ask.touch ? Math.ceil(FINGERTIP / unit - 0.01) : 17;
-  const stackedFoot = ask.touch && width < 260;
+  const keys = ask.keys ? { width: Math.ceil(ask.keys.width / unit), height: Math.ceil(ask.keys.height / unit) } : null;
+  // On its side OK and BACK have the end of the room to themselves; upright, the end of the foot.
+  const beside = keys && ask.width > ask.height ? keys.width : 0;
+  const under = keys && beside === 0 ? { ...keys, height: Math.max(tip, keys.height - 3) } : undefined;
+  const width = Math.floor((across - beside) / 2) * 2;
+  const stackedFoot = under !== undefined || (ask.touch && width < 260);
   const over = ask.touch ? Math.max(tip, 22) + 6 : 31;
-  const said = stackedFoot ? SAID.over + tip + 3 : Math.max(SAID.beside, ask.touch ? tip : 0);
+  const said = stackedFoot ? SAID.over + (under?.height ?? tip) + 3 : Math.max(SAID.beside, ask.touch ? tip : 0);
   const foot: Box = { x: EDGE, y: height - said - 3, width: width - EDGE * 2, height: said };
   const floor = foot.y - 4;
   const middle = width / 2;
@@ -144,7 +154,7 @@ function fitted(ask: WorkshopRoomAsk, unit: number): WorkshopRoom | null {
   const wallFoot = bay - (wide ? 12 : 22);
   const slate: Box = { x: 4, y: top, width: width - 8, height: wallFoot - 10 - top };
   const least = Math.max(20, ask.touch ? tip : 0);
-  const common = { unit, width, height, middle, rail: RAIL, slate, wallFoot, bay, stood, parts: floor - 10, foot, stackedFoot };
+  const common = { unit, width: across, height, middle, rail: RAIL, slate, wallFoot, bay, stood, parts: floor - 10, foot, stackedFoot, ...(under ? { keys: under } : {}) };
   if (slate.height < 40) {
     return null;
   }
@@ -186,7 +196,7 @@ export function workshopRoom(ask: WorkshopRoomAsk): WorkshopRoom {
     }
   }
   // A window smaller than any the game is played in still gets a room rather than nothing.
-  const room = fitted({ ...ask, width: 400, height: 240, touch: false }, 1);
+  const room = fitted({ ...ask, width: 400, height: 240, touch: false, keys: null }, 1);
   if (!room) {
     throw new Error('BROCK\'S WORKSHOP has no room at any size.');
   }
