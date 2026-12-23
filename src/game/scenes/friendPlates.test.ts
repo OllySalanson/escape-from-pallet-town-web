@@ -40,6 +40,7 @@ import { WorldScene } from './WorldScene';
 interface Drawn {
   readonly name: string;
   readonly speaking?: boolean;
+  readonly saying?: string;
   readonly facing: string;
   readonly waving?: boolean;
   readonly lift?: number;
@@ -103,11 +104,11 @@ describe('a friend on this player\'s tile in a raid room', () => {
     expect(calls[0].figures[0].speaking).toBeUndefined();
   });
 
-  it('marks a plate carrying a quick phrase as speaking, so it stays up', () => {
+  it('says a quick phrase in a bubble over their head, as the harbour does, and never on their name', () => {
     room.saying = 'OVER HERE!';
     const { updateFriend, calls } = friendsOnOneTile();
     updateFriend(16);
-    expect(calls[0].figures[0]).toMatchObject({ name: 'AMY: OVER HERE!', speaking: true });
+    expect(calls[0].figures[0]).toMatchObject({ name: 'AMY', saying: 'OVER HERE!' });
   });
 
   it("tells the room who walks at this player's heel, and nobody once the party has fainted (the captain, 1 Dec 2026)", () => {

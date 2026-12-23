@@ -83,7 +83,7 @@ import { HAT_WORN, SUN_HAT } from '../feel/hatWorn';
 import { CAME_BACK, headGoes } from '../feel/cameBack';
 import { comesOutAt, HELD_HIGHER, heldUp, looksAt, NEW_FRIEND, turnsTo } from '../feel/newFriend';
 import { FRIEND_MIDDLE_Y, NewFriend } from '../ui/NewFriend';
-import { handsOut, looksBetween, standsBeside } from '../feel/tradedAcross';
+import { handsOut, looksBetween, standsBeside, TRADED_ACROSS } from '../feel/tradedAcross';
 import { sendForColours, TradedAcross, walkingPicture, type Trader } from '../ui/TradedAcross';
 import { HandedOver, type Stack } from '../ui/HandedOver';
 import { JoysBall } from '../ui/JoysBall';
@@ -248,6 +248,7 @@ import {
   porterLines,
   type HarbourFigure,
   type HarbourPerson,
+  TRADER_POSITION,
 } from '../base/harbourLife';
 import { HARBOUR_PLACES, harbourPlaceAt } from '../base/harbourPlaces';
 import { PlaceNameSign } from '../base/placeNameSign';
@@ -286,6 +287,7 @@ import {
   isUnderCloud,
   type FigureAtTheCloud,
   whereToSeeIt,
+  type TileRect,
 } from '../base/harbourCloud';
 import { HarbourCloudView, type StandingInTheSpill } from '../base/harbourCloudView';
 import { paintCloudLying, standingArt } from '../base/harbourCloudPaint';
@@ -595,6 +597,7 @@ import { openChestMoment } from '../ui/ChestMoment';
 import { CameBack } from '../ui/CameBack';
 import { openFossilMoment } from '../ui/FossilMoment';
 import { openDayCare } from '../ui/DayCarePage';
+import { openTrader } from '../ui/TraderPage';
 import { openFavourRoom } from '../ui/FavourRoomOverlay';
 import { groundTileRound } from '../ui/groundTile';
 import type { RoomPlace } from '../ui/roomFigures';
@@ -1414,6 +1417,9 @@ export class BaseScene extends Phaser.Scene {
   private walkMarker: WalkMarker | null = null;
   private markedPlan: BaseScene['walkPlan'] = null;
   private roomTickMs = 0;
+  /** The friend's way in the hall was last opened on, and what of everybody's the edge has been shown (`landWithFriends`). */
+  private landingFollowed: string | null = null;
+  private landingsShown = '';
   /** The rod, its line and what is on it, and then what it was, held up (`feel/theCast.ts`, `feel/reeledIn.ts`). */
   private theCast: TheCast | undefined;
   private reeledIn: ReeledIn | undefined;
@@ -2223,6 +2229,8 @@ export class BaseScene extends Phaser.Scene {
     this.walkMarker = null;
     this.markedPlan = null;
     this.roomTickMs = 0;
+    this.landingFollowed = null;
+    this.landingsShown = '';
     this.pointedBall = null;
     this.railBalls = new Map();
     this.askedBall = null;
@@ -3556,14 +3564,17 @@ export class BaseScene extends Phaser.Scene {
     flowAcrossABout = null;
     flow.packSomebodyIfBenchEmpty();
     const held = heldRoomMapId();
+    // With a friend it opens where it would alone, as long as that is on the
+    // room's map: nearest the mission, for one on a mission, which is where
+    // everybody else in the room then opens too (`landWithFriends`).
+    const opens = acrossABout ? flow.insertionId : landingToOpenOn({ game, flow, picks: {} }, lastLandedBy);
+    const ways = held ? offeredInsertions(game.raidProgress).filter(({ mapId }) => mapId === held) : [];
+    const there = ways.find(({ id }) => id === opens)?.id ?? ways[0]?.id ?? opens;
+    if (there !== flow.insertionId) {
+      flow.chooseInsertion(there);
+    }
     if (held) {
-      const there = offeredInsertions(game.raidProgress).find((insertion) => insertion.mapId === held);
-      if (there) {
-        flow.chooseInsertion(there.id);
-      }
       friendRoom()?.atLab();
-    } else if (!acrossABout) {
-      flow.chooseInsertion(landingToOpenOn({ game, flow, picks: {} }, lastLandedBy));
     }
     this.kit = {
       game,
@@ -3651,6 +3662,38 @@ export class BaseScene extends Phaser.Scene {
     if (this.roomTickMs >= HALL_ROOM_TICK_MS) {
       friendRoom()?.tick(time, this.roomTickMs);
       this.roomTickMs = 0;
+      this.landWithFriends();
+    }
+  }
+
+  /**
+   * Friends come down side by side (`raidRoom/friendAims.ts`): the room is told
+   * which way in this player is stood over, and a player no mission sends
+   * anywhere opens on their friend's, each time that is another one. What they
+   * choose with the arrows after it is theirs.
+   */
+  private landWithFriends(): void {
+    const { kit } = this;
+    const rooms = friendRoom();
+    if (!kit || !rooms || this.jump) {
+      return;
+    }
+    const { raidProgress } = this.savedGame;
+    const sent = !isFreeRoam(raidProgress);
+    rooms.aimFor(kit.flow.insertionId, sent);
+    const there = rooms.landingToFollow;
+    if (there !== this.landingFollowed) {
+      this.landingFollowed = there;
+      const theirs = offeredInsertions(raidProgress).find(({ id }) => id === there);
+      if (theirs && theirs.id !== kit.flow.insertionId) {
+        kit.flow.chooseInsertion(theirs.id);
+        rooms.aimFor(theirs.id, sent);
+      }
+    }
+    const shown = JSON.stringify([kit.flow.insertionId, rooms.friendAims()]);
+    if (shown !== this.landingsShown) {
+      this.landingsShown = shown;
+      this.edge?.refresh();
     }
   }
 
@@ -12946,11 +12989,11 @@ export class BaseScene extends Phaser.Scene {
     if (local?.kind === 'person' && this.speakForFavour(local, target)) {
       return;
     }
-    // THE TRADER says what he is after, and his list is what to trade.
+    // THE TRADER says what he is after, and his mat is who he has for it.
     if (local?.id === TRADER_ID) {
       this.harbourLife?.face(local.id, this.towardThePlayer(target));
       this.say(traderLines(this.freshGame().raidProgress.tradesMade ?? []), [target], () =>
-        this.openHub({ savedGame: this.savedGame, view: 'trades', at: { ...this.currentTile } }),
+        this.openTrader(),
       );
       return;
     }
@@ -15995,6 +16038,37 @@ export class BaseScene extends Phaser.Scene {
       const now = this.saveManager.load();
       if (left !== undefined && now) {
         this.goTo({ savedGame: now, at: { ...this.currentTile }, said: leftLines(left) }, 'interiorLeave');
+        return;
+      }
+      this.showMoment();
+    });
+  }
+
+  /**
+   * THE TRADER's mat (`ui/TraderPage.ts`), over the lawn he is stood on: the
+   * harbour behind him is the harbour as this save has it, in the light there is.
+   * A trade made is seen out here, as he says so (`sayTraded`).
+   */
+  private openTrader(): void {
+    if (this.leaving || this.favoursScreen || this.choosing) {
+      return;
+    }
+    this.standStill();
+    this.placeSign?.takeDown();
+    audioManager.play('menuOpen');
+    const { raidProgress } = this.savedGame;
+    const harbour = { ...getBaseMapFor(raidProgress), sources: BASE_TILESET.sources, cloudOver: (area: TileRect) => paintCloudLying(cloudBanksLifted(raidProgress), area) };
+    this.favoursScreen = openTrader(this, { saves: this.saveManager, ground: this.hereWithYou().ground, harbour, hour: harbourWash(new Date()) }, (struck) => {
+      this.favoursScreen = null;
+      // As FAVOURS does: a key held as it opened never came back up here.
+      this.input.keyboard?.resetKeys();
+      this.spentPresses.spendHeld(this.directionKeys());
+      const now = this.saveManager.load();
+      if (struck && now) {
+        if (!TRADED_ACROSS) {
+          audioManager.play('itemObtained');
+        }
+        this.goTo({ savedGame: now, at: { ...this.currentTile }, said: struck.lines, saidBy: TRADER_POSITION, ...(TRADED_ACROSS ? { traded: struck.traded } : {}) }, 'interiorLeave');
         return;
       }
       this.showMoment();

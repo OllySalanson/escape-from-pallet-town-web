@@ -240,7 +240,7 @@ describe('the pixel-ui stylesheet', () => {
         ),
       ),
     );
-    expect([...paneClasses]).toEqual(expect.arrayContaining(['px-list', 'px-mon-tiles']));
+    expect([...paneClasses]).toEqual(expect.arrayContaining(['px-list']));
     const feet = [...pixelUiRules.matchAll(/([^{}]+)\{([^}]*)\}/g)].flatMap(([, selector, body]) => {
       const subjects = selector.split(',').map((one) => one.trim().split(/\s+/).at(-1) ?? '');
       const pane = [...paneClasses].find((name) =>
@@ -294,31 +294,6 @@ describe('the pixel-ui stylesheet', () => {
     const stat = /:where\(\.pixel-ui\) \.px-stat \{([^}]*)\}/.exec(pixelUiRules)?.[1] ?? '';
     // The number has what it needs and no less than its column: a way to the next level in the thousands ran out of the card.
     expect(stat).toMatch(/grid-template-columns:\s*calc\(var\(--u\) \* \d+\) minmax\(0, 1fr\) minmax\(calc\(var\(--u\) \* \d+\), auto\);/);
-  });
-});
-
-describe('the box strip that leads a list of Pokemon', () => {
-  // The strip's lines are centred against each other on one row wherever they
-  // fit (`align-items: center` on `.box-bar`), so a line with a foot of its own
-  // is a taller box and its chips sit higher than its neighbours'. The naming
-  // line carried the padding it had as a row of the list (#127) into the strip,
-  // and RENAME and NEW BOX stood a game pixel above PREV, NEXT, SORT and FIND
-  // on the Pokemon Center at 1280x800 - and indented three when it wrapped.
-  const lineClasses = [
-    ...new Set(
-      gameSources.flatMap((source) =>
-        [...source.matchAll(/class="box-line([^"]*)"/g)].flatMap((match) => match[1].trim().split(/\s+/).filter(Boolean)),
-      ),
-    ),
-  ];
-
-  it('pads no line of its own, so every chip in the strip stands on one line', () => {
-    const padded = ['box-line', ...lineClasses].flatMap((name) =>
-      [...pixelUiRules.matchAll(new RegExp(`([^{}]*\\.${name}(?![\\w-])[^{}]*)\\{([^}]*)\\}`, 'g'))]
-        .filter((match) => /(?:^|[\s;])padding(?:-[a-z]+)?:\s*(?!0;)/.test(match[2]))
-        .map((match) => match[1].trim()),
-    );
-    expect(padded).toEqual([]);
   });
 });
 
@@ -696,42 +671,6 @@ describe('the shops on the wood floor', () => {
 });
 
 /**
- * The small-window pass of 27 Nov 2026 (`docs/screens/small-window/`): four
- * screens were broken in an 800x600 window, whose body is about 400x210 game
- * pixels. What each gets there is held here, because nothing else in the suite
- * opens a screen at a size.
- */
-describe('a small window', () => {
-  const plain = stylesheet.replace(/\/\*[\s\S]*?\*\//g, '');
-  const body = (selector: string): string => {
-    const found = [...plain.matchAll(/([^{}]+)\{([^{}]*)\}/g)].find(([, selectors]) => selectors.trim() === selector);
-    if (!found) throw new Error(`no rule for ${selector}`);
-    return found[2];
-  };
-  const small = ".pixel-ui:is([data-room='tight'], [data-short])";
-
-  // The second pass, the same day: the Trader, and the Day-Care until it was his yard (23 Dec 2026).
-  it("gives the Trader's list the height it asks for, and the stage the rest", () => {
-    // A stage that kept 150 left the tiles standing out of their pane, over the help line.
-    expect(body(`${small} .tr-layout`)).toContain('grid-template-rows: minmax(0, 1fr) auto;');
-    expect(body(':where(.pixel-ui) .tr-layout')).toContain('grid-template-rows: minmax(calc(var(--u) * 150), 1fr) auto;');
-  });
-
-  it('gives that list room for its bar and one row of tiles, in any window', () => {
-    // 18 and 58: at 62 a list of one row scrolled for nothing, and the MORE strip pushed the row under the cursor out of the top.
-    expect(body(':where(.pixel-ui) .tr-who .px-mon-tiles')).toContain('max-height: calc(var(--u) * 76);');
-    // Tall enough for that row; wide enough for CHARMANDER, 59.7 (the veteran hunt, 2 Dec 2026).
-    expect(body('.pixel-ui .px-mon-tile.is-named')).toMatch(/width: calc\(var\(--u\) \* 62\);\s*height: calc\(var\(--u\) \* 58\);/);
-  });
-
-  it("stands who the Trader shows at the art's own size, and NEW IN THE POKéDEX on top of its plate", () => {
-    expect(body(`${small} .tr-stand .px-portrait img`)).toContain('transform: scale(var(--zoom, 2));');
-    expect(body(`${small} .tr-stand .tr-new`)).toContain('bottom: calc(100% + var(--u));');
-  });
-
-});
-
-/**
  * The last of the white screens went onto the wood floor on 27 Nov 2026:
  * TEAM, the favours and the knock at a door, the Battle Arena's counter,
  * the feedback panel and the console's games.
@@ -756,15 +695,7 @@ describe('the last white screens on the wood floor', () => {
     expect(await readFile(new URL(`./game/${file}.ts`, import.meta.url), 'utf8')).toContain(`'${classes}'`);
   });
 
-  it('draws the key on a green button as white lettered in ink, at the Trader', () => {
-    expect(body('.pixel-ui .tr-go .px-keycap')).toMatch(/background: var\(--plate\);\s*color: var\(--plate-ink\);/);
-  });
-
-  it('letters a lit tile, a chosen one, one in hand and a field being typed in with the ink of the plate they are', () => {
-    const tiles = [...plain.matchAll(/([^{}]+)\{([^{}]*)\}/g)].find(([, selectors]) =>
-      selectors.includes('.pixel-ui.wood-floor .px-body .px-mon-tile:is(:focus, .is-selected, .is-in-hand)'),
-    );
-    expect(tiles?.[2]).toContain('--ink: var(--raised-ink);');
+  it('letters a field being typed in with the ink of the plate it is', () => {
     expect(body('.pixel-ui.wood-floor .px-body .px-field:focus')).toContain('--ink: var(--raised-ink);');
     // And a field is one plank: a seam ran through what was typed.
     expect(body('.pixel-ui:is(.wood-floor, .dex-floor) .px-body .px-window:is(button, .px-plate, .px-field)')).toContain('--grain: initial;');
@@ -784,7 +715,7 @@ describe('the last white screens on the wood floor', () => {
     // The swap of a last Pokémon, RAID WITH A FRIEND and the stats page: the hub and the stats scene have nothing under them.
     const wall = body('.pixel-ui.wood-floor .px-body:is(.starter-shell, .stats-layout, .stats-message-layout, .friend-layout)');
     expect(wall).toContain('background: repeating-linear-gradient(180deg, var(--paper-sunk) 0 calc(var(--u) * 15), var(--line) calc(var(--u) * 15) calc(var(--u) * 16));');
-    expect(await readFile(new URL('./game/scenes/HubScene.ts', import.meta.url), 'utf8')).toContain("const WOOD_FLOOR_VIEWS: readonly HubView[] = ['trades', 'reselect', 'friend'];");
+    expect(await readFile(new URL('./game/scenes/HubScene.ts', import.meta.url), 'utf8')).toContain("const WOOD_FLOOR_VIEWS: readonly HubView[] = ['reselect', 'friend'];");
     // And the starter under the cursor or the pointer is lit: lettered in the plate's ink.
     expect(body('.pixel-ui.wood-floor .px-body .starter-card:is(.is-selected, :hover)')).toContain('--ink: var(--raised-ink);');
   });
@@ -824,9 +755,6 @@ describe('the last white screens on the wood floor', () => {
     expect(plates[0][1]).toContain(':root');
   });
 
-  it("letters the Trader's gold heading in ink", () => {
-    expect(body(':where(.pixel-ui) .tr-card > .px-heading')).toContain('color: var(--plate-ink);');
-  });
 });
 
 describe('the FEEDBACK tab', () => {
@@ -927,7 +855,7 @@ describe('a keycap inside a button that cannot be pressed', () => {
     const body = stylesheet.slice(at, stylesheet.indexOf('}', at));
     expect(body).toContain('background: transparent;');
     expect(body).toContain('color: inherit;');
-    for (const lit of ['.pixel-ui .bq-key.is-primary .px-keycap {', '.pixel-ui .dc-leave .px-keycap {', '.pixel-ui .tr-go .px-keycap {']) {
+    for (const lit of ['.pixel-ui .bq-key.is-primary .px-keycap {']) {
       expect([lit, stylesheet.indexOf(lit) < at]).toEqual([lit, true]);
     }
   });

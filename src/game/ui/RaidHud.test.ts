@@ -669,6 +669,21 @@ describe('the clock and the compass on a phone (the launch morning, 11 Dec 2026:
     expect(hud.occupied[0].x + hud.occupied[0].width).toBe(400 - 4);
   });
 
+  it("draws a friend's words the size of the clock on a phone, and a line that would reach the clock small", () => {
+    const chip = (zoom: number, line: string) => {
+      const { scene } = stubScene(320, zoom);
+      const hud = new RaidHud(scene);
+      hud.render({ ...STATE, compass: null, weather: null, place: null, friend: [line] }, 0);
+      expect(hud.occupied).toHaveLength(2);
+      const [clock, friend] = hud.occupied;
+      expect(overlaps(friend, clock)).toBe(false);
+      return friend.height;
+    };
+    const small = chip(3, 'SAM BESIDE YOU');
+    expect(chip(1, 'SAM BESIDE YOU')).toBe(small * 2);
+    expect(chip(1, 'A'.repeat(48))).toBe(small);
+  });
+
   it('keeps every chip of the left column clear of it: one that would reach across steps down past it', () => {
     const { scene } = stubScene(320, 1);
     const hud = new RaidHud(scene);

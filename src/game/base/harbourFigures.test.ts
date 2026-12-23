@@ -217,18 +217,14 @@ describe('another player arriving on this player\'s own tile', () => {
   });
 });
 
-describe('a friend in a raid room saying something on this player\'s own tile', () => {
-  it('keeps the plate that carries what they said, because it names its speaker', () => {
-    const plates: Drawn[] = [];
+describe('a friend\'s name on a phone (two friends on their first night, 23 Dec 2026)', () => {
+  const nameAt = (stageZoom: number, big: boolean): Drawn => {
     const texts: Drawn[] = [];
     const scene = {
+      scale: { zoom: stageZoom },
       add: {
         sprite: () => new Drawn(),
-        graphics: () => {
-          const plate = new Drawn();
-          plates.push(plate);
-          return plate;
-        },
+        graphics: () => new Drawn(),
         text: (_x: number, _y: number, text: string) => {
           const name = new Drawn().setText(text);
           texts.push(name);
@@ -237,14 +233,15 @@ describe('a friend in a raid room saying something on this player\'s own tile', 
       },
     } as unknown as Phaser.Scene;
     const others = new HarbourFigures(scene);
-    const self = { x: PLAYER.x * TILE_SIZE, y: PLAYER.y * TILE_SIZE + TILE_SIZE - CHARACTER_FEET_PIXEL_Y };
-    const amy = { id: 'amy', place: 'yard', tile: PLAYER, toward: null, progress: 0, behind: null, facing: 'down' as const };
-    others.update([{ ...amy, name: 'AMY: OVER HERE!', speaking: true }], self);
-    expect(plates[0].visible).toBe(true);
-    expect(texts[0].visible).toBe(true);
-    // Once she has finished saying it, her bare name goes back to being hidden.
-    others.update([{ ...amy, name: 'AMY' }], self);
-    expect(plates[0].visible).toBe(false);
+    others.bigOnAPhone = big;
+    others.update([{ id: 'amy', place: 'yard', tile: { x: 4, y: 4 }, toward: null, progress: 0, behind: null, facing: 'down', name: 'AMY' }]);
+    return texts[0];
+  };
+
+  it('is drawn twice the size there in a raid, and nowhere else', () => {
+    expect(nameAt(1, true).scale).toBe(2);
+    expect(nameAt(2, true).scale).toBe(1);
+    expect(nameAt(1, false).scale).toBe(1);
   });
 });
 

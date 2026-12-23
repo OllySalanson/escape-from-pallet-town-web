@@ -18,9 +18,8 @@
  * refuses one on any other role. `trainer` and `townsfolk` are a casting note
  * for whoever places people, not a rule - nothing stops a hiker being scenery.
  * `named` is the fifth: a figure who is somebody in particular - Professor Oak,
- * Nurse Joy, Bill, Brock, and the five hunters - rather than a class of person, which is why the base
- * screens name one by id (`ui/pixelUi.ts`'s `pixelFigure`) and a map never
- * should cast one as scenery.
+ * Nurse Joy, Bill, Brock, and the five hunters - rather than a class of person, which is why a map
+ * should never cast one as scenery.
  */
 export type CharacterDesignKind = 'protagonist' | 'townsfolk' | 'trainer' | 'named';
 

@@ -3722,6 +3722,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       isPackId(pack) ? pack : null,
       this.wornHonours(),
     );
+    // Whoever is still at the edge can see where they went.
+    if (this.runSession.plan) {
+      rooms.aimFor(this.runSession.plan.insertion.id, true);
+    }
     // A friend's follower arrives beside them on first sight, on ground this
     // player's own could stand on, rather than waiting for their first step.
     this.friendFigures = new HarbourFigures(
@@ -3731,6 +3735,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       null,
       true,
     );
+    this.friendFigures.bigOnAPhone = true;
     this.friendLandingView = new FriendLandingView(this);
     // Anything the others took before this player dropped in, or while they
     // were in a fight, is already gone.
@@ -4052,7 +4057,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       const pose = rooms.landings.poseOf(figure.id, figure.tile, this.currentTile, now);
       return {
         ...figure,
-        ...(said ? { name: `${figure.name}: ${said}`, speaking: true } : {}),
+        ...(said ? { saying: said } : {}),
         ...(pose
           ? {
               lift: pose.lift,
@@ -4151,6 +4156,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         };
       }),
     });
+    // A thumb has a button for every one of these, with the word on it.
+    if (touchPlay()) {
+      return lines;
+    }
     // The phrase list while it is open, else the room's two keys until each is used.
     const talk =
       this.talkOpenMs > 0
@@ -4383,8 +4392,12 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     }
 
     if (this.isInteractionPressed()) {
-      // OK, tapped through the fall, is not yet asking for anything (`breatheOnLanding`).
-      if (this.landingBreathMs === undefined) {
+      if (this.talkOpenMs > 0) {
+        // With SAY open OK is the list's, and says the phrase that is lit: it
+        // did nothing that anybody could hear (two friends, 23 Dec 2026).
+        this.sayInTheRoom(0);
+      } else if (this.landingBreathMs === undefined) {
+        // OK, tapped through the fall, is not yet asking for anything (`breatheOnLanding`).
         this.pressOk();
       }
       return;
@@ -10046,7 +10059,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       return withMoment(standing, moment);
     }
     if (this.talkOpenMs > 0) {
-      return withMoment([letterShortcut(ROOM_KEY_LETTERS.talk, 'SHUT')], shortcutsInHint(phraseListLines(ROOM_PHRASES).join('\n')));
+      const phrases = shortcutsInHint(phraseListLines(ROOM_PHRASES).join('\n')).map((phrase, index) => (index === 0 ? { ...phrase, ringing: 'lit' as const } : phrase));
+      return withMoment([letterShortcut(ROOM_KEY_LETTERS.talk, 'SHUT')], phrases);
     }
     return withMoment([...standing, letterShortcut(ROOM_KEY_LETTERS.talk, 'SAY'), letterShortcut(ROOM_KEY_LETTERS.ping, 'PING')], moment);
   }
@@ -16039,14 +16053,19 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     if (this.talkOpenMs > 0) {
       const phrase = this.controls.phrases.findIndex((key) => this.keyPresses.justPressed(key));
       if (phrase >= 0) {
-        this.talkOpenMs = 0;
-        audioManager.play(rooms.say(phrase) ? 'confirm' : 'denied');
+        this.sayInTheRoom(phrase);
       }
     }
     if (this.keyPresses.justPressed(this.controls.ping)) {
       this.learnKey('ping');
       audioManager.play(rooms.ping(this.currentTile) ? 'confirm' : 'denied');
     }
+  }
+
+  /** Says a phrase off the open list to the room, and shuts it. */
+  private sayInTheRoom(phrase: number): void {
+    this.talkOpenMs = 0;
+    audioManager.play(friendRoom()?.say(phrase) ? 'confirm' : 'denied');
   }
 
   /**

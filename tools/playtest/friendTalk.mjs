@@ -3,7 +3,7 @@
 //
 //   node tools/playtest/friendTalk.mjs <url> <out dir> [--window=800x512]
 //
-// AMY presses T and 2: OLLY must read HUNTER COMING! on her name plate and on
+// AMY presses T and 2: OLLY must read HUNTER COMING! in a bubble over her and on
 // his friend chip. AMY walks a little way off and presses G: OLLY must see the
 // ping's mark on the tile she pinged and his chip pointing at it. It fails
 // loudly - a thrown error - when any of that does not happen, and photographs
@@ -19,7 +19,7 @@ const [width, height] = (option('window') ?? '800x512').split('x').map(Number);
 mkdirSync(out, { recursive: true });
 
 const heard = `(() => { const w = ${WORLD}; if (!w || !w.sys.isActive()) return null;
-  return { chip: (w.friendChip() ?? []).join(' / '), plates: [...w.friendFigures.drawn.values()].map((d) => d.name.text),
+  return { chip: (w.friendChip() ?? []).join(' / '), bubbles: [...w.friendFigures.drawn.values()].flatMap((d) => (d.bubble ? [d.bubble.text.text] : [])),
     pings: [...w.pingMarks.values()].map((p) => p.tile), me: w.currentTile }; })()`;
 
 const browser = await launchBrowser({ window: { width, height } });
@@ -44,8 +44,8 @@ try {
   console.log(`AMY's list: ${amyList.chip}`);
   await amy.screenshot(`${out}/t1-amy-phrase-list.png`);
   await press(amy, 'Digit2');
-  const said = await wait(olly, 'OLLY hearing AMY', (s) => s.chip.includes('AMY: HUNTER COMING!') && s.plates.some((p) => p === 'AMY: HUNTER COMING!'));
-  console.log(`OLLY reads "${said.chip}" and AMY's plate says "${said.plates.join(', ')}"`);
+  const said = await wait(olly, 'OLLY hearing AMY', (s) => s.chip.includes('AMY: HUNTER COMING!') && s.bubbles.includes('HUNTER COMING!'));
+  console.log(`OLLY reads "${said.chip}" and AMY's bubble says "${said.bubbles.join(', ')}"`);
   await olly.screenshot(`${out}/t2-olly-hears-amy.png`);
 
   // A ping, from a few tiles off.

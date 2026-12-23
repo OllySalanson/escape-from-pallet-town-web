@@ -135,8 +135,7 @@ export function isPictureHeld(url: string): boolean {
 
 /**
  * The sheets the stylesheet draws from by their own address (party icons, the
- * player's figure, the shiny star, the padlock, a way out, the battle's
- * ground, THE CHEST at the head of storage). Held at that address, never an
+ * player's figure, the shiny star, the padlock, a way out, THE CHEST at the head of storage). Held at that address, never an
  * unpacked copy (`assets/assetPacks.ts`), because the address is what the
  * stylesheet asks for.
  */
@@ -144,8 +143,6 @@ export const STYLESHEET_PICTURES: readonly string[] = [
   'assets/pokemon-icons.png',
   'assets/character.png',
   'assets/battle/shiny-star.png',
-  'assets/battle/platform.png',
-  'assets/battle/field-bands.png',
   'assets/storage-chest.png',
   'assets/favour-pin.png',
   'assets/icons/padlock.png',
