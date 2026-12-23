@@ -1,22 +1,41 @@
 import type Phaser from 'phaser';
 import { audioManager } from '../audio/AudioManager';
+import { ScriptedWalker } from '../base/scriptedWalker';
 import { SpeechBubble, type BubbleBox } from '../base/speechBubble';
 import type { GridPosition } from '../movement/gridMovement';
 import { CHARACTER_HEAD_PIXEL_Y } from '../playerFrames';
 import { LITTLE_BIRDS_TEXTURE, paintLittleBirds } from '../ui/Flocks';
 import { TILE_SIZE } from '../worldMap';
-import { FIGURE_BAND, atRow, overTheTrees } from './depths';
+import type { CharacterDesignId } from './characterDesigns';
+import { FIGURE_BAND, atRow } from './depths';
 import { lookingAt, type PlanetCat } from './planetCat';
+import {
+  FRIEND_TURNS_MS,
+  GIVES_UP_MS,
+  HOP_MS,
+  OFF_THE_POLE_MS,
+  STANDS_IT_MS,
+  creep,
+  foundAt,
+  inTheAir,
+  isAtTheirHeels,
+  isCaught,
+  isTooClose,
+  type Creeper,
+  type Followed,
+  type Who,
+} from './planetCreep';
 import {
   ACT_NATURAL,
   CROWS_WIDE,
-  FOUND_OUT_MS,
+  CROW_POSES,
+  DARES_AT_MS,
   FREEZES_AT_MS,
-  HOPPED_OFF_MS,
-  HOP_HIGH,
-  HOP_MS,
+  LEFT_BEHIND_FRAME,
   PERCHES,
-  hopping,
+  PLANET_SCARECROWS_CELL,
+  PLANET_SCARECROWS_ROW,
+  PLANET_SCARECROWS_TEXTURE,
   idling,
   perched,
   startOf,
@@ -24,37 +43,43 @@ import {
   type PlanetScarecrows,
 } from './planetScarecrows';
 import { seatWords, type PlanetEye } from './planetSightingView';
-import { LEAVING_ORBIT, WORDS_FOR_MS } from './planetSightings';
-
-/** The two of them on their poles, hers over his (`scripts/draw-planet-scarecrows.mjs`). */
-export const PLANET_SCARECROWS_TEXTURE = 'planetScarecrows';
-export const PLANET_SCARECROWS_PATH = 'assets/planet-scarecrows.png';
-export const PLANET_SCARECROWS_CELL = { frameWidth: 32, frameHeight: 48 } as const;
-const POSES: readonly CrowPose[] = ['lean', 'scratch', 'left', 'you', 'right', 'aghast'];
+import { LEAVING_ORBIT, RUN_STEP_MS, WORDS_FOR_MS } from './planetSightings';
 
 const WORDS_AT_MS = 120;
 /** MEOWTH has a look at whoever it was, and goes after them. */
-const CAT_GOES_AT_MS = FOUND_OUT_MS + 700;
+const CAT_GOES_AT_MS = OFF_THE_POLE_MS + 500;
 const CAT_STEP_MS = 125;
-/** Straw comes off them when they stretch, when they are found out, and wherever they land. */
+/** They shake, for the last of it. */
+const SHAKES_FOR_MS = 420;
+/** Straw comes off them when they stretch, wherever they land, and all at once as they jump off. */
 const STRAW = [0xf8d030, 0xc08818, 0xfff4a8] as const;
 const STRAW_MS = 460;
 const BITS = 5;
+/** The birds are up for this long as the poles let go, and sit down again. */
+const FLAPS_MS = 420;
+const BOTH: readonly Who[] = [0, 1];
 
 export interface PlanetScarecrowsOptions {
   readonly crows: PlanetScarecrows;
+  readonly who: readonly [CharacterDesignId, CharacterDesignId];
+  /** Where their poles were left, by a player come back to them out of a fight: there is nobody on them. */
+  readonly after?: readonly GridPosition[];
   /** Whether they are scarecrows already, somebody having come back to them. */
   readonly frozen: boolean;
   readonly cat: PlanetCat | undefined;
-  readonly player: () => GridPosition;
-  /** Where MEOWTH goes when they have gone. */
-  readonly catWay: () => readonly GridPosition[];
+  readonly player: () => Pick<Followed, 'at' | 'facing'>;
+  /** Where MEOWTH goes when they have gone, and where each of them does. */
+  readonly wayFrom: (tile: GridPosition) => readonly GridPosition[];
   readonly comingAt: () => readonly (GridPosition | null | undefined)[];
   readonly open: (tile: GridPosition) => boolean;
+  /** Whoever is at the player's heels looks round at what is behind them, if anybody is. */
+  readonly friendSees: (tile: GridPosition) => void;
+  /** They have run for it, and left their poles there. */
+  readonly onLeft: (poles: readonly GridPosition[]) => void;
   readonly still: boolean;
 }
 
-/** TEAM PLANET being scarecrows, as the raid draws them (`planetScarecrows.ts`). Nothing waits for any of it. */
+/** TEAM PLANET being scarecrows, as the raid draws them (`planetScarecrows.ts`, `planetCreep.ts`). Nothing waits for any of it. */
 export class PlanetScarecrowsView {
   private readonly scene: Phaser.Scene;
   private readonly options: PlanetScarecrowsOptions;
@@ -64,25 +89,39 @@ export class PlanetScarecrowsView {
   private loose: { readonly x: number; readonly y: number; ms: number }[] = [];
   private waitedMs = 0;
   private seenMs: number | null;
+  /** Where each has got to. */
+  private crept: readonly [Creeper, Creeper];
+  /** The can has gone, and they are after whoever has it: how long, and how much of that right behind them. */
+  private hasGoneMs: number | null = null;
+  private behindMs = 0;
+  /** Nose to nose with somebody, and how long they have stood it. */
+  private noseMs: number | null = null;
+  /** Their nerve has gone, and they with it. */
   private foundMs: number | null = null;
-  /** The way they go, which is away from whoever has the can. */
-  private way: 1 | -1 = 1;
+  private runners: readonly ScriptedWalker[] = [];
   private bubble: SpeechBubble | null = null;
   private wordsMs = 0;
+  /** Where the first of them to run was last, for words that outlast her. */
+  private saidFrom: { readonly x: number; readonly y: number } = { x: 0, y: 0 };
 
   public constructor(scene: Phaser.Scene, options: PlanetScarecrowsOptions) {
     this.scene = scene;
     this.options = options;
     this.seenMs = options.frozen ? Number.POSITIVE_INFINITY : null;
+    const [her, him] = foundAt(options.crows.position);
+    const [hers, his] = options.after ?? [];
+    this.crept = [hers ? { ...her, at: hers } : her, his ? { ...him, at: his } : him];
+    this.foundMs = options.after ? Number.POSITIVE_INFINITY : null;
     paintLittleBirds(scene);
-    this.figures = [0, 1].map(() => scene.add.sprite(0, 0, PLANET_SCARECROWS_TEXTURE, 0).setOrigin(0.5, 1));
+    this.figures = BOTH.map(() => scene.add.sprite(0, 0, PLANET_SCARECROWS_TEXTURE, 0).setOrigin(0.5, 1));
     this.birds = PERCHES.map(() => scene.add.image(0, 0, LITTLE_BIRDS_TEXTURE, 'stand').setOrigin(0.5, 1));
     this.straw = scene.add.graphics();
     this.draw();
   }
 
+  /** The two of them, on their poles or off them: never the poles alone, which are only scenery. */
   public get sprites(): readonly Phaser.GameObjects.Sprite[] {
-    return this.figures.filter((figure) => figure.visible);
+    return this.offTheirPoles ? this.runners.filter((runner) => !runner.gone).map((runner) => runner.figure) : this.figures;
   }
 
   /** Nobody has come yet. */
@@ -90,14 +129,27 @@ export class PlanetScarecrowsView {
     return this.seenMs === null;
   }
 
+  /** Whether both are where they were found, to be walked round and spoken to. */
+  public get atHome(): boolean {
+    return this.foundMs === null && this.crept.every(({ hops, to }) => hops === 0 && !to);
+  }
+
   /** Whether the street hushes for them. */
   public get playing(): boolean {
-    return this.bubble !== null || (this.foundMs !== null && !this.gone);
+    return this.bubble !== null || (this.foundMs === null ? this.noseMs !== null : !this.gone);
   }
 
   public get gone(): boolean {
-    // Asked for less motion, they are there until their words are read: with nobody under them, they were the player's.
-    return this.foundMs !== null && this.foundMs >= (this.options.still ? WORDS_FOR_MS : HOPPED_OFF_MS);
+    return this.offTheirPoles && this.runners.every((runner) => runner.gone);
+  }
+
+  /** For a playtest driver: where each has got to, and how many hops it took. */
+  public get followers(): readonly { readonly x: number; readonly y: number; readonly hops: number }[] {
+    return this.crept.map(({ at, hops }) => ({ ...at, hops }));
+  }
+
+  private get offTheirPoles(): boolean {
+    return this.foundMs !== null && this.foundMs >= OFF_THE_POLE_MS;
   }
 
   /** Somebody is coming, and they know who. */
@@ -105,93 +157,148 @@ export class PlanetScarecrowsView {
     this.seenMs ??= 0;
   }
 
-  /** The can is taken, and nobody is looking at a scarecrow like that. */
-  public findOut(): void {
-    if (this.foundMs === null) {
-      this.foundMs = 0;
+  /** The can has gone, and they are not having that. */
+  public goAfterIt(): void {
+    if (this.hasGoneMs === null) {
+      this.hasGoneMs = 0;
       this.seenMs ??= Number.POSITIVE_INFINITY;
-      this.way = this.options.player().x > this.options.crows.position.x + CROWS_WIDE / 2 - 0.5 ? -1 : 1;
-      audioManager.play('trainerSpotted');
-      [0, 1].forEach((who) => this.shed(this.foot(who as 0 | 1)));
       if (this.options.still) {
-        this.say(LEAVING_ORBIT);
+        this.loseTheirNerve();
       }
     }
   }
 
-  public update(deltaMs: number, eye: PlanetEye, clearOf: () => readonly BubbleBox[]): void {
+  private loseTheirNerve(): void {
+    if (this.foundMs === null) {
+      this.foundMs = 0;
+      audioManager.play('trainerSpotted');
+      BOTH.forEach((who) => this.shed(who));
+    }
+  }
+
+  /** A frame of it. `quiet` is whether there is nothing up in front of them: they creep behind a box, and lose their nerve to nobody who is reading one. */
+  public update(deltaMs: number, quiet: boolean, eye: PlanetEye, clearOf: () => readonly BubbleBox[]): void {
     this.waitedMs += deltaMs;
     this.loose = this.loose.map((bit) => ({ ...bit, ms: bit.ms + deltaMs })).filter((bit) => bit.ms < STRAW_MS);
     if (this.foundMs !== null) {
       const before = this.foundMs;
       this.foundMs += deltaMs;
-      this.goOff((at) => before < at && this.foundMs! >= at, before);
+      if (before < OFF_THE_POLE_MS && this.foundMs >= OFF_THE_POLE_MS) {
+        this.runForIt();
+      }
+      this.runners.forEach((runner) => runner.update(deltaMs, () => false));
     } else if (this.seenMs !== null) {
       const before = this.seenMs;
       this.seenMs += deltaMs;
       this.freeze((at) => before < at && this.seenMs! >= at);
+      if (this.seenMs >= DARES_AT_MS && !this.options.still) {
+        this.comeAfterThem(deltaMs, quiet);
+      }
     }
     this.moveCat(deltaMs);
     this.draw();
-    if (this.bubble) {
-      this.wordsMs += deltaMs;
-      if (this.wordsMs >= WORDS_FOR_MS) {
-        this.say(null);
-      } else {
-        const [her, him] = this.figures;
-        // Hers as she says it, and both of theirs as they go: from the middle of them.
-        const x = this.foundMs === null ? her.x : (her.x + him.x) / 2;
-        const ground = (this.options.crows.position.y + 1) * TILE_SIZE;
-        // Over the hats of them at the top of a hop.
-        const hats = ground - PLANET_SCARECROWS_CELL.frameHeight - (this.foundMs === null || this.options.still ? 0 : HOP_HIGH);
-        seatWords(this.bubble, { x: x - TILE_SIZE / 2, y: hats - CHARACTER_HEAD_PIXEL_Y }, eye, clearOf, ground + 2);
-      }
-    }
+    this.seatTheirWords(deltaMs, eye, clearOf);
   }
 
   private freeze(passes: (at: number) => boolean): void {
     if (passes(WORDS_AT_MS)) {
       this.say(ACT_NATURAL);
     }
-    FREEZES_AT_MS.forEach((at, who) => {
-      if (passes(at)) {
+    BOTH.forEach((who) => {
+      if (passes(FREEZES_AT_MS[who])) {
         audioManager.play('ledgeHop');
-        this.shed(this.foot(who as 0 | 1));
+        this.shed(who);
       }
     });
   }
 
-  private goOff(passes: (at: number) => boolean, before: number): void {
-    if (this.options.still) {
+  private comeAfterThem(deltaMs: number, quiet: boolean): void {
+    const { player, open, friendSees } = this.options;
+    const whom: Followed = { ...player(), open };
+    const before = this.crept;
+    // Nose to nose, whichever of them is still in the air comes down, and neither sets off again.
+    const next = (who: Who, other: Creeper): Creeper => (this.noseMs === null || before[who].to ? creep(before[who], who, whom, other, deltaMs) : before[who]);
+    const hers = next(0, before[1]);
+    this.crept = [hers, next(1, hers)];
+    BOTH.forEach((who) => {
+      if (this.crept[who].hops > before[who].hops) {
+        this.shed(who);
+        audioManager.play('ledgeHop');
+      }
+    });
+    if (!quiet) {
       return;
     }
-    if (passes(FOUND_OUT_MS)) {
-      this.say(LEAVING_ORBIT);
-    }
-    for (const who of [0, 1] as const) {
-      const now = hopping(this.foundMs!, who);
-      if (now.hop > hopping(before, who).hop && this.figures[who].visible) {
-        this.shed(this.foot(who));
-        // One of them is enough to hear.
-        if (who === 0) audioManager.play('ledgeHop');
+    const taken = this.hasGoneMs !== null;
+    if (this.crept.some((crow) => isTooClose(crow, whom) && (taken || crow.hops > 0))) {
+      this.loseTheirNerve();
+    } else if (this.noseMs !== null) {
+      this.noseMs += deltaMs;
+      if (this.noseMs >= STANDS_IT_MS) {
+        this.loseTheirNerve();
+      }
+    } else if (this.crept.some((crow) => isCaught(crow, whom))) {
+      this.noseMs = 0;
+      this.say(null);
+    } else if (this.hasGoneMs !== null) {
+      this.hasGoneMs += deltaMs;
+      const near = this.crept.find((crow) => isAtTheirHeels(crow, whom));
+      this.behindMs += near ? deltaMs : 0;
+      if (near && this.behindMs >= FRIEND_TURNS_MS) {
+        this.noseMs = 0;
+        friendSees(near.at);
+      } else if (this.hasGoneMs >= GIVES_UP_MS) {
+        this.loseTheirNerve();
       }
     }
   }
 
+  /** Off their poles, which stay where they are, and away. */
+  private runForIt(): void {
+    const { who, wayFrom, onLeft, still } = this.options;
+    this.crept = [this.landed(0), this.landed(1)];
+    this.runners = BOTH.map((each) => {
+      const tile = this.tileOf(each);
+      const runner = ScriptedWalker.standing(this.scene, who[each], tile, this.options.player().facing, RUN_STEP_MS);
+      if (still) {
+        runner.fadeOut();
+      } else {
+        runner.walk(wayFrom(tile), () => runner.fadeOut());
+      }
+      this.shed(each);
+      return runner;
+    });
+    audioManager.play('flee');
+    this.say(LEAVING_ORBIT);
+    onLeft(this.crept.map(({ at }) => at));
+  }
+
+  private landed(who: Who): Creeper {
+    const crow = this.crept[who];
+    return crow.to ? { ...crow, at: crow.to, to: null, ms: 0 } : crow;
+  }
+
+  private tileOf(who: Who): GridPosition {
+    const { x, y } = this.crept[who].at;
+    return { x: Math.floor(x), y: Math.floor(y) };
+  }
+
   private moveCat(deltaMs: number): void {
-    const { cat, crows, player, comingAt, open, catWay, still } = this.options;
+    const { cat, player, comingAt, open, wayFrom, still } = this.options;
     if (!cat || cat.gone) {
       return;
     }
     cat.update(deltaMs);
     if (this.foundMs === null) {
       if (!cat.makeWay(comingAt(), open)) {
-        cat.look(lookingAt(cat.tile, { x: crows.position.x + CROWS_WIDE / 2, y: crows.position.y }));
+        // Up at the birds; and round after the two of them, once they have hopped off without it.
+        const { crows } = this.options;
+        cat.look(lookingAt(cat.tile, this.atHome ? { x: crows.position.x + CROWS_WIDE / 2, y: crows.position.y } : this.tileOf(0)));
       }
     } else if (this.foundMs >= (still ? WORDS_FOR_MS : CAT_GOES_AT_MS) && !cat.walking) {
-      cat.walk(still ? [] : catWay(), CAT_STEP_MS, true);
+      cat.walk(still ? [] : wayFrom(cat.tile), CAT_STEP_MS, true);
     } else {
-      cat.look(lookingAt(cat.tile, player()));
+      cat.look(lookingAt(cat.tile, player().at));
     }
   }
 
@@ -201,52 +308,79 @@ export class PlanetScarecrowsView {
     this.wordsMs = 0;
   }
 
-  /** The foot of one of their poles, wherever they have got to. */
-  private foot(who: 0 | 1): { readonly x: number; readonly y: number } {
-    const { crows, still } = this.options;
-    const now = this.foundMs === null || still ? { along: 0, high: 0 } : hopping(this.foundMs, who);
-    const start = this.foundMs !== null || this.seenMs === null || still ? 0 : startOf(this.seenMs, who);
-    return { x: (crows.position.x + 1 + who * 2) * TILE_SIZE + now.along * this.way, y: (crows.position.y + 1) * TILE_SIZE - 1 - now.high - start };
+  private seatTheirWords(deltaMs: number, eye: PlanetEye, clearOf: () => readonly BubbleBox[]): void {
+    if (!this.bubble) {
+      return;
+    }
+    this.wordsMs += deltaMs;
+    if (this.wordsMs >= WORDS_FOR_MS) {
+      this.say(null);
+      return;
+    }
+    const [runner] = this.runners;
+    if (runner) {
+      if (!runner.gone) {
+        this.saidFrom = runner.drawnAt;
+      }
+      seatWords(this.bubble, this.saidFrom, eye, clearOf);
+      return;
+    }
+    const { x, y } = this.foot(0);
+    seatWords(this.bubble, { x: x - TILE_SIZE / 2, y: y + 1 - PLANET_SCARECROWS_CELL.frameHeight - CHARACTER_HEAD_PIXEL_Y }, eye, clearOf, y + 3);
   }
 
-  private shed({ x, y }: { readonly x: number; readonly y: number }): void {
+  /** The foot of one of their poles, wherever it has got to, in pixels of the map. */
+  private foot(who: Who): { readonly x: number; readonly y: number } {
+    const { x, y, high } = inTheAir(this.crept[who]);
+    const start = this.foundMs !== null || this.seenMs === null || this.options.still ? 0 : startOf(this.seenMs, who);
+    const shakes = this.noseMs !== null && this.foundMs === null && this.noseMs >= STANDS_IT_MS - SHAKES_FOR_MS ? Math.floor(this.noseMs / 50) % 2 : 0;
+    return { x: Math.round((x + 0.5) * TILE_SIZE) + shakes, y: Math.round((y + 1) * TILE_SIZE) - 1 - high - start };
+  }
+
+  private depthOf(who: Who): number {
+    const { at, to } = this.crept[who];
+    return atRow(FIGURE_BAND, Math.max(at.y, to?.y ?? at.y)) + who * 0.0001;
+  }
+
+  private shed(who: Who): void {
     if (!this.options.still) {
-      this.loose.push({ x, y, ms: 0 });
+      this.loose.push({ ...this.foot(who), ms: 0 });
     }
   }
 
-  private pose(who: 0 | 1): CrowPose {
+  private pose(who: Who): CrowPose {
     if (this.foundMs !== null) {
       return 'aghast';
     }
     if (this.seenMs === null || this.seenMs < FREEZES_AT_MS[who]) {
       return this.seenMs === null ? idling(this.waitedMs, who, this.options.still) : 'lean';
     }
-    const from = this.options.player().x + 0.5 - (this.options.crows.position.x + 1 + who * 2);
+    const from = this.options.player().at.x - inTheAir(this.crept[who]).x;
     return from < -1.5 ? 'left' : from > 1.5 ? 'right' : 'you';
   }
 
   private draw(): void {
-    const { crows, still } = this.options;
-    // Over whatever they are hopping over.
-    const depth = this.foundMs === null || still ? atRow(FIGURE_BAND, crows.position.y) : overTheTrees(crows.position.y, 0.05);
+    const off = this.offTheirPoles;
     this.figures.forEach((figure, at) => {
-      const { x, y } = this.foot(at as 0 | 1);
-      figure.setPosition(x, y + 1).setFrame(at * POSES.length + POSES.indexOf(this.pose(at as 0 | 1))).setDepth(depth).setVisible(!this.gone);
+      const who = at as Who;
+      const { x, y } = this.foot(who);
+      figure.setPosition(x, y + 1).setFrame(off ? LEFT_BEHIND_FRAME : who * PLANET_SCARECROWS_ROW + CROW_POSES.indexOf(this.pose(who))).setDepth(this.depthOf(who));
     });
+    const flapping = this.foundMs !== null && this.foundMs >= OFF_THE_POLE_MS && this.foundMs < OFF_THE_POLE_MS + FLAPS_MS && !this.options.still;
     PERCHES.forEach((perch, index) => {
       const foot = this.foot(perch.who);
-      const up = this.foundMs !== null && !still ? hopping(this.foundMs, perch.who).high : 0;
-      const share = this.foundMs === null ? 0 : (((this.foundMs - FOUND_OUT_MS) % HOP_MS) + HOP_MS) % HOP_MS;
+      const { high } = inTheAir(this.crept[perch.who]);
+      const up = flapping ? 6 : high;
+      const share = flapping ? (this.foundMs! % 140) / 140 : this.crept[perch.who].ms / HOP_MS;
       // Thrown up off them by every hop, and sat down again by every landing.
       this.birds[index]
-        .setPosition(foot.x - PLANET_SCARECROWS_CELL.frameWidth / 2 + perch.x, foot.y + 1 - PLANET_SCARECROWS_CELL.frameHeight + perch.y - Math.round(up / 3))
-        .setFrame(up > 0 ? (share < HOP_MS / 2 ? 'up' : 'down') : perched(this.waitedMs, index, still))
-        .setFlipX(this.foundMs !== null ? this.way > 0 : index === 1)
-        .setDepth(depth + 0.0003)
-        .setVisible(!this.gone);
+        .setPosition(foot.x - PLANET_SCARECROWS_CELL.frameWidth / 2 + perch.x, foot.y + 1 - PLANET_SCARECROWS_CELL.frameHeight + perch.y - Math.round(up / 3) - (flapping ? 3 : 0))
+        .setFrame(up > 0 ? (share % 1 < 0.5 ? 'up' : 'down') : perched(this.waitedMs, index, this.options.still))
+        .setFlipX(index === 1)
+        .setDepth(this.depthOf(perch.who) + 0.00005);
     });
-    this.straw.clear().setDepth(depth + 0.0004);
+    this.straw.clear();
+    this.straw.setDepth(Math.max(this.depthOf(0), this.depthOf(1)) + 0.0004);
     for (const { x, y, ms } of this.loose) {
       const share = ms / STRAW_MS;
       for (let bit = 0; bit < BITS; bit += 1) {
@@ -259,6 +393,7 @@ export class PlanetScarecrowsView {
   public destroy(): void {
     this.bubble?.destroy();
     this.straw.destroy();
+    this.runners.forEach((runner) => runner.destroy());
     [...this.figures, ...this.birds].forEach((image) => image.destroy());
   }
 }

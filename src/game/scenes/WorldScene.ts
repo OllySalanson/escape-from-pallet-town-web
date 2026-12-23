@@ -671,8 +671,8 @@ import { HermitHutView } from '../world/hermitHutView';
 import { PLANET_HAT_TEXTURE, getsUp, rugTiles, type PlanetHat } from '../world/planetHat';
 import { PlanetHatView } from '../world/planetHatView';
 import { PLANET_HOLE_TEXTURE, PlanetHoleView } from '../world/planetHoleView';
-import { CROWS_SAY, CROWS_WIDE, crowTiles, type PlanetScarecrows } from '../world/planetScarecrows';
-import { PLANET_SCARECROWS_TEXTURE, PlanetScarecrowsView } from '../world/planetScarecrowsView';
+import { CROWS_SAY, CROWS_WIDE, PLANET_SCARECROWS_TEXTURE, crowTiles, type PlanetScarecrows } from '../world/planetScarecrows';
+import { PlanetScarecrowsView } from '../world/planetScarecrowsView';
 import { starSeat } from '../world/planetLaunch';
 import { PlanetLaunchView } from '../world/planetLaunchView';
 import { LEAVING_ORBIT, RUN_STEP_MS, passDue, planetSightingFor, runPast, seesAHunter, SEEN_WITHIN, seesThePlayer, standsOutFrom, standsRound, wayOff } from '../world/planetSightings';
@@ -6495,7 +6495,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     return bounce?.mapId === this.currentMap.id ? bounce : undefined;
   }
 
-  /** Where TEAM PLANET are being scarecrows on this map: nowhere, once this raid has found them out (`world/planetScarecrows.ts`). */
+  /** Where TEAM PLANET are being scarecrows on this map: nowhere, once the can has gone or they have (`world/planetScarecrows.ts`). */
   private crowsHere(): PlanetScarecrows | undefined {
     const crows = this.runSession?.plan?.planetScarecrows;
     return crows?.mapId === this.currentMap.id && !this.runSession?.planetSeen ? crows : undefined;
@@ -6510,30 +6510,42 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   /** Ground of theirs that is walked round: the hole they dug, or the net they bounce on, whether they are in it or not, or the two of them being scarecrows, or a picnic, or the three of them sat fishing. */
   private theirGround(): readonly GridPosition[] {
     const [hole, bounce, crows, hat, fishing] = [this.holeHere(), this.bounceHere(), this.crowsHere(), this.hatHere(), this.fishingHere()];
-    return hole ? holeTiles(hole.position) : bounce ? bounceTiles(bounce.position) : crows ? crowTiles(crows.position) : hat ? rugTiles(hat.position) : fishing && this.planetFishing?.sitting ? fishingTiles(fishing) : [];
+    return hole ? holeTiles(hole.position) : bounce ? bounceTiles(bounce.position) : crows ? (this.planetCrows?.atHome === false ? [] : crowTiles(crows.position)) : hat ? rugTiles(hat.position) : fishing && this.planetFishing?.sitting ? fishingTiles(fishing) : [];
   }
 
   private theirsToWalkRound(tile: GridPosition): boolean {
     return this.theirGround().some((each) => each.x === tile.x && each.y === tile.y);
   }
 
-  /** The two of them on their poles, until what they are stood by has been taken. */
+  /** The two of them on their poles, until what they are stood by has been taken; or the poles, once they have left them. */
   private createPlanetScarecrows(): void {
-    const crows = this.crowsHere();
-    if (!crows || !this.textures?.exists(PLANET_SCARECROWS_TEXTURE)) {
+    const session = this.runSession;
+    const poles = session?.planetPoles?.mapId === this.currentMap.id ? session.planetPoles.at : undefined;
+    const crows = poles ? session?.plan?.planetScarecrows : this.crowsHere();
+    if (!session || !crows || !this.textures?.exists(PLANET_SCARECROWS_TEXTURE)) {
       return;
     }
-    const cat = this.textures.exists(followerTextureKey('meowth')) ? new PlanetCat(this, crows.cat, lookingAt(crows.cat, crows.position)) : undefined;
+    const cat = !poles && this.textures.exists(followerTextureKey('meowth')) ? new PlanetCat(this, crows.cat, lookingAt(crows.cat, crows.position)) : undefined;
     this.planetCat = cat ?? null;
     this.planetCrows = new PlanetScarecrowsView(this, {
       crows,
       // Come back to, out of a fight beside them: they have not moved, and it is not said again.
       frozen: crowTiles(crows.position).some((tile) => Math.hypot(tile.x - this.currentTile.x, tile.y - this.currentTile.y) <= SEEN_WITHIN),
+      who: [VENUS, PLUTO],
+      after: poles,
       cat,
-      player: () => this.currentTile,
-      catWay: () => wayOff(this.collisionData, cat?.tile ?? crows.cat, this.currentTile, (tile) => this.isBlocked(tile)),
+      player: () => ({ at: this.targetTile ?? this.currentTile, facing: this.facing }),
+      wayFrom: (from) => wayOff(this.collisionData, from, this.currentTile, (tile) => this.isBlocked(tile)),
       comingAt: () => this.comingAtMeowth(),
-      open: (tile) => !this.isBlocked(tile),
+      open: (tile) => this.isOpenToAPole(tile),
+      friendSees: (tile) => {
+        this.partner?.lookAt(tile);
+        this.partner?.showBubble('exclaim');
+      },
+      onLeft: (at) => {
+        session.planetSeen = true;
+        session.planetPoles = { mapId: this.currentMap.id, at };
+      },
       still: this.reducedMotion,
     });
   }
@@ -6700,12 +6712,19 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     }
   }
 
+  /** Where a pole can come down: on open ground with nobody on it, and not on top of what they are after. */
+  private isOpenToAPole(tile: GridPosition): boolean {
+    const thing = this.standoffThing();
+    const taken = [this.partner?.standingTile(), this.planetCat?.tile, thing && !this.collectedLootIds.has(thing.id) ? thing.position : undefined];
+    return this.collisionData[tile.y]?.[tile.x] === false && !this.isBlocked(tile) && !taken.some((each) => each?.x === tile.x && each.y === tile.y);
+  }
+
   private crowsSee({ position }: PlanetScarecrows): boolean {
     const view = this.cameras?.main?.worldView;
     return view !== undefined && [1, CROWS_WIDE - 1].some((along) => seesThePlayer({ x: position.x + along, y: position.y }, this.currentTile, viewTiles(view, TILE_SIZE)));
   }
 
-  /** They are scarecrows from when somebody comes near enough to be known, until the can is taken. */
+  /** They are scarecrows from when somebody comes near enough to be known, and after them whenever they are not looked at (`world/planetCreep.ts`). */
   private tendPlanetScarecrows(deltaMs: number, session: ActiveRunSession, view: Phaser.Geom.Rectangle, quiet: boolean): void {
     if (!this.planetCrows) {
       return;
@@ -6715,12 +6734,12 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       const thing = this.standoffThing();
       if (thing && this.collectedLootIds.has(thing.id)) {
         session.planetSeen = true;
-        this.planetCrows.findOut();
+        this.planetCrows.goAfterIt();
       } else if (this.planetCrows.waiting && this.crowsSee(crows)) {
         this.planetCrows.actNatural();
       }
     }
-    this.planetCrows.update(deltaMs, view, () => [...this.callKeepsClear(), ...offScreenSides(view)]);
+    this.planetCrows.update(deltaMs, quiet, view, () => [...this.callKeepsClear(), ...offScreenSides(view)]);
   }
 
   /** They bounce until somebody comes near enough to be seen, or has the case. */
