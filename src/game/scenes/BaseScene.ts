@@ -420,7 +420,7 @@ import { POKEMON_ICON_FRAME_MS } from '../world/pokemonFigures';
 import type { ConsoleSceneData } from './ConsoleScene';
 import type { HubSceneData } from './HubScene';
 import type { ArenaIntroSceneData } from './ArenaIntroScene';
-import { ARENA_DARK_BELOW, ARENA_DOOR_STEP, ARENA_MAT, ARENA_MAT_REACH, ARENA_STATIONS, ARENA_TELESCOPES, DOOR_OPENING, PIT_RIM, STATION_PLATE_RISE, acrossOval, arenaStationAt, arenaTelescopeAt, isOuterWall, isTunnel, railBeside, type ArenaStationId } from '../base/arenaHall';
+import { ARENA_DARK_BELOW, ARENA_DOOR_STEP, ARENA_FRIEND_BOARD, ARENA_MAT, ARENA_MAT_REACH, ARENA_STATIONS, ARENA_TELESCOPES, DOOR_OPENING, PIT_RIM, STATION_PLATE_RISE, acrossOval, arenaStationAt, arenaTelescopeAt, isOuterWall, isTunnel, railBeside, type ArenaStationId } from '../base/arenaHall';
 import { PEEK_AFTER_MS, PEEK_FIGURE_LEAN, drawnLean, hallFrame, hallViewAt, heldHallView, peekDepth, peekWay, withinReach, type HallView } from '../base/hallCamera';
 import { OPENING_MS, openingFrame, opensWithAFirstLook, type OpeningRest } from '../base/hallOpening';
 import { cloudPassLanded, cloudPassUp } from '../ui/cloudPass';
@@ -3781,9 +3781,11 @@ export class BaseScene extends Phaser.Scene {
     // over their shoulder too.
     const away = portal.covers || this.edge?.covers === true;
     arena.coveredByThePortal(away);
-    this.player.setAlpha(away ? 0 : 1);
-    this.partner?.setOutOfSight(away);
-    this.playerHeadMark.setAlpha(away ? 0 : 1);
+    // Up on a starting block in the friend room, they are not at its board as well.
+    const elsewhere = away || this.favoursScreen?.root.classList.contains('friend-room') === true;
+    this.player.setAlpha(elsewhere ? 0 : 1);
+    this.partner?.setOutOfSight(elsewhere);
+    this.playerHeadMark.setAlpha(elsewhere ? 0 : 1);
   }
 
   /**
@@ -13247,10 +13249,10 @@ export class BaseScene extends Phaser.Scene {
   }
 
   /** The ground the player is on, what they have on and who is at their heel, for a screen that is stood there (`ui/roomFigures.ts`). */
-  public hereWithYou(): RoomPlace {
+  public hereWithYou(at: GridPosition = this.currentTile): RoomPlace {
     const { sources, layers } = this.place;
     return {
-      ground: groundTileRound(this.textures, sources, { ground: layers.ground.tiles, overlay: layers.overlay.tiles }, this.currentTile, (x, y) => this.collision[y]?.[x] === false),
+      ground: groundTileRound(this.textures, sources, { ground: layers.ground.tiles, overlay: layers.overlay.tiles }, at, (x, y) => this.collision[y]?.[x] === false),
       player: this.playerTexture,
       partner: this.partner?.figureTexture,
       partnerIs: this.partner ? getSpeciesById(this.partner.species) : undefined,
@@ -15929,7 +15931,8 @@ export class BaseScene extends Phaser.Scene {
           going = true;
         },
       },
-      this.hereWithYou(),
+      // The hall's stone, wherever they read the board from: from the runner it was a floor of carpet edges.
+      this.hereWithYou({ x: ARENA_FRIEND_BOARD.x - 1, y: ARENA_FRIEND_BOARD.y }),
       () => {
         this.favoursScreen = null;
         // As FAVOURS does: a key held as it opened never came back up here.

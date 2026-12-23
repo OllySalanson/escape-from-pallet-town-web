@@ -37,7 +37,7 @@ export interface FriendRoomHost {
    * beside LET'S GO once somebody is; without it there is no button and no gap.
    */
   readonly sendLink?: (code: string) => void;
-  /** Off to the pit, with the room shut behind them. */
+  /** Off to the pit: said just before the page shuts, so whoever hears it shut knows why. */
   readonly go: () => void;
 }
 
@@ -52,6 +52,8 @@ const RUN_MS = 520;
 const RUN_STEPS = 13;
 /** So long after a room is joined whoever is there was there first, and is simply stood there. */
 const WERE_THERE_MS = 2500;
+/** Somebody is heard of a word at a time - a name, what they wear, who is with them - and is not seen until it has all come. */
+const HEARD_OF_MS = 350;
 /** As long as somebody who has just joined waits to hear which blocks are taken. */
 const HEARS_MS = 600;
 const STRUCK_MS = 170;
@@ -115,6 +117,8 @@ class FriendRoomPage {
   private readonly struckAt = new Map<number, number>();
   private readonly sheets = new Map<string, RoomPeople>();
   private readonly comingUntil = new Map<string, number>();
+  /** When each friend was first heard of. */
+  private readonly firstHeard = new Map<string, number>();
   private game: FollowMyLeader | undefined;
   private footSays = '';
   private later: { readonly at: number; readonly run: () => void }[] = [];
@@ -225,7 +229,12 @@ class FriendRoomPage {
     if (this.phase !== 'up' || !this.held) {
       return [];
     }
-    const [me, friends, ready] = [this.me, rooms.friends(), rooms.ready()];
+    const [me, ready] = [this.me, rooms.ready()];
+    const friends = rooms.friends().filter(({ id }) => {
+      const heard = this.firstHeard.get(id) ?? this.now;
+      this.firstHeard.set(id, heard);
+      return this.now - heard >= HEARD_OF_MS || this.now - this.upAt < HEARD_OF_MS;
+    });
     const ids = [...(this.mine === undefined ? [] : [me]), ...friends.map(({ id }) => id)].sort();
     const seats = rooms.blocks.seated(ids);
     const mine = seats.get(me);
@@ -320,11 +329,19 @@ class FriendRoomPage {
   /** One of them, against how they were: come, hopped, or hopped on the spot. */
   private changed(as: OnABlock, was: Drawn | undefined, hops: number): void {
     const { room } = this;
-    // Somebody still running in says which block they are for on the way.
-    if (!room || as.gone || this.now < (this.comingUntil.get(as.id) ?? 0)) {
+    if (!room || as.gone) {
       return;
     }
     const to = feetOf(room, as);
+    const running = (this.comingUntil.get(as.id) ?? 0) - this.now;
+    if (was && !as.you && !was.as.partner && as.partner) {
+      // Out of its ball at their feet, and up after them.
+      this.leaps(as.id, 'other', { x: to.other.x, y: room.you.y - 4 }, to.other, Math.max(0, running) + 60);
+    }
+    // Somebody still running in says which block they are for on the way.
+    if (running > 0) {
+      return;
+    }
     if (!was) {
       if (as.you) {
         this.sounds(as.block);
@@ -741,8 +758,8 @@ class FriendRoomPage {
     } else if (deed === 'link' && this.held) {
       sendLink?.(this.held.code);
     } else if (deed === 'go' && this.held) {
-      this.close();
       this.host.go();
+      this.close();
     } else if (deed === 'leave' && this.phase === 'up') {
       audioManager.play('menuClose');
       rooms.leave();

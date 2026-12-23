@@ -94,9 +94,14 @@ describe('everybody on a block', () => {
     expect(up(gone)).toBeGreaterThan(up(here));
   });
 
-  it('puts names at different heights side by side, so two long ones are both read', () => {
-    const heights = [0, 1, 2, 3].map((block) => Number(/class="friend-name[^>]*--y:(-?\d+)/.exec(onBlocksMarkup(LAPTOP, [{ ...jo, block }]))![1]));
-    expect(heights.slice(1).every((height, at) => Math.abs(height - heights[at]) >= 11)).toBe(true);
+  it('puts two long names side by side at different heights, so both are read, and short ones level over their heads', () => {
+    const heights = (...names: readonly string[]): readonly number[] =>
+      [...onBlocksMarkup(LAPTOP, names.map((name, block) => ({ ...jo, id: name, name, block }))).matchAll(/class="friend-name[^>]*--y:(-?\d+)/g)].map(([, y]) => Number(y));
+    expect(new Set(heights('SAM', 'JO', 'MEG', 'AL')).size).toBe(1);
+    const long = heights('PROFESSOR', 'WILHELMINA', 'BARTHOLOMW', 'JACQUELINE');
+    expect(long.slice(1).every((height, at) => Math.abs(height - long[at]) >= 11)).toBe(true);
+    // Never higher than there is room for over a block.
+    expect(Math.max(...long) - Math.min(...long)).toBe(12);
   });
 
   it('has your partner off on a block of its own while it plays, and you in the middle of yours', () => {

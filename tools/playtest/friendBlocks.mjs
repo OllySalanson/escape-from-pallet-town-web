@@ -182,8 +182,11 @@ const fits = async (tab, when) => {
     for (const el of document.querySelectorAll('.friend-room :is(button, .friend-name, .kit-said, .kit-figure)')) if (of(el).width > 0) inside(of(el), el.className + ' ' + el.innerText);
     const foot = of(document.querySelector('.friend-room .kit-foot'));
     for (const el of document.querySelectorAll('.friend-room .friend-block > b')) {
-      const letters = document.createRange(); letters.selectNodeContents(el);
-      const [said, block] = [letters.getBoundingClientRect(), of(el.parentElement)];
+      // The letter itself: its line has a quarter of its own height over it and under it.
+      const line = document.createRange(); line.selectNodeContents(el);
+      const [round, block] = [line.getBoundingClientRect(), of(el.parentElement)];
+      if (!el.innerText.trim()) continue;
+      const said = { left: round.left, right: round.right, width: round.width, top: round.top + round.height / 4, bottom: round.bottom - round.height / 4 };
       if (said.width && (said.left < block.left || said.right > block.right || said.top < block.top || said.bottom > block.bottom + 1)) faults.push(el.innerText + ' is over the edge of its block');
       if (said.width && Math.abs(said.left + said.right - block.left - block.right) > 8) faults.push(el.innerText + ' is not in the middle of its block');
     }
@@ -337,6 +340,7 @@ try {
     check(big(now) === "LET'S GO" && now.presses.some(({ word, quiet }) => word === 'LEAVE' && quiet), 'and the big button is LET’S GO', JSON.stringify(now.presses));
     now = await sees(sam, 'SAM sees JO come, with JO’s own Pokémon', (one) => who(one, josName)?.on >= 0 && who(one, josName).partner === who(one, josName).on);
     check(who(now, samsName).partner === who(now, samsName).on, 'and SAM’s own is back at SAM’s side');
+    check(await sam.page.evaluate(`${base}.player.alpha === 0`), 'SAM is on the block, and not stood at the board as well');
     check(big(now) === "LET'S GO", 'SAM’s big button is LET’S GO as well');
     await sleep(900);
     await fits(sam, 'with JO in');

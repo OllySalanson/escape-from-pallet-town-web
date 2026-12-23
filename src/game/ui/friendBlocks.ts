@@ -84,11 +84,28 @@ export function feetOf(room: Pick<FriendBlocks, 'blocks'>, { block, partner, par
   return apart ? { one: here.one, other: onBlock(room.blocks[partnerBlock], false).one } : here;
 }
 
-/** A name over somebody's head: every other block's a line higher, so two long ones side by side are both read. */
-const nameUp = (block: number): number => (block % 2 === 0 ? 24 : 35);
+/** A name over somebody's head, in the tallest hat there is, and a line over one it would be read into. */
+const NAME_UP = 14;
+const NAME_LINE = 12;
+/** How wide a name is on its plate, with every letter of it a wide one. */
+const nameWide = (name: string): number => name.length * 7 + 6;
+
+/** How far over a block the name on it is: of two long ones side by side, the one on the right goes up a line, unless the one before it has. */
+function namesUp(room: Pick<FriendBlocks, 'blocks'>, everybody: readonly OnABlock[]): ReadonlyMap<number, number> {
+  const up = new Map<number, number>();
+  for (const { block, name, gone } of [...everybody].sort((one, other) => one.block - other.block)) {
+    const before = everybody.find((each) => each.block === block - 1);
+    const low = gone ? 2 : NAME_UP;
+    const beside = before && up.get(before.block);
+    const meets = before && beside !== undefined && (nameWide(before.name) + nameWide(name)) / 2 + 2 > room.blocks[block].x - room.blocks[before.block].x;
+    up.set(block, meets && Math.abs(beside - low) < NAME_LINE ? beside + NAME_LINE : low);
+  }
+  return up;
+}
 
 /** Everybody on a block. */
 export function onBlocksMarkup(room: Pick<FriendBlocks, 'blocks'>, everybody: readonly OnABlock[]): string {
+  const up = namesUp(room, everybody);
   return everybody
     .map((each) => {
       const { id, name, block, you, gone, figure, partner } = each;
@@ -99,7 +116,7 @@ export function onBlocksMarkup(room: Pick<FriendBlocks, 'blocks'>, everybody: re
       const stood = gone
         ? ''
         : `${partner ? `<i class="kit-figure kit-partner" ${who} data-part="other" style="${figureStyle(partner, 'down')};${at(other)}"></i>` : ''}${figure ? `<i class="kit-figure" ${who} data-part="one" style="${figureStyle(figure, 'down')};${at(one)}"></i>` : ''}`;
-      return `${stood}<b class="friend-name${you ? ' is-you' : ''}" ${who} data-part="name" style="--x:${top.x + BLOCK.wide / 2};--y:${top.y - (gone ? 2 : nameUp(block))};--z:${600 - block}">${escapeAttribute(name)}</b>`;
+      return `${stood}<b class="friend-name${you ? ' is-you' : ''}" ${who} data-part="name" style="--x:${top.x + BLOCK.wide / 2};--y:${top.y - (up.get(block) ?? NAME_UP)};--z:${600 - block}">${escapeAttribute(name)}</b>`;
     })
     .join('');
 }

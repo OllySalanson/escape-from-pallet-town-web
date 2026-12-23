@@ -9909,7 +9909,7 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   position: absolute;
   left: 0;
   right: 0;
-  top: calc(var(--u) * 14);
+  top: calc(var(--u) * 12);
   height: calc(var(--u) * 24);
   font-weight: inherit;
   line-height: calc(var(--u) * 24);
@@ -9927,7 +9927,7 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   content: '';
   position: absolute;
   left: calc(50% - var(--u) * 5);
-  bottom: calc(var(--u) * 6);
+  bottom: calc(var(--u) * 4);
   width: calc(var(--u) * 10);
   height: calc(var(--u) * 2);
   background: var(--kit-cream);
