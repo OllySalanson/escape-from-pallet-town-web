@@ -167,6 +167,22 @@ describe("a hunter's first meeting with a save", () => {
     }
   });
 
+  it('has LANCE\'s DRATINI beam and then rest, turn about, so a POTION after the beam is free', () => {
+    const partner = facing(['squirtle', 8])[0];
+    const trainer = createHunterTrainer(0, false, { ...LORELEI, rivalId: 'lance' }, [partner]);
+    expect(trainer.party.map((each) => [each.base.id, each.level])).toEqual([['dratini', 4]]);
+    let state = createTrainerBattleState(partner, trainer);
+    const took: number[] = [];
+    for (let turn = 0; turn < 4; turn += 1) {
+      partner.currentHp = partner.maxHp;
+      // The partner's turn goes on the bag, so only the DRATINI does anything.
+      state = resolveEnemyTurn({ ...state, player: { ...state.player, currentHp: partner.maxHp } }, () => 0.5).state;
+      took.push(partner.maxHp - state.player.currentHp);
+    }
+    expect(took.map((damage) => damage > partner.maxHp / 5)).toEqual([true, false, true, false]);
+    expect([took[1], took[3]]).toEqual([0, 0]);
+  });
+
   it('is won by a starter on its own pressing one button, three times in four at the worst', () => {
     const faults = FIRSTS.flatMap(({ id }) => STARTERS.flatMap((starter) =>
       [5, 6, 7, 8, 9, 10, 11].flatMap((level) => {
