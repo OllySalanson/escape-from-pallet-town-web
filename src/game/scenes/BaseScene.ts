@@ -570,6 +570,7 @@ import { feedbackTabOverGame } from '../feedback/feedbackTabCover';
 import { ChoicePrompt, lastPromptAnswer, type ChoicePicture, type ChoicePromptOptions } from '../ui/ChoicePrompt';
 import { drawKitPlates } from '../ui/kitPlates';
 import { CameBack } from '../ui/CameBack';
+import { openFossilMoment } from '../ui/FossilMoment';
 import { openFavourList } from '../ui/FavourListOverlay';
 import {
   PLAYTEST_BOARD_NAME,
@@ -15093,12 +15094,24 @@ export class BaseScene extends Phaser.Scene {
         this.say(['The machine will not open: the game could not be saved.'], about);
         return;
       }
-      audioManager.play('itemObtained');
-      audioManager.play('cry', { species: woken.base.dexId });
-      this.goTo(
-        { savedGame: this.saveManager.load() ?? this.savedGame, room: 'oaks-lab', at: { ...this.currentTile }, facing: this.facing, said: [...lines, `${woken.base.name.toUpperCase()} went home to THE CHEST.`] },
-        'confirm',
-      );
+      const backInTheLab = (said: readonly string[]): void => {
+        this.goTo(
+          { savedGame: this.saveManager.load() ?? this.savedGame, room: 'oaks-lab', at: { ...this.currentTile }, facing: this.facing, said: [...said, `${woken.base.name.toUpperCase()} went home to THE CHEST.`] },
+          'confirm',
+        );
+      };
+      const [moving, woke] = lines;
+      // In the favours list's slot, as the board is: one screen over the harbour at a time, held still under it.
+      this.favoursScreen = openFossilMoment(this, { wakes: woken.base, isAmber: fossil.itemId === 'old-amber', said: [moving, woke] }, this.still, () => {
+        this.favoursScreen = null;
+        this.input.keyboard?.resetKeys();
+        backInTheLab([]);
+      });
+      if (!this.favoursScreen) {
+        audioManager.play('itemObtained');
+        audioManager.play('cry', { species: woken.base.dexId });
+        backInTheLab(lines);
+      }
       return;
     }
     if (!fossil && held.length > 0) {
