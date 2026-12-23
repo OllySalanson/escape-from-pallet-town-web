@@ -28,7 +28,8 @@ const out = await planetRaid({
   seed: option('seed') ?? '7',
   owned: [16],
   mission: flag('night') ? 2 : 4,
-  ...(flag('night') ? {} : cat === 'home' ? { resting: [theirs] } : { team: [theirs], ...(cat === 'leads' ? { lead: 'Meowth' } : {}) }),
+  // A ball is a throw of the dice, and three of them were not enough of one.
+  ...(flag('night') ? { supplies: ['great-ball:6'] } : cat === 'home' ? { resting: [theirs] } : { team: [theirs], ...(cat === 'leads' ? { lead: 'Meowth' } : {}) }),
 });
 const { page, goal, wait, press, until, world, battle, shoot, look, hold, readOn, fight, walkTo, close } = out;
 const film = async (name, ms, each = async () => {}) => {
