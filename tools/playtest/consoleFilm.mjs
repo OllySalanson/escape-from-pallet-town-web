@@ -36,6 +36,7 @@ const BOARD_KEY = 'escape-from-pallet-town.console.board.pallet-blocks';
 const MUTED_KEY = 'escape-from-pallet-town.muted';
 const NAME = 'ASH';
 const device = DEVICES.small;
+const sharp = phone ? device.deviceScaleFactor : 1;
 const window = phone ? { width: device.width, height: device.height } : { width: 1280, height: 720 };
 
 /**
@@ -56,7 +57,7 @@ const NOT_FROM_THE_BETA = `for (const mark of ['', '.explorer']) localStorage.se
 const HEARD = 0.0008;
 
 // A film is as sharp as the browser's own screen, whatever screen the page is told it has.
-const browser = await launchBrowser({ window, args: phone ? [`--force-device-scale-factor=${device.deviceScaleFactor}`] : [] });
+const browser = await launchBrowser({ window, args: phone ? [`--force-device-scale-factor=${sharp}`] : [] });
 const faults = [];
 const heard = [];
 let page;
@@ -70,9 +71,15 @@ try {
   await maker.close?.();
 
   page = await browser.openPage(null, { save, init: `${NOT_FROM_THE_BETA}${EARS}` });
-  // This sizes the tab, which is what is filmed; a phone's own shoes do not.
-  await page.send('Emulation.setDeviceMetricsOverride', { ...window, deviceScaleFactor: phone ? device.deviceScaleFactor : 1, mobile: false });
-  if (phone) await emulateDevice(page, device);
+  if (phone) {
+    // What is filmed is the tab's window, which opens at its own size: it has to
+    // hold the whole phone, and the film is cut to the phone out of its corner.
+    const { windowId } = await page.send('Browser.getWindowForTarget');
+    await page.send('Browser.setWindowBounds', { windowId, bounds: { width: 600, height: window.height + 200 } });
+    await emulateDevice(page, device);
+  } else {
+    await page.send('Emulation.setDeviceMetricsOverride', { ...window, deviceScaleFactor: 1, mobile: false });
+  }
   await page.send('Page.navigate', { url: liveUrl });
   await page.waitFor(sceneIs('title'), { timeoutMs: 90_000 });
   await page.evaluate(`localStorage.setItem('escape-from-pallet-town.player.name', '${NAME}')`);
@@ -237,7 +244,7 @@ try {
   const seconds = frames.at(-1).at - frames[0].at;
   console.log(`${frames.length} pictures in ${seconds.toFixed(1)}s`);
   const made = spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', 'frames.txt', '-itsoffset', (soundFrom - frames[0].at).toFixed(3), '-i', 'sound.webm',
-    '-vf', 'fps=30,crop=trunc(iw/2)*2:trunc(ih/2)*2', '-c:v', 'libx264', '-crf', '25', '-preset', 'veryfast', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '96k', '-shortest', '-movflags', '+faststart', 'film.mp4'], { cwd: out, encoding: 'utf8' });
+    '-vf', `fps=30,crop=${window.width * sharp}:${window.height * sharp}:0:0`, '-c:v', 'libx264', '-crf', '25', '-preset', 'veryfast', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '96k', '-shortest', '-movflags', '+faststart', 'film.mp4'], { cwd: out, encoding: 'utf8' });
   if (made.status !== 0) throw new Error(`ffmpeg: ${made.stderr}`);
   for (const spent of ['frames', 'frames.txt', 'sound.webm']) rmSync(join(out, spent), { recursive: true });
 
