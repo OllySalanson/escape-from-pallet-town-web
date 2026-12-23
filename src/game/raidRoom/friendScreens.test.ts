@@ -34,6 +34,12 @@ describe('the friend chip', () => {
     expect(chip([{ ...ash, name: 'BEA' }], { name: 'ASH', came: false })).toEqual(['ASH LEFT THE RAID', 'BEA NE 14']);
   });
 
+  it('says who is asleep and which way they lie, once, and not beside the news of it', () => {
+    expect(chip([{ ...ash, asleep: true }])).toEqual(['ASH ASLEEP NE 14']);
+    expect(chip([{ ...ash, asleep: true, heading: null, distance: null }])).toEqual(['ASH ASLEEP']);
+    expect(friendChipLines({ code: 'BHRK', news: { name: 'ASH', came: false, line: 'ASH FELL ASLEEP' }, friends: [{ ...ash, asleep: true }] })).toEqual(['ASH FELL ASLEEP']);
+  });
+
   it('says where each friend is in the hunter chip’s own words, a line each', () => {
     expect(chip([ash])).toEqual(['ASH NE 14']);
     expect(chip([{ ...ash, distance: 1 }])).toEqual(['ASH BESIDE YOU']);

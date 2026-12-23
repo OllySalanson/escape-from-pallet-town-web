@@ -1426,6 +1426,11 @@ told, and SAM sees JO before JO has taken a step
 (`docs/screens/back-with-a-friend/`). It and `friendLanding.mjs` start from the
 same two players at the pit's edge (`samAndJo.mjs`).
 
+`friendGoes.mjs <pixels test-mode build url> <out dir> [--jo=portrait|small]
+[--ends=home|lost]` puts JO's phone to sleep beside SAM and wakes it, and then ends
+JO's raid at a way out or by the clock: SAM must be told each for what it is, and
+see it (`docs/screens/how-a-friend-goes/`).
+
 `friendOk.mjs <pixels test-mode build url> <out dir> [--jo=portrait|small]` presses
 OK in a raid room somebody has only just got into, on a phone and on a laptop, and
 fails if it takes them out again (`docs/screens/lets-go/`).

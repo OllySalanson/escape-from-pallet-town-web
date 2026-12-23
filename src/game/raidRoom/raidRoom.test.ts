@@ -5,6 +5,8 @@ import {
   FRIEND_NEWS_MS,
   FriendRoom,
   LOOK_FOR_MS,
+  QUIET_FOR_MS,
+  ASK_WHERE_MS,
   ROOM_ANSWER_MS,
   ROOM_CLOSED_LINE,
   ROOM_GIVE_UP_MS,
@@ -270,12 +272,102 @@ describe('raiding with a friend', () => {
     expect(room.figuresOn('route-1').map((figure) => [figure.name, figure.tile])).toEqual([['ASH', { x: 9, y: 9 }]]);
     expect(room.figuresOn('viridian-forest')).toEqual([]);
 
-    // Gone from the channel: an exit, a loss and a closed tab are all this.
+    // Gone quiet: they stand as they stood, and nothing is said of a line that only dropped for a moment.
+    const quietAt = 2_000 + FRIEND_NEWS_MS;
     wire.present([[ME, mapPlace('route-1')]]);
-    room.tick(2_000 + FRIEND_NEWS_MS, 16);
+    room.tick(quietAt, 16);
     expect(room.friends()).toEqual([]);
-    expect(room.news()).toMatchObject({ name: 'ASH', came: false });
     expect(room.figuresOn('route-1')).toEqual([]);
+    expect(room.news()).toBeNull();
+    expect(room.nodding()).toEqual([{ id: ASH, name: 'ASH', asleep: false }]);
+    expect(room.goingOn('route-1', quietAt)).toMatchObject([{ how: 'quiet', figure: { tile: { x: 9, y: 9 } }, pose: { sleeping: false, fade: 1 } }]);
+    room.tick(quietAt + QUIET_FOR_MS, 16);
+    expect(room.news()).toMatchObject({ name: 'ASH', came: false, line: 'ASH FELL ASLEEP' });
+    expect(room.nodding()).toEqual([{ id: ASH, name: 'ASH', asleep: true }]);
+    // For as long as it takes.
+    expect(room.goingOn('route-1', quietAt + 600_000)).toMatchObject([{ how: 'asleep', figure: { tile: { x: 9, y: 9 } }, pose: { sleeping: true } }]);
+  });
+
+  describe('how a friend goes (two friends on their first night, 23 Dec 2026)', () => {
+    const together = async (): Promise<{ room: FriendRoom; wire: FakeWire }> => {
+      const { room, wire } = await inRoom();
+      room.inRaid('route-1', { x: 1, y: 1 }, 'down');
+      wire.present([[ME, mapPlace('route-1')], [ASH, mapPlace('route-1')]]);
+      wire.move({ from: ASH, place: mapPlace('route-1'), path: [{ x: 2, y: 1 }], facing: 'left' });
+      await settle();
+      room.tick(1_000, 16);
+      return { room, wire };
+    };
+
+    it('says how its own raid ended, as it ends', async () => {
+      const { room, wire } = await together();
+      room.over('home');
+      expect(wire.signals).toEqual([{ k: 'o', u: ME, h: 'home' }]);
+    });
+
+    it.each([
+      ['home', 'ASH GOT HOME!'],
+      ['lost', 'ASH BLACKED OUT'],
+    ] as const)('%s: is told so at once, once, and sees them go', async (how, line) => {
+      const { room, wire } = await together();
+      wire.signalFromFriend({ k: 'o', u: ASH, h: how });
+      room.tick(2_000, 16);
+      expect(room.news()?.line).toBe(line);
+      expect(room.takeWent()).toEqual([how]);
+      expect(room.goingOn('route-1', 2_000)).toMatchObject([{ how, figure: { tile: { x: 2, y: 1 } } }]);
+      // Their page is on the channel for the ride home, and nothing more is made of it, or of its going.
+      expect(room.friends()).toEqual([]);
+      expect(room.figuresOn('route-1')).toEqual([]);
+      room.tick(6_100, 16);
+      wire.present([[ME, mapPlace('route-1')]]);
+      room.tick(7_000, 16);
+      room.tick(7_000 + QUIET_FOR_MS, 16);
+      expect(room.news()).toBeNull();
+      expect(room.takeWent()).toEqual([]);
+      expect(room.nodding()).toEqual([]);
+      expect(room.goingOn('route-1', 7_000)).toEqual([]);
+    });
+
+    it('makes nothing of an ending that is not one', async () => {
+      const { room, wire } = await together();
+      for (const bad of [{ k: 'o', u: ASH, h: 'eaten' }, { k: 'o', u: 'ASH', h: 'home' }, { k: 'o', u: ME, h: 'home' }]) {
+        wire.signalFromFriend(bad);
+      }
+      room.tick(2_000, 16);
+      expect(room.friends()).toHaveLength(1);
+    });
+
+    it('who left from the lab only left: there was no raid to sleep through', async () => {
+      const { room, wire } = await inRoom();
+      wire.present([[ME, 'lab'], [ASH, 'lab']]);
+      await settle();
+      room.tick(1_000, 16);
+      wire.present([[ME, 'lab']]);
+      room.tick(2_000, 16);
+      expect(room.news()?.line).toBe('ASH LEFT THE RAID');
+    });
+
+    it('asks somebody who has not said where they are, and answers when asked', async () => {
+      const { room, wire } = await inRoom();
+      room.inRaid('route-1', { x: 1, y: 1 }, 'down');
+      wire.present([[ME, mapPlace('route-1')], [ASH, mapPlace('route-1')]]);
+      await settle();
+      room.tick(10_000, 16);
+      expect(wire.signals).toEqual([]);
+      room.tick(10_000 + ASK_WHERE_MS, 16);
+      expect(wire.signals).toEqual([{ k: 'q', u: ME, t: ASH }]);
+      wire.move({ from: ASH, place: mapPlace('route-1'), path: [{ x: 2, y: 1 }], facing: 'left' });
+      room.tick(10_000 + 3 * ASK_WHERE_MS, 16);
+      expect(wire.signals).toHaveLength(1);
+      const said = wire.sent.length;
+      wire.signalFromFriend({ k: 'q', u: ASH, t: ASH });
+      room.tick(20_000, 16);
+      expect(wire.sent).toHaveLength(said);
+      wire.signalFromFriend({ k: 'q', u: ASH, t: ME });
+      room.tick(22_000, 16);
+      expect(wire.sent.at(-1)?.path).toEqual([{ x: 1, y: 1 }]);
+      expect(wire.sent).toHaveLength(said + 1);
+    });
   });
 
   it('tells the friend where it walks, only while there is a friend to tell', async () => {
@@ -600,8 +692,13 @@ describe('raiding with a friend', () => {
         return room.news()?.line;
       };
       expect(await ash(true, 1_000)).toBeUndefined();
+      // A line that drops for a moment is nobody's news.
       expect(await ash(false, 2_000)).toBeUndefined();
-      expect(await ash(true, 3_000)).toBe('ASH IS BACK');
+      expect(await ash(true, 3_000)).toBeUndefined();
+      expect(await ash(false, 10_000)).toBeUndefined();
+      expect(await ash(false, 10_000 + QUIET_FOR_MS)).toBe('ASH FELL ASLEEP');
+      expect(await ash(true, 14_000)).toBe('ASH IS BACK');
+      expect(room.nodding()).toEqual([]);
     });
 
     it('says so when nobody is there any more', async () => {
