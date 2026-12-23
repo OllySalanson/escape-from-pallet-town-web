@@ -214,6 +214,8 @@ export interface ActiveRunSession {
    * to say what it has given up on the way back (`WorldScene.sayGuardBeaten`).
    */
   guardBeaten?: string;
+  /** And whether it was caught, and so has not gone anywhere. */
+  guardCaught?: true;
   /**
    * The standing Pokemon a fight was just begun with (`WorldScene.meetPokemon`),
    * by entity id, and the tile it stood on then: beaten or caught, the fight
