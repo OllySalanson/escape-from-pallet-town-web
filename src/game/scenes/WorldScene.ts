@@ -289,7 +289,7 @@ import {
   nextBump,
   nextHunterProximity,
 } from '../audio/worldSounds';
-import { DEFAULT_RAID_PROGRESS, SaveManager, deserializePokemon, raidsDeployed, riddenHome, serializePokemon, type RaidProgress, type RestoredGame } from '../save/SaveManager';
+import { DEFAULT_RAID_PROGRESS, SaveManager, deserializePokemon, raidsDeployed, riddenHome, serializePokemon, spareAtBase, type RaidProgress, type RestoredGame } from '../save/SaveManager';
 import { haulLandingLine, LOST_HAUL_BAG_ID, lostHaulBag, lostHaulOf, lostHaulPoi, waitingLine } from '../run/lostHaul';
 import { gymOf, nextGym } from '../world/valeQuarters';
 import { FIRST_WORDS } from '../hub/firstWords';

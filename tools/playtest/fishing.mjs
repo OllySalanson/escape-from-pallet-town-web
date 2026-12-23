@@ -6,7 +6,7 @@
 //   node tools/playtest/fishing.mjs <dev server url> <out dir> [--rod=good-rod]
 //     [--insertion=id] [--district=NAME] [--port=N] [--real]
 //
-// It fails if the no-rod line is not said, if a cast does not charge the raid
+// It fails if the water does not say who has a rod, if a cast does not charge the raid
 // clock for its whole length, if the dots do not come up, or if a bite does not
 // lead to a wild fight against something the water's own table holds.
 // It walks round tall grass where it can and through it where it must, fighting
@@ -189,22 +189,15 @@ try {
     return bank;
   };
 
-  // -- Without a rod: the water says what would reach it ---------------------
+  // -- Without a rod: one shakes over the water, and the corner says where one is
   await deployWith({ stash: [], pack: [] });
   await walkToTheWater();
   await press('Space');
   await wait(200);
-  const hint = await dialog();
-  check(Boolean(hint?.includes('deep')), `no rod: the water says what is in it ("${hint}")`);
+  const corner = await page.evaluate(`${WORLD}.lastFind?.words ?? null`);
+  check(corner === 'BILL TRADES RODS', `no rod: the corner says who has one ("${corner}")`);
+  check((await dialog()) === null, 'no rod: and no box is up over the raid');
   await page.screenshot(`${outDir}/fishing-no-rod.png`);
-  await press('Space');
-  await wait(300);
-  const rodLine = await dialog();
-  check(
-    Boolean(rodLine?.includes('fishing rod')),
-    `no rod: and what would reach it ("${rodLine}")`,
-  );
-  await clearDialog();
   check(!(await page.evaluate(`Boolean(${WORLD}.fishing)`)), 'no rod: nothing is cast');
 
   // -- With one --------------------------------------------------------------

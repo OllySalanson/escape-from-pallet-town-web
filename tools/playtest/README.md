@@ -819,6 +819,12 @@ square comes out white and the partner never shines.
 walks a save with every mission done into THE RAID ARENA's hall, and Oak takes it
 to the telescope and the first gym (`base/firstGym.ts`).
 
+`somebodyAnswers.mjs <test-mode build url> <dir> [--window=1280x720 | --phone=portrait|small] [--only=cloud,thanks,rod,gym,joy] [--before]`
+presses and closes what nobody used to answer, or the wrong person did: the
+DAY-CARE MAN through the cloud, a thank you closed on, water with no rod in the
+pack, the gym picked through the telescope, and JOY told NOT NOW with everybody
+fainted (`docs/screens/somebody-answers/`).
+
 `oaksTour.mjs <test-mode build url> <dir> --mission=1..14 [--told=N] [--reload] [--names | --name=ASH] [--live] [--port=N [--tab=ID]] [--before] [--phone=portrait|narrow|small|landscape [--dpr=1] | --window=WxH]`
 plays Oak's tour after a mission from a raid's result (missions 1 to 3 and the
 last; from 4 to 13 they wait at the rail and `wayHome.mjs` plays it, so those are
