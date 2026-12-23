@@ -7,10 +7,10 @@ import { Stash } from '../stash/Stash';
 import {
   clampTradesMade,
   IN_GAME_TRADES,
+  matSeats,
   tradeDealFor,
   tradedPokemon,
   tradeEvolution,
-  tradeQuestion,
   traderLines,
   tradeRefusal,
 } from './trades';
@@ -96,7 +96,7 @@ describe('the TRADER', () => {
   it('names what he is still after in FireRed’s words, and the trade and back', () => {
     expect(traderLines([])).toEqual([
       "I'm looking for the POKéMON ABRA! Wanna trade one for my MR. MIME?",
-      "I'm after 8 more besides. My list says what for.",
+      "I'm after 8 more besides.",
       'And a KADABRA, MACHOKE, GRAVELER or HAUNTER traded to my game and back evolves on the way.',
     ]);
     expect(traderLines(['mimien'])[0]).toBe("I'm looking for the POKéMON POLIWHIRL! Wanna trade one for my JYNX?");
@@ -150,9 +150,44 @@ describe('a trade, written', () => {
   });
 });
 
-describe('the question a trade asks', () => {
-  it('says what it comes home as in English: an ALAKAZAM, and a GOLEM', () => {
-    expect(tradeQuestion('kadabra', { kind: 'and-back', into: getSpeciesById('alakazam')! })).toBe('Send KADABRA over and back? It comes home an ALAKAZAM.');
-    expect(tradeQuestion('graveler', { kind: 'and-back', into: getSpeciesById('golem')! })).toBe('Send GRAVELER over and back? It comes home a GOLEM.');
+describe('who is sat on his mat', () => {
+  const none = new Set<string>();
+
+  it('is his nine, always in the same places, each with whoever you have of the kind it is for', () => {
+    const { saves, ids } = saveHolding(of('pidgey', 5), of('spearow', 7), of('spearow', 12), of('abra', 9));
+    const seats = matSeats(saves.load()!.stash, none, []);
+    expect(seats.map(({ id }) => id)).toEqual(IN_GAME_TRADES.map(({ id }) => id));
+    expect(seats.every(({ kind }) => kind === 'swap')).toBe(true);
+    const farfetchd = seats.find(({ sits }) => sits.id === 'farfetchd')!;
+    // The highest of yours is the one across from it, and the other behind.
+    expect(farfetchd.yours.map(({ id }) => id)).toEqual([ids[2], ids[1]]);
+    expect(seats.filter(({ yours }) => yours.length > 0).map(({ wants }) => wants.id)).toEqual(['abra', 'spearow']);
+  });
+
+  it('puts your partner and a shiny last, whatever their level', () => {
+    const shiny = of('spearow', 40);
+    shiny.shiny = true;
+    const { saves, ids } = saveHolding(of('spearow', 50), shiny, of('spearow', 6));
+    const seat = matSeats(saves.load()!.stash, none, []).find(({ wants }) => wants.id === 'spearow')!;
+    expect(seat.yours.map(({ id }) => id)).toEqual([ids[2], ids[1], ids[0]]);
+  });
+
+  it('has the one you gave him where the one he gave you sat, for good', () => {
+    const { saves, ids } = saveHolding(of('pidgey', 5), of('golduck', 30), of('golduck', 31));
+    saves.makeTrade(ids[1]);
+    const game = saves.load()!;
+    const seats = matSeats(game.stash, none, game.raidProgress.tradesMade ?? []);
+    const at = IN_GAME_TRADES.findIndex(({ id }) => id === 'marc');
+    expect(seats[at]).toMatchObject({ id: 'marc', kind: 'settled', nickname: 'MARC', yours: [] });
+    expect(seats[at].sits.id).toBe('golduck');
+  });
+
+  it('makes a place for each kind of yours that only a trade evolves, while there is one at home', () => {
+    const { saves } = saveHolding(of('pidgey', 5), of('kadabra', 20), of('haunter', 25), of('haunter', 27));
+    const seats = matSeats(saves.load()!.stash, none, []);
+    expect(seats.slice(IN_GAME_TRADES.length).map(({ kind, sits, yours }) => [kind, sits.id, yours.length])).toEqual([
+      ['and-back', 'alakazam', 1],
+      ['and-back', 'gengar', 2],
+    ]);
   });
 });
