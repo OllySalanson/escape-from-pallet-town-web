@@ -9,7 +9,9 @@ import { wearOf, type Wear } from '../pokemon/wear';
 import { PLAYER_MARKER_DEPTH } from '../world/characterPresentation';
 import { FIGURE_BAND, SPEECH_DEPTH, atRow } from '../world/depths';
 import type { Rect } from '../ui/labelPlacement';
+import { MovePictures } from '../feel/MovePictures';
 import { JOY_AFTER_MS, type PartnerJoyShown } from '../feel/partnerJoy';
+import { looksTowards, PARTNER_TRICKS, trickBits, TRICK_HEARD, TRICK_LANDS_MS, TRICK_MS, trickOf, trickPose, type Trick, type TrickPose } from '../feel/partnerTrick';
 import { BASKET_INKS, basketOn, fitsTheBasket, LEAP_MS, leapingAt, RIDES_ALONG, seatOn, sunkInSeat, type Seat, type Spot } from '../feel/ridesAlong';
 import { prefersReducedMotion } from '../ui/reducedMotion';
 import { THOUGHT_HEIGHT, THOUGHT_WIDTH, thoughtBubble } from '../ui/thoughtBubble';
@@ -196,6 +198,8 @@ export class PartnerFigure {
   /** On the Bicycle with the player, or on its way up to it or down: how long since it leapt, and from where. */
   private ride: { readonly facing: Direction | null; readonly from: Spot; ms: number } | null = null;
   private basket: Phaser.GameObjects.Graphics | null = null;
+  /** Doing its trick for the player: how far in, where it stands from them, and how it says it was glad to. */
+  private trick: { readonly of: Trick; readonly out: Spot; readonly then: PartnerEmote; readonly pictures: MovePictures; ms: number } | null = null;
   /** Time since it began to come into view, or null once it is in view. */
   private appearMs: number | null;
   /** How long since it came out of its ball, while it is still white or yet to say hello, and less than nothing before it is there to be seen; null otherwise. */
@@ -304,6 +308,7 @@ export class PartnerFigure {
 
   /** The player has begun a step: the partner takes its own, onto the tile they are leaving - unless it is home on its bed, or trotting by itself. */
   public follow(from: GridPosition, to: GridPosition): void {
+    this.stopTrick();
     if (this.tuck || this.bed || this.trot) {
       return;
     }
@@ -532,6 +537,73 @@ export class PartnerFigure {
     }
   }
 
+  /**
+   * Asked for its trick (`feel/partnerTrick.ts`), and `then` over its head when
+   * it is done: whether it had the time. Hurt, it only turns to them.
+   */
+  public showOff(then: PartnerEmote = 'heart'): boolean {
+    if (!PARTNER_TRICKS || this.trick || this.trot || this.bed || this.appearMs !== null || this.outOfBallMs !== null || this.trail.behindTiles > 0 || !this.standsOn(this.placeValue.tile)) {
+      return false;
+    }
+    this.lookAtPlayer();
+    if (this.wear !== 'fine' || this.pokemon.primaryStatus !== null || this.still) {
+      this.showBubble(this.pokemon.isFainted ? 'sleepy' : this.wear !== 'fine' || this.pokemon.primaryStatus !== null ? 'ellipsis' : then);
+      return true;
+    }
+    this.dropBubble();
+    this.hopMs = null;
+    const { tile } = this.placeValue;
+    const player = this.host.playerTile();
+    this.trick = {
+      of: trickOf(this.pokemon.base),
+      out: { x: (tile.x - player.x) * TILE_SIZE, y: (tile.y - player.y) * TILE_SIZE },
+      then,
+      pictures: new MovePictures(this.scene, { depth: atRow(FIGURE_BAND, Math.max(tile.y, player.y)) + 0.0001 }),
+      ms: 0,
+    };
+    audioManager.play('partnerHappy');
+    return true;
+  }
+
+  /** Which way the player turns to watch its trick, or null while it is not doing one. */
+  public get watchedFrom(): Direction | null {
+    if (!this.trick) {
+      return null;
+    }
+    const { x, y } = this.trickNow(this.trick);
+    return looksTowards({ x: this.trick.out.x + x, y: this.trick.out.y + y });
+  }
+
+  private trickNow({ of, ms, out }: { readonly of: Trick; readonly ms: number; readonly out: Spot }): TrickPose {
+    return trickPose(of, ms, out, this.placeValue.facing);
+  }
+
+  private doTrick(deltaMs: number): void {
+    const trick = this.trick;
+    if (!trick) {
+      return;
+    }
+    const was = trick.ms;
+    trick.ms += deltaMs;
+    if (was < TRICK_LANDS_MS && trick.ms >= TRICK_LANDS_MS) {
+      if (trick.of === 'somersault') {
+        audioManager.play(fitsTheBasket(FOLLOWER_ART[this.species].topPixelY) ? 'landClean' : 'landThud', { loudness: 0.5 });
+      } else {
+        audioManager.play(TRICK_HEARD[trick.of]);
+      }
+    }
+    if (trick.ms >= TRICK_MS) {
+      this.stopTrick();
+      this.showBubble(trick.then);
+    }
+  }
+
+  /** Off again, or something else has come up: it is over, and nothing of it is left in the air. */
+  private stopTrick(): void {
+    this.trick?.pictures.destroy();
+    this.trick = null;
+  }
+
   /** A fight has been won beside it (`feel/partnerJoy.ts`): once the map is back it says so, unless it is down. */
   public gladOf({ emote, quiet }: PartnerJoyShown): void {
     if (this.pokemon.isFainted) {
@@ -601,6 +673,7 @@ export class PartnerFigure {
     this.feel(deltaMs);
     this.trail.update(deltaMs, this.wear, this.step !== null && this.host.playerStepping());
     this.getOnOrOff(deltaMs);
+    this.doTrick(deltaMs);
     this.goOnToBed(deltaMs);
     if (this.tuck) {
       this.tuck.elapsedMs += deltaMs;
@@ -660,7 +733,7 @@ export class PartnerFigure {
       }
     }
     const standing =
-      this.step === null && this.tuck === null && !this.emerge && !this.goingItsOwnWay && this.trail.behindTiles === 0 && this.host.standingAbout();
+      this.trick === null && this.step === null && this.tuck === null && !this.emerge && !this.goingItsOwnWay && this.trail.behindTiles === 0 && this.host.standingAbout();
     if (standing && this.placeValue.out) {
       this.standAbout(deltaMs, reading);
     }
@@ -690,6 +763,7 @@ export class PartnerFigure {
   }
 
   public destroy(): void {
+    this.stopTrick();
     this.dropBubble();
     this.thinkOf(null);
     this.beads.destroy();
@@ -700,6 +774,7 @@ export class PartnerFigure {
   }
 
   private hideAt(tile: GridPosition): void {
+    this.stopTrick();
     this.cushion = null;
     this.trot = null;
     this.settleMs = null;
@@ -716,6 +791,7 @@ export class PartnerFigure {
 
   /** Says nothing for now, and does not say hello after: somebody else is being looked at. */
   public hush(): void {
+    this.stopTrick();
     this.greeting = null;
     this.dropBubble();
   }
@@ -906,7 +982,11 @@ export class PartnerFigure {
     const pose = partnerPose({ moving, progress, walkPose: trailed ? (trailed.step % 2 === 0 ? 0 : 1) : this.walkPose });
     const jumping = trotting && this.jumpingOn();
     const lift = (this.hopMs === null ? 0 : hopLift(this.hopMs)) + cushionLift(at, this.cushion) + (jumping ? jumpOnLift(progress) : 0);
-    const afoot = { x: at.x * TILE_SIZE + PARTNER_SPRITE_X_OFFSET, y: at.y * TILE_SIZE + PARTNER_SPRITE_Y_OFFSET - lift - this.droppingFrom };
+    const trick = this.trick && this.trickNow(this.trick);
+    const afoot = {
+      x: at.x * TILE_SIZE + PARTNER_SPRITE_X_OFFSET + (trick?.x ?? 0),
+      y: at.y * TILE_SIZE + PARTNER_SPRITE_Y_OFFSET - lift - this.droppingFrom + (trick?.y ?? 0),
+    };
     const seat = this.isRiding ? this.seat() : null;
     const { x, y } = this.riddenTo(afoot, seat, lift);
     const player = this.host.player;
@@ -918,9 +998,9 @@ export class PartnerFigure {
     // their legs (playtest wave 3, finding 4).
     const reaches = at.y > playerY && at.y - playerY < 2 && Math.abs(at.x - player.x / TILE_SIZE) < 2;
     const isLeaping = this.ride !== null && this.ride.ms < LEAP_MS;
-    const depth = isLeaping || seat?.isInFront
+    const depth = isLeaping || seat?.isInFront || trick?.isInFront
       ? player.depth + 0.00005
-      : seat
+      : seat || trick?.isInFront === false
         ? player.depth - 0.00005
         : Math.min(atRow(FIGURE_BAND, at.y), reaches ? player.depth : Infinity) - 0.00005;
     const facing = trailed ? directionBetween(trailed.from, trailed.to) : undefined;
@@ -931,7 +1011,7 @@ export class PartnerFigure {
       this.sprite.setTexture(sheet);
     }
     this.sprite
-      .setFrame(seat ? partnerFrame(seat.facing, 0) : partnerFrame(this.emerge?.facing ?? facing ?? this.placeValue.facing, pose))
+      .setFrame(seat ? partnerFrame(seat.facing, 0) : partnerFrame(trick?.facing ?? this.emerge?.facing ?? facing ?? this.placeValue.facing, trick?.pose ?? pose))
       .setPosition(x, y)
       .setDepth(depth);
     // The player's head mark rides above every figure so the player can always
@@ -952,6 +1032,11 @@ export class PartnerFigure {
     }
     this.sprite.setAlpha(this.outOfSight || (this.outOfBallMs !== null && this.outOfBallMs < 0) ? 0 : this.veiled ? Math.min(alpha, PARTNER_VEILED_ALPHA) : alpha);
     this.drawBasket(depth);
+    if (this.trick) {
+      const top = FOLLOWER_ART[this.species].topPixelY;
+      const middle = Math.round((top + PARTNER_FEET_PIXEL_Y) / 2);
+      this.trick.pictures.show(trickBits(this.trick.of, this.trick.ms, middle - top), { x: x + TILE_SIZE, y: y + middle }, 1);
+    }
     const shining =
       (this.healMs !== null && this.healMs % HEAL_CHIME_MS < HEAL_SHINE_MS) || (this.outOfBallMs !== null && this.outOfBallMs < OUT_OF_BALL_WHITE_MS);
     if (shining !== this.shining) {
