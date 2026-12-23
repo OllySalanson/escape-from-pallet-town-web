@@ -3,8 +3,9 @@ import { iconTextureKey, itemIconName } from './icons';
 
 /**
  * A thought bubble with a thing in it: what somebody is waiting to have
- * carried home, out in THE HARBOUR, and the medicine a hurt partner wants on
- * a raid (`base/partnerFigure.ts`). Drawn a pixel at a time, as FireRed's
+ * carried home, out in THE HARBOUR, the medicine a hurt partner wants on a raid
+ * (`base/partnerFigure.ts`), and the ride a PIDGEY is showing somebody the way to
+ * (`base/pidgeyFigure.ts`). Drawn a pixel at a time, as FireRed's
  * bubbles are: an ink rim, a cream inside, and a tail at its left foot.
  */
 
@@ -19,9 +20,12 @@ export interface ThoughtBubble {
 }
 
 /** A thought of `itemId`, at the world's origin until its owner seats it. */
-export function thoughtBubble(scene: Phaser.Scene, itemId: string, depth: number): ThoughtBubble {
+export const thoughtBubble = (scene: Phaser.Scene, itemId: string, depth: number): ThoughtBubble => thoughtOf(scene, itemIconName(itemId), depth);
+
+/** A thought of anything with an icon (`ui/icons.ts`): a ride home, say. */
+export function thoughtOf(scene: Phaser.Scene, icon: string, depth: number): ThoughtBubble {
   const cloud = scene.add.image(0, 0, thoughtBubbleTexture(scene)).setOrigin(0, 0);
-  const thing = scene.add.image(3, 2, iconTextureKey(itemIconName(itemId))).setOrigin(0, 0);
+  const thing = scene.add.image(3, 2, iconTextureKey(icon)).setOrigin(0, 0);
   const bubble = scene.add.container(0, 0, [cloud, thing]).setDepth(depth);
   return {
     bubble,
