@@ -22,7 +22,7 @@ export interface Point {
 /** The middle of the rock it goes round, which is planted on 49,48 (`baseMap.ts`), in pixels. */
 export const THE_ROCK: Point = { x: 50 * TILE_SIZE, y: 49 * TILE_SIZE };
 /** How wide it goes round it: clear of the boats at their moorings, the jetty and the other rock. */
-export const ROUND_IT = 36;
+export const ROUND_IT = 34;
 /** Where it comes up from, along the way in and the way out alike: as far west as the bay is open water. */
 const UP_FROM = 38 * TILE_SIZE + 10;
 const RUN_IN = THE_ROCK.x - UP_FROM;
@@ -69,29 +69,28 @@ const HALF = 40;
  */
 export function shadowRuns(spine: (back: number) => Point, long = BAY_SHADOW_LONG): Run[] {
   const middle = spine(long / 2);
-  const [left, top, side] = [Math.round(middle.x) - HALF, Math.round(middle.y) - HALF, HALF * 2];
-  const dark = new Uint8Array(side * side);
-  for (let back = 0; back <= long; back += 1) {
+  const [left, top, across] = [Math.round(middle.x) - HALF, Math.round(middle.y) - HALF, HALF * 2];
+  const dark = new Uint8Array(across * across);
+  // Straight across its back every half a pixel, so its tail is a fin and not a ball.
+  for (let back = 0; back <= long; back += 0.5) {
     const half = halfAsWide(1 - (2 * back) / long, long);
-    const at = spine(back);
-    for (let y = Math.ceil(at.y - half); y <= at.y + half; y += 1) {
-      const across = Math.sqrt(Math.max(0, half * half - (y - at.y) ** 2));
-      for (let x = Math.ceil(at.x - across); x <= at.x + across; x += 1) {
-        const [column, row] = [x - left, y - top];
-        if (column >= 0 && column < side && row >= 0 && row < side) {
-          dark[row * side + column] = 1;
-        }
+    const [at, ahead, behind] = [spine(back), spine(back - 0.5), spine(back + 0.5)];
+    const [acrossX, acrossY] = [behind.y - ahead.y, ahead.x - behind.x];
+    for (let side = -half; side <= half; side += 0.5) {
+      const [column, row] = [Math.round(at.x + acrossX * side) - left, Math.round(at.y + acrossY * side) - top];
+      if (column >= 0 && column < across && row >= 0 && row < across) {
+        dark[row * across + column] = 1;
       }
     }
   }
   const runs: Run[] = [];
-  for (let row = 0; row < side; row += 1) {
-    for (let column = 0; column < side; column += 1) {
-      if (dark[row * side + column] === 0) {
+  for (let row = 0; row < across; row += 1) {
+    for (let column = 0; column < across; column += 1) {
+      if (dark[row * across + column] === 0) {
         continue;
       }
       let width = 1;
-      while (column + width < side && dark[row * side + column + width] === 1) {
+      while (column + width < across && dark[row * across + column + width] === 1) {
         width += 1;
       }
       runs.push({ x: left + column, y: top + row, width });

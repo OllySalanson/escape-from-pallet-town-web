@@ -18,6 +18,7 @@ import {
   HOLD_ON_MS,
   PATS_AT_MS,
   SHOUT_AT_MS,
+  THEY_ARE_OFF_MS,
   THEY_TURN_AT_MS,
   TOWED_AT_MS,
   TURNS_AT_MS,
@@ -133,6 +134,19 @@ export class PlanetFishingView {
   /** Whether any of them is still sat there, to be walked round. */
   public get sitting(): boolean {
     return this.goneMs === null || this.goneMs < TOWED_AT_MS;
+  }
+
+  /**
+   * Whether the box has gone from behind them and they are not off yet: nothing shines
+   * down on whoever has it, and it is not held up over MEOWTH, until they are.
+   */
+  public get robbed(): boolean {
+    return this.goneMs !== null && this.goneMs < THEY_ARE_OFF_MS;
+  }
+
+  /** What there is to see close to, from the paw coming back until the line goes tight, in pixels of the map. */
+  public get worthALook(): Spot | undefined {
+    return this.goneMs !== null && this.goneMs < TOWED_AT_MS ? { x: this.from.x - this.out.x * 5, y: this.from.y - 10 - this.out.y * 5 } : undefined;
   }
 
   /** Whether the street hushes for them. */
