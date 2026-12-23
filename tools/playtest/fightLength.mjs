@@ -27,10 +27,17 @@
 // field every tenth of a second of the game, `film-<round>-<ms>.png`, and changes none of the seconds.
 //
 // `--shoot=<words>` photographs the first line of each fight that has those words
-// in it, and `--shoot-turn=N` the first line of turn N, so a build that never says
+// in it (several, parted by `|`), and `--shoot-turn=N` the first line of turn N, so a build that never says
 // the words still has a picture. `--shoot-moves` takes one of the moves to choose
 // from, the first time they are up. `--only=N` plays round N
-// alone, which is not the fight round N is after the ones before it. `--foes=` gives
+// alone, which is not the fight round N is after the ones before it. `--answers`
+// is somebody who looks at what has happened to them: with the partner asleep they
+// send out the next of the team who can stand, and with it under a half of its
+// health as well and nobody to send, the POTION. Every result counts `presses` by
+// what was chosen, and `buttons`, how many different things that was. `--one-button`
+// never opens the bag. `--shoot-sleep` photographs the menu the first time the
+// partner is asleep at it, and the team it is answered from. `--raids=N` is how many raids
+// the save has been on, and `--health=0.65` how much of its health the partner comes with. `--foes=` gives
 // the trainer another team, which is how the softer one of a first job is timed: the
 // raid keeps only the team it fields. `--partner=machop` sends out a catch instead of
 // the starter, copied from somebody on the map who has one.
@@ -58,11 +65,14 @@ const rounds = Number(option('rounds', 3));
 const READ_MS = Number(option('read', 350));
 const only = Number(option('only', 0));
 const potions = Number(option('potions', 3));
-const words = option('shoot');
+const health = Number(option('health', 1));
+const words = option('shoot', '').split('|').filter(Boolean);
 const shootTurn = Number(option('shoot-turn', 0));
 const wild = option('wild', '').split(',').filter(Boolean).map((each) => each.split(':'));
 const hunter = option('hunter', '');
 const filming = args.includes('--film');
+const answers = args.includes('--answers');
+const oneButton = args.includes('--one-button');
 const names = hunter ? [hunter.toUpperCase()] : wild.length > 0 ? wild.map(([id, at]) => `WILD ${id.toUpperCase()} ${at}`) : option('trainers', 'HIKER PELL').split(',');
 mkdirSync(out, { recursive: true });
 
@@ -93,7 +103,7 @@ try {
       `(() => { const b = [...document.querySelectorAll('button')].find((b) => b.innerText.toLowerCase().includes(${JSON.stringify(text.toLowerCase())}) && !b.disabled); if (!b) return false; b.click(); return true; })()`,
       `button "${text}"`,
     );
-  await deploy(page, url, { press, click, until, wait, paused: true, starter, level, raids: 4, missions: 3 });
+  await deploy(page, url, { press, click, until, wait, paused: true, starter, level, raids: Number(option('raids', 4)), missions: 3 });
 
   const start = (name, round) => page.evaluate(`(() => {
     const world = ${GAME}.scene.getScene('world');
@@ -109,6 +119,7 @@ try {
       if (!bases.has(id)) throw new Error('nobody on this map has a ' + id + ' to copy');
       return new Pokemon(bases.get(id), Number(at));
     });
+    fresh[0].currentHp = Math.max(1, Math.round(fresh[0].maxHp * ${health}));
     const party = new world.party.constructor(fresh);
     const standing = world.party;
     if (hunts) world.party = party;
@@ -156,6 +167,8 @@ try {
     return {
       mode: said.mode, line: said.message?.text ?? '', whole: said.message?.complete ?? false, asks: battle.dialog?.prompting !== false,
       cursor: battle.selectedCommand, best: scores.indexOf(Math.max(...scores)), commands: said.commands ?? [],
+      asleep: said.yours?.status === 'sleep', moves: (said.moves ?? []).map((move) => move.name), foe: said.foe?.name,
+      out: said.yours?.name, team: battle.party.pokemon.map((each) => ({ name: each.name, able: each.currentHp > 0, asleep: each.primaryStatus === 'sleep' })),
       hurt: (said.yours?.hp ?? 1) / (said.yours?.maxHp ?? 1), turns: battle.state.turnsPlayed ?? 0, outcome: said.outcome,
     };
   })()`);
@@ -201,6 +214,10 @@ try {
       };
       const lines = [];
       let taps = 0;
+      const presses = {};
+      const chose = (what) => { presses[what] = (presses[what] ?? 0) + 1; };
+      let slept = false;
+      let sending = null;
       const shot = new Set();
       let last = {};
       const shoot = async (why) => {
@@ -232,11 +249,24 @@ try {
         }
         if (seen.mode === 'main') {
           const item = seen.commands.findIndex((label) => /^ITEM/.test(label.replace(/^\W+/, '')) && !/ 0$/.test(label));
-          await pick(seen.hurt < 1 / 3 && item >= 0 && /[1-9]/.test(seen.commands[item]) ? item : 0);
+          const roster = seen.commands.findIndex((label) => /^(POK|TEAM)/.test(label.replace(/^\W+/, '')));
+          slept ||= seen.asleep;
+          if (seen.asleep && args.includes('--shoot-sleep') && !shot.has('asleep')) await shoot('asleep');
+          sending = answers && seen.asleep ? (seen.team.find((each) => each.able && !each.asleep && each.name !== seen.out)?.name ?? null) : null;
+          const thirsty = !oneButton && seen.hurt < (answers && seen.asleep ? 1 / 2 : 1 / 3) && item >= 0 && /[1-9]/.test(seen.commands[item]);
+          await pick(sending && roster >= 0 ? roster : thirsty ? item : 0);
         } else if (seen.mode === 'moves') {
           if (args.includes('--shoot-moves') && !shot.has('moves')) await shoot('moves');
+          chose(seen.moves[Math.max(0, seen.best)]);
           await pick(Math.max(0, seen.best));
+        } else if (seen.mode === 'party' && sending) {
+          if (args.includes('--shoot-sleep') && !shot.has('team')) await shoot('team');
+          chose(sending);
+          const row = seen.team.findIndex((each) => each.name === sending);
+          sending = null;
+          await pick(row);
         } else if (seen.mode === 'items') {
+          chose('POTION');
           await pick(Math.max(0, seen.commands.findIndex((label) => /POTION/.test(label))));
         } else if (seen.mode !== 'events' && seen.mode !== 'finished' && seen.mode !== 'starting') {
           await pick(seen.cursor);
@@ -244,7 +274,10 @@ try {
           await watch('typing');
         } else if (seen.line) {
           if (lines.length > 0) lines.at(-1).whole = true;
-          if (words && seen.line.includes(words) && !shot.has('words')) await shoot('words');
+          for (const [index, said] of words.entries()) {
+            const why = index === 0 ? 'words' : `words-${index + 1}`;
+            if (seen.line.includes(said) && !shot.has(why)) await shoot(why);
+          }
           if (shootTurn > 0 && seen.turns >= shootTurn && !shot.has(`turn-${shootTurn}`)) await shoot(`turn-${shootTurn}`);
           // A line that shows no prompt asks for no tap: it is watched until it goes.
           if (!seen.asks) {
@@ -260,7 +293,7 @@ try {
         }
       }
       const seconds = Object.fromEntries(Object.entries(spent).map(([kind, ms]) => [kind, Number((ms / 1000).toFixed(1))]));
-      const result = { trainer: name, foes, against: [`${partner || starter} ${level}`, ...team.map((each) => each.join(' '))].join(', '), round: round + 1, outcome: last.outcome, turns: last.turns, taps, seconds: Number((total() / 1000).toFixed(1)), ...seconds, lines: lines.length };
+      const result = { trainer: name, foes, against: [`${partner || starter} ${level}`, ...team.map((each) => each.join(' '))].join(', '), round: round + 1, outcome: last.outcome, turns: last.turns, taps, buttons: Object.keys(presses).length, presses, slept, seconds: Number((total() / 1000).toFixed(1)), ...seconds, lines: lines.length };
       results.push(result);
       console.log(JSON.stringify(result));
       if (args.includes('--lines')) for (const line of lines) console.log(`   ${String(line.turn).padStart(3)} ${(line.atMs / 1000).toFixed(1).padStart(6)}s  ${line.text}`);
