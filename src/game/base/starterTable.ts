@@ -179,8 +179,13 @@ export function oakOpeningLines(): readonly string[] {
 export const OAK_GO_ON = oakSays("Go on, choose one! They're in the POKé BALLS on the rail.");
 /** FireRed's own line, for anybody who heads for the door first. */
 export const OAK_DONT_GO = oakSays("Hey! Don't go away yet! Your partner is on the rail.");
-/** And come down to fetch whoever heads for it with a partner, a first thing still to bring home: "the gate" is the shut door they are standing at, and nobody has said the vale yet (a tester, 22 Dec 2026). */
-export const OAK_NOT_THAT_WAY = oakSays("Not that way! The pit's over here!");
+/**
+ * And come down to fetch whoever heads for it with a partner, a first thing still to
+ * bring home: he says what it is (`whatComesFirst`), and that the doors are not shut
+ * for ever. With nothing asked for yet it is only which way: "the gate" is the shut
+ * door they are standing at, and nobody has said the vale (a tester, 22 Dec 2026).
+ */
+export const oakNotYet = (first: string | null): string => oakSays(first === null ? "Not that way! The pit's over here!" : `Not yet! ${first} first!`);
 /** Oak at the rail once the partner is handed over, spoken to again. */
 export const OAK_OVER_YOU_GO = oakSays("Go on, through the gate! The vale won't wait for you.");
 /**
