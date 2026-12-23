@@ -1419,6 +1419,10 @@ the browser for ten, so a friend can blink out between a read and a picture:
 give the drivers `EPTW_WAIT_MS=60000`, which `friendTabs.mjs`'s own waits now
 honour too.
 
+`friendOk.mjs <pixels test-mode build url> <out dir> [--jo=portrait|small]` presses
+OK in a raid room somebody has only just got into, on a phone and on a laptop, and
+fails if it takes them out again (`docs/screens/lets-go/`).
+
 `firstHour.mjs <url> [out dir]` prints the first lines a new player meets: where
 the starter screen's cursor starts (a card, never CONFIRM), and two trainer
 fights in the rain against a Splashing Swift Swim Magikarp - each weather
