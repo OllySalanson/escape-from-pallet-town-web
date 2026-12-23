@@ -23,6 +23,10 @@ By the eighth mission it felt like the same raid. So each mission has a landing 
 
 Once you have come down on one it is yours to use again.
 
+On a phone, missions 4, 8 and 14, before and after each:
+
+![Three missions on a phone, before and after](phone.png)
+
 ## How this was made
 
     VITE_EPTW_TEST_MODE=pixels npx vite build --base=/ --outDir <build>
