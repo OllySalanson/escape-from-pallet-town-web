@@ -49,12 +49,15 @@ const EARS = `(() => { const Real = window.AudioContext; let real, mix; const ea
     const way = real.createGain(); const ear = real.createAnalyser(); ear.fftSize = 16384; way.connect(mix); way.connect(ear); ears[who] = ear;
     return new Proxy(real, { get: (o, k) => { if (k === 'destination') return way; if (k === 'close') return () => { way.disconnect(); return Promise.resolve(); }; const v = Reflect.get(o, k, o); return typeof v === 'function' ? v.bind(o) : v; }, set: (o, k, v) => Reflect.set(o, k, v, o) }); };
   window.filmLevels = () => Object.fromEntries(['house', 'game'].map((who) => { if (!ears[who]) return [who, 0]; const d = new Float32Array(16384); ears[who].getFloatTimeDomainData(d); return [who, Math.sqrt(d.reduce((s, x) => s + x * x, 0) / d.length)]; })); })();`;
+/** The game as it ships takes a beta's save away as it loads, unless it has been and marked it (`src/game/save/betaReset.ts`). */
+const NOT_FROM_THE_BETA = `for (const mark of ['', '.explorer']) localStorage.setItem('escape-from-pallet-town.reset.guided-missions' + mark, new Date().toISOString());`;
 /** Louder than this is a tune: one going out with the room lent is well under it in a second. */
 const HEARD = 0.0008;
 
 const browser = await launchBrowser({ window });
 const faults = [];
 const heard = [];
+let page;
 try {
   const maker = await browser.openPage(`${testUrl}?testmode=pixels`);
   await maker.waitFor(sceneIs('title'), { timeoutMs: 90_000 });
@@ -64,7 +67,7 @@ try {
   const save = JSON.parse(await maker.evaluate(`localStorage.getItem('${SAVE_KEY}')`));
   await maker.close?.();
 
-  const page = await browser.openPage(null, { save, init: EARS });
+  page = await browser.openPage(null, { save, init: `${NOT_FROM_THE_BETA}${EARS}` });
   if (phone) await emulateDevice(page, device);
   else await page.send('Emulation.setDeviceMetricsOverride', { ...window, deviceScaleFactor: 1, mobile: false });
   await page.send('Page.navigate', { url: liveUrl });
@@ -240,6 +243,11 @@ try {
     await page.waitFor(`!${GAME}.scene.isActive('console')`, { what: 'the house again' });
     await listen('back in the house', 'house', { afterMs: 1500 });
   }
+} catch (error) {
+  // What it was looking at when it gave up.
+  await page?.screenshot(join(out, 'gave-up.png')).catch(() => {});
+  console.log(await page?.evaluate(`JSON.stringify({ scenes: ${GAME}.scene.getScenes(true).map((s) => s.scene.key), room: ${BASE}?.room?.id, ready: ${BASE}?.ready, screens: document.querySelector('#screens')?.innerText })`).catch(String));
+  throw error;
 } finally {
   writeFileSync(join(out, 'heard.json'), `${JSON.stringify({ heard, faults }, null, 2)}\n`);
   await browser.close();
