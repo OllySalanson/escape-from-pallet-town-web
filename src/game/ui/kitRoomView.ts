@@ -7,7 +7,7 @@
  * The words and the shapes only, so they are tested without a browser;
  * `ui/kitRoomStage.ts` stands them on the page.
  */
-import { FINGERTIP, type Box } from '../base/bagRoomArt';
+import { FINGERTIP, type Box } from '../base/roomMeasures';
 import { escapeAttribute } from './pixelUi';
 
 /** The room a screen stands in. All but `unit` in game pixels. */

@@ -503,6 +503,13 @@ every state. It fails on anybody who cannot be reached, is off the glass, under
 somebody else or smaller than a fingertip, and on a word or a picture over its frame.
 `--moves` films them coming up round the player (`docs/screens/favours-round-you/`).
 
+`settingsRoom.mjs <url> <dir> [--window=1280x720 | --device=portrait|small|landscape] [--moves] [--before]`
+plays SETTINGS (`ui/SettingsRoomPage.ts`) in the harbour, over the title and on a raid:
+each thing in it is reached by the arrows or a finger and pressed once, and it fails
+when the sound is not then off, the names are not on, the letter box is not FEEDBACK,
+or anything is off the glass, over another or smaller than a fingertip. `--moves` films
+the radio and the names going off and on (`docs/screens/settings-room/`).
+
 `treasureHunt.mjs <cdp port> <url> <dir> [--save-out=path.json]` plays THE
 TREASURE MAP's harbour half (`src/game/treasure/`): the bottle on THE BEACH,
 MARLOW opening the library's end bookcase, THE CHART ROOM and every piece pinned

@@ -1704,25 +1704,6 @@ body.touch-play .pixel-ui .moment-stage.is-loss:not(.is-small-line) .moment-line
   font-size: calc(var(--u) * 25);
   line-height: calc(var(--u) * 27);
 }
-/* SETTINGS by finger: each setting a fingertip tall. At
-   a phone's game pixel they were 14 CSS pixels, a third of a thumb, stacked
-   one on another with the screen's room for three times the list left empty
-   below them (the phone hunt, 9 Dec 2026). The rows stand on the window's
-   planks, 16 game pixels apiece, so a row and the pixel between rows step a
-   whole number of planks: at 40 pixels the seams crossed every row at a
-   different height. */
-body.touch-play .pixel-ui .cs-setting {
-  min-height: calc(round(up, 40px + var(--u), var(--u) * 16) - var(--u));
-}
-body.touch-play .pixel-ui .cs-setting:focus::before {
-  top: calc(50% - var(--u) * 2);
-}
-/* On a small phone, or one on its side, five rows that deep are taller than the
-   screen, and the last, FEEDBACK, was cut through its middle. The board takes
-   the whole width there and its rows stand two abreast (`data-columns`). */
-body.touch-play .pixel-ui[data-shallow] .cs-settings > .px-window {
-  width: 100%;
-}
 /* MAKE A MAP on a phone: the map fills the screen and its columns are tabs
    (`MakerPhoneTab`; the reasons are with `.maker-phone-tabs` below). */
 body.touch-play .pixel-ui[data-room='tight'] .maker-shell {
@@ -9599,7 +9580,7 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   overflow: hidden;
   background: #100c12;
 }
-.pixel-ui .kit-room .favour-people > * {
+.pixel-ui .kit-room .kit-people > * {
   position: absolute;
   z-index: var(--z);
 }
@@ -9625,7 +9606,7 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   position: absolute;
   pointer-events: none;
 }
-.pixel-ui .kit-room .favour-figure {
+.pixel-ui .kit-room .kit-figure {
   --feet: 27;
   left: calc(var(--feet-x, calc(var(--u) * var(--x))) - var(--u) * var(--wide) / 2);
   top: calc(var(--feet-y, calc(var(--u) * var(--y))) - var(--u) * var(--feet));
@@ -9638,14 +9619,14 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   image-rendering: pixelated;
   pointer-events: none;
 }
-.pixel-ui .kit-room .favour-partner {
+.pixel-ui .kit-room .kit-partner {
   --feet: 29;
 }
 /* Whoever is looked at has the light of it on every edge of them. */
-.pixel-ui .kit-room .favour-one.is-looked-at > .favour-figure {
+.pixel-ui .kit-room .favour-one.is-looked-at > .kit-figure {
   filter: drop-shadow(var(--u) 0 0 var(--kit-gold)) drop-shadow(calc(var(--u) * -1) 0 0 var(--kit-gold)) drop-shadow(0 var(--u) 0 var(--kit-gold)) drop-shadow(0 calc(var(--u) * -1) 0 var(--kit-gold));
 }
-.pixel-ui .kit-room .favour-one.is-home > .favour-figure {
+.pixel-ui .kit-room .favour-one.is-home > .kit-figure {
   animation: favour-hops 1.6s steps(1, end) infinite;
 }
 .pixel-ui .kit-room .favour-thought {
@@ -9798,6 +9779,109 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   .pixel-ui .kit-room .favour-shine {
     animation: none !important;
   }
+}
+
+/* --- SETTINGS (`ui/settingsRoom.ts`, `ui/SettingsRoomPage.ts`): what there is to
+   change stood round you as things - a radio, a telly, a house with its name
+   over it - and the one you are on, with its switch, along the foot (Olly,
+   22 Dec 2026). The game is still there round the light; a phone is ground
+   from edge to edge. -------------------------------------------------------- */
+.menu-overlay.pixel-ui.is-kit.settings-room {
+  background: rgb(16 12 18 / 66%);
+}
+.menu-overlay.pixel-ui.is-kit.settings-room:has(.kit-room.is-touch) {
+  overflow: hidden;
+  background: #100c12;
+}
+/* As far round it as a hand can be on it, up from the ground it stands on. */
+.pixel-ui .kit-room .set-thing {
+  left: calc(var(--u) * (var(--x) - var(--wide) / 2));
+  top: calc(var(--u) * (var(--y) + 2 - var(--tall)));
+  width: calc(var(--u) * var(--wide));
+  height: calc(var(--u) * var(--tall));
+}
+.pixel-ui .kit-room .set-thing,
+.pixel-ui .kit-room .set-thing:is(:focus, :hover) {
+  background: none;
+  box-shadow: none;
+  outline: none;
+}
+.pixel-ui .kit-room .set-picture {
+  position: absolute;
+  bottom: 0;
+  left: calc(50% - var(--u) * var(--across) / 2);
+  width: calc(var(--u) * var(--across));
+  height: calc(var(--u) * var(--down));
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  pointer-events: none;
+}
+.pixel-ui .kit-room .kit-foot:has(> .set-foot) {
+  grid-template-columns: minmax(0, calc(var(--u) * 218));
+}
+/* The whole of the foot is its switch: a finger is seldom put on the switch itself. */
+.pixel-ui .kit-room .set-foot,
+.pixel-ui .kit-room:not(.is-stacked) .set-foot {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 5);
+  width: 100%;
+  padding: 0 calc(var(--u) * 8);
+  text-align: left;
+}
+.pixel-ui .kit-room .set-foot > .kit-name {
+  flex: 1;
+}
+.pixel-ui .kit-room .set-foot > .kit-cap {
+  box-shadow: 0 0 0 var(--u) #5a4d3a;
+}
+.pixel-ui .kit-room .set-switch {
+  position: relative;
+  flex: none;
+  width: calc(var(--u) * 23);
+  height: calc(var(--u) * 12);
+  background: #56504c;
+  box-shadow: 0 0 0 var(--u) #5a4d3a;
+}
+.pixel-ui .kit-room .set-switch::before {
+  content: '';
+  position: absolute;
+  left: var(--u);
+  top: var(--u);
+  width: calc(var(--u) * 10);
+  height: calc(var(--u) * 10);
+  background:
+    linear-gradient(#ffffff, #ffffff) 0 0 / 100% var(--u) no-repeat,
+    linear-gradient(#b8ae98, #b8ae98) 0 100% / 100% var(--u) no-repeat,
+    var(--kit-cream);
+}
+.pixel-ui .kit-room .set-switch.is-on {
+  background: #3aa57d;
+}
+.pixel-ui .kit-room .set-switch.is-on::before {
+  left: calc(var(--u) * 12);
+}
+/* As wide as OFF, so the switch stands still as it is thrown. */
+.pixel-ui .kit-room .set-word {
+  flex: none;
+  min-width: calc(var(--u) * 18);
+  color: #c8bfae;
+}
+.pixel-ui .kit-room .set-word.is-on {
+  color: var(--kit-gold);
+}
+.pixel-ui .kit-room .set-level {
+  display: flex;
+  align-items: end;
+  gap: var(--u);
+}
+.pixel-ui .kit-room .set-level > i {
+  width: calc(var(--u) * 5);
+  height: calc(var(--u) * 10);
+  background: #56504c;
+}
+.pixel-ui .kit-room .set-level > i.is-lit {
+  background: #3aa57d;
 }
 
 /* --- RESCUE (`ui/rescueScreen.ts`, `scenes/RescueScene.ts`): the player with
@@ -11002,76 +11086,6 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
 }
 :where(.pixel-ui) .cs-does {
   margin-left: calc(var(--u) * 2);
-}
-:where(.pixel-ui) .cs-settings {
-  justify-items: center;
-}
-:where(.pixel-ui) .cs-settings > .px-window {
-  width: min(100%, calc(var(--u) * 220));
-}
-:where(.pixel-ui) .cs-setting-name {
-  display: flex;
-  align-items: center;
-  gap: calc(var(--u) * 4);
-  text-transform: uppercase;
-}
-/* The keys column: as wide as ALT ENTER, blank where a row has no key, and
-   each key stood against its name. */
-:where(.pixel-ui) .cs-setting-keys {
-  flex: none;
-  display: flex;
-  justify-content: flex-end;
-  gap: calc(var(--u) * 2);
-  width: calc(var(--u) * 52);
-}
-/* With the keys put away for the touch pad (`menuWords.ts`, KEYCAPS) the
-   column is put away too: kept, it stood every name in the middle of its row,
-   past fifty pixels of nothing, on a phone (the phone hunt, 7 Dec 2026). */
-:where(.pixel-ui) .cs-settings:has(.cs-cap[data-touch-gone]) .cs-setting-keys {
-  display: none;
-}
-:where(.pixel-ui) .cs-switch {
-  padding: 0 calc(var(--u) * 4);
-  text-transform: uppercase;
-}
-:where(.pixel-ui) .cs-switch.is-on {
-  background: var(--go);
-  color: var(--bar-text);
-}
-:where(.pixel-ui) .cs-switch.is-off {
-  background: var(--paper-sunk);
-  color: var(--ink-soft);
-}
-/* A level: a block a step, each a pixel taller than the last, the ones it has
-   not reached left dim. As tall as a switch with a word on it. */
-:where(.pixel-ui) .cs-level {
-  box-sizing: border-box;
-  display: flex;
-  align-items: flex-end;
-  gap: var(--u);
-  height: calc(var(--u) * 12);
-  padding: calc(var(--u) * 2) 0;
-}
-:where(.pixel-ui) .cs-level > i {
-  width: calc(var(--u) * 3);
-  height: calc(var(--u) * 4);
-  background: currentColor;
-  opacity: 0.35;
-}
-:where(.pixel-ui) .cs-level > i.is-lit {
-  opacity: 1;
-}
-:where(.pixel-ui) .cs-level > i:nth-child(2) {
-  height: calc(var(--u) * 5);
-}
-:where(.pixel-ui) .cs-level > i:nth-child(3) {
-  height: calc(var(--u) * 6);
-}
-:where(.pixel-ui) .cs-level > i:nth-child(4) {
-  height: calc(var(--u) * 7);
-}
-:where(.pixel-ui) .cs-level > i:nth-child(5) {
-  height: calc(var(--u) * 8);
 }
 
 /* A level is "Lv 8" wherever it stands, a capitals heading included

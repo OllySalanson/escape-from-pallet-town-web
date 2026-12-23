@@ -68,11 +68,13 @@ import {
   OVERLINE_SIZE,
 } from '../ui/titleLettering';
 import { TitleOrbit } from '../ui/titleOrbit';
+import type { RoomPlace } from '../ui/roomFigures';
 import { mooring, TitleOvercast } from '../ui/titleOvercast';
 import { TITLE_TOWN_BAND } from '../ui/titleTown';
 import { characterDesignTextureKey, getCharacterDesign } from '../world/characterDesigns';
 import { CHARACTER_FEET_PIXEL_Y, CHARACTER_FRAME_HEIGHT } from '../playerFrames';
 import { lookTexture, lookWalkKey } from '../look/lookTexture';
+import { getSpeciesById } from '../pokemon/species';
 import { isPartnerSpecies, partnerFrame, partnerTextureKey, PARTNER_FEET_PIXEL_Y, type PartnerSpeciesId } from '../base/partner';
 import type { SceneDescription } from '../dev/testDescribe';
 import type { FilmSceneData } from './FilmScene';
@@ -584,6 +586,11 @@ export class TitleScene extends Phaser.Scene {
     for (const figure of [this.trainer, this.rival, this.partner, this.rivalMark]) {
       figure.setVisible(false);
     }
+  }
+
+  /** The two of them who run past, for SETTINGS to be opened over the title with them in it (`ui/roomFigures.ts`). */
+  public hereWithYou(): RoomPlace {
+    return { player: this.trainer?.texture.key, partner: this.partner?.texture.key, partnerDex: getSpeciesById(this.partnerSpecies)?.dexId };
   }
 
   private placeChase(since: number): void {

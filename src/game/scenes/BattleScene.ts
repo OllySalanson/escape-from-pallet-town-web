@@ -145,7 +145,11 @@ import {
 } from '../audio/battleSounds';
 import type { SoundEffectName } from '../audio/soundEffects';
 import { groundTileRound } from '../ui/groundTile';
-import type { GroundTile } from '../base/packDownArt';
+import { followerTextureKey, isFollowerSpecies } from '../base/partner';
+import type { GroundTile } from '../base/roomGround';
+import { readLook } from '../look/look';
+import { lookTexture } from '../look/lookTexture';
+import type { RoomPlace } from '../ui/roomFigures';
 import { getWorldMap } from '../worldMap';
 import { DEFAULT_RAID_PROGRESS, SaveManager, serializePokemon } from '../save/SaveManager';
 import { lostHaulOf } from '../run/lostHaul';
@@ -6600,6 +6604,18 @@ export class BattleScene extends Phaser.Scene {
     }
     const map = getWorldMap(at.mapId);
     return groundTileRound(this.textures, map.tileset.sources, { ground: map.layers.ground.tiles, overlay: map.layers.overlay.tiles }, at.position, (x, y) => map.collision[y]?.[x] === false);
+  }
+
+  /** What a screen opened over the fight stands on, and who with: whoever is in it for you (`ui/roomFigures.ts`). */
+  public hereWithYou(): RoomPlace {
+    const { runSession } = this;
+    const { id, dexId } = this.state.player.pokemon.base;
+    return {
+      ground: this.groundUnderfoot(),
+      player: lookTexture(this, readLook(runSession?.look), runSession?.packItemId, runSession?.honours),
+      partner: isFollowerSpecies(id) ? followerTextureKey(id) : null,
+      partnerDex: dexId,
+    };
   }
 
   /**

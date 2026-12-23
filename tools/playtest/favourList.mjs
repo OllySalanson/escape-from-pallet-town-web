@@ -115,7 +115,7 @@ const FITS = `(() => {
   const faults = [];
   const inside = (box, name) => { if (box.left < -0.5 || box.top < -0.5 || box.right > innerWidth + 0.5 || box.bottom > innerHeight + 0.5) faults.push(name + ' is off the glass'); };
   const foot = document.querySelector('.favour-room .kit-foot').getBoundingClientRect();
-  for (const el of document.querySelectorAll('.favour-figure, .favour-bubble, .favour-mark, .is-looked-at > .favour-held')) {
+  for (const el of document.querySelectorAll('.kit-figure, .favour-bubble, .favour-mark, .is-looked-at > .favour-held')) {
     const box = el.getBoundingClientRect();
     inside(box, el.className);
     if (box.bottom > foot.top + 12) faults.push(el.className + ' is under the foot');

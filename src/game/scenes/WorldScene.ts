@@ -493,6 +493,8 @@ import { HEEL_PUFFS, LOOSE_GROUND, RUNNING_STEPS, RUN_LAPSES_MS } from '../feel/
 import { Flocks } from '../ui/Flocks';
 import { HeelPuffs } from '../ui/HeelPuffs';
 import { groundTileRound } from '../ui/groundTile';
+import type { GroundTile } from '../base/roomGround';
+import type { RoomPlace } from '../ui/roomFigures';
 import { LAST_STEP, LastStep } from '../feel/lastStep';
 import { comesDown, THE_CAST } from '../feel/theCast';
 import { WADING } from '../feel/wading';
@@ -12645,7 +12647,6 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // The clock is on the bag's own screen while it stands still.
     this.raidHud?.standAside();
     this.scene.pause();
-    const { layers, tileset } = this.currentMap;
     const session = this.runSession;
     this.scene.launch('bag', {
       at,
@@ -12661,11 +12662,27 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       bike: { riding: this.riding, toggle: () => this.toggleBike() },
       repel: { spray: (item: ItemDefinition) => this.sprayRepel(item) },
       finds: this.findsUnderThePack(),
-      ground: groundTileRound(this.textures, tileset.sources, { ground: layers.ground.tiles, overlay: layers.overlay.tiles }, this.currentTile, (x, y) => this.collisionData[y]?.[x] === false),
+      ground: this.groundUnderfoot(),
       ...(session?.secureSlot.partner ? { partner: session.secureSlot.partner } : {}),
       ...(session?.packItemId === undefined ? {} : { packItemId: session.packItemId }),
       ...(session && !this.outForAPidgey() ? { clock: formatRaidClock(Math.max(0, session.manager.remainingMs())) } : {}),
     } satisfies BagSceneData);
+  }
+
+  /** The ground the player is on, as the map draws it. */
+  private groundUnderfoot(): GroundTile | undefined {
+    const { layers, tileset } = this.currentMap;
+    return groundTileRound(this.textures, tileset.sources, { ground: layers.ground.tiles, overlay: layers.overlay.tiles }, this.currentTile, (x, y) => this.collisionData[y]?.[x] === false);
+  }
+
+  /** What a screen that can be opened anywhere stands on, and who with (`ui/roomFigures.ts`). */
+  public hereWithYou(): RoomPlace {
+    return {
+      ground: this.groundUnderfoot(),
+      player: this.walkingTexture(),
+      partner: this.partner?.figureTexture,
+      partnerDex: this.partner ? getSpeciesById(this.partner.species)?.dexId : undefined,
+    };
   }
 
   /**
