@@ -45,6 +45,18 @@ export const DAY_CARE_KEEPER = (() => {
  * was before raids were written down.
  */
 export const NO_RAID_RESUME = `(() => { const set = Storage.prototype.setItem; Storage.prototype.setItem = function (key, value) { if (String(key).includes('.raid-resume')) throw new DOMException('refused', 'QuotaExceededError'); return set.call(this, key, value); }; })();`;
+/**
+ * An `openPage` `init` that has the player's clock at two in the afternoon,
+ * whenever the driver is run: the harbour keeps their hours (`base/harbourLight.ts`),
+ * so at three in the morning it is dark and the Day-Care Man has gone in.
+ */
+export const AFTERNOON = `(() => {
+  const Real = Date, shift = ((14 - new Date().getHours() + 24) % 24) * 3600000;
+  globalThis.Date = class extends Real {
+    constructor(...given) { if (given.length) super(...given); else super(Real.now() + shift); }
+    static now() { return Real.now() + shift; }
+  };
+})()`;
 export const sceneIs = (key) => `${GAME}?.scene.getScenes(true).some((s) => s.scene.key === '${key}')`;
 /**
  * NEW GAME opens on a film (`src/game/film/robbery.ts`) everywhere but test

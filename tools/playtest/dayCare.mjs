@@ -14,7 +14,7 @@
 // is broken.
 import { mkdirSync } from 'node:fs';
 import { attachBrowser, launchBrowser, sleep } from './browser.mjs';
-import { DAY_CARE_KEEPER, GAME, SAVE_KEY, WHOLE_HARBOUR, sceneIs } from './deploy.mjs';
+import { AFTERNOON, DAY_CARE_KEEPER, GAME, SAVE_KEY, WHOLE_HARBOUR, sceneIs } from './deploy.mjs';
 
 const args = process.argv.slice(2);
 const [url = 'http://localhost:5173/', out = 'shots'] = args.filter((arg) => !arg.startsWith('--'));
@@ -49,7 +49,7 @@ const firstStep = (goals) => `(() => { const b = ${BASE}; if (!b.sys.isActive() 
 
 const DAY_CARE_KEEPER_X = DAY_CARE_KEEPER.x;
 const browser = port ? attachBrowser(Number(port), { window: { width, height } }) : await launchBrowser({ window: { width, height } });
-const page = await browser.openPage(`${url}?testmode=pixels`);
+const page = await browser.openPage(`${url}?testmode=pixels`, { init: AFTERNOON });
 try {
   const press = async (code) => {
     await page.tap(code);
