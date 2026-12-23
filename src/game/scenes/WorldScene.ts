@@ -237,7 +237,7 @@ import { drawOnlyWhatCouldShow } from '../display/viewCulling';
 import { endFlash, flashScreen } from '../ui/screenFlash';
 import { ensureTexture } from '../ui/paintedTexture';
 import { ledgeMark, watchTileMark, WATCH_FILL_ALPHA, WATCH_TINT, type GroundMark } from '../world/groundMarks';
-import { WORLD_ICONS, iconTextureKey, iconUrl, itemIconName } from '../ui/icons';
+import { RIDE_ICONS, WORLD_ICONS, iconTextureKey, iconUrl, itemIconName } from '../ui/icons';
 import { fromMouse } from '../ui/gridArranging';
 import { DRAG_SLOP_PX } from '../ui/menuDrag';
 import { rollEncounter, type WildEncounter } from '../world/wildEncounters';
@@ -404,6 +404,7 @@ import { cloudBanksLifted } from '../base/harbourCloud';
 import { PARTNER_FALLS_FROM, THE_DIVE, WHOLE_DIVES, divePress } from '../moments/theDive';
 import { KEEPS_ITS_COLOUR, THE_RISE, riseTimes } from '../moments/theRise';
 import type { RidesHome } from './RideHomeScene';
+import { PidgeyKnowsTheWayView } from '../world/pidgeyKnowsTheWayView';
 import { glancesAtTheRide, rideGlanceFrame, rideGlanceMs, rideGlanceTarget, rideGlanceTravelMs } from '../world/rideGlance';
 import { ChoicePrompt, lastPromptAnswer } from '../ui/ChoicePrompt';
 import { OakWireless } from '../ui/OakWireless';
@@ -1694,6 +1695,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    * (`world/rideGlance.ts`).
    */
   private rideGlanceDue: { readonly line: string; readonly exit: GridPosition } | undefined;
+  /** MISSION 1's PIDGEY, for a player lost on the way home with it (`world/pidgeyKnowsTheWay.ts`). */
+  private wayHome: PidgeyKnowsTheWayView | undefined;
   /** Oak's line calling the ride for the thing just lifted, till it is up; and whether it has been held back yet (`letThemHoldIt`). */
   private rideToBeSaid: { readonly line: string; readonly waited: boolean } | undefined;
   /** The step and the raid clock the player had got to when the last of what a lift says was read (`liftChaseDue`). */
@@ -2309,6 +2312,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // The camera it moved was the last raid's: this one follows the player from its first frame.
     this.rideGlanceDue = undefined;
     this.rideGlance = undefined;
+    this.wayHome = undefined;
     this.rideToBeSaid = undefined;
     this.liftReadAt = undefined;
     this.landingBreathMs = undefined;
@@ -2984,6 +2988,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     }
     this.lookUpAtTheirShip();
     this.bringTheBirdDown();
+    this.tendTheWayHome(deltaMs);
     // After everything that draws a figure this frame.
     this.speaking?.update(deltaMs, this.dialogBox, this.player);
   }
@@ -18759,6 +18764,48 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     };
     camera.stopFollow();
     this.dialogBox.hold(rideGlanceMs(this.rideGlance.travelMs));
+  }
+
+  /**
+   * MISSION 1's PIDGEY aboard and the bike come for them: a player no nearer it after
+   * a while is shown the way by the PIDGEY itself (`world/pidgeyKnowsTheWay.ts`).
+   * Held still under anything being read or chosen, and gone back in its ball under
+   * a roof, which it cannot fly out of.
+   */
+  private tendTheWayHome(deltaMs: number): void {
+    const session = this.runSession;
+    if (!session || !this.outForAPidgey() || session.missionRideCalled !== true) {
+      return;
+    }
+    if (this.radioBusy() || this.rideGlance || this.wireless || this.mapScreen || this.search || this.pendingHubTransition) {
+      return;
+    }
+    const exit = this.boardedAtMs === null && this.ridePlace() === 'outdoors' ? this.nearestExitCue() : undefined;
+    const pidgey = exit && this.pidgeyAboard();
+    if (!exit || !pidgey) {
+      this.wayHome?.destroy();
+      this.wayHome = undefined;
+      return;
+    }
+    const costs = this.routeCosts();
+    const walk = this.routeField(exit.position);
+    const view = this.cameras.main.worldView;
+    const onScreen = ({ x, y }: GridPosition, spare: number): boolean =>
+      x - spare >= view.x / TILE_SIZE && x + 1 + spare <= view.right / TILE_SIZE && y - spare >= view.y / TILE_SIZE && y + 1 + spare <= view.bottom / TILE_SIZE;
+    const foot = footOf(this.player);
+    this.wayHome ??= new PidgeyKnowsTheWayView(this, pidgey.shiny);
+    this.wayHome.update(
+      deltaMs,
+      { tile: this.currentTile, at: { x: foot.x / TILE_SIZE - 0.5, y: foot.y / TILE_SIZE - 1 } },
+      {
+        toRide: ({ x, y }) => walk[y]?.[x] ?? -1,
+        along: (from, steps) => aheadAlongWalk(walk, from, steps, costs),
+        // A row more above it, for what it is thinking of.
+        lands: ({ x, y }) => onScreen({ x, y }, 1) && onScreen({ x, y: y - 1 }, 1) && this.partnerCanStand({ x, y }),
+        seen: (tile) => onScreen(tile, 0),
+      },
+      RIDE_ICONS[rideOnMap(this.currentMap, exit.position).vehicle],
+    );
   }
 
   /**

@@ -299,6 +299,7 @@ import { MEET_HOP_MS, besideYouAtTheRail, whoMeetsYouAtTheRail } from '../base/r
 import { closestZoom, closeUpFrame, closeUpView, COMES_IN_MS, type CloseUp, type CloseView } from '../base/closeUp';
 import { JOY_STEP_MS, OAK_WANTS_A_PIDGEY, joysWords, outOfTheCloseUp, type PidgeyFlight } from '../base/pidgeyFindsJoy';
 import { PidgeyFindsJoyView } from '../base/pidgeyFindsJoyView';
+import { oneBall } from '../base/pidgeyFigure';
 import { PIDGEY_DEX, PIDGEY_MISSION, isPidgeyRaid, pidgeyStep } from '../hub/pidgeyMission';
 import {
   ESCORT_RUN_MS,
@@ -5166,7 +5167,6 @@ export class BaseScene extends Phaser.Scene {
       flight,
       player: this.currentTile,
       shiny: pidgey.shiny,
-      ball: { texture: BASE_SHEET_SOURCE.source.textureKey, frame: this.ballFrame() },
       joyComes: () => comesIn(() => this.joyAsks(stand, pit, true, out)),
     });
     this.pidgeyOut = out;
@@ -7106,12 +7106,7 @@ export class BaseScene extends Phaser.Scene {
 
   /** One ball off the base's own sheet, cut the first time it is wanted. */
   private ballFrame(): string {
-    const texture = this.textures.get(BASE_SHEET_SOURCE.source.textureKey);
-    if (!texture.has('ball.one')) {
-      const piece = BASE_PIECES['ball.one'];
-      texture.add('ball.one', 0, piece.column * TILE_SIZE, piece.row * TILE_SIZE, piece.width * TILE_SIZE, piece.height * TILE_SIZE);
-    }
-    return 'ball.one';
+    return oneBall(this).frame;
   }
 
   /**
