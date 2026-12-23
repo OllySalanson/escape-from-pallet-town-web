@@ -40,13 +40,13 @@ Twelve fights with each partner, six at level 6 and six at level 9, with a level
 
 And in the raid she comes on, played from the landing to the way out by somebody who reads every line (60 fights before, 46 after): BULBASAUR's fight went from 60 seconds to **38**, CHARMANDER's from 52 to **36**, and SQUIRTLE's from 59 to **41**. Nobody has lost to her, before or after. A partner can walk away asleep or paralysed, as in FireRed, until it is home: of 52 of those raids two were lost, one to a PSYDUCK before she came and one to a RATTATA after, by a BULBASAUR with 9 health left and two POTIONS not used. Before, none of 66 was.
 
-It is only her first turn of a save, the third raid. After that she has SHELLDER and the rest again, and past 0:00 she always does.
+It is only the first time she catches you, on the third raid or after. From then on she has SHELLDER and the rest again, and past 0:00 she always does.
 
 ## How these were made
 
 A test-mode build of `main` and one of this change, the same command on each:
 
     VITE_EPTW_TEST_MODE=pixels npx vite build --base=/ --outDir <build>
-    node tools/playtest/fightLength.mjs <build url>?testmode=pixels <out> --hunter=lorelei --raids=2 --starter=Charmander --level=8 --team=pidgey:2 --health=0.65 --answers --shoot-turn=2 --shoot-sleep "--shoot=used LOVELY KISS|affect your PIDGEY" [--device=phone|small]
+    node tools/playtest/fightLength.mjs <build url>?testmode=pixels <out> --hunter=lorelei --raids=2 --starter=Charmander --level=8 --team=pidgey:2 --health=0.65 --answers --shoot-turn=2 --shoot-answer "--shoot=used LOVELY KISS|affect your PIDGEY" [--device=phone|small]
 
 The times are the same command with `--level=6` and `--level=9`, `--rounds=6`, and `--one-button` in place of `--answers`. The dice are seeded, so both builds throw the same ones. The pictures were pressed with keys, which is why a phone says SPACE and ESC in them; under a thumb it says neither.

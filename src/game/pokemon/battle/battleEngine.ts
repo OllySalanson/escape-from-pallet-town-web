@@ -233,13 +233,14 @@ export interface TrainerBattle {
    */
   readonly ai?: TrainerAi;
   /**
-   * The move their Pokemon uses on the fight's first turn, by its name, if it
-   * knows it and it would do anything. Absent is their usual choice. LORELEI's
-   * first turn of a save is the one that has it (`HunterFirstTurn`): the fight
+   * The moves their Pokemon uses on the fight's first turns, one a turn, by
+   * their names, each if it knows it and it would do anything. Absent, and
+   * after the last of them, is their usual choice. A hunter's
+   * first meeting is what has it (`HunterFirstMeeting`): LORELEI's fight
    * is about her JYNX's LOVELY KISS, and left to chance a CHARMANDER won more
    * than half of them without ever seeing it.
    */
-  readonly opensWith?: string;
+  readonly opensWith?: readonly string[];
 }
 
 /**
@@ -1053,7 +1054,8 @@ const enemyAction = (
     return { moveIndex: locked };
   }
   const struggling = mustStruggle(combatant) ? { moveIndex: STRUGGLE_MOVE_INDEX } : null;
-  const opener = (state.turnsPlayed ?? 0) === 0 ? combatant.moves.findIndex((move) => move.base.name === state.trainer?.opensWith) : -1;
+  const opening = state.trainer?.opensWith?.[state.turnsPlayed ?? 0];
+  const opener = opening === undefined ? -1 : combatant.moves.findIndex((move) => move.base.name === opening);
   if (opener >= 0 && movesWorthATurn(state, ref).includes(opener)) {
     return { moveIndex: opener };
   }
