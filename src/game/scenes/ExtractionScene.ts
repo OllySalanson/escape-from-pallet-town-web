@@ -212,7 +212,8 @@ export class ExtractionScene extends Phaser.Scene {
     // purpose: the room is left, and the friend sees this player go at once
     // and raids on alone (`raidRoom/friendRoom.ts`). A room can only be raided
     // on its own map (`HubScene.startRun`), so any raid ending is its raid's.
-    friendRoom()?.leave();
+    // Unless it is not over: taken up in another window, which is in the room now.
+    friendRoom()?.leave(this.report.takenUpElsewhere === true);
     // With the place handed over there is nothing to fade in from: the world's
     // last frame is this scene's first, and the screen dims it as it arrives.
     if (!this.standInThePlace()) {

@@ -4088,6 +4088,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     const lines = friendChipLines({
       code: room.code,
       standing: rooms.standing,
+      looking: rooms.lookingFor,
       news: news ? { name: news.name, came: news.came, ...(news.line ? { line: news.line } : {}) } : null,
       friends: rooms.friends().map((friend) => {
         const figure = drawn.find((each) => each.id === friend.id);

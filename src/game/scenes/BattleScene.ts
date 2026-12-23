@@ -209,6 +209,7 @@ import { GAME_FONT } from '../ui/gameFont';
 import { BIG_SPEECH, speaksBig, speechRow } from '../ui/speechBox';
 import { CAPTION_FONT_SIZE, DIALOG_FONT_SIZE } from '../ui/screenType';
 import { KeyPresses } from '../input/KeyPresses';
+import { friendRoom } from '../raidRoom/friendRoom';
 import { RELEASE_ARMING_MS } from '../ui/spatialFocus';
 import { fitToRaidOnceHome } from '../hub/recovery';
 import {
@@ -1752,6 +1753,10 @@ export class BattleScene extends Phaser.Scene {
   }
 
   public update(time: number, delta: number): void {
+    const rooms = friendRoom();
+    if (rooms?.room) {
+      rooms.tickInFight(this.time.now, delta);
+    }
     if (this.goingUp) {
       this.goingUp.update();
       return;
