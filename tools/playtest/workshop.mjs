@@ -5,8 +5,8 @@
 //   node tools/playtest/workshop.mjs <test-mode build url> <out-dir> [after|before]
 //        [--at=first,nothing,partway,ready,standing,all] [--sizes=1280x720,portrait,small] [--knocks]
 //
-// `--at` is the save it is stood at with: nobody has ever seen it, and his
-// slate is clean but for the one he means; no part put by; some of four of them;
+// `--at` is the save it is stood at with: nobody has ever seen it, and his crate
+// is opened there and then, with his slate clean but for the one it is all of; no part put by; some of four of them;
 // the parts of RESCUE I; three machines standing and the BEACON's parts put by;
 // and all seven standing. `--sizes` is a window, or a phone of `phone.mjs`,
 // which is then played by touch alone. `--knocks` films BROCK coming over to a
@@ -16,11 +16,13 @@
 // It opens it from his plans on the wall, and then: everything to press is on
 // the screen, a fingertip big, over no other machine and with no word cut; each
 // of the seven can be turned to, and the foot is about that one; one he cannot
-// build goes nowhere and spends nothing; one he can goes out into the yard,
+// build goes nowhere and spends nothing, and the part it is short of jumps; one he can goes out into the yard,
 // spends nothing until it is put down, and with BACK is come back to; put down,
 // it hangs in its colours and MOVE is the press for it; the way out is his room;
-// and the X and the big button are where BAG has them. Exits 1 on any failure,
-// with a picture of each step.
+// the X and, on a laptop, the big button are where BAG has them; and a phone's
+// OK and BACK stay on the glass, over nothing, and work. The first of all is
+// built by one press and stands with no other, once: his crate is never full twice.
+// Exits 1 on any failure, with a picture of each step.
 import { mkdirSync } from 'node:fs';
 import { launchBrowser } from './browser.mjs';
 import { GAME, SAVE_KEY, sceneIs } from './deploy.mjs';
@@ -34,9 +36,9 @@ const knocking = args.includes('--knocks');
 const ALL = ['radio-mast', 'beacon', 'secure-locker-1', 'secure-locker-2', 'recovery-bay-1', 'recovery-bay-2', 'quarantine-ward'];
 const STAGES = {
   first: { items: {}, built: [], unseen: true },
-  nothing: { items: {}, built: [] },
-  partway: { items: { 'radio-valve': 2, 'parts-crate': 1, 'linen-roll': 2, 'lamp-oil': 1 }, built: [] },
-  ready: { items: { 'parts-crate': 5, 'radio-valve': 1 }, built: [] },
+  nothing: { items: {}, built: [], opened: true },
+  partway: { items: { 'radio-valve': 2, 'parts-crate': 1, 'linen-roll': 2, 'lamp-oil': 1 }, built: [], opened: true },
+  ready: { items: { 'parts-crate': 5, 'radio-valve': 1 }, built: [], opened: true },
   standing: { items: { 'lamp-oil': 4, 'cable-coil': 3, 'mooring-rope': 1 }, built: ['radio-mast', 'secure-locker-1', 'recovery-bay-1'] },
   all: { items: {}, built: ALL },
 };
@@ -64,9 +66,9 @@ console.log(faults.length === 0 ? 'all as it should be' : `${faults.length} faul
 process.exitCode = faults.length === 0 || before ? 0 : 1;
 
 async function play(stage, size) {
-  const { items, built, unseen = false } = STAGES[stage];
+  const { items, built, unseen = false, opened: crateOpened = false } = STAGES[stage];
   const { page, phone, frames, wait, real, base, shot, until, key, check, press, openBy, crossToTheButton } = await standInTheHall(browser, {
-    url, out, stage: 'twentieth', name: stage, size, faults, items, at: AT, room: 'brocks-workshop', save: { workshopUpgrades: built, workshopShown: !unseen },
+    url, out, stage: 'twentieth', name: stage, size, faults, items, at: AT, room: 'brocks-workshop', save: { workshopUpgrades: built, workshopShown: !unseen, ...(crateOpened ? { brocksCrateOpened: true } : {}) },
   });
   await shot('1-his-room');
   await openBy('Space');
@@ -82,6 +84,15 @@ async function play(stage, size) {
     await until(settled, what);
     await real(450);
     await wait(300);
+  };
+  const inTheYard = `(() => { const b = ${GAME}.scene.getScene('base'); return b.sys.isActive() && b.ready && !b.leaving && b.placing !== null; })()`;
+  const saidOutThere = `(() => { const b = ${GAME}.scene.getScene('base'); return b.sys.isActive() && b.ready && !b.leaving && b.dialogBox?.visible; })()`;
+  /** Back before his plans, with nothing being said. */
+  const toHisRoom = async () => {
+    await page.evaluate(`(${GAME}.scene.getScene('base').scene.restart({ room: 'brocks-workshop', at: ${JSON.stringify(AT)}, facing: 'up' }), 0)`);
+    await frames(6);
+    await until(`(() => { const b = ${GAME}.scene.getScene('base'); return b.sys.isActive() && b.ready && !b.leaving && !b.dialogBox?.visible; })()`, 'his room');
+    await wait(500);
   };
   await opened("BROCK'S WORKSHOP");
   await shot('2-opened');
@@ -103,6 +114,8 @@ async function play(stage, size) {
         who: [...root.querySelectorAll('.works-who')].map((el) => { const { x, y, wide, tall } = box(el); const u = tall / 96; return { x: x + wide / 2 - 9 * u, y: y + tall * 0.6, wide: 18 * u, tall: tall * 0.36 }; }),
         says: root.querySelector('.kit-foot .kit-press span')?.textContent.trim(), name: root.querySelector('.kit-foot .kit-name')?.textContent, does: root.querySelector('.kit-foot .kit-does')?.textContent,
         cut: [...root.querySelectorAll('.kit-sign, .kit-press span, .kit-name, .kit-does, .part-tag')].filter((el) => el.scrollWidth > el.clientWidth + 1 && el.clientWidth > 0).map((el) => el.textContent),
+        // A phone's OK and BACK, kept on the glass with his slate open.
+        discs: [...document.querySelectorAll('.touch-pad .tp-buttons [data-key]')].filter((el) => el.getBoundingClientRect().width > 0 && getComputedStyle(el).visibility !== 'hidden').map((el) => ({ on: el.dataset.key, ...box(el) })),
         wide: innerWidth, high: innerHeight,
       };
     })()`);
@@ -119,6 +132,9 @@ async function play(stage, size) {
     const onSomebody = at.parts.filter((part) => at.who.some((who) => over(part, who)));
     check(onSomebody.length === 0, `${when}: no part lies over anybody${onSomebody.length ? `: ${onSomebody.map(({ says }) => says)}` : ''}`);
     if (phone) {
+      check(at.discs.length === 2, `${when}: OK and BACK are on the glass (${at.discs.map(({ on }) => on)})`);
+      const beneath = [...at.presses, ...at.parts].filter((each) => at.discs.some((disc) => over(each, disc)));
+      check(beneath.length === 0, `${when}: with nothing under them${beneath.length ? `: ${beneath.map(({ on, says }) => on ?? says)}` : ''}`);
       const small = at.presses.filter(({ wide, tall }) => Math.min(wide, tall) < FINGERTIP - 0.5);
       check(small.length === 0, `${when}: and a fingertip big${small.length ? `: not ${small.map(({ on, wide, tall }) => `${on} ${Math.round(wide)}x${Math.round(tall)}`)}` : ''}`);
     }
@@ -158,16 +174,23 @@ async function play(stage, size) {
   if (unseen) {
     check(opening.hung.length === 1 && opening.hung[0].id === 'secure-locker-1', `the first time there is only the one he means (${opening.hung.map(({ id }) => id)})`);
     check(await page.evaluate(`getComputedStyle(document.querySelector('[data-machine]')).opacity === '0' && !document.querySelector('[data-mark]')`), 'and nothing on his slate behind it');
-    await act();
-    await frames(4);
-    check(await page.evaluate(sceneIs('workshop')), 'it cannot be built yet, and nobody goes anywhere');
-    if (phone) await press(...middle(opening.close));
-    else await key('Escape');
-    await until(`${sceneIs('base')} && !${sceneIs('workshop')}`, 'his room again');
-    await wait(600);
+    check(first.machines.find(({ id }) => id === 'secure-locker-1').state === 'ready' && opening.says === 'Build', `his crate has every part of it (${opening.says})`);
+    check(opening.parts.length > 0 && !(await page.evaluate(`Boolean(document.querySelector('.works-floor .part-tag.is-short'))`)), `and they are all in (${opening.parts.map(({ says }) => says).join(', ')})`);
+    // OK on the pad, or ENTER: the press a newcomer has.
+    await openBy(phone ? 'Space' : 'Enter');
+    await until(inTheYard, 'the yard, with it');
+    await wait(450);
+    await shot('3-where-it-goes');
+    await until(`JSON.parse(localStorage.getItem('${SAVE_KEY}')).raidProgress.workshopUpgrades.includes('secure-locker-1')`, 'it built, with nothing else pressed');
+    await until(saidOutThere, 'what is said of it');
+    await wait(900);
+    await shot('4-it-stands');
+    check(((await stored()).items['parts-crate'] ?? 0) === 0, `its parts are spent, and there is no more in his crate (${JSON.stringify((await stored()).items)})`);
+    await toHisRoom();
     await openBy('Space');
     await opened('his workshop the second time');
     check((await seen()).hung.length === 7, 'the next time, all seven are up there');
+    check(((await stored()).items['parts-crate'] ?? 0) === 0, 'and his crate is not full again');
     await shot('3-the-next-time');
     return;
   }
@@ -206,16 +229,23 @@ async function play(stage, size) {
   if (cannot) {
     const was = JSON.stringify(await stored());
     await turnTo(cannot.id);
-    await act();
-    await frames(4);
+    // OK and ENTER are the same press as BUILD: on a phone the pad's, for the button has been pressed on every other one.
+    // Screens hold still in test mode unless the address asks (`screensMove`): asked for this one press, and what moves is held at the top of its jump.
+    await page.evaluate(`(() => { const to = new URL(location.href); to.searchParams.set('menumotion', ''); history.replaceState(null, '', to);
+      const animate = Element.prototype.animate; window.__moved = []; window.__still = () => { Element.prototype.animate = animate; window.__moved.forEach(({ move }) => move.cancel()); to.searchParams.delete('menumotion'); history.replaceState(null, '', to); };
+      Element.prototype.animate = function (...how) { const move = animate.apply(this, how); move.pause(); move.currentTime = 140; window.__moved.push({ what: this.className + ' ' + this.textContent.trim(), move }); return move; }; })()`);
+    if (phone) await openBy('Space');
+    else await act();
+    const jumping = await page.evaluate(`window.__moved.map(({ what }) => what).filter((what) => /part-tag|works-machine|^ *$/.test(what))`);
+    check(jumping.length > 0 && (cannot.state !== 'short' || jumping.every((each) => each.includes('is-short'))), `${cannot.id}: what it is short of jumps (${jumping.join(', ') || 'nothing'})`);
     await shot('4-cannot-yet');
+    await page.evaluate('window.__still()');
     check(await page.evaluate(sceneIs('workshop')), `${cannot.id} cannot be built yet, and nobody goes anywhere`);
     check(JSON.stringify(await stored()) === was, 'and nothing is spent');
   }
 
   // One he can: out in the yard, back again with nothing spent, and out once more to put it down.
   const can = first.machines.find(({ state }) => state === 'ready');
-  const inTheYard = `(() => { const b = ${GAME}.scene.getScene('base'); return b.sys.isActive() && b.ready && !b.leaving && b.placing !== null; })()`;
   const thumb = phone ? 'Space' : 'Enter';
   if (can) {
     const was = JSON.stringify(await stored());
@@ -235,16 +265,13 @@ async function play(stage, size) {
     await wait(500);
     await openBy(thumb);
     await until(`JSON.parse(localStorage.getItem('${SAVE_KEY}')).raidProgress.workshopUpgrades.includes('${can.id}')`, `${can.id} built`);
-    await until(`(() => { const b = ${GAME}.scene.getScene('base'); return b.sys.isActive() && b.ready && !b.leaving && b.dialogBox?.visible; })()`, 'what is said of it');
+    await until(saidOutThere, 'what is said of it');
     await wait(600);
     await shot('7-put-down');
     const now = await stored();
     check(Object.keys(JSON.parse(was).items).some((itemId) => (now.items[itemId] ?? 0) < JSON.parse(was).items[itemId]), `its parts are spent as it is put down (${JSON.stringify(now.items)})`);
     // Back to his plans: it hangs there in its colours, and can be moved.
-    await page.evaluate(`(${GAME}.scene.getScene('base').scene.restart({ room: 'brocks-workshop', at: ${JSON.stringify(AT)}, facing: 'up' }), 0)`);
-    await frames(6);
-    await until(`(() => { const b = ${GAME}.scene.getScene('base'); return b.sys.isActive() && b.ready && !b.leaving && !b.dialogBox?.visible; })()`, 'his room');
-    await wait(500);
+    await toHisRoom();
     await openBy('Space');
     await opened('his workshop, with it built');
     await turnTo(can.id);
@@ -254,8 +281,7 @@ async function play(stage, size) {
 
   // The way out, and BAG's X and big button over the same spot.
   const frame = await seen();
-  if (phone) await press(...middle(frame.close));
-  else await key('Escape');
+  await openBy('Escape');
   await until(`!${sceneIs('workshop')}`, 'his room again');
   await wait(300);
   check(await base(`b.currentTile.x === ${AT.x} && b.currentTile.y === ${AT.y} && b.room?.id === 'brocks-workshop'`), 'the way back is where they stood');
@@ -265,10 +291,10 @@ async function play(stage, size) {
   await real(400);
   await wait(200);
   const bag = await seen();
-  // On its side a phone has room for him and the machine only at a smaller pixel than BAG's, and the X alone is the same.
-  for (const part of size === 'landscape' ? ['close'] : ['close', 'foot', 'big']) {
-    // A laptop's button is as wide as its word, so there it is where it begins that has to stay.
-    const side = ({ x, wide }) => (phone ? x + wide : x);
+  // A phone's foot is beside OK and BACK, which BAG has no room for: the X alone is the same.
+  for (const part of phone ? ['close'] : ['close', 'foot', 'big']) {
+    // A button is as wide as its word, so it is where it begins that has to stay.
+    const side = ({ x }) => x;
     const moved = Math.max(Math.abs(side(bag[part]) - side(frame[part])), Math.abs(bag[part].y - frame[part].y), Math.abs(bag[part].tall - frame[part].tall));
     check(moved <= 1.5, `the ${part} is where BAG has it${moved > 1.5 ? ` (${JSON.stringify(frame[part])} is ${JSON.stringify(bag[part])})` : ''}`);
   }

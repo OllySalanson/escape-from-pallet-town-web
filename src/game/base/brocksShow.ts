@@ -12,7 +12,9 @@ import type { Rect } from '../ui/labelPlacement';
  * parts the next build takes hop out of his crate one by one into the bay he
  * has chalked for it, the chalk flashes as each lands and again once they are
  * all in, and then his screen opens on that build - the raids' materials go
- * to Brock, and Brock builds with them, before a word of it is read.
+ * to Brock, and Brock builds with them, before a word of it is read. The parts
+ * are the player's (`partsInHisCrate`, `hub/workshop.ts`), so it opens full, and
+ * one press of BUILD has it standing in their yard.
  *
  * The plan is a pure function (`planBrocksShow`), tested without Phaser; the
  * class only plays what it says, on the scene's own clock.
