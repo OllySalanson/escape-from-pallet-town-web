@@ -724,7 +724,7 @@ export const SOUND_EFFECTS = {
     channel: 'world',
     moment: 'SNORLAX asleep in the bee wood, heard from near by; louder if it is prodded',
     // In through the nose, like a saw as the woodsman says, and out in a puff.
-    tones: [sweep(saw(62, 0.24, 0.03), 96), noise(420, 0.22, 0.028, 0.02), sweep(noise(700, 0.2, 0.03, 0.32), 300)],
+    tones: [sweep(saw(82, 0.24, 0.026), 112), noise(420, 0.22, 0.048, 0.02), sweep(noise(700, 0.2, 0.05, 0.32), 300)],
   },
   landThud: {
     channel: 'world',
