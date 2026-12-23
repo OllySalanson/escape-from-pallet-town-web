@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { blocksDemo } from '../console/blocksDemo';
-import { consoleRoom, lightConsoleRoom, paintConsoleRoom, paintTelly, TELLY, tellyGlow, tellyLit, tellyRings, type ConsoleRoomAsk } from './consoleRoomArt';
+import { consoleRoom, eyesOn, lightConsoleRoom, paintConsoleRoom, paintTelly, TELLY, tellyGlow, tellyLit, tellyRings, type ConsoleRoomAsk } from './consoleRoomArt';
 import { FINGERTIP, type Box } from './roomMeasures';
 
 const LAPTOP: ConsoleRoomAsk = { width: 1280, height: 720, ratio: 1, world: 3, touch: false };
@@ -83,6 +83,16 @@ describe('the light of it', () => {
     expect(bright(lit([255, 255, 255], 0), ...spot)).toBeLessThan(bright(lit([255, 255, 255]), ...spot) / 2);
     const colours = new Map(Array.from({ length: 300 }, (_, beat) => [blocksDemo(beat).falling?.kind, tellyGlow(beat).join()] as const));
     expect(new Set([...colours].filter(([kind]) => kind).map(([, glow]) => glow)).size).toBe(7);
+  });
+});
+
+describe('whoever is sat by you', () => {
+  it('watches the piece come down, and turns round to you when a row goes', () => {
+    const seen = Array.from({ length: 900 }, (_, beat) => ({ eyes: eyesOn(beat), gone: blocksDemo(beat).clearing.length > 0 }));
+    expect(seen.filter(({ eyes, gone }) => (eyes === 'down') !== gone)).toEqual([]);
+    const sideOn = seen.filter(({ eyes }) => eyes === 'left').length;
+    expect(sideOn).toBeGreaterThan(seen.length / 2);
+    expect(seen.some(({ eyes }) => eyes === 'up')).toBe(true);
   });
 });
 

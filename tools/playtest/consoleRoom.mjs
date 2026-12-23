@@ -35,8 +35,10 @@ const base = `${GAME}.scene.getScene('base')`;
 const consoleScene = `${GAME}.scene.getScene('console')`;
 const NAME_KEY = 'escape-from-pallet-town.player.name';
 const TOWN = [['RED', 48210], ['BROCK', 31540], ['MISTY', 27800], ['JESSIE', 19960], ['SAM', 12340], ['LANCE', 9120], ['ERIKA', 7480], ['BILL', 5010], ['KOGA', 2200], ['GARY', 900]];
-/** As wide as a name and a score can be. */
-const WIDEST = TOWN.map(([, score], at) => ['WWWWWWWWWW', 99_999_999 - score * at]);
+/** Ten letters each and the most points a board takes: these are whole. */
+const LONG = ['MAXIMILIAN', 'SUPER SCOT', 'BLOCKSTAR9', 'CHARMANDER', 'NIGHTHAWKS', "MR. O'NEIL", 'KIMBERLEY!', 'POLIWHIRLS', 'WIGGLYTUFF', 'HITMONCHAN'].map((name, at) => [name, 99_999_999 - at]);
+/** And nobody's name, whose end may go but whose score may not. */
+const WIDEST = TOWN.map((_row, at) => ['WWWWWWWWWW', 99_999_999 - at]);
 const browser = await launchBrowser({ window: { width, height } });
 const page = await browser.openPage('about:blank');
 let failed = false;
@@ -94,7 +96,7 @@ const town = async (rows, mine) => {
 const saysFoot = () => page.evaluate(`(document.querySelector('.console-room .set-foot')?.innerText ?? '').replace(/\\s+/g, ' ').trim()`);
 
 /** Everything on the glass, whole, and with room for a fingertip. */
-const fits = async (when) => {
+const fits = async (when, { shorten = false } = {}) => {
   const { faults, unit } = await page.evaluate(`(() => {
     const faults = [];
     const root = document.querySelector('.console-room');
@@ -109,7 +111,7 @@ const fits = async (when) => {
       if (across > 1 && down > 1) faults.push(a.name + ' is over ' + b.name);
     }));
     // Every word inside the paper, or whatever else it is written on.
-    const words = [...root.querySelectorAll('.console-sheet h2, .console-sheet li, .console-sheet p, .console-sheet button, .set-foot')];
+    const words = [...root.querySelectorAll('.console-sheet h2, .console-sheet li > b, .console-sheet p, .console-sheet button, .set-foot')];
     for (const el of words) {
       const within = (el.closest('.console-sheet') ?? el).getBoundingClientRect();
       const text = document.createRange();
@@ -117,7 +119,9 @@ const fits = async (when) => {
       const said = text.getBoundingClientRect();
       if (said.width > 0 && (said.left < within.left - 0.5 || said.right > within.right + 0.5 || said.bottom > within.bottom + 1)) faults.push('"' + el.innerText.replace(/\\s+/g, ' ').slice(0, 40) + '" is cut off');
     }
-    const rows = [...root.querySelectorAll('.console-sheet li > *, .sheet-you > *')].map((el) => { const r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect(); });
+    const names = [...root.querySelectorAll('.console-sheet li > span')];
+    if (!${shorten}) names.filter((el) => el.scrollWidth > el.clientWidth + 1).forEach((el) => faults.push(el.innerText + ' is shortened'));
+    const rows = [...root.querySelectorAll('.console-sheet li > *, .sheet-you > *')].map((el) => { if (names.includes(el)) return el.getBoundingClientRect(); const r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect(); });
     rows.forEach((a, at) => rows.slice(at + 1).forEach((b) => {
       if (a.width && b.width && Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > a.height * 0.45) faults.push('two words are over each other');
     }));
@@ -235,8 +239,11 @@ try {
     await town(TOWN, 'SAM');
     await shot('the-board');
     await fits('with a full board');
+    await town(LONG, 'MAXIMILIAN');
+    await fits('with ten letters and the most points there are');
+    await shot('long-names');
     await town(WIDEST, 'WWWWWWWWWW');
-    await fits('with the longest names and scores there can be');
+    await fits('with ten of the widest letter', { shorten: true });
     await shot('the-widest');
     await town(TOWN, 'SAM');
     if (!phone) {

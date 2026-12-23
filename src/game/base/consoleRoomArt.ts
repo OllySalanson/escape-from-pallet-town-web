@@ -53,7 +53,9 @@ export interface ConsoleRoom {
 
 export const TELLY = { wide: 106, tall: 98 } as const;
 const GLASS = { x: 9, y: 15, wide: 88, tall: 68 } as const;
-export const SHEET = { wide: 126, tall: 128 } as const;
+export const SHEET = { wide: 130, tall: 138 } as const;
+/** The tape it is up by is out past it by so much. */
+const TAPE = 5;
 const BETWEEN = 14;
 /** From the foot of the telly to your feet: the console is on the rug between you. */
 const SAT_BACK = 39;
@@ -70,8 +72,8 @@ function fitted(ask: ConsoleRoomAsk, unit: number, stacked: boolean): ConsoleRoo
   const said = Math.max(SAID_ONCE, tip + 4);
   const foot: Box = { x: EDGE, y: height - said - 3, width: width - EDGE * 2, height: said };
   const floor = foot.y - 4;
-  // Stacked, the paper is over the telly and clear of the X in the corner; side by side they are one group in the middle.
-  const top = stacked && ask.touch ? tip + 6 : 5;
+  // Stacked, the paper is over the telly, and under the X in the corner where it is not beside it; side by side they are one group in the middle.
+  const top = stacked && ask.touch && (width - SHEET.wide) / 2 - TAPE < tip + 5 ? tip + 6 : 5;
   const tall = stacked ? SHEET.tall + 5 + TELLY.tall + SAT_BACK : Math.max(TELLY.tall + SAT_BACK, SHEET.tall);
   const slack = floor - top - tall;
   const wide = stacked ? SHEET.wide + 8 : TELLY.wide + BETWEEN + SHEET.wide + 8;
@@ -147,10 +149,30 @@ export interface ConsoleRoomLook {
   readonly hour: WindowLight;
 }
 
-/** The colour of the light off the telly: mostly the white of the glass, and some of whatever is coming down it. */
-export function tellyGlow(beat: number): Rgb {
-  const { falling, clearing } = blocksDemo(beat);
+/** Mostly the white of the glass, and some of whatever is coming down it. */
+function glowOf(beat: number): Rgb {
+  const { falling, clearing } = blocksDemo(Math.max(0, beat));
   return clearing.length > 0 ? [255, 250, 226] : mixed([206, 226, 255], falling ? BLOCKS[falling.kind][1] : [206, 226, 255], 0.55);
+}
+
+/** The colour of the light off the telly, a few beats in turning from one piece's to the next. */
+export function tellyGlow(beat: number): Rgb {
+  const lately = [glowOf(beat), glowOf(beat - 1), glowOf(beat - 2)];
+  return [0, 1, 2].map((part) => Math.round(lately.reduce((sum, one) => sum + one[part], 0) / lately.length)) as unknown as Rgb;
+}
+
+/**
+ * Which way whoever is sat by you is turned: they never take their eyes off
+ * the piece coming down, over to their left or straight up, until a row goes,
+ * and then it is you they look at.
+ */
+export function eyesOn(beat: number): 'left' | 'up' | 'down' {
+  const { falling, clearing } = blocksDemo(beat);
+  if (clearing.length > 0) {
+    return 'down';
+  }
+  const across = falling ? falling.cells.reduce((sum, [x]) => sum + x, 0) / falling.cells.length : 0;
+  return across > DEMO_COLUMNS * 0.6 ? 'up' : 'left';
 }
 
 /** What the wall is made of at a point: paper, the rail, and the skirting along the foot of it. */
@@ -185,7 +207,7 @@ function curtains(put: Put, at: Box, rug: Rgb, hour: WindowLight): void {
 
 /** The room as it is in daylight, with nobody in it yet: four bytes a pixel. */
 export function paintConsoleRoom(into: Uint8ClampedArray, room: ConsoleRoom, look: ConsoleRoomLook): void {
-  const { width, height, skirting, telly, glass } = room;
+  const { width, height, skirting, telly } = room;
   const put = putInto(into, room);
   const [rug, dots] = RUGS[look.rug];
   const middle = telly.x + telly.width / 2;

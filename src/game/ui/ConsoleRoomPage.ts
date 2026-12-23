@@ -1,6 +1,7 @@
 import type Phaser from 'phaser';
 import {
   consoleRoom,
+  eyesOn,
   lightConsoleRoom,
   paintConsoleRoom,
   paintTelly,
@@ -21,7 +22,7 @@ import { KitRoomStage, LOOK_MS } from './kitRoomStage';
 import { MenuOverlay } from './MenuOverlay';
 import { screensMove } from './menuMotion';
 import { prefersReducedMotion } from './reducedMotion';
-import { peopleOf, type RoomPeople, type RoomPlace } from './roomFigures';
+import { peopleOf, turnFigure, type RoomPeople, type RoomPlace } from './roomFigures';
 
 /** Going in through the glass, and how many pictures of it there are: short, for somebody who does it every night. */
 const GO_IN_MS = 260;
@@ -274,6 +275,7 @@ export class ConsoleRoomPage {
       while (gone < CHEERS.length && !still && blocksDemo(beat - gone).clearing.length > 0) {
         gone += 1;
       }
+      turnFigure(root, 'kit-partner', this.people.partner, still ? 'left' : eyesOn(beat));
       partner.style.setProperty('translate', gone > 0 ? `0 ${CHEERS[gone - 1] * room.unit}px` : 'none');
     }
   }

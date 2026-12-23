@@ -10234,10 +10234,10 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
 .pixel-ui .kit-room .console-sheet li {
   display: flex;
   gap: calc(var(--u) * 4);
-  height: calc(var(--u) * 9);
+  height: calc(var(--u) * 10);
   margin: 0 calc(var(--u) * -3);
   padding: 0 calc(var(--u) * 3);
-  line-height: calc(var(--u) * 9);
+  line-height: calc(var(--u) * 10);
   counter-increment: place;
 }
 .pixel-ui .kit-room .console-sheet li::before {
@@ -10248,6 +10248,9 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
 }
 .pixel-ui .kit-room .console-sheet li > span {
   flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .pixel-ui .kit-room .console-sheet li > b {
   font-weight: inherit;
@@ -10325,7 +10328,7 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   position: absolute;
   inset: 0;
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
   grid-template-rows: auto auto 1fr auto;
   gap: calc(var(--u) * 5);
   padding: calc(var(--u) * 9) calc(var(--u) * 7) calc(var(--u) * 7);
