@@ -18,7 +18,7 @@ import { TILE_SIZE } from '../worldMap';
  */
 
 /** The door's cell in the `houseFlowers` piece (`baseTileset.ts`, `withDoorway`). */
-const DOORWAY_CELL = { x: 1, y: 3 } as const;
+export const DOORWAY_CELL = { x: 1, y: 3 } as const;
 /**
  * The panel inside the cell, in pixels: between the frame's two uprights and
  * above its sill, as the sheet draws it.

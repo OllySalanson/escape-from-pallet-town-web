@@ -1,29 +1,25 @@
 import type Phaser from 'phaser';
-import { checkPlayerName, loadPlayerName, savePlayerName, typedPlayerName } from '../console/playerName';
+import { loadPlayerName, typedPlayerName } from '../console/playerName';
+import { NameAsking } from '../names/nameAsking';
 import { nameClaimLine, nameCountLine, nameProblemLine, nameScreenMarkup, type NameScreenWhere } from '../names/nameScreen';
-import type { NameCheck, NameService } from '../names/nameService';
+import type { NameService } from '../names/nameService';
 import { MenuOverlay } from './MenuOverlay';
 import { NAMING_SCREEN_ARMING_MS } from './NamingScreenOverlay';
 import { putUpPixelStatus, takeDownPixelStatus } from './pixelUi';
-
-/** How long typing must pause before the harbour is asked whether the name is free. */
-export const NAME_CHECK_AFTER_MS = 350;
 
 /** How a name screen ended: a name that is the player's now, or put off till later. */
 export type NameScreenEnd = { readonly name: string } | 'later';
 
 /**
- * Asks the player's name (`names/nameScreen.ts`) and calls back once with how
- * it ended. A name is the player's only once the harbour has said so
- * (`NameService.claim`); it is kept on this device then and not before. Where
- * there is no harbour to ask - a test that did not ask for one - a name the
- * rules allow is simply kept.
+ * Asks the player's name on a page of its own (`names/nameScreen.ts`) and calls
+ * back once with how it ended: for a name that turned out to be somebody else's,
+ * and at the board for raiding with a friend. A new player puts theirs over
+ * their own front door (`NamePlateOverlay.ts`). Whose a name is, is
+ * `NameAsking`'s to find out, and the line under the field says.
  *
- * As a name is typed, the harbour is asked, a moment after typing stops,
- * whether anybody else has it, and the line under the field says. The overlay
- * holds the keyboard (`ui/overlayKeyboard.ts`), so nothing under it moves while
- * it asks, and it ignores a press that comes too soon after it opens: the key
- * that brought the player here may still be down.
+ * The overlay holds the keyboard (`ui/overlayKeyboard.ts`), so nothing under it
+ * moves while it asks, and it ignores a press that comes too soon after it
+ * opens: the key that brought the player here may still be down.
  */
 export function openNameScreen(
   scene: Phaser.Scene,
@@ -37,9 +33,6 @@ export function openNameScreen(
   const { where, service } = options;
   const takenName = options.takenName ?? undefined;
   let settled = false;
-  let claiming = false;
-  let asking: number | undefined;
-  let asked = '';
   const openedAt = performance.now();
   const armed = (): boolean => performance.now() - openedAt >= NAMING_SCREEN_ARMING_MS;
 
@@ -48,7 +41,7 @@ export function openNameScreen(
       return;
     }
     settled = true;
-    window.clearTimeout(asking);
+    asking.stop();
     overlay.destroy();
     onDone(end);
   };
@@ -56,65 +49,26 @@ export function openNameScreen(
     putUpPixelStatus(overlay.root, text);
     field?.focus();
   };
-  const heard = (typed: string, answer: NameCheck | 'asking' | null): void => {
-    if (count && field?.value === typed) {
-      count.textContent = nameCountLine(typed, answer);
-    }
-  };
-  const askAbout = (typed: string): void => {
-    window.clearTimeout(asking);
-    const ruled = checkPlayerName(typed);
-    if (!service || !ruled.ok) {
-      return;
-    }
-    asking = window.setTimeout(() => {
-      asked = ruled.name;
-      heard(typed, 'asking');
-      service.check(ruled.name).then(
-        (answer) => {
-          if (!settled && asked === ruled.name) {
-            heard(typed, answer);
-          }
-        },
-        () => heard(typed, null),
-      );
-    }, NAME_CHECK_AFTER_MS);
-  };
+  const asking = new NameAsking({
+    service,
+    heard: (typed, answer) => {
+      if (count && field?.value === typed) {
+        count.textContent = nameCountLine(typed, answer);
+      }
+    },
+    claiming: () => say('Asking Pallet Town...'),
+    refused: (why, name) => {
+      say(why === 'empty' || why === 'unkind' ? nameProblemLine(why) : nameClaimLine(why, where));
+      if (count && why === 'taken') {
+        count.textContent = nameCountLine(name, 'taken');
+      }
+    },
+    named: (name) => settle({ name }),
+  });
   const submit = (raw: string): void => {
-    if (settled || claiming || !armed()) {
-      return;
+    if (!settled && armed()) {
+      asking.submit(raw);
     }
-    const ruled = checkPlayerName(raw);
-    if (!ruled.ok) {
-      say(nameProblemLine(ruled.problem));
-      return;
-    }
-    if (!service) {
-      savePlayerName(ruled.name);
-      settle({ name: ruled.name });
-      return;
-    }
-    claiming = true;
-    say('Asking Pallet Town...');
-    service.claim(ruled.name).then(
-      (claim) => {
-        claiming = false;
-        if (settled) {
-          return;
-        }
-        if (claim === 'claimed') {
-          savePlayerName(ruled.name);
-          settle({ name: ruled.name });
-          return;
-        }
-        say(nameClaimLine(claim, where));
-        heard(ruled.name, claim === 'taken' ? 'taken' : null);
-      },
-      () => {
-        claiming = false;
-        say(nameClaimLine('offline', where));
-      },
-    );
   };
 
   const overlay: MenuOverlay = new MenuOverlay(scene, 'naming-menu player-name-menu pixel-ui wood-floor', (event) => {
@@ -158,9 +112,11 @@ export function openNameScreen(
         field.value = kept;
         field.setSelectionRange(caret, caret);
       }
-      heard(kept, null);
+      if (count) {
+        count.textContent = nameCountLine(kept);
+      }
       takeDownPixelStatus(overlay.root);
-      askAbout(kept);
+      asking.typed(kept);
     });
     // A field owns its keys (`overlayKeyboard.ts`); key up is how it hands the
     // cursor back, as the nickname line does.
@@ -182,6 +138,6 @@ export function openNameScreen(
   });
   overlay.focus('[data-name-field]');
   field?.setSelectionRange(known.length, known.length);
-  askAbout(known);
+  asking.typed(known);
   return overlay;
 }

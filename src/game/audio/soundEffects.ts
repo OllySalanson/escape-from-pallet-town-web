@@ -1463,6 +1463,24 @@ export const SOUND_EFFECTS = {
     // Two clicks, the bolt drawn back on the second.
     tones: [noise(2400, 0.03, 0.05), noise(1600, 0.04, 0.06, 0.11), sq(196, 0.05, 0.03, 0.11)],
   },
+  nameLetter: {
+    channel: 'world',
+    moment: "A letter of the player's name knocked on to the plate over their own front door (`feel/nameGoesUp.ts`)",
+    // One tap of a small hammer on a board: the tap, and the wood under it.
+    tones: [noise(1100, 0.03, 0.05), sweep(tri(349, 0.07, 0.07), 220)],
+  },
+  nameLetterOff: {
+    channel: 'world',
+    moment: 'A letter taken back falls off the plate',
+    // It slips, and is gone into the window box.
+    tones: [sweep(tri(440, 0.13, 0.045), 165), noise(500, 0.05, 0.03, 0.13)],
+  },
+  nameUp: {
+    channel: 'fanfare',
+    moment: "The player's name is theirs, and up over their own front door",
+    // Three steps up to the door and in: the last of them held, over the note it began on.
+    tones: [...run([523, 659, 784], 0.09, 0.06, 0.09), tri(1047, 0.45, 0.06, 0.28), tri(523, 0.45, 0.045, 0.28)],
+  },
   pokeFlute: {
     channel: 'fanfare',
     moment: 'The Poké Flute played from the raid pack',

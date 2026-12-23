@@ -1,0 +1,166 @@
+import type Phaser from 'phaser';
+import { typedPlayerName } from '../console/playerName';
+import type { ZoomRect } from '../display/screenCamera';
+import { NameAsking } from '../names/nameAsking';
+import { namePlateMarkup, plateLine, PLATE_LINE } from '../names/nameScreen';
+import type { NameService } from '../names/nameService';
+import type { ClearRows } from '../base/plateView';
+import { MenuOverlay } from './MenuOverlay';
+import { NAMING_SCREEN_ARMING_MS } from './NamingScreenOverlay';
+import type { NameScreenEnd } from './PlayerNameOverlay';
+import { speechBox } from './speechBox';
+
+/** A menu's letters, in its own pixels (`.menu-overlay.pixel-ui`). */
+const MENU_LETTERS = 12.5;
+/** Between the box and a phone's own keyboard, in CSS pixels. */
+const OFF_THE_KEYBOARD = 4;
+
+export interface NamePlateHost {
+  readonly service: NameService | null;
+  /** What the plate starts from: a name that turned out to be somebody else's, or nothing. */
+  readonly value: string;
+  /** The rows of the stage nothing covers now, in its own pixels; answers with where the plate is in the view of them. */
+  readonly seenIn: (clear: ClearRows) => ZoomRect;
+  /** What is typed so far. */
+  readonly typed: (name: string) => void;
+  /** Somebody else has it, or it cannot be had. */
+  readonly refused: () => void;
+}
+
+/**
+ * The player's name, typed on the plate over their own front door
+ * (`feel/nameGoesUp.ts`). The letters are the harbour's to draw: this is the
+ * line they are typed in, laid unseen over the plate, and a box as wide as the
+ * one people speak in with LATER and OK. A tap anywhere is a tap on the line,
+ * because that is the only thing that brings up a phone's own keyboard; the box
+ * rides up on top of it, and the view is told what is left (`plateView.ts`).
+ *
+ * Calls back once: a name that is theirs now, or put off till later.
+ */
+export function openNamePlate(scene: Phaser.Scene, host: NamePlateHost, onDone: (end: NameScreenEnd) => void): MenuOverlay {
+  let settled = false;
+  const openedAt = performance.now();
+  const armed = (): boolean => performance.now() - openedAt >= NAMING_SCREEN_ARMING_MS;
+  const keyboard = window.visualViewport;
+
+  const settle = (end: NameScreenEnd): void => {
+    if (settled || !armed()) {
+      return;
+    }
+    settled = true;
+    asking.stop();
+    letGo();
+    overlay.destroy();
+    onDone(end);
+  };
+  const say = (text: string): void => {
+    if (line) {
+      line.textContent = text;
+    }
+  };
+  const asking = new NameAsking({
+    service: host.service,
+    heard: (_typed, answer) => {
+      if (answer === 'taken') {
+        say(plateLine('taken'));
+        host.refused();
+      }
+    },
+    claiming: () => say('...'),
+    refused: (why) => {
+      say(plateLine(why));
+      host.refused();
+      field?.focus();
+    },
+    named: (name) => settle({ name }),
+  });
+
+  const overlay: MenuOverlay = new MenuOverlay(scene, 'naming-over-the-field naming-over-the-door pixel-ui', (event) => {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      settle('later');
+    } else if (overlay.moveCursor(event.key)) {
+      event.preventDefault();
+    }
+  });
+  overlay.root.setAttribute('aria-label', 'Your name');
+  overlay.root.innerHTML = namePlateMarkup(host.value);
+  const form = overlay.root.querySelector<HTMLFormElement>('[data-name-form]');
+  const field = overlay.root.querySelector<HTMLInputElement>('[data-name-field]');
+  const box = overlay.root.querySelector<HTMLElement>('[data-plate-box]');
+  const line = overlay.root.querySelector<HTMLElement>('[data-name-line]');
+
+  const lay = (): void => {
+    if (!form || !field || !box || !overlay.root.isConnected) {
+      return;
+    }
+    const [canvas, page] = [scene.game.canvas.getBoundingClientRect(), overlay.root.getBoundingClientRect()];
+    const pixel = canvas.width / scene.scale.width;
+    const speech = speechBox(scene.scale);
+    // What is typed is said in the hand people speak in, and to the nearest half, so a frame's edges are even.
+    form.style.setProperty('--u', `${Math.max(1, Math.round((parseInt(speech.fontSize, 10) * pixel * 2) / MENU_LETTERS) / 2)}px`);
+    box.style.left = `${canvas.left - page.left + Math.max(0, speech.x) * pixel}px`;
+    box.style.width = `${Math.min(speech.width, scene.scale.width) * pixel}px`;
+    const seen = keyboard ? { top: keyboard.offsetTop, bottom: keyboard.offsetTop + keyboard.height } : { top: canvas.top, bottom: canvas.bottom };
+    const foot = Math.min(canvas.top + (speech.y + speech.height) * pixel, seen.bottom - OFF_THE_KEYBOARD);
+    const top = foot - box.offsetHeight;
+    box.style.top = `${top - page.top}px`;
+    const plate = host.seenIn({ top: Math.max(0, (seen.top - canvas.top) / pixel), bottom: Math.max(0, (top - canvas.top) / pixel) });
+    field.style.left = `${canvas.left - page.left + plate.x * pixel}px`;
+    field.style.top = `${canvas.top - page.top + plate.y * pixel}px`;
+    field.style.width = `${plate.width * pixel}px`;
+    field.style.height = `${plate.height * pixel}px`;
+  };
+  const letGo = (): void => {
+    keyboard?.removeEventListener('resize', lay);
+    keyboard?.removeEventListener('scroll', lay);
+  };
+  keyboard?.addEventListener('resize', lay);
+  keyboard?.addEventListener('scroll', lay);
+  scene.events.once('shutdown', letGo);
+
+  // It is typed at its end and nowhere else: the plate has no place to show a caret in the middle of a name.
+  const toTheEnd = (): void => field?.setSelectionRange(field.value.length, field.value.length);
+  if (form && field) {
+    form.onsubmit = (event) => {
+      event.preventDefault();
+      if (!settled && armed()) {
+        asking.submit(field.value);
+      }
+    };
+    field.addEventListener('input', () => {
+      const kept = typedPlayerName(field.value);
+      if (kept !== field.value) {
+        field.value = kept;
+      }
+      toTheEnd();
+      say(PLATE_LINE);
+      host.typed(kept);
+      asking.typed(kept);
+    });
+    field.onfocus = toTheEnd;
+    field.onkeyup = (event) => {
+      if (event.key === 'Escape') {
+        settle('later');
+      } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+        overlay.moveCursor(event.key);
+      } else {
+        toTheEnd();
+      }
+    };
+  }
+  overlay.root.addEventListener('click', (event) => {
+    const button = (event.target as Element).closest<HTMLElement>('button');
+    if (button?.dataset.nameAway !== undefined) {
+      settle('later');
+    } else if (!button) {
+      field?.focus();
+    }
+  });
+  overlay.onMeasure = lay;
+  overlay.focus('[data-name-field]');
+  toTheEnd();
+  lay();
+  asking.typed(host.value);
+  return overlay;
+}

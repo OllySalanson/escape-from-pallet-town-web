@@ -5950,8 +5950,66 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   display: grid;
   gap: calc(var(--u) * 4);
 }
-/* The player naming themselves at THE BOLTHOLE's door has no Pokemon beside
-   the line, so the line has the window to itself. */
+/* The player's own name goes up on the plate over their front door, drawn by
+   the harbour (`ui/NamePlateOverlay.ts`): the line it is typed in lies over the
+   plate unseen, and this is the box two buttons stand in. Its letters are 16
+   pixels at least: under that an iPhone goes in close on a line being typed in. */
+:where(.pixel-ui) .naming-on-the-plate {
+  position: absolute;
+  inset: 0;
+}
+.pixel-ui .plate-line {
+  position: absolute;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  outline: none;
+  appearance: none;
+  background: none;
+  color: transparent;
+  caret-color: transparent;
+  font-size: max(16px, calc(var(--u) * 12.5));
+  text-align: center;
+  cursor: text;
+}
+.pixel-ui .plate-line::selection {
+  background: none;
+  color: transparent;
+}
+:where(.pixel-ui) .plate-box {
+  position: absolute;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: calc(var(--u) * 6);
+  padding: calc(var(--u) * 5) calc(var(--u) * 7);
+  font-size: calc(var(--u) * 12.5);
+  line-height: calc(var(--u) * 13);
+}
+:where(.pixel-ui) .plate-asks {
+  min-width: 0;
+  display: grid;
+  gap: calc(var(--u) * 1);
+}
+:where(.pixel-ui) .plate-asks > strong {
+  font-weight: normal;
+}
+:where(.pixel-ui) .plate-asks > span {
+  color: var(--ink-soft);
+}
+:where(.pixel-ui) .plate-answers {
+  display: flex;
+  gap: calc(var(--u) * 5);
+}
+/* A thumb's worth each, on the smallest phone. */
+.pixel-ui .plate-answers > .px-button {
+  min-width: max(56px, calc(var(--u) * 36));
+  min-height: max(48px, calc(var(--u) * 20));
+}
+/* The player naming themselves has no Pokemon beside the line, so the line has
+   the window to itself. */
 :where(.pixel-ui) .naming-body.is-single {
   grid-template-columns: minmax(0, 1fr);
 }

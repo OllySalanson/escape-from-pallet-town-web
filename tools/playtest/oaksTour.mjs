@@ -60,11 +60,12 @@
 //
 // --names plays it over the local harbour stand-in (`?harbour=local`), which
 // gives test mode a names service, as a plain build has: a save with no name is
-// asked YOUR NAME? each time a raid comes home (`BaseScene.askTheNameOnceHome`).
-// The name screen is pictured, put among the lines where it came, and put off
-// with LATER, which sends nothing; --name=ASH gives it a name instead, kept on
-// the stand-in only. It must come once the hall has finished with the player,
-// with Oak's first line straight after it.
+// asked YOUR NAME? once, on the plate over THE BOLTHOLE's door as the key turns
+// in it (`BaseScene.askOnThePlate`), so on --mission=2 it must come between
+// "Well? Let's see your house open!" and "In you go - it's yours!", and on any
+// other never. It is pictured, put among the lines where it came, and put off
+// with LATER, which sends nothing; --name=SAM gives it a name instead, kept on
+// the stand-in only. `namePlate.mjs` plays the plate itself.
 //
 // --live plays the same homecoming at real speed on a plain build (`npx vite
 // build`, no test mode), nothing paused or stepped, as firstRaid.mjs --live
@@ -758,10 +759,13 @@ try {
   }
   if (names) {
     const asked = heard.indexOf(NAME_ASKED);
-    check(heard.filter((line) => line === NAME_ASKED).length === 1, 'YOUR NAME? was asked once');
-    // The hall has finished with them first,
-    // and Oak leads off straight after: nothing is said between the two.
-    check(asked >= 0 && EXPECTED[0].test(heard[asked + 1] ?? ''), `YOUR NAME? came once the hall had finished, and the tour straight after it (${JSON.stringify(heard.slice(Math.max(0, asked - 1), asked + 2))})`);
+    const times = heard.filter((line) => line === NAME_ASKED).length;
+    if (mission === 2) {
+      check(times === 1, 'YOUR NAME? was asked once');
+      check(asked >= 0 && EXPECTED[3].test(heard[asked - 1] ?? '') && EXPECTED[4].test(heard[asked + 1] ?? ''), `YOUR NAME? came as the key turned, and Oak sent them in straight after it (${JSON.stringify(heard.slice(Math.max(0, asked - 1), asked + 2))})`);
+    } else {
+      check(times === 0, 'nobody was asked YOUR NAME? on the way');
+    }
   }
   if (mission < LADDER.length) check(sawStamp, 'a mission ribbon was stamped on the screen');
   if (!before) {

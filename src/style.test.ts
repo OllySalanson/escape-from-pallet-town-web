@@ -798,6 +798,7 @@ describe('the last white screens on the wood floor', () => {
   it.each([
     ['ui/PlayerNameOverlay', 'naming-menu player-name-menu pixel-ui wood-floor'],
     ['ui/NamingScreenOverlay', 'naming-menu pixel-ui wood-floor'],
+    ['ui/NamePlateOverlay', 'naming-over-the-field naming-over-the-door pixel-ui'],
     ['scenes/StatsScene', 'stats-menu pixel-ui wood-floor'],
     ['scenes/StarterScene', 'starter-menu pixel-ui wood-floor'],
   ])('%s, found by photographing what the audit never opens, is made on it', async (file, classes) => {

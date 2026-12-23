@@ -512,10 +512,12 @@ export class PartnerFigure {
     this.healMs = 0;
   }
 
-  /** A little hop, and the chirp that goes with it. */
-  public hop(): void {
+  /** A little hop, and the chirp that goes with it: `quiet`, for one of many. */
+  public hop(quiet = false): void {
     this.hopMs = 0;
-    audioManager.play('partnerHappy');
+    if (!quiet) {
+      audioManager.play('partnerHappy');
+    }
   }
 
   /** A fight has been won beside it (`feel/partnerJoy.ts`): once the map is back it says so, unless it is down. */
