@@ -11,8 +11,11 @@ import type { Rect } from './labelPlacement';
 const TEXTURE = 'chart-going-up';
 const PIECE_TEXTURE = 'chart-going-up-piece';
 const SHADE_TEXTURE = 'chart-going-up-shade';
+const LAID_TEXTURE = 'chart-going-up-laid';
+const SHADE: Ink = [16, 24, 24, 110];
 /** Room round the board for a piece bigger than it is, over its place. */
 const ROUND = TILE_SIZE;
+type Ink = readonly [number, number, number, number];
 /** The line under the spark, and as it cools. */
 const HOT = [
   { over: 0.8, ink: '#f8f8f0' },
@@ -52,6 +55,7 @@ export class ChartPinned {
   private readonly image: Phaser.GameObjects.Image | null;
   private readonly piece: CanvasImageSource | null;
   private readonly shade: CanvasImageSource | null;
+  private readonly laid: CanvasImageSource | null;
   private ms = 0;
   private lineMs: number | null = null;
   private isPinned = false;
@@ -67,9 +71,10 @@ export class ChartPinned {
     const canvas = this.blank(TEXTURE, this.wide, this.high);
     this.context = canvas?.context ?? null;
     this.refresh = () => canvas?.refresh();
-    this.image = canvas && scene.add.image(this.left, this.top, TEXTURE).setOrigin(0, 0).setDepth(atRow(FIGURE_BAND, up.board.y + up.board.height + 4));
+    this.image = canvas && scene.add.image(this.left, this.top, TEXTURE).setOrigin(0, 0).setDepth(atRow(FIGURE_BAND, 0));
     this.piece = this.painted(PIECE_TEXTURE, up.piece.picture);
     this.shade = this.painted(SHADE_TEXTURE, shadeOf(up.piece.picture));
+    this.laid = this.painted(LAID_TEXTURE, up.piece.laid);
     this.draw();
   }
 
@@ -138,7 +143,7 @@ export class ChartPinned {
   public destroy(): void {
     this.gladAt(0);
     this.image?.destroy();
-    [TEXTURE, PIECE_TEXTURE, SHADE_TEXTURE].forEach((key) => {
+    [TEXTURE, PIECE_TEXTURE, SHADE_TEXTURE, LAID_TEXTURE].forEach((key) => {
       if (this.scene.textures.exists(key)) {
         this.scene.textures.remove(key);
       }
@@ -163,17 +168,22 @@ export class ChartPinned {
     context.imageSmoothingEnabled = false;
     // Everything from here is where it is on the board.
     context.translate(ROUND, 0);
-    if (!this.isPinned) {
+    const isFlat = this.ms >= SLAPS_MS;
+    if (!this.isPinned && !isFlat) {
       this.drawPiece(context);
-    }
-    if (this.isGoingUp) {
-      this.drawPin(context);
+    } else if (!this.isPinned && this.laid) {
+      context.drawImage(this.laid, 0, 0);
     }
     if (this.up.course) {
       const running = lineAt(this.lineMs ?? -1, this.up.course.length);
-      this.drawTrim(context, running.gilt);
+      if (isFlat || this.isPinned) {
+        this.drawTrim(context, running.gilt);
+      }
       this.drawLine(context, this.up.course, running);
       this.gladAt(running.hop);
+    }
+    if (this.isGoingUp) {
+      this.drawPin(context);
     }
     this.refresh();
   }
@@ -196,9 +206,20 @@ export class ChartPinned {
       context.restore();
     };
     if (off > 0.5) {
-      lay(this.shade, Math.round(off), Math.round(off));
+      this.onTheBoard(context, () => lay(this.shade, Math.round(off), Math.round(off)));
     }
     lay(this.piece, 0, 0);
+  }
+
+  /** A shadow is on the board, and never on whoever stands by it. */
+  private onTheBoard(context: CanvasRenderingContext2D, shadow: () => void): void {
+    const { board } = this.up;
+    context.save();
+    context.beginPath();
+    context.rect(0, 0, board.width * TILE_SIZE, board.height * TILE_SIZE);
+    context.clip();
+    shadow();
+    context.restore();
   }
 
   private drawPin(context: CanvasRenderingContext2D): void {
@@ -245,26 +266,37 @@ export class ChartPinned {
       const heat = heatAt(step, running);
       if (heat > 0) {
         context.fillStyle = (HOT.find(({ over }) => heat > over) ?? HOT[HOT.length - 1]).ink;
-        // As wide as the walk is drawn, and a pixel more under the spark.
-        const wide = heat > 0.7 ? 2 : 1;
+        // As wide as the walk is drawn, and a pixel more behind the spark.
+        const wide = heat > 0.3 ? 2 : 1;
         context.fillRect(point.x, point.y, wide, wide);
       }
     });
     if (running.spark !== null) {
       const { x, y } = course[Math.min(course.length - 1, Math.round(running.spark))];
-      disc(context, x, y, 3, HOT[1].ink);
-      disc(context, x, y, 1.5, HOT[0].ink);
-      const ray = Math.round(running.spark) % 2 === 0 ? 5 : 4;
-      context.fillStyle = HOT[0].ink;
+      // Red round it, or it is lost on the sand.
+      const ray = Math.round(running.spark) % 2 === 0 ? 7 : 5;
+      context.fillStyle = HOT[3].ink;
       context.fillRect(x - ray, y, ray * 2 + 1, 1);
       context.fillRect(x, y - ray, 1, ray * 2 + 1);
+      disc(context, x, y, 4, HOT[3].ink);
+      disc(context, x, y, 3, HOT[1].ink);
+      disc(context, x, y, 1.5, HOT[0].ink);
     }
     const spot = course[course.length - 1];
     if (running.cross) {
       const { scale, up } = running.cross;
       // Its shadow on the paper it came up off, and then it.
-      cross(context, spot.x + up, spot.y + up, scale, () => CHART_INK.coast);
-      cross(context, spot.x, spot.y - up, scale, (right) => (right ? CHART_INK.redLight : CHART_INK.red));
+      this.onTheBoard(context, () => {
+        context.beginPath();
+        crossSquares(spot.x + up, spot.y + up, scale, (left, top) => context.rect(left, top, scale, scale));
+        const [red, green, blue, dark] = SHADE;
+        context.fillStyle = `rgba(${red}, ${green}, ${blue}, ${dark / 255})`;
+        context.fill();
+      });
+      crossSquares(spot.x, spot.y - up, scale, (left, top, isRight) => {
+        context.fillStyle = isRight ? CHART_INK.redLight : CHART_INK.red;
+        context.fillRect(left, top, scale, scale);
+      });
     }
     if (running.flash > 0) {
       const out = Math.round(5 + 9 * (1 - running.flash));
@@ -303,7 +335,7 @@ function shadeOf({ width, height, data }: PaintedPicture): PaintedPicture {
   const shade = new Uint8ClampedArray(data.length);
   for (let at = 3; at < data.length; at += 4) {
     if (data[at] > 0) {
-      shade.set([16, 24, 24, 110], at - 3);
+      shade.set(SHADE, at - 3);
     }
   }
   return { width, height, data: shade };
@@ -319,14 +351,12 @@ function disc(context: CanvasRenderingContext2D, x: number, y: number, radius: n
   }
 }
 
-/** The chart's own X (`chartWall.ts`'s `chartPicture`), `scale` times its size. */
-function cross(context: CanvasRenderingContext2D, x: number, y: number, scale: number, ink: (right: boolean) => string): void {
+/** The chart's own X (`chartWall.ts`'s `chartPicture`), `scale` times its size, a square a pixel of it. */
+function crossSquares(x: number, y: number, scale: number, square: (left: number, top: number, isRight: boolean) => void): void {
   for (let d = -3; d <= 3; d += 1) {
     for (const dy of [d, -d]) {
-      context.fillStyle = ink(false);
-      context.fillRect(x + d * scale, y + dy * scale, scale, scale);
-      context.fillStyle = ink(d !== 0);
-      context.fillRect(x + (d + 1) * scale, y + dy * scale, scale, scale);
+      square(x + d * scale, y + dy * scale, false);
+      square(x + (d + 1) * scale, y + dy * scale, d !== 0);
     }
   }
 }

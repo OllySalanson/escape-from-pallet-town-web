@@ -208,7 +208,7 @@ describe('a piece on its way up', () => {
   it('is just what the board has once it is up, and nothing else of the board', () => {
     for (const [index, piece] of CHART_PIECES.entries()) {
       const hunt = pinned(every.slice(0, index + 1));
-      const { picture, middle, pin } = loosePiece(piece, hunt, CHART_WALL);
+      const { picture, laid, middle, pin } = loosePiece(piece, hunt, CHART_WALL);
       const board = chartWallPicture(hunt, CHART_WALL);
       let drawn = 0;
       for (let y = 0; y < BOARD.height; y += 1) {
@@ -227,6 +227,7 @@ describe('a piece on its way up', () => {
       // Its pin is on the board and not on it yet.
       expect(pixel(board, pin.x + 1, pin.y)).toBe(CHART_INK.pin);
       expect(pixel(picture, pin.x + 1, pin.y)).not.toBe(CHART_INK.pin);
+      expect(pixel(laid, pin.x + 1, pin.y)).toBe(pixel(picture, pin.x + 1, pin.y));
     }
   });
 

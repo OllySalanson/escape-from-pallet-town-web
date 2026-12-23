@@ -81,8 +81,8 @@ function pins(already: number, { still = false, saves = true, pressed = false } 
     figures: new Map(),
     savedGame: { stash: { partner: () => undefined } },
     scale: { width: 1280, height: 720 },
-    // Stood before the board on a laptop, the top of it is off the screen.
-    cameras: { main: { worldView: { x: 0, y: 24 }, zoom: 6, followOffset: { x: -8, y: FOLLOWS }, setFollowOffset } },
+    // Stood before the board on a laptop, the top of it is off the screen, and the words are close under the player's feet.
+    cameras: { main: { worldView: { x: 0, y: 24 }, zoom: 8, followOffset: { x: -8, y: FOLLOWS }, setFollowOffset } },
     dialogBox,
     saveManager: { pinChartPiece: () => (saves ? after : null), load: () => null },
     treasureNow: () => ({ hunt: before, held: (id: string) => (id === piece.itemId ? 1 : 0), coastOpen: true }),
@@ -128,7 +128,7 @@ describe("a piece going up on THE CHART ROOM's board", () => {
     expect(drawn.destroyed).toBe(1);
     // The view is up at the board for as long as he talks about it, and holds nobody.
     expect(scene.tendTheChart(500)).toBe(false);
-    expect(up()).toBe(15);
+    expect(up()).toBe(9);
     dialogBox.visible = false;
     scene.tendTheChart(500);
     expect(up()).toBe(0);

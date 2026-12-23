@@ -460,6 +460,8 @@ function pinOf(piece: ChartPiece, sheet: ReturnType<typeof sheetOn>): ChartPoint
 export interface LoosePiece {
   /** As big as the board, with the piece where it goes on it and nothing else. */
   readonly picture: PaintedPicture;
+  /** The board with it lying flat in its place, and no pin in it yet. */
+  readonly laid: PaintedPicture;
   /** The middle of the piece, and where its pin goes, on the board. */
   readonly middle: ChartPoint;
   readonly pin: ChartPoint;
@@ -490,6 +492,7 @@ export function loosePiece(piece: ChartPiece, hunt: TreasureHunt, area: BoardAre
   }
   return {
     picture: { width: withIt.width, height: withIt.height, data },
+    laid: withIt,
     middle: { x: Math.round((edge.left + edge.right) / 2), y: Math.round((edge.top + edge.bottom) / 2) },
     pin: pinOf(piece, sheet),
   };
