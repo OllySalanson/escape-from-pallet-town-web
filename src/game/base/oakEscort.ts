@@ -62,8 +62,8 @@ export function oakTourDue(progress: Pick<RaidProgress, 'cloudEarned' | 'cloudLi
  * come home whose piece has not been watched waking. He meets the player at
  * the rail as they come home, says "Come on, this way!", and they go with him
  * to its keeper - who takes it there, and the piece wakes from where they
- * stand - and on to whoever wants the next thing. It is quick and no longer
- * optional: BACK has the two of them run, and never sends him home, or the next
+ * stand - and on to whoever wants the next thing. It is quick, they run it
+ * (`escortPaceMs`), and no longer optional: nothing sends him home, or the next
  * thing could be fetched with nobody having asked for it (Olly, 22 Dec 2026).
  */
 export function oakShortTourDue(progress: Pick<RaidProgress, 'cloudEarned' | 'cloudLifted'>): boolean {
@@ -286,8 +286,18 @@ export const BROCK_HOME = 'brocks-workshop';
  * pace approved, every walk kept).
  */
 export const ESCORT_STEP_MS = STEP_DURATION_MS;
-/** Each tile at a run, twice as fast, as in FireRed: Oak after a player who has gone past him, and the two of them on his short walk once BACK is pressed. */
+/** Each tile at a run, twice as fast, as in FireRed: Oak after a player who has gone past him, and the two of them on every walk but the first. */
 export const ESCORT_RUN_MS = ESCORT_STEP_MS / 2;
+
+/**
+ * How long each of them takes over a tile on a walk of Oak's. The first, down
+ * FOSSIL AVENUE to JOY, is a walk: it is their first look at the town, and his
+ * tale of it. She wakes, and from then on they run: seven walks stood for half
+ * a minute of the first ten with nothing to press, and BACK, which had them
+ * run, was pressed by nobody (the judge of the first ten minutes, 22 Dec 2026).
+ */
+export const escortPaceMs = (progress: Pick<RaidProgress, 'cloudEarned' | 'cloudLifted'>): number =>
+  cloudBanksLifted(progress) > 0 ? ESCORT_RUN_MS : ESCORT_STEP_MS;
 
 /**
  * The walk to Joy, as FireRed scripts one, a list of steps for each of them:

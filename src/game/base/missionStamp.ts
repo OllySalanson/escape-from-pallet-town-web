@@ -2,7 +2,7 @@ import type Phaser from 'phaser';
 import type { MissionTitle } from './bankMissions';
 import { GAME_FONT } from '../ui/gameFont';
 import { iconTextureKey } from '../ui/icons';
-import type { Rect } from '../ui/labelPlacement';
+import { overlaps, type Rect } from '../ui/labelPlacement';
 import { paintMissionRibbon, paintPlaceSlip, PLACE_PIN, RIBBON_EDGE, RIBBON_INKS, RIBBON_NAME_INK, RIBBON_NAME_SHADOW, RIBBON_TAIL_REACH, SLIP_INK } from '../ui/missionRibbonArt';
 import { CHIP_FONT_SIZE, DIALOG_FONT_SIZE } from '../ui/screenType';
 import { MISSION_STAMP_DEPTH } from '../world/depths';
@@ -101,6 +101,8 @@ export type StampedMission = MissionTitle & { readonly icon: string; readonly pl
 export class MissionStamp {
   /** Everything it says, for a driver to read (`tools/playtest/comeBack.mjs`). */
   public readonly says: string;
+  /** The mission somebody has this moment given, and none on one put up as a reminder. */
+  public readonly given: number | null;
   private readonly scene: Phaser.Scene;
   private readonly container: Phaser.GameObjects.Container;
   private readonly width: number;
@@ -132,6 +134,7 @@ export class MissionStamp {
   ) {
     this.scene = scene;
     this.says = [`MISSION ${mission.number}`, mission.title, ...(mission.place ? [mission.place] : [])].join(', ');
+    this.given = mission.place ? null : mission.number;
     this.holdMs = mission.place ? STAMP_HOLD_WITH_PLACE_MS : STAMP_HOLD_MS;
     this.still = still;
     this.clearOf = clearOf;
@@ -206,6 +209,17 @@ export class MissionStamp {
   /** The player has walked on: it is on its way too. */
   public letGo(): void {
     this.holdMs = stampHoldOnceWalking(this.upMs, this.holdMs);
+  }
+
+  /** Somebody speaking in a box seated up here: it goes as soon as it has been seen, rather than lie across their words. */
+  public giveWayTo(box: Rect | null): void {
+    if (!box || this.gone) return;
+    const { width, height } = this.scene.cameras.main;
+    const rest = Math.round(height * STAMP_REST);
+    const half = Math.round(this.height / 2);
+    if (overlaps(box, { x: 0, y: rest - half, width, height: this.height + this.hangs })) {
+      this.letGo();
+    }
   }
 
   /** Taken off the screen at once, as the scene goes. */

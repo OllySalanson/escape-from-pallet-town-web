@@ -19,6 +19,7 @@ import { HOUSE_DOOR_ID, doorNamed } from '../base/doors';
 import { CLOUD_BANKS } from '../base/harbourCloud';
 import { OAK_COME_AND_FIND_ME, OAK_SENDS_YOU_IN } from '../base/oakEscort';
 import type { GridPosition } from '../movement/gridMovement';
+import { STEP_DURATION_MS } from '../movement/stepClock';
 import { BaseScene } from './BaseScene';
 
 interface Driven {
@@ -143,11 +144,11 @@ describe("Oak's own want at THE BOLTHOLE's door", () => {
     expect(events).toEqual(["on to Joy's door"]);
   });
 
-  it('says it beside them, with them on the screen, and the view goes with him after - no look away while he talks', () => {
+  it('says it beside them, with them on the screen, and the view never leaves them', () => {
     // The camera used to look along the cloud to his lab while he said it, the
-    // player off the screen, and come back before he set off: five fresh
-    // players then stood at the house wondering what was next (usability
-    // retest, 15 Dec 2026).
+    // player off the screen, and come back before he set off (usability retest,
+    // 15 Dec 2026), and then went with him: seven seconds with nothing to press
+    // (the judge of the first ten minutes, 22 Dec 2026).
     const { scene, said, oak } = atTheBoltholeDoor();
     const looks: string[] = [];
     Object.assign(scene as object, {
@@ -156,56 +157,50 @@ describe("Oak's own want at THE BOLTHOLE's door", () => {
         looks.push('look');
         return 1;
       },
-      oakToHisShore: (walker: unknown, watched: boolean) => looks.push(`Oak to his lab's cloud${walker === oak && watched ? ', watched' : ''}`),
+      oakToHisShore: () => looks.push("Oak to his lab's cloud"),
     });
     scene.oakGivesHisOwn({ phase: 'show' }, oak);
     scene.targetTile = { x: doorstep.x - 1, y: doorstep.y };
     scene.advanceStep(1000);
 
     expect(said).toEqual([OAK_SENDS_YOU_IN, OAK_COME_AND_FIND_ME]);
-    expect(looks).toEqual(["Oak to his lab's cloud, watched"]);
+    expect(looks).toEqual(["Oak to his lab's cloud"]);
   });
 });
 
 interface Followed {
-  oakToHisShore(oak: unknown, watched?: boolean): void;
-  followOakHome(deltaMs: number): void;
+  oakToHisShore(oak: unknown): void;
+  thoughtGoesWithOak(): void;
+  updateWalkers(deltaMs: number): void;
+  isBlocked(tile: GridPosition): boolean;
   cloudLook: unknown;
-  oakGoingHome: unknown;
-  oakGoesToHisShore: boolean;
+  oakGoingHome: { mission: unknown } | null;
 }
 
 /** The lab's piece of cloud, by its place in the order the pieces lift. */
 const lab = CLOUD_BANKS.findIndex((bank) => bank.id === 'lab');
 
-/** Oak at the doorstep, walking to his lab's cloud, under a camera that records where it is put. */
+/** Oak at the doorstep, walking to his lab's cloud. */
 function oakWalkingHome(overrides: Record<string, unknown> = {}) {
   const scene = Object.create(BaseScene.prototype) as BaseScene;
   const events: string[] = [];
   let arrive: (() => void) | null = null;
   let walked: readonly GridPosition[] = [];
+  let pace: number | undefined;
   const oak = {
     tile: { x: doorstep.x + 1, y: doorstep.y },
     facing: 'left',
     gone: false,
     drawnAt: { x: (doorstep.x + 1) * 16, y: doorstep.y * 16 - 4 },
-    walk: (path: readonly GridPosition[], then: () => void) => {
+    walk: (path: readonly GridPosition[], then: () => void, stepMs?: number) => {
       walked = path;
       arrive = then;
+      pace = stepMs;
     },
     destroy: () => events.push('Oak stands as the keeper'),
     fadeOut: () => undefined,
   };
-  const camera = {
-    midPoint: { x: 400, y: 300 },
-    followOffset: { x: 0, y: 0 },
-    stopFollow: () => events.push('camera lets go of the player'),
-    centerOn: (x: number, y: number) => {
-      camera.midPoint = { x, y };
-    },
-  };
-  const thought = { setPosition: () => thought, setVisible: () => thought, destroy: () => events.push('thought gone') };
-  const delayed: (() => void)[] = [];
+  const thought = { destroy: () => events.push('thought gone') };
   Object.assign(scene as object, {
     shoreKeeper: { mission: parcel, sprite: { destroy: () => undefined }, bubble: { destroy: () => undefined } },
     still: false,
@@ -213,104 +208,69 @@ function oakWalkingHome(overrides: Record<string, unknown> = {}) {
     cloudLook: null,
     oakGoingHome: null,
     currentTile: { ...doorstep },
-    cameras: { main: camera },
     // Two missions home and the parcel asked for: he is the keeper at his lab's cloud.
     savedGame: { raidProgress: { cloudEarned: lab, cloudLifted: lab, errands: [{ id: parcel.errand.id, status: 'started', found: 0, lossesHeard: 0 }] } },
     player: { active: false },
     dropShoreKeeper: () => Object.assign(scene as object, { shoreKeeper: null }),
     placeShoreKeeper: () => events.push('keeper placed'),
-    standStill: () => events.push('player stands'),
     isBlocked: () => false,
     thinkingOf: (itemId: string) => {
       events.push(`thinks of ${itemId}`);
       return thought;
     },
+    seatThought: () => events.push('thought over him'),
     cloud: { bumped: (tile: GridPosition) => events.push(`cloud stirs at ${tile.x},${tile.y}`) },
-    time: { delayedCall: (_ms: number, then: () => void) => delayed.push(then) },
-    lookBackFromTheCloud: () => events.push('view comes back'),
     ...overrides,
   });
   return {
     scene: scene as unknown as Followed,
     oak,
-    camera,
     events,
-    delayed,
     walked: () => walked,
+    pace: () => pace,
     arrive: () => arrive?.(),
   };
 }
 
-describe("the view goes with Oak to his lab's cloud, after he says to come and find him", () => {
+describe("Oak walks to his lab's cloud, after he says to come and find him", () => {
   const look = CLOUD_BANKS[lab].look;
 
-  it('lets go of the player, waits them, and puts his parcel over his head as he walks', () => {
-    const { scene, oak, events, walked } = oakWalkingHome();
-    scene.oakToHisShore(oak, true);
+  it('with the player on their feet: the view stays on them, his parcel is over his head, and he goes at their pace', () => {
+    const { scene, oak, events, walked, pace } = oakWalkingHome();
+    scene.oakToHisShore(oak);
     expect(walked().length).toBeGreaterThan(0);
     expect(walked().at(-1)).toEqual(parcel.shore);
-    expect(events).toEqual(['player stands', 'camera lets go of the player', `thinks of ${parcel.errand.itemId}`]);
-    // The player waits as for any look at the cloud; this one goes with him, to no place of its own.
-    expect(scene.cloudLook).toMatchObject({ to: null, back: false });
-  });
-
-  it('eases toward him in whole pixels, a little behind, the same at any frame rate', () => {
-    const { scene, oak, camera } = oakWalkingHome();
-    scene.oakToHisShore(oak, true);
-    const him = { x: oak.drawnAt.x + 8, y: oak.drawnAt.y + 8 };
-    const start = { ...camera.midPoint };
-    scene.followOakHome(16);
-    expect(Number.isInteger(camera.midPoint.x) && Number.isInteger(camera.midPoint.y)).toBe(true);
-    // Part of the way, not there: a camera that follows somebody trails them.
-    expect(Math.abs(camera.midPoint.x - him.x)).toBeLessThan(Math.abs(start.x - him.x));
-    expect(Math.abs(camera.midPoint.x - him.x)).toBeGreaterThan(0);
-
-    const tenFrames = oakWalkingHome();
-    tenFrames.scene.oakToHisShore(tenFrames.oak, true);
-    for (let frame = 0; frame < 6; frame += 1) {
-      tenFrames.scene.followOakHome(100);
-    }
-    const sixtyFrames = oakWalkingHome();
-    sixtyFrames.scene.oakToHisShore(sixtyFrames.oak, true);
-    for (let frame = 0; frame < 36; frame += 1) {
-      sixtyFrames.scene.followOakHome(1000 / 60);
-    }
-    expect(Math.abs(tenFrames.camera.midPoint.x - sixtyFrames.camera.midPoint.x)).toBeLessThanOrEqual(1);
-
-    // Settled on him at last, to the pixel, at either rate: never stopped short.
-    for (let frame = 0; frame < 120; frame += 1) {
-      tenFrames.scene.followOakHome(100);
-      sixtyFrames.scene.followOakHome(1000 / 60);
-    }
-    expect(tenFrames.camera.midPoint).toEqual(him);
-    expect(sixtyFrames.camera.midPoint).toEqual(him);
-  });
-
-  it('at his lab the cloud stirs where it looks, he stands as its keeper, and after a hold the view comes back', () => {
-    const { scene, oak, events, delayed, arrive } = oakWalkingHome();
-    scene.oakToHisShore(oak, true);
-    events.length = 0;
-    arrive();
-    expect(events).toEqual(['Oak stands as the keeper', 'keeper placed', 'thought gone', `cloud stirs at ${look.x},${look.y}`]);
-    expect(scene.oakGoingHome).toBeNull();
-    expect(scene.oakGoesToHisShore).toBe(false);
-    events.length = 0;
-    delayed.forEach((then) => then());
-    expect(events).toEqual(['view comes back']);
-  });
-
-  it('stays on the player with less motion asked for: he walks there as ever', () => {
-    const { scene, oak, events, arrive } = oakWalkingHome({ still: true });
-    scene.oakToHisShore(oak, true);
-    arrive();
+    expect(pace()).toBe(STEP_DURATION_MS);
     expect(scene.cloudLook).toBeNull();
-    expect(events).toEqual(['Oak stands as the keeper', 'keeper placed']);
+    expect(events).toEqual([`thinks of ${parcel.errand.itemId}`, 'thought over him']);
+    scene.thoughtGoesWithOak();
+    expect(events.at(-1)).toBe('thought over him');
   });
 
-  it('stays on the player when he is not watched going, as from the door of a later homecoming', () => {
-    const { scene, oak, events } = oakWalkingHome();
+  it('his place is kept for him: nobody stands on it while he walks there, and he does', () => {
+    const { scene, oak } = oakWalkingHome({ isBlocked: undefined, collision: [], npcs: [], garden: null });
+    delete (scene as { isBlocked?: unknown }).isBlocked;
+    let free: ((tile: GridPosition) => boolean) | null = null;
+    Object.assign(oak, { holds: () => false, update: (_ms: number, taken: (tile: GridPosition) => boolean) => { free = taken; } });
+    Object.assign(scene as object, {
+      collision: Array.from({ length: parcel.shore.y + 9 }, () => Array.from({ length: parcel.shore.x + 9 }, () => false)),
+      walkers: [oak],
+      targetTile: null,
+      oakGoingHome: { oak, mission: parcel, thought: null },
+    });
+    expect(scene.isBlocked(parcel.shore)).toBe(true);
+    scene.updateWalkers(16);
+    expect(free!(parcel.shore)).toBe(false);
+    // The player's own tile is still theirs.
+    expect(free!(doorstep)).toBe(true);
+  });
+
+  it('there, he stands as its keeper and the cloud stirs where the lab lies under it', () => {
+    const { scene, oak, events, arrive } = oakWalkingHome();
     scene.oakToHisShore(oak);
-    expect(scene.cloudLook).toBeNull();
-    expect(events).toEqual([]);
+    events.length = 0;
+    arrive();
+    expect(events).toEqual(['thought gone', 'Oak stands as the keeper', 'keeper placed', `cloud stirs at ${look.x},${look.y}`]);
+    expect(scene.oakGoingHome).toBeNull();
   });
 });

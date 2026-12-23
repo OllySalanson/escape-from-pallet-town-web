@@ -44,11 +44,15 @@ export function rideGlanceMs(travelMs: number): number {
 /**
  * Whether the line is shown: a ride on its way, in the same place of the map
  * as the player (a building's own room has no way out of the vale in it), to
- * somebody who has not asked for less motion, when the view would move a
+ * somebody no ride has taken home yet, who has not asked for less motion, when the view would move a
  * good way to stand over it - more than a quarter of the screen. Not only one
  * off the screen: at a laptop's window the bike on WESTWARD ROAD stood at the
  * screen's edge, small and half in the cloud, and Bev walked onto it without
  * seeing it was the way home (usability retest, 15 Dec 2026).
+ *
+ * Once they have ridden home they know what a bike is for, and the green arrow
+ * shows the way to it: three seconds with nothing to press, every raid, for
+ * somebody who had seen it (the judge of the first ten minutes, 22 Dec 2026).
  */
 export function glancesAtTheRide(ride: {
   readonly coming: boolean;
@@ -57,9 +61,11 @@ export function glancesAtTheRide(ride: {
   /** The view, in world pixels. */
   readonly view: { readonly width: number; readonly height: number };
   readonly samePlace: boolean;
+  /** Whether a ride has taken them home before. */
+  readonly riddenBefore: boolean;
   readonly still: boolean;
 }): boolean {
-  return ride.coming && ride.distance > Math.min(ride.view.width, ride.view.height) / 4 && ride.samePlace && !ride.still;
+  return !ride.riddenBefore && ride.coming && ride.distance > Math.min(ride.view.width, ride.view.height) / 4 && ride.samePlace && !ride.still;
 }
 
 /**

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { SAVE_KEY, SaveManager, type StorageLike } from '../save/SaveManager';
 import newcomer from '../save/realSave.newcomer.fixture.json';
 import { STEP_DURATION_MS } from '../movement/stepClock';
+import { ESCORT_RUN_MS } from './oakEscort';
 import { ARENA_TALE, TALE_BREATH_MS, TALE_FITS, TALE_LINE_MOST, WalkingTale, taleLineMs, taleToldFrom } from './arenaTale';
 
 class MemoryStorage implements StorageLike {
@@ -73,6 +74,23 @@ describe("Oak's tale of THE RAID ARENA", () => {
     expect(tale.line).toBeNull();
     expect(tale.frame(TALE_BREATH_MS, 60_000)).toBe(true);
     expect(tale.line).toBe(ARENA_TALE[1]);
+  });
+
+  it('on a run begins as they set off, so the longer runs still have time for a line', () => {
+    const tale = new WalkingTale(0, true);
+    expect(tale.frame(0, 60_000)).toBe(true);
+    expect(tale.line).toBe(ARENA_TALE[0]);
+    // The street from JOY's door to the POLICEMAN's cloud, 25 tiles at a run: time for one of them, and one only.
+    const run = (line: number): number => {
+      const teller = new WalkingTale(line, true);
+      let begun = 0;
+      for (let leftMs = 25 * ESCORT_RUN_MS; leftMs > 0; leftMs -= 16) {
+        begun += teller.frame(16, leftMs) ? 1 : 0;
+      }
+      return begun;
+    };
+    expect(ARENA_TALE.some((_line, index) => run(index) === 1)).toBe(true);
+    expect(ARENA_TALE.every((_line, index) => run(index) <= 1)).toBe(true);
   });
 
   it('begins a line only while the walk has time enough left to read it, and a short walk says nothing', () => {
