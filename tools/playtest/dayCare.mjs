@@ -90,7 +90,12 @@ try {
     await page.waitFor(sceneIs('title'));
     await press('Space');
     await page.waitFor(sceneIs('base'));
-    await page.waitFor(`${state()}.live`, { what: 'the yard' });
+    await page.waitFor(`${state()}.live`, { what: 'the base' });
+    // With the whole harbour awake a game carried on with starts in a room: out on to the lawn.
+    if (await page.evaluate(`${state()}.room`)) {
+      await page.evaluate(`(${BASE}.scene.start('base', { savedGame: ${BASE}.savedGame }), true)`);
+      await page.waitFor(`${state()}.live && !${state()}.room`, { what: 'the yard' });
+    }
     await sleep(400);
   };
   const boxText = async () => {
@@ -99,8 +104,8 @@ try {
   };
   /** Up the lawn to the man, facing him, and the interact key: his words, in the yard. */
   const speakToHim = async () => {
-    const man = await page.evaluate(`${BASE}.figures.has('day-care-man')`);
-    if (!man) throw new Error('nobody is standing at the Day-Care');
+    const [man, room] = await page.evaluate(`[${BASE}.figures.has('day-care-man'), ${state()}.room]`);
+    if (!man) throw new Error(`nobody is standing at the Day-Care${room ? `, seen from ${room}` : ''}`);
     await walkTo([{ x: DAY_CARE_KEEPER_X - 1, y: DAY_CARE_KEEPER.y }]);
     await press('ArrowRight');
     const facing = await page.evaluate(state());
@@ -122,6 +127,8 @@ try {
   );
   await page.waitFor(sceneIs('base'));
   await page.waitFor(`localStorage.getItem('${SAVE_KEY}') !== null`);
+  // The yard writes the save as it comes up with them in it, and over one put there any sooner.
+  await sleep(1500);
   // With only the starter, he says in the yard that he cannot take it, and no
   // list opens with nothing on it to choose.
   await editSave(`(save) => { save.raidProgress.keysLearned = ['walk', 'look']; }`);
