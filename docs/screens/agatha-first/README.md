@@ -10,7 +10,7 @@ You can keep pressing FIGHT, and half the time CHARMANDER hits itself. Or you ca
 
 | PIDGEY stands in | CHARMANDER again |
 | --- | --- |
-| ![Go! PIDGEY!](laptop-pidgey.png) | ![CHARMANDER using SCRATCH, with no birds and no CNF](laptop-back.png) |
+| ![Go! PIDGEY!](laptop-pidgey.png) | ![CHARMANDER landing SCRATCH with a clear head, and AGATHA's shadow jumping up behind ZUBAT](laptop-back.png) |
 
 **On a phone**, before on the left, then the birds, then BULBASAUR back with a clear head.
 
@@ -27,16 +27,16 @@ Twelve fights with each partner, six at level 8 and six at level 10, with a leve
 | Partner | How they play | Seconds | Presses | Turns | Fights with somebody called back |
 | --- | --- | --- | --- | --- | --- |
 | BULBASAUR | one button | 31 to **19** | 29 to **18** | 6 to **3** | 0 to 0 |
-| | calls it back | 31 to **29** | 29 to **27** | 6 to **5** | 0 to **7** |
+| | calls it back | 31 to **26** | 29 to **27** | 6 to **5** | 0 to **7** |
 | CHARMANDER | one button | 30 to **14** | 29 to **14** | 5 to **2** | 0 to 0 |
 | | calls it back | 30 to **14** | 29 to **14** | 5 to **2** | 0 to **3** |
 | SQUIRTLE | one button | 31 to **19** | 29 to **18** | 6 to **3** | 0 to 0 |
-| | calls it back | 31 to **29** | 29 to **27** | 6 to **5** | 0 to **7** |
+| | calls it back | 31 to **26** | 29 to **27** | 6 to **5** | 0 to **7** |
 
-- All 144 fights were won, before and after. Over 900 more with each partner at levels 7 to 9, played out without the pictures, pressing FIGHT all through won every one, before and after.
-- In those, one button ends with half of BULBASAUR's and SQUIRTLE's health left, and one time in ten the partner faints and PIDGEY finishes it. Calling it back leaves nearly three quarters of BULBASAUR's and over three fifths of SQUIRTLE's, and it never faints.
+- All 144 of those were won, before and after. Many more were played out without the pictures, 1,200 with each partner at levels 7 to 9 and 1,200 at 10 to 12: pressing FIGHT all through won 99 in a hundred with BULBASAUR and with SQUIRTLE at levels 7 to 9, and 99 or 100 with everybody else. Before, it was 100.
+- In those, at levels 7 to 9, one button ends with half of BULBASAUR's and SQUIRTLE's health left, and one time in ten the partner faints and PIDGEY has to finish it. Calling it back leaves nearly three quarters of BULBASAUR's and over three fifths of SQUIRTLE's, and it never faints.
 - CHARMANDER hits hard enough that ZUBAT is often gone before the ray comes.
-LONGEST
+- Fights are shorter, and so are the unlucky ones. To be sure of those, 160 more were played for real each way, pressing FIGHT all through, half with BULBASAUR and half with CHARMANDER: the middle one went from 30 seconds to 15, the slowest one in twenty from 37 to 33, and the longest of all from 44 to 40. With CHARMANDER, one fight in the eighty ran two seconds past the old longest, 38 seconds from 36.
 
 It is only the first time she catches you. From then on she has ZUBAT, EKANS and the rest as they were, and past 0:00 she always does.
 
