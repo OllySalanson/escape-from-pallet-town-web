@@ -187,11 +187,12 @@ const fits = async (tab, when) => {
       // the line's foot, found by standing something with no height beside it, and is as tall as the face makes it.
       const line = document.createRange(); line.selectNodeContents(el);
       const [round, block] = [line.getBoundingClientRect(), of(el.parentElement)];
-      const foot = el.appendChild(Object.assign(document.createElement('i'), { style: 'display:inline-block;width:0;height:0' }));
-      const bottom = of(foot).bottom;
-      foot.remove();
+      const letter = el.querySelector('i') ?? el;
+      const stood = letter.appendChild(Object.assign(document.createElement('span'), { style: 'display:inline-block;width:0;height:0' }));
+      const bottom = of(stood).bottom;
+      stood.remove();
       const drawn = document.createElement('canvas').getContext('2d');
-      const style = getComputedStyle(el);
+      const style = getComputedStyle(letter);
       drawn.font = style.fontSize + ' ' + style.fontFamily;
       const tall = drawn.measureText(el.innerText).actualBoundingBoxAscent * (Number(style.scale) || 1);
       const said = { left: round.left, right: round.right, width: round.width, top: bottom - tall, bottom };
