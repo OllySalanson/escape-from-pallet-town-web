@@ -27,7 +27,7 @@
 // field every tenth of a second of the game, `film-<round>-<ms>.png`, and changes none of the seconds.
 //
 // `--shoot=<words>` photographs the first line of each fight that has those words
-// in it, and `--shoot-turn=N` the first line of turn N, so a build that never says
+// in it (several, parted by `|`), and `--shoot-turn=N` the first line of turn N, so a build that never says
 // the words still has a picture. `--shoot-moves` takes one of the moves to choose
 // from, the first time they are up. `--only=N` plays round N
 // alone, which is not the fight round N is after the ones before it. `--answers`
@@ -66,7 +66,7 @@ const READ_MS = Number(option('read', 350));
 const only = Number(option('only', 0));
 const potions = Number(option('potions', 3));
 const health = Number(option('health', 1));
-const words = option('shoot');
+const words = option('shoot', '').split('|').filter(Boolean);
 const shootTurn = Number(option('shoot-turn', 0));
 const wild = option('wild', '').split(',').filter(Boolean).map((each) => each.split(':'));
 const hunter = option('hunter', '');
@@ -274,7 +274,10 @@ try {
           await watch('typing');
         } else if (seen.line) {
           if (lines.length > 0) lines.at(-1).whole = true;
-          if (words && seen.line.includes(words) && !shot.has('words')) await shoot('words');
+          for (const [index, said] of words.entries()) {
+            const why = index === 0 ? 'words' : `words-${index + 1}`;
+            if (seen.line.includes(said) && !shot.has(why)) await shoot(why);
+          }
           if (shootTurn > 0 && seen.turns >= shootTurn && !shot.has(`turn-${shootTurn}`)) await shoot(`turn-${shootTurn}`);
           // A line that shows no prompt asks for no tap: it is watched until it goes.
           if (!seen.asks) {
