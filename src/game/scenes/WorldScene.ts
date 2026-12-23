@@ -520,7 +520,7 @@ import { routeDistances, stepDistances, type StepCosts } from '../world/mapStruc
 import { compassStepCosts } from '../world/compassRoute';
 import { districtAt, districtsForMap, weatherAt } from '../world/districts';
 import { stepDirection } from '../world/npcIdle';
-import { brimRuns, type MapLayers, type TileLayer } from '../world/tiles';
+import { brimRuns, type MapLayers } from '../world/tiles';
 import { chunkKey, chunkTiles, occupiedChunks, LAYER_CHUNK_TILES, type LayerChunk } from '../world/layerChunks';
 import { ChunkStream, type TileRect } from '../world/chunkStream';
 import {
