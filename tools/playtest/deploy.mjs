@@ -645,11 +645,11 @@ export async function deploy(page, url, { press, click, until, wait, paused = fa
     await intoTheHarbour();
     console.log(`continuing from a save with: ${JSON.stringify(await page.evaluate(`JSON.parse(localStorage.getItem('${SAVE_KEY}')).raidProgress`))}`);
   }
-  return enterRaid(page, { press, click, until, wait, insertion, starter, lead, team, pack, secure });
+  return enterRaid(page, { press, click, until, wait, insertion, starter, lead, team, resting, pack, secure });
 }
 
 /** From the harbour into a raid: the Raid Arena, the bench, the rack, RESCUE, the rim. */
-async function enterRaid(page, { press, click, until, wait, insertion, starter, lead, team, pack, secure }) {
+async function enterRaid(page, { press, click, until, wait, insertion, starter, lead, team, resting = [], pack, secure }) {
   // Until the first piece of the harbour is won, the great doors stay shut on the
   // way out and OAK walks anybody who tries them back to the pit
   // (`BaseScene.staysInTheHall`, 22 Dec 2026). The bench, the rack and RESCUE are the
