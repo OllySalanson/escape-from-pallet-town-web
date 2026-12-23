@@ -9865,7 +9865,7 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
 }
 /* --- RAID WITH A FRIEND (`ui/friendBlocks.ts`, `ui/FriendRoomPage.ts`): four
    starting blocks with a letter of the room's code on each, and whoever is in
-   the room stood on one under their own name (Olly, 23 Dec 2026). -------- */
+   the room stood on one under their own name (23 Dec 2026). -------- */
 .menu-overlay.pixel-ui.is-kit.friend-room {
   background: rgb(16 12 18 / 66%);
 }

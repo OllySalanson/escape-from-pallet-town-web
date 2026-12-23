@@ -1,6 +1,6 @@
 /**
- * Something to do with your hands while you wait for a friend (Olly, 23 Dec
- * 2026: SAM sat looking at "Nobody else is in yet."): whoever is at your heel
+ * Something to do with your hands while you wait for a friend (23 Dec 2026:
+ * SAM sat looking at "Nobody else is in yet."): whoever is at your heel
  * hops along the starting blocks and looks round at you. Hop where they hopped
  * and you have caught them up, and they set off again, one hop further. Go
  * wrong and they come back to you and go a shorter way. Nobody says what it is:

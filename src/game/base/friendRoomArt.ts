@@ -3,7 +3,7 @@ import { mixed, paintLitGround, shadeUnder, type GroundTile, type LitGround, typ
 import { FINGERTIP, type Box, type Feet } from './roomMeasures';
 
 /**
- * RAID WITH A FRIEND (Olly, 22 Dec 2026: "a place with somebody in it"): four
+ * RAID WITH A FRIEND (23 Dec 2026): four
  * starting blocks in a row, as there are at the deep end, with a letter of the
  * room's code on the front of each. A room is four players and a code is four
  * letters, so everybody who types it steps up on a letter of their own. It was

@@ -95,7 +95,6 @@ class FriendRoomPage {
   private readonly onClose: () => void;
   private readonly ground: GroundTile;
   private readonly own: RoomPeople;
-  private readonly ownCry: number | undefined;
   private readonly stage = new KitRoomStage();
   private room: FriendBlocks | undefined;
   private roomFor = '';
@@ -127,7 +126,6 @@ class FriendRoomPage {
     this.onClose = onClose;
     this.ground = place.ground ?? floorboards();
     this.own = peopleOf(scene.textures, place);
-    this.ownCry = place.partnerIs?.dexId;
     this.phase = this.held ? 'up' : 'choosing';
     this.overlay = new MenuOverlay(scene, 'friend-room pixel-ui', (event) => this.key(event));
     const { overlay } = this;

@@ -503,6 +503,13 @@ every state. It fails on anybody who cannot be reached, is off the glass, under
 somebody else or smaller than a fingertip, and on a word or a picture over its frame.
 `--moves` films them coming up round the player (`docs/screens/favours-round-you/`).
 
+`friendBlocks.mjs <url> <dir> [--window=1280x720] [--device=small] [--names=SAM,JO] [--moves] [--before]`
+plays RAID WITH A FRIEND as the two it is for: SAM at a window and JO on a phone, in two
+tabs of one browser on the local stand-in with a save each (`ownSave`). It types a wrong
+code and then the right one, checks each hop on the other screen, that ENTER and OK throw
+nobody out, that LET'S GO comes to the rail and that whoever has jumped leaves a hole;
+`--moves` films both screens on one clock (`docs/screens/friend-blocks/`).
+
 `helpRoom.mjs <url> <dir> [--window=1280x720] [--moves] [--before]` plays HELP
 (`ui/HelpRoomPage.ts`): every key the yard answers is pressed for real, and it fails when
 the partner is not stood on that key with what sat on it over their head, when the foot has
