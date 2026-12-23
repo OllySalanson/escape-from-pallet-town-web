@@ -76,8 +76,8 @@ function given({ errand, reward, standing }: FavourEntry): string {
         ...(reward.pokemon ?? []).map(({ speciesId }) => itemIcon('poke-ball') + fireRedCaps(getSpeciesById(speciesId)?.name ?? speciesId)),
         ...reward.items.filter((item) => item !== purse).map(({ itemId, quantity }) => itemIcon(itemId) + escapeAttribute(findName(itemId, quantity))),
       ];
-  const withIt = purse ? ` ${findName(purse.itemId, purse.quantity)} +` : '';
-  return `<div class="favour-gives${purse ? ' has-purse' : ''}"><small>${standing === 'done' ? 'GAVE YOU' : 'GIVES YOU'}${withIt}</small>${things.map((thing) => `<span>${thing}</span>`).join('')}</div>`;
+  const withIt = purse ? ` <span class="favour-purse">${findName(purse.itemId, purse.quantity)} +</span>` : '';
+  return `<div class="favour-gives"><small>${standing === 'done' ? 'GAVE YOU' : 'GIVES YOU'}${withIt}</small>${things.map((thing) => `<span>${thing}</span>`).join('')}</div>`;
 }
 
 const pinned = (place: string): string => pixelPin(escapeAttribute(fireRedCaps(place)));

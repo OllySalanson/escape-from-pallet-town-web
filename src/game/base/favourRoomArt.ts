@@ -80,11 +80,8 @@ const WORDS_OVER = SAID.over + 26;
 
 const reachOf = (asking: number, apart: number): number => Math.max(0, asking - 1) * (apart / 2);
 
-/** How far apart whoever is waiting stands, by twos: as they like it, or as near as has all of them on the glass. */
-function apartIn(asking: number, width: number): number {
-  const room = asking > 1 ? Math.floor((width - THOUGHT - 2) / (asking - 1) / 2) * 2 : ASKING_APART;
-  return Math.max(ASKING_CLOSE, Math.min(ASKING_APART, room));
-}
+/** How far apart whoever is waiting may stand, by twos: as they like it first, and nearer only to have everybody on the glass. */
+const APARTS: readonly number[] = Array.from({ length: (ASKING_APART - ASKING_CLOSE) / 2 + 1 }, (_one, nearer) => ASKING_APART - nearer * 2);
 
 /** Beside whoever is waiting: out from them, and round towards you. */
 function beside(reach: number, place: number): Feet {
@@ -130,21 +127,28 @@ function fitted(ask: FavourRoomAsk, unit: number): FavourRoom | null {
   const stackedFoot = ask.touch && width < 260;
   const said = stackedFoot ? WORDS_OVER : SAID.beside;
   const foot: Box = { x: EDGE, y: height - said - 3, width: width - EDGE * 2, height: said };
-  const apart = apartIn(ask.asking, width);
+  const crowdAt = (apart: number): readonly Feet[] => {
+    const out = reachOf(ask.asking, apart);
+    return stackedFoot ? gathered(out, ask.helped, width) : horseshoe(out, ask.helped);
+  };
+  const acrossAt = (apart: number): number => Math.max(reachOf(ask.asking, apart) + THOUGHT / 2 + 1, ...crowdAt(apart).map(({ x }) => Math.abs(x) + HALF_WIDE));
+  const apart = APARTS.find((each) => acrossAt(each) <= width / 2);
+  if (apart === undefined) {
+    return null;
+  }
   const waiting = reachOf(ask.asking, apart);
-  const crowd = stackedFoot ? gathered(waiting, ask.helped, width) : horseshoe(waiting, ask.helped);
+  const crowd = crowdAt(apart);
   // All of it from the ground whoever is waiting stands on: the highest, and the lowest.
   const top = Math.min(-(THOUGHT_UP + THOUGHT / 2 + SHINE), ...crowd.map(({ y }) => y - TALL - HELD));
   const bottom = YOU_FRONT + 4;
   const slack = foot.y - 3 - (bottom - top) - 2;
-  const reach = Math.max(waiting + THOUGHT / 2 + 1, ...crowd.map(({ x }) => Math.abs(x) + HALF_WIDE));
-  if (slack < 0 || reach > width / 2 || tip > APART) {
+  if (slack < 0 || tip > APART) {
     return null;
   }
   const middle = width / 2;
   const ground = 2 + Math.floor(slack / 2) - top;
   const at = ({ x, y }: Feet): Feet => ({ x: middle + x, y: ground + y });
-  const lit = Math.max(78, reach + 26);
+  const lit = Math.max(78, acrossAt(apart) + 26);
   return {
     unit, width, height, foot, stackedFoot, whole: ask.touch,
     asking: Array.from({ length: ask.asking }, (_one, one) => at({ x: one * apart - waiting, y: 0 })),

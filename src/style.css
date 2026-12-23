@@ -9699,12 +9699,9 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
 .pixel-ui .kit-room.is-stacked .favour-gives > small {
   grid-row: 1;
 }
-/* With money as well there is a line for each. */
-.pixel-ui .kit-room.is-stacked .favour-gives.has-purse {
-  grid-template-columns: 1fr;
-}
-.pixel-ui .kit-room.is-stacked .favour-gives.has-purse > span {
-  grid-column: 1;
+/* Any money is under GIVES YOU, so what else they give is where it always is. */
+.pixel-ui .kit-room.is-stacked .favour-purse {
+  display: block;
 }
 @media (prefers-reduced-motion: reduce) {
   .pixel-ui .kit-room .favour-one > *,

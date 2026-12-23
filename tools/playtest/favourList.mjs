@@ -299,6 +299,9 @@ try {
       now = await look();
       check(now.does === 'THE POLICEMAN has it back.' && now.gives === 'THE BOLTHOLE', 'somebody helped has their thing back, and what they gave is there', `${now.does} ${now.gives}`);
       await shot('somebody-helped');
+      // One that comes with money: what else they gave is in its usual place.
+      await lookAt('library-book');
+      await shot('money-as-well');
     }
     await shut();
   }
