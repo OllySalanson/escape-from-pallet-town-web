@@ -250,6 +250,7 @@ try {
       check(!(await team()).includes('rattata-80'), 'the fainted Rattata stays home');
       const told = await page.evaluate(`(document.querySelector('${menu} .kit-foot')?.textContent ?? 'no foot').replace(/\\s+/g, ' ').trim()`);
       check(/fainted/i.test(told), `and the foot says why: "${told}"`);
+      await shot('team-02c-why');
       const [leader, second] = (await team()).split(',');
       await offer(on(second), on(leader));
       check((await team()).split(',')[0] === second, `${second} dragged onto the gold place leads (${await team()})`);
