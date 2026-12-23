@@ -6011,6 +6011,8 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
 .pixel-ui .plate-answers > .px-button {
   min-width: max(var(--thumb), calc(var(--u) * 30));
   min-height: max(var(--thumb), calc(var(--u) * 20));
+  /* No room kept for a cursor, and its letters in the middle: a capital has three pixels of nothing over it. */
+  padding: 0 calc(var(--u) * 6) calc(var(--u) * 3) calc(var(--u) * 7);
 }
 /* A phone on its side with its keyboard up has room for the plate and nothing
    under it: LATER one side of it and OK the other, and only a no is said. */

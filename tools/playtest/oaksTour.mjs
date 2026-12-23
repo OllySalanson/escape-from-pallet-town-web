@@ -665,8 +665,8 @@ try {
       await wait(300);
       await shot('the-harbour-awake', true);
     }
-    // Once he has said it, the view goes with him to his lab's cloud, and is
-    // pictured along the way until it is back with the player.
+    // Once he has said it he runs back to his lab's cloud, and the view stays
+    // with the player (22 Dec 2026): anywhere it goes is pictured.
     if (at.looking && !sawLook && mission === 2 && cameOut) {
       sawLook = at.withOak && !at.line && heard.some((line) => /Come and find me/.test(line)) ? 'with-oak' : 'elsewhere';
       for (let frame = 1; frame <= 8 && (await state())?.looking; frame += 1) {
@@ -854,7 +854,7 @@ try {
     const free = heard.findIndex((line) => /Come and find me/.test(line));
     const parcel = heard.findIndex((line) => /got my PARCEL/.test(line));
     check(sentIn >= 0 && free > sentIn, 'he says to come and find him after the house, not in its reveal');
-    check(sawLook === 'with-oak', `once he has said it, the view goes with him to his lab's cloud (${sawLook})`);
+    check(!sawLook, `once he has said it he goes, and the view stays with the player (${sawLook})`);
     check(!heard.some((line) => /Wait!/.test(line)), 'nobody calls "Wait!" after them off the doorstep');
     check(parcel > free && atTheLab.some((line) => /HIGH MOOR! TEAM PLANET's got my PARCEL/.test(line)), `the parcel is said when they walk up to him at his lab (${JSON.stringify(atTheLab)})`);
     check(progress.errands.find((e) => e.id === 'bolthole-key')?.status === 'completed', 'the key was handed over');

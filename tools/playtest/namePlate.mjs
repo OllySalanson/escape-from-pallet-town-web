@@ -39,7 +39,7 @@ const NAME_KEY = 'escape-from-pallet-town.player.name';
 const SLOW_MS = 60_000;
 const base = `${GAME}.scene.getScene('base')`;
 const UP = `Boolean(document.querySelector('.naming-on-the-plate'))`;
-/** The rows a phone's keyboard takes, with the strip of words over it: Gboard's and iOS's, held each way. */
+/** (Not quite solid: with a solid block over the foot of it, headless Chromium leaves the head of the canvas white.) The rows a phone's keyboard takes, with the strip of words over it: Gboard's and iOS's, held each way. */
 const KEYBOARD = phone ? (phone.height > phone.width ? (phone.height < 700 ? 260 : 330) : 200) : 0;
 const FAKE_VIEWPORT = `(() => {
   const seen = new EventTarget();
@@ -52,7 +52,7 @@ const FAKE_VIEWPORT = `(() => {
     if (rows) {
       const block = document.createElement('div');
       block.id = 'phone-keys';
-      block.style.cssText = 'position:fixed;left:0;right:0;bottom:0;height:' + rows + 'px;z-index:99999;background:#3a3b40 repeating-linear-gradient(0deg,#3a3b40 0 6px,#55575e 6px ' + (rows / 4) + 'px);pointer-events:none';
+      block.style.cssText = 'position:fixed;left:0;right:0;bottom:0;height:' + rows + 'px;z-index:99999;opacity:0.995;background:#3a3b40 repeating-linear-gradient(0deg,#3a3b40 0 6px,#55575e 6px ' + (rows / 4) + 'px);pointer-events:none';
       document.body.append(block);
     }
     seen.dispatchEvent(new Event('resize'));
@@ -240,7 +240,7 @@ try {
   await keys(KEYBOARD);
   if (phone) await fits("with the phone's own keyboard up");
   await type('ash');
-  await until(`document.querySelector('[data-name-line]')?.textContent === 'Somebody has that.'`, 'ASH to be somebody else');
+  await until(`document.querySelector('[data-name-line]')?.textContent === 'Taken!'`, 'ASH to be somebody else');
   await sleep(500);
   check((await look()).plate === 'ASH', 'what is typed is what is up, in capitals', (await look()).plate);
   await shot('somebody-has-that-one');
@@ -249,7 +249,7 @@ try {
   for (let at = 0; at < 3; at += 1) await press('Backspace', 120);
   await type('mist');
   await sleep(700);
-  check((await look()).plate === 'MIST' && (await look()).said === 'Everybody will see it.', 'a free one is let be', JSON.stringify([(await look()).plate, (await look()).said]));
+  check((await look()).plate === 'MIST' && (await look()).said === 'Everyone sees it.', 'a free one is let be', JSON.stringify([(await look()).plate, (await look()).said]));
   await fits('part way');
   await shot('part-way');
   await type('y');

@@ -136,14 +136,14 @@ export function nameScreenMarkup(view: NameScreenView): string {
 }
 
 /** Under YOUR NAME? on the plate, until there is something to say of what is typed. */
-export const PLATE_LINE = 'Everybody will see it.';
+export const PLATE_LINE = 'Everyone sees it.';
 
 /**
  * The same, once there is. A name nobody else has needs nothing said of it: the
  * letters are up, and stay as they are.
  */
 export function plateLine(why: Extract<PlayerNameCheck, { ok: false }>['problem'] | Exclude<NameClaim, 'claimed'>): string {
-  return { empty: 'Type your name.', unkind: 'Not that one.', refused: 'Not that one.', taken: 'Somebody has that.', offline: 'No answer. Try again.' }[why];
+  return { empty: 'Type your name.', unkind: 'Not that one.', refused: 'Not that one.', taken: 'Taken!', offline: 'No answer yet.' }[why];
 }
 
 /**
