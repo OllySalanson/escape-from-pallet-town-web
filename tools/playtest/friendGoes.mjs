@@ -4,9 +4,9 @@
 // was "JO ON THE MAP" with nobody there until JO took a step).
 //
 //   node tools/playtest/friendGoes.mjs <pixels test-mode build url> <out dir>
-//        [--jo=portrait|small|..] [--ends=home|lost] [--before]
+//        [--jo=portrait|small|..] [--sam=portrait|small|..] [--ends=home|lost] [--before]
 //
-// SAM on a laptop and JO on a phone (`samAndJo.mjs`). JO's page is frozen, as a
+// SAM on a laptop, or on a phone with --sam, and JO on a phone (`samAndJo.mjs`). JO's page is frozen, as a
 // locked phone's is, and thawed; and then JO walks on to a way out, or the
 // clock runs out on them. It fails unless SAM is told each for what it is, JO
 // is standing there asleep meanwhile, and JO is there on waking before they
@@ -17,9 +17,10 @@ import { LAPTOP, SEEN, W, over, samAndJoAtTheRim } from './samAndJo.mjs';
 
 const args = process.argv.slice(2);
 const [url, out] = args.filter((arg) => !arg.startsWith('--'));
-if (!url || !out) throw new Error('usage: friendGoes.mjs <pixels test-mode build url> <out dir> [--jo=portrait] [--ends=home|lost] [--before]');
+if (!url || !out) throw new Error('usage: friendGoes.mjs <pixels test-mode build url> <out dir> [--jo=portrait] [--sam=portrait] [--ends=home|lost] [--before]');
 const option = (name, otherwise) => args.find((arg) => arg.startsWith(`--${name}=`))?.split('=')[1] ?? otherwise;
 const phone = option('jo', 'portrait');
+const samsPhone = option('sam', null);
 const ends = option('ends', 'home');
 const before = args.includes('--before');
 mkdirSync(out, { recursive: true });
@@ -46,7 +47,7 @@ const stand = ({ x, y }) => `(() => { const w = ${W}; const off = w.player.y - w
 
 const browser = await launchBrowser({ window: { width: LAPTOP.width, height: LAPTOP.height } });
 try {
-  const { sam, jo } = await samAndJoAtTheRim(browser, url, phone);
+  const { sam, jo } = await samAndJoAtTheRim(browser, url, phone, samsPhone);
   const said = [];
   /** Both games on by this much, a word between them being real time and a stepped game's not. Every line SAM's chip says is kept. */
   const on = async (ms, who = [sam, jo], frame = 100) => {
@@ -75,13 +76,14 @@ try {
   await on(6000);
   await readOn(sam);
   await readOn(jo);
+  if (samsPhone) await sam.thumb();
   check((await seen()).friend?.inView === true, 'they come down together');
   await picture('1-together');
 
   // JO's phone is locked in their pocket. The stand-in forgets a tab after four seconds; the live rooms take their own time.
   said.length = 0;
   await sam.front();
-  await jo.tab.freeze();
+  await jo.sleepNow();
   let vanished = false;
   for (let guard = 0; guard < 60 && !said.some((line) => /ASLEEP|LEFT/.test(line)); guard += 1) {
     await on(200, [sam]);
@@ -97,7 +99,8 @@ try {
   await picture('3-still-asleep');
 
   said.length = 0;
-  await jo.tab.thaw();
+  const ticks = await jo.wake();
+  check(ticks < 20, `(JO's page really did sleep: its own timer went round ${ticks} times)`);
   await sleep(1500);
   for (let guard = 0; guard < 20; guard += 1) {
     await on(200);
@@ -118,7 +121,7 @@ try {
   await on(1500);
   await readOn(sam);
   await readOn(jo);
-  await sam.tab.evaluate(`${W}.partner?.hopMs`);
+  if (samsPhone) await sam.thumb();
   await picture(`5-${ends}-before`);
   said.length = 0;
   await jo.front();
