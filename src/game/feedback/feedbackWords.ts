@@ -5,9 +5,9 @@ import type { SignInTrouble } from '../maker/playerSignIn';
  *
  * The owner's ruling (2026-10-10, on the plan board): "Sent. Thank you. Your
  * code is ..." was as boring as a stock 404 page, and the game has an attitude
- * of its own. So the panel is a radio call home from a raid, in the voice the
- * raid already speaks in - extraction, the hunter, the pack, Oak's Lab, Bill -
- * and the rules are that a line is short, never blames the player, and every
+ * of its own. So the panel is a letter home from a raid (a radio call until 23
+ * Dec 2026), in the voice the raid already speaks in - extraction, the hunter,
+ * the pack, Oak's Lab, Bill - and the rules are that a line is short, never blames the player, and every
  * line that says a message got through carries its tag, because the tag is what
  * a player quotes if they write again.
  *
@@ -19,7 +19,7 @@ import type { SignInTrouble } from '../maker/playerSignIn';
 /** The always-there tab on the edge of the screen, in his words, lower case as he wrote them. */
 export const FEEDBACK_TAB_LABEL = 'feedback plz';
 
-/** Said once, small, beside the title: the game behind the panel is stopped. */
+/** Said once, small, along the top of the desk: the game behind the panel is stopped. */
 export const PANEL_PAUSED = 'Game paused';
 
 /** Above the box. */
@@ -79,7 +79,7 @@ export interface OutcomeWords {
 /**
  * The three endings of a SEND, each shown above the message's tag. `sent` is
  * the server holding it; `queued` is this browser holding it until it can reach
- * the server (no internet, or the lab's radio not switched on yet); `held` is
+ * the server (no internet, or the lab not switched on yet); `held` is
  * the daily limit, kept for tomorrow. The two `check-` endings are this browser
  * not getting past the bot check (`maker/playerSignIn.ts`): it `failed`, or it
  * would not even load. Both keep the message, and both can be tried again from

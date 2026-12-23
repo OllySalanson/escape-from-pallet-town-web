@@ -31,6 +31,7 @@ import { packRecording, withoutStorage, type FlightRecording } from '../feedback
 import { canTryTheCheckAgain, outcomeAfterCheck, type FeedbackOutcome } from '../feedback/feedbackWords';
 import { dressTheDesk, flyAway } from '../feedback/letterDesk';
 import { FINGERTIP } from '../display/touchLayout';
+import { PIDGEY_DEX } from '../hub/pidgeyMission';
 import { touchPlay } from '../input/touchPlay';
 import { signInAsPlayer } from '../maker/playerSignIn';
 import { MenuOverlay } from '../ui/MenuOverlay';
@@ -540,6 +541,7 @@ export class FeedbackScene extends Phaser.Scene {
 
   private showOutcome(outcome: FeedbackOutcome, tag: string, retrying = false): void {
     if (outcome === 'sent') {
+      void audioManager.loadCries([PIDGEY_DEX]).then(() => audioManager.play('cry', { species: PIDGEY_DEX }));
       const unit = Number.parseFloat(getComputedStyle(this.overlay.root).getPropertyValue('--u')) || 2;
       flyAway(this.overlay.root.querySelector('[data-pidgey]'), unit);
     }

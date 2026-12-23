@@ -673,7 +673,8 @@ describe('the shops on the wood floor', () => {
 /**
  * The last of the white screens went onto the wood floor on 27 Nov 2026:
  * TEAM, the favours and the knock at a door, the Battle Arena's counter and
- * the feedback panel. (The console is a room of its own since 23 Dec 2026.)
+ * the feedback panel. (The console is a room of its own and FEEDBACK a letter
+ * on a desk since 23 Dec 2026.)
  */
 describe('the last white screens on the wood floor', () => {
   const plain = stylesheet.replace(/\/\*[\s\S]*?\*\//g, '');
