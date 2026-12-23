@@ -152,7 +152,7 @@ const KIT = `(() => {
       if (!b.ready || b.leaving) return { ...at, scene: 'wait' };
       const said = b.describeForTest(), e = b.escort;
       const phase = b.walkingWithOak?.() ? 'with-oak' : b.followingIn ? 'after-her' : b.joysBagWaits ? 'up-to-her-counter' : b.brocksShowWaits ? 'up-to-his-bench' : null;
-      const busy = Boolean(b.cheer || (e && !b.walkingWithOak?.()) || b.toJoysDoor || b.rivalAtTheRail || b.hallWalk || b.upTheHall || b.missionStamp || b.cloudLook || b.homecomingHeld || b.escortDue || b.oakGoesToHisShore || b.atJoysCounter || b.brocksShow || b.targetTile || said.busy);
+      const busy = Boolean(b.cheer || (e && !b.walkingWithOak?.()) || b.toJoysDoor || b.rivalAtTheRail || b.hallWalk || b.upTheHall || b.missionStamp || b.cloudLook || b.homecomingHeld || b.escortDue || b.atJoysCounter || b.brocksShow || b.targetTile || said.busy);
       return { ...at, scene: 'base', busy, phase, why: said.busy, box: said.dialogue, choice: said.choice, room: said.room, tile: said.tile, facing: said.facing, mark: b.yardWayMark ? { x: b.yardWayMark.spot.x, y: b.yardWayMark.spot.y, face: b.yardWayMark.face } : null, oakWaits: Boolean(b.oakAtTheHouseDoor), choosing: Boolean(b.choosing), telescope: b.telescope?.isOpen === true, edge: Boolean(b.edge), jump: Boolean(b.jump) };
     }
     return { ...at, scene: keys.includes('title') ? 'title' : 'wait', offers: scene('title')?.choice ?? null };
