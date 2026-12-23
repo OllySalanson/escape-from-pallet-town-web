@@ -970,6 +970,17 @@ describe('trainer battles', () => {
     defeatText: 'Not bad!',
   });
 
+  it('has what is said of one that only got up again go with it, as hurt as it was', () => {
+    const [first, upAgain] = [new Pokemon(PIDGEY, 5), new Pokemon(PIDGEY, 5)];
+    upAgain.currentHp = 7;
+    const state = createTrainerBattleState(new Pokemon(CHARMANDER, 10), { ...trainer(), party: [first, upAgain], again: 'Not yet!' });
+
+    const { state: after, events } = resolveTurn({ ...state, enemy: { ...state.enemy, currentHp: 1 } }, 2, maximumRandom);
+
+    expect(events).toContainEqual({ type: 'enemy-sent-out', trainer: 'TESTER', name: 'Pidgey', again: 'Not yet!' });
+    expect(after.enemy).toMatchObject({ pokemon: upAgain, currentHp: 7 });
+  });
+
   it('sends out the next trainer Pokemon after a faint', () => {
     const state = createTrainerBattleState(new Pokemon(CHARMANDER, 10), trainer());
     const weakened = { ...state, enemy: { ...state.enemy, currentHp: 1 } };

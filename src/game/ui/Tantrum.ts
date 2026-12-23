@@ -13,6 +13,8 @@ const TEAR = 0xd0f0ff;
 const PUFF_EVERY = 4;
 /** The first few beats are heard, dying away; he goes on for as long as the raid does. */
 const HEARD_BEATS = 10;
+/** From the middle of his figure, on its side, to the top of it. */
+const BACK_UP = 4;
 const STOOD = { column: 0, flat: false, up: 0, tears: [], beat: null } as const;
 
 export interface SoreLoser {
@@ -66,6 +68,17 @@ export class Tantrum {
   /** It leaves their hands. Told again, it changes nothing. */
   begin(): void {
     this.ms ??= 0;
+  }
+
+  /** How long he has been flat on his face, or null while he is on his feet. */
+  get flatFor(): number | null {
+    const flatFor = this.ms === null ? -1 : this.ms - this.offMs - FLAT_AT_MS;
+    return flatFor < 0 ? null : flatFor;
+  }
+
+  /** The top of his back once he is, which goes up and down with him. */
+  get back(): { readonly x: number; readonly y: number } {
+    return { x: this.figure.x, y: this.figure.y - BACK_UP };
   }
 
   /** `heard` is whether the player is near enough to hear it. */

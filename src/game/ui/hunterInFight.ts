@@ -32,6 +32,8 @@ export interface HunterInFight {
   aims(lands: number): void;
   /** One of yours has landed. */
   struck(): void;
+  /** One of theirs was down, and is up again, as if it had not been (`TrainerBattle.again`). */
+  again?(): void;
   /** They are beaten, and this is them saying so. */
   answers(): void;
 }

@@ -794,6 +794,10 @@ the pictures for a build from before the fixes, where the claims fail
 lands at THE HERON HIDE raid after raid: the BURNER's WIFE must call something new each time, and the hide itself, searched
 on two raids, holds one small thing more on the first of them.
 
+`rufus.mjs <pixels test-mode build url> <out dir> [--way=read|tap|reload] [--phone=portrait|small | --window=WxH] [--before]`
+walks up to SORE LOSER RUFUS, beats him, and films it from him in sight to his own MANKEY sitting on him
+(`docs/screens/rufus-refuses/`). It counts the boxes, the presses and the seconds, so two builds can be held side by side.
+
 `payday.mjs <test-mode build url> <out dir> [--part=payday|pile|meowth|name|title] [--phone=portrait|small | --window=WxH] [--seed=7]`
 beats SORE LOSER RUFUS with a pack too full for the prize and checks the sums it is told in, puts two things down and
 checks they do not open themselves, meets mission 2's MEOWTH, waits over a nickname with an eye on the clock, and reads

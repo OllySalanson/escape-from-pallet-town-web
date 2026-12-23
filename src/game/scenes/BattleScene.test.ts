@@ -915,7 +915,7 @@ describe("a hunter's picture", () => {
   });
 
   it('steps back behind them and stays if it is a hunter who does, one against one', () => {
-    for (const [frontPic, stays] of [['blue', true], ['lorelei', true], ['bruno', true], ['agatha', true], ['lance', true], ['giovanni', false]] as const) {
+    for (const [frontPic, stays] of [['blue', true], ['lorelei', true], ['bruno', true], ['agatha', true], ['lance', true], ['rufus', true], ['giovanni', false]] as const) {
       const { scene } = createBattleSceneHarness({ hunterBattle: true, runSession: startedRunSession() });
       const intro = scene as unknown as Intro & { trainer: object };
       intro.trainer = { ...intro.trainer, frontPic };
@@ -2765,6 +2765,22 @@ describe('BattleScene about-to-use switch prompt', () => {
       'Go! BULBASAUR!',
       'RAIDER MAYA sent out PIDGEY!',
     ]);
+  });
+
+  it('is not asked of one that only got up again, and it is out of no ball', () => {
+    const { scene, renderedTexts, dialog, squirtle } = fightWithABench();
+    const fight = scene as unknown as { state: BattleState; mode: string; stayer: unknown; comeOut: unknown };
+    fight.state = { ...fight.state, trainer: { ...fight.state.trainer!, again: "That one didn't count!" } };
+    const again = vi.fn();
+    Object.assign(fight, { stayer: { again }, comeOut: vi.fn() });
+
+    expect(() => readUpToTheQuestion(scene, renderedTexts, dialog)).toThrow('never offered');
+
+    expect(dialog.shownMessages.filter((line) => line.includes("didn't count"))).toHaveLength(1);
+    expect(dialog.shownMessages.some((line) => line.includes('sent out'))).toBe(false);
+    expect(again).toHaveBeenCalledOnce();
+    expect(fight.comeOut).not.toHaveBeenCalled();
+    expect(fight.state.player.pokemon).toBe(squirtle);
   });
 
   it('asks once per Pokemon, and never when there is nobody to switch to', () => {

@@ -10,9 +10,10 @@
  * `public/assets/ASSET_PROVENANCE.md`); a new one is a row there and here.
  * TEAM PLANET's two (`world/planetStandoff.ts`) are this game's own, the pair of
  * them as they challenge, in their own net, and as they are once beaten (`TrainerBattle.beatenPic`),
- * drawn by `scripts/draw-planet-pair.mjs`.
+ * drawn by `scripts/draw-planet-pair.mjs`, and so is SORE LOSER RUFUS (`feel/rufusRefuses.ts`),
+ * by `scripts/draw-rufus.mjs`.
  */
-export const TRAINER_FRONT_PIC_IDS = ['blue', 'lorelei', 'bruno', 'agatha', 'lance', 'giovanni', 'planet-pair', 'planet-pair-beaten', 'planet-pair-net'] as const;
+export const TRAINER_FRONT_PIC_IDS = ['blue', 'lorelei', 'bruno', 'agatha', 'lance', 'giovanni', 'planet-pair', 'planet-pair-beaten', 'planet-pair-net', 'rufus'] as const;
 
 export type TrainerFrontPicId = (typeof TRAINER_FRONT_PIC_IDS)[number];
 

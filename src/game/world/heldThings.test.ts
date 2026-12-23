@@ -8,7 +8,7 @@ import { districtAt } from './districts';
 import { stepDistances } from './mapStructure';
 import { playerLinks } from './sailing';
 import { VALE_CLOUD_STEPS } from './valeCloud';
-import { handOverLine, heldTrainerId, holderEncounter, holderFacing, HOLDER_SIGHT } from './heldThings';
+import { heldTrainerId, holderEncounter, holderFacing, HOLDER_SIGHT, stillSays } from './heldThings';
 import { partyOf, trainerMeasure } from './trainerMeasure';
 import { TOLL_BAND } from './trainers';
 
@@ -35,7 +35,7 @@ describe('a thing somebody holds (the missions phone test, 10 Dec 2026)', () => 
         expect(getSpeciesById(speciesId), speciesId).toBeDefined();
         expect(level).toBeGreaterThan(0);
       }
-      for (const line of [holder.says, holder.beaten, holder.handsOver]) {
+      for (const line of [holder.says, holder.again.says, holder.beaten]) {
         expect(line.length).toBeGreaterThan(0);
       }
     }
@@ -55,7 +55,12 @@ describe('a thing somebody holds (the missions phone test, 10 Dec 2026)', () => 
     expect(encounter.trainer.id).toBe(heldTrainerId('errand-champion-belt'));
     expect(encounter.trainer.name).toBe('SORE LOSER RUFUS');
     expect(encounter.trainer.defeatText).toBe(belt.heldBy!.beaten);
-    expect(encounter.trainer.party.map((pokemon) => `${pokemon.base.name} ${pokemon.level}`)).toEqual(['Mankey 7']);
+    expect(encounter.trainer.party.map((pokemon) => `${pokemon.base.name} ${pokemon.level}`)).toEqual(['Mankey 7', 'Mankey 7']);
+    // The one MANKEY, up again with what it has left, and him on the field through it all.
+    const [first, upAgain] = encounter.trainer.party;
+    expect(first.currentHp).toBe(first.maxHp);
+    expect(upAgain.currentHp / upAgain.maxHp).toBeCloseTo(belt.heldBy!.again.health, 1);
+    expect(encounter.trainer).toMatchObject({ frontPic: 'rufus', again: belt.heldBy!.again.says });
     // A fresh party each raid: a fight in one never hurts the next one's.
     const again = holderEncounter('errand-champion-belt', belt.heldBy!, 'greystone-vale', { x: 99, y: 82 }, 'left');
     expect(again.trainer.party[0]).not.toBe(encounter.trainer.party[0]);
@@ -73,8 +78,8 @@ describe('a thing somebody holds (the missions phone test, 10 Dec 2026)', () => 
     expect(holderFacing({ x: 1, y: 1 }, undefined)).toBe('down');
   });
 
-  it('hands it over in his own words, by his name', () => {
-    expect(handOverLine(belt.heldBy!)).toBe('RUFUS: "Fine! Take the dumb belt. It pinches anyway."');
+  it('has nothing new to say for himself after, by his name', () => {
+    expect(stillSays(belt.heldBy!)).toBe('RUFUS: "That one doesn\'t count either!"');
   });
 
   it('is a fight every starter can pay, at the level a team on the twelfth mission leads with', () => {
@@ -124,6 +129,7 @@ describe('the raid out for the CHAMPION BELT', () => {
       if (districtAt('greystone-vale', laid.position)?.name !== 'THE GREY STONES') faults.push(`seed ${seed}: at ${districtAt('greystone-vale', laid.position)?.name}`);
       if (laid.heldBy?.name !== 'SORE LOSER RUFUS') faults.push(`seed ${seed}: lies loose`);
       const holders = plan.trainers.filter((trainer) => trainer.trainer.id === heldTrainerId(laid.id));
+      if (holders[0]?.trainer.party[1]?.currentHp === holders[0]?.trainer.party[1]?.maxHp) faults.push(`seed ${seed}: his MANKEY gets up as good as new`);
       if (holders.length !== 1 || holders[0].position.x !== laid.position.x || holders[0].position.y !== laid.position.y) {
         faults.push(`seed ${seed}: holders ${JSON.stringify(holders.map((holder) => holder.position))} for the belt at ${JSON.stringify(laid.position)}`);
         continue;

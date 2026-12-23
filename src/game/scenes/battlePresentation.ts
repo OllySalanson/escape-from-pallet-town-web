@@ -2085,7 +2085,7 @@ export const eventToMessage = (event: BattleEvent, foe: FoeWord = 'Foe'): string
     case 'catch-disabled':
       return "You can't catch a trainer's POKéMON!";
     case 'enemy-sent-out':
-      return `${event.trainer} sent out ${event.name.toUpperCase()}!`;
+      return event.again === undefined ? `${event.trainer} sent out ${event.name.toUpperCase()}!` : trainerBeatenLine(event.trainer, event.again);
     // Gear says what it did, in the words of the thing it did it to. A player who
     // reads one of these lines once knows the whole rule, which is the bar every
     // piece of gear in the catalogue is held to.

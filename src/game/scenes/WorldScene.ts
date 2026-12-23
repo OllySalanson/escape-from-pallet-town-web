@@ -494,6 +494,8 @@ import { HandedOver } from '../ui/HandedOver';
 import { TalkingFigure } from '../ui/TalkingFigure';
 import { stampsOffTo, TANTRUM } from '../feel/tantrum';
 import { Tantrum } from '../ui/Tantrum';
+import { HIS_MANKEY, standsBeside } from '../feel/hisMankey';
+import { HIS_MANKEY_SHEET, HisMankey } from '../ui/HisMankey';
 import { TheCast } from '../ui/TheCast';
 import { farPlaceAt, type FarPlace } from '../world/farPlaces';
 import { BIRD_GROUND, FLOCKS } from '../feel/flocks';
@@ -644,7 +646,7 @@ import {
   watchingGuard,
   type Guard,
 } from '../world/guards';
-import { handOverLine, heldTrainerId } from '../world/heldThings';
+import { heldTrainerId, stillSays } from '../world/heldThings';
 import { HAND_OVER_ANSWERS, HANDS_IT_OVER, asksFirst, handOverQuestion, whatTheyWant } from '../world/handItOver';
 import { AceAtHeel } from '../world/aceAtHeel';
 import { timeToNearlyWin } from '../world/planetBell';
@@ -1540,6 +1542,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   private flocks: Flocks | null = null;
   /** Whoever held a thing and has been beaten out of it, and what he does about it (`feel/tantrum.ts`). */
   private tantrum: Tantrum | undefined;
+  /** And his own MANKEY, which has it now (`feel/hisMankey.ts`). */
+  private hisMankey: HisMankey | undefined;
   /** The dust a run leaves (`feel/heelPuffs.ts`), how many steps the run is, and how long the player has stood. */
   private heelPuffs: HeelPuffs | null = null;
   private runOfSteps = 0;
@@ -2529,6 +2533,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // The small birds and the dust with them.
     this.flocks = null;
     this.tantrum = undefined;
+    this.hisMankey = undefined;
     this.heelPuffs = null;
     this.runOfSteps = 0;
     this.ownFeet = undefined;
@@ -11924,7 +11929,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       // He has said it. He says it again, into the ground.
       const holder = this.lostToThePlayer()?.heldBy;
       if (holder) {
-        this.dialogBox.showMessages([handOverLine(holder)]);
+        this.dialogBox.showMessages([stillSays(holder)]);
       }
       return;
     }
@@ -12701,8 +12706,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   }
 
   /**
-   * Back from beating whoever held a thing on this map: he hands it over, in
-   * his own words, and it goes into the pack as if found - the pack making
+   * Back from beating whoever held a thing on this map: his own MANKEY throws it
+   * over (`feel/hisMankey.ts`), and it goes into the pack as if found - the pack making
    * room for it as for any errand's thing. Asked every frame until the box is
    * free (`update`), as a guard's line is; taken once, it is never asked again,
    * so a reload after the fight hands it over then.
@@ -12714,13 +12719,21 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     const loot = this.lootForCurrentMap().find(
       (piece) => piece.heldBy !== undefined && !this.collectedLootIds.has(piece.id) && this.defeatedTrainerIds.has(heldTrainerId(piece.id)),
     );
-    if (!loot?.heldBy) {
+    // It is seen over his MANKEY's head first, and it is there to be thrown.
+    if (!loot || this.hisMankey?.gives === false) {
       return;
     }
     const lines = this.collectLootHere(loot, false, true);
-    if (lines !== null) {
-      this.dialogBox.showMessages([handOverLine(loot.heldBy), ...lines]);
+    if (lines === null) {
+      return;
     }
+    if (this.hisMankey && this.collectedLootIds.has(loot.id)) {
+      const { x, y } = this.hisMankey.hands;
+      const from = { x: x / TILE_SIZE - 0.5, y: (y - 4) / TILE_SIZE };
+      this.toHoldUp = this.toHoldUp.map((each) => (each.itemId === loot.itemId ? { ...each, from } : each));
+      this.hisMankey.give();
+    }
+    this.dialogBox.showMessages([...lines]);
   }
 
   /** What somebody on this map held and has been beaten for, handed over yet or not. */
@@ -12789,6 +12802,13 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         still: this.reducedMotion,
         kicks: (off, to) => this.kickGround(off, to),
       });
+      const beside = HIS_MANKEY && this.textures?.exists(HIS_MANKEY_SHEET)
+        ? standsBeside(from, this.currentTile, at, (tile) => this.collisionData[tile.y]?.[tile.x] === false && !this.isBlocked(tile))
+        : undefined;
+      if (beside) {
+        const given = this.collectedLootIds.has(lost.id);
+        this.hisMankey = new HisMankey(this, beside, this.tantrum, { belt: given ? null : iconTextureKey(itemIconName(lost.itemId)), still: this.reducedMotion });
+      }
     }
   }
 
@@ -12804,6 +12824,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     }
     const { x, y } = this.currentTile;
     this.tantrum.update(deltaMs, Math.hypot(this.tantrum.tile.x - x, this.tantrum.tile.y - y) <= TANTRUM_HEARD);
+    this.hisMankey?.update(deltaMs, this.dialogBox.visible);
   }
 
   /** The player stands within a guard's reach: it comes at them. */
@@ -15923,6 +15944,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.standoffWatch = undefined;
     this.tantrum?.destroy();
     this.tantrum = undefined;
+    this.hisMankey?.destroy();
+    this.hisMankey = undefined;
     this.npcSprites.clear();
     this.npcAppearances.clear();
     this.birdsAloft = undefined;

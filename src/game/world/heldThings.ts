@@ -1,6 +1,7 @@
 import type { Direction, GridPosition } from '../movement/gridMovement';
 import { Pokemon } from '../pokemon';
 import { getSpeciesById } from '../pokemon/species';
+import type { TrainerFrontPicId } from '../pokemon/battle/trainerFrontPics';
 import type { CastCharacterDesignId } from './characterDesigns';
 import type { WorldMapId } from '../worldMap';
 import type { RunTrainerEncounter } from './trainers';
@@ -14,8 +15,9 @@ import type { RunTrainerEncounter } from './trainers';
  * the ground there with nobody near it (the missions phone test, 10 Dec 2026).
  * Now he is there, holding it: the compass points at him as it pointed at the
  * belt, he sees anybody who comes at him along his look as any trainer does,
- * and whoever beats him has it from him, said in his own sulky words
- * (`WorldScene.handOverHeldThing`). The pack makes room for it as it does for
+ * and whoever beats him has it - though not from him. He will not have it that he
+ * lost, so his own MANKEY takes it off him and hands it over
+ * (`feel/rufusRefuses.ts`, `feel/hisMankey.ts`, `WorldScene.handOverHeldThing`). The pack makes room for it as it does for
  * any errand's thing found on the ground.
  *
  * He is seated by the raid as the thing is, a fresh tile of its place every
@@ -30,12 +32,17 @@ export interface LootHolder {
   readonly look: CastCharacterDesignId;
   /** His Pokémon, by species id and level. */
   readonly party: readonly (readonly [speciesId: string, level: number])[];
+  /** His picture, stood on the field as he challenges and through the fight. */
+  readonly pic: TrainerFrontPicId;
+  /**
+   * What he says once they are all down, and that did not count: the last of them gets
+   * up again, there and then, with this share of its health (`TrainerBattle.again`).
+   */
+  readonly again: { readonly says: string; readonly health: number };
   /** Said as he comes at the player, or is spoken to. */
   readonly says: string;
   /** Said in the fight as he loses it. */
   readonly beaten: string;
-  /** Said as he hands the thing over, after the fight. */
-  readonly handsOver: string;
 }
 
 /** How far down his look he sees somebody coming, in tiles. */
@@ -52,9 +59,17 @@ export function holderCalled(holder: Pick<LootHolder, 'name'>): string {
   return words[words.length - 1];
 }
 
-/** His last words, at the hand-over: in his own voice, as a person speaks in a box. */
-export function handOverLine(holder: Pick<LootHolder, 'name' | 'handsOver'>): string {
-  return `${holderCalled(holder)}: "${holder.handsOver}"`;
+/** What he has to say for himself once it is gone: the same again, in his own voice, as a person speaks in a box. */
+export function stillSays(holder: Pick<LootHolder, 'name' | 'beaten'>): string {
+  return `${holderCalled(holder)}: "${holder.beaten}"`;
+}
+
+/** His Pokémon, and the last of them once more, as it is when it gets up. */
+function partyOfHis({ party, again }: Pick<LootHolder, 'party' | 'again'>): readonly Pokemon[] {
+  const made = [...party, party[party.length - 1]].map(([speciesId, level]) => new Pokemon(getSpeciesById(speciesId)!, level));
+  const upAgain = made[made.length - 1];
+  upAgain.currentHp = Math.max(1, Math.round(upAgain.maxHp * again.health));
+  return made;
 }
 
 const STEPS: Readonly<Record<Direction, GridPosition>> = {
@@ -108,7 +123,9 @@ export function holderEncounter(
     trainer: {
       id: heldTrainerId(lootId),
       name: holder.name,
-      party: holder.party.map(([speciesId, level]) => new Pokemon(getSpeciesById(speciesId)!, level)),
+      party: partyOfHis(holder),
+      frontPic: holder.pic,
+      again: holder.again.says,
       defeatText: holder.beaten,
     },
   };
