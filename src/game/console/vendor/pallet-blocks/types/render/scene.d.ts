@@ -1,12 +1,11 @@
 import { type Game } from '../core/game';
 import { type PieceKind } from '../core/pieces';
 import type { Banner } from '../app/callouts';
-import type { ScoreEntry } from '../app/highScores';
-import { type Screen } from '../app/screens';
+import { type ScoreEntry } from '../app/highScores';
+import { type PlayedWith, type Screen } from '../app/screens';
+import { type Layout, type Rect } from './layout';
+import { type Target } from './targets';
 import type { PixelFont } from './pixelFont';
-/** The game's own resolution. It is drawn at this size and scaled up by whole pixels. */
-export declare const SCREEN_WIDTH = 256;
-export declare const SCREEN_HEIGHT = 208;
 /** How far below the top of the field a board row is drawn, or null for a buffer row out of sight. */
 export declare function rowOffset(boardY: number): number | null;
 /**
@@ -21,6 +20,24 @@ export declare function topRowShown(screen: Screen): number;
  * at the board or a free moment to plan the queue.
  */
 export declare function piecesShown(screen: Screen): boolean;
+/** The windows of the levels and, for a game that has them, the heights: centred on the screen together. */
+export declare function gridBoxes(layout: Layout, withHeights: boolean): {
+    levels: Rect;
+    heights: Rect | null;
+};
+/** Where a number stands in a grid of `columns` in a window. Neighbours share the line between them. */
+export declare function gridCell(box: Rect, columns: number, at: number, cellWidth: number): Rect;
+/** The smoke about a rocket's pad: how far each puff is from its middle, how big it is, and which of three shades. */
+export declare function smokePuffs(elapsedMs: number): readonly {
+    readonly x: number;
+    readonly y: number;
+    readonly radius: number;
+    readonly tone: number;
+}[];
+/** What the results say of a game. One with an end to reach says how high it began, and how it went. */
+export declare function resultStats(game: Pick<Game, 'rules' | 'won' | 'score' | 'level' | 'height' | 'linesShown'>): readonly (readonly [string, string])[];
+/** How A-TYPE's and B-TYPE's full rows look `elapsedMs` into the stop: solid and back, three times over, and then gone. */
+export declare function flashingRows(elapsedMs: number): 'blocks' | 'solid' | 'gone';
 /** How long a callout stays up. */
 export declare const CALLOUT_MS = 1800;
 /**
@@ -58,22 +75,35 @@ export interface MenuItem {
     readonly label: string;
     readonly value?: string;
 }
+export interface RoundWins {
+    readonly you: number;
+    readonly blue: number;
+}
 /** Everything the renderer needs to draw one frame. */
 export interface SceneState {
     readonly screen: Screen;
     readonly game: Game | null;
+    /** The other player, in a game for two: how high he is, and the rounds each has won. */
+    readonly against: {
+        readonly height: number;
+        readonly wins: RoundWins;
+    } | null;
     readonly nowMs: number;
     /** The clock callouts, banners, flashes and trails are timed by; it stands still while paused. */
     readonly effectsMs: number;
     readonly muted: boolean;
     /** Whether the game has keyboard focus. Without it, keys go to the host page. */
     readonly focused: boolean;
-    /** Played by a host's touch pad: the help bar names its buttons, and a name is spelt with the d-pad. */
-    readonly touch: boolean;
+    /** The help bar names what there is to press. A pad's d-pad spells a name, and fingers have buttons drawn for them. */
+    readonly playedWith: PlayedWith;
+    /** Whether everything behind the pieces and the windows is white: four rows flash (`FourRowsFlash`). */
+    readonly white: boolean;
     readonly playerName: string | null;
     readonly titleItems: readonly MenuItem[];
     readonly best: number;
     readonly table: readonly ScoreEntry[];
+    /** The game chosen is the one for two, which keeps no scores: the title has the two of them instead. */
+    readonly forTwo: boolean;
     readonly tableTitle: string;
     /** Row of `table` to pick out, or -1. */
     readonly highlight: number;
@@ -87,12 +117,34 @@ export interface SceneState {
 export declare class SceneRenderer {
     private readonly ctx;
     private readonly font;
+    /** Where everything goes. The canvas is to be this size. */
+    layout: Layout;
+    /** What there is to tap in the picture last drawn. */
+    private targets;
     constructor(ctx: CanvasRenderingContext2D, font: PixelFont);
+    /** What a tap at a place on the screen, in its own pixels, is on. */
+    targetAt(x: number, y: number): Target | null;
+    /** Where a thing to tap was last drawn. */
+    placeOf(kind: Target['kind']): Rect | null;
     draw(state: SceneState): void;
     private backdrop;
     private titleBar;
     private helpBar;
     private playfield;
+    /** HOLD's window or NEXT's. One too narrow for its name has it over the top. */
+    private sideWindow;
+    /**
+     * Along the top, where there is no room at the sides: the lines, the score
+     * and the level, and under the score the best one, or what the last rows
+     * were worth.
+     */
+    private numbers;
+    /** The rounds each has won, where the best score is in a game for one. */
+    private rounds;
+    /** Beside the well, a mark for each row the other player's stack is high. */
+    private marks;
+    /** While a new level is announced its number flashes: the speed has just gone up. */
+    private levelLit;
     private stats;
     private callout;
     private well;
@@ -102,18 +154,39 @@ export declare class SceneRenderer {
     /** A cleared row wipes out from the middle, flashing as it goes. */
     private clearingCell;
     private dropTrail;
-    /** One 8x8 block: lit top-left edge, shaded bottom-right edge, a glint in the corner. */
+    /** One block, 8x8 in the well: lit top-left edge, shaded bottom-right edge, a glint in the corner. */
     private block;
     /** Where the piece will land: its outline, in its own colour. */
     private ghost;
-    /** A piece centred in a slot of a side window, as it looks when it spawns. */
+    /** A piece centred in a slot of a side window, `down` from its first, as it looks when it spawns. */
     private previewPiece;
     private pauseMenu;
     private nameEntry;
     /** A solid arrow five pixels by three, its point at (`x`, `tipY`), facing up (`-1`) or down (`1`). */
     private spellArrow;
+    /** A great score's rocket: it smokes on its pad under the stars, lights its engine and goes. */
+    private rocketShow;
+    /** The tower beside a rocket: two posts and the cross-pieces between them. */
+    private launchTower;
+    private disc;
+    /** A game won: what it cleared is counted up, one kind at a time, and the drops last. */
+    private tally;
     private results;
+    /** PLAY AGAIN and TITLE, along the foot of a window. */
+    private resultItems;
     private titleScreen;
+    /** The levels, in two rows of five, and the heights in two of three, over the best scores of what is chosen. */
+    private levelsScreen;
+    /** A height for each of the two, and how fast BLUE is. */
+    private twoPlayerScreen;
+    /** A round for two is over: the winner jumps for joy and the loser hangs his head, over the rounds each has. */
+    private roundOver;
+    /** The two of them, where a game for one has its scores. */
+    private pair;
+    /** A picture made of letters, a pixel to each. */
+    private picture;
+    /** What there is to choose from in a window, numbers from 0 unless `label` says what. The one chosen blinks while the keys are on this grid. */
+    private grid;
     /** Pieces drifting down behind the title, in the backdrop's own blues. */
     private fallingDecor;
     private menu;
@@ -125,6 +198,7 @@ export declare class SceneRenderer {
     private divider;
     /** Darkens everything drawn so far, for a window that sits over the game. */
     private shade;
+    private fitted;
     private text;
 }
 /** Scores with thin separators, as the handheld games print money. */
@@ -187,13 +261,18 @@ export declare function tableRows(table: readonly ScoreEntry[], highlight: numbe
  * The BEST box. While a game is on, its score counts as soon as it passes the
  * best. Once the results are up, the score has been saved or skipped, so the
  * box shows the top of the table the player can see, not a score Esc threw away.
+ * Nor does it give a score away that is still being counted.
  */
 export declare function bestShown(screen: Screen, best: number, score: number): number;
 /** Minutes and seconds. */
 export declare function formatTime(ms: number): string;
 /**
  * What the help bar says. Without focus no key reaches the game, so it says how
- * to get it back. Played by touch (`touch`), it names the pad's buttons, never
- * a key the player does not have.
+ * to get it back. Played with a pad it names the pad's buttons, and with fingers
+ * what they do, never a key the player does not have.
  */
-export declare function helpFor(screen: Screen, nowMs: number, focused: boolean, touch?: boolean): string;
+export declare function helpFor(screen: Screen, nowMs: number, focused: boolean, playedWith?: PlayedWith): string;
+/** The help, or as much of it at a time as fits, a part or more to a page, each page in its turn. */
+export declare function hintShown(hint: string, nowMs: number, fits: (text: string) => boolean): string;
+/** The button in the title bar for a player with only fingers, who has no key to pause or go back with. */
+export declare function barButton(screen: Screen): string | null;

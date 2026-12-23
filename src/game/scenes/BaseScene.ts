@@ -12356,10 +12356,13 @@ export class BaseScene extends Phaser.Scene {
     const place = this.place.room?.room.id ?? 'yard';
     const reaction = partnerReaction(partner.pokemon, place, Math.random());
     partner.lookAtPlayer();
-    if (reaction.hops) {
-      partner.hop();
+    // Its trick for them, and then how it is over its head: or a hop, where it has no time for one.
+    if (!reaction.hops || !partner.showOff(reaction.emote)) {
+      if (reaction.hops) {
+        partner.hop();
+      }
+      partner.showBubble(reaction.emote);
     }
-    partner.showBubble(reaction.emote);
     this.player.stop();
     this.player.setFrame(getIdleFrame(this.facing));
     this.say([reaction.line], [partner.place.tile]);
