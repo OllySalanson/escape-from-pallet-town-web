@@ -183,20 +183,18 @@ const fits = async (tab, when) => {
     const foot = of(document.querySelector('.friend-room .kit-foot'));
     for (const el of document.querySelectorAll('.friend-room .friend-block > b')) {
       if (!el.innerText.trim()) continue;
-      // The letter itself and not its line, which is taller than the block: a capital stands on
-      // the line's foot, found by standing something with no height beside it, and is as tall as the face makes it.
-      const line = document.createRange(); line.selectNodeContents(el);
+      // The letter itself and not its line, which is taller than the block: a line is as tall as the
+      // face's own rise and fall, and a capital stands on where the two meet.
+      const line = document.createRange(); line.selectNodeContents(el.querySelector('i') ?? el);
       const [round, block] = [line.getBoundingClientRect(), of(el.parentElement)];
-      const letter = el.querySelector('i') ?? el;
-      const stood = letter.appendChild(Object.assign(document.createElement('span'), { style: 'display:inline-block;width:0;height:0' }));
-      const bottom = of(stood).bottom;
-      stood.remove();
       const drawn = document.createElement('canvas').getContext('2d');
-      const style = getComputedStyle(letter);
+      const style = getComputedStyle(line.startContainer);
       drawn.font = style.fontSize + ' ' + style.fontFamily;
-      const tall = drawn.measureText(el.innerText).actualBoundingBoxAscent * (Number(style.scale) || 1);
-      const said = { left: round.left, right: round.right, width: round.width, top: bottom - tall, bottom };
-      if (said.width && (said.left < block.left || said.right > block.right || said.top < block.top || said.bottom > block.bottom + 1)) faults.push(el.innerText + ' is over the edge of its block');
+      const face = drawn.measureText(el.innerText);
+      const by = round.height / (face.fontBoundingBoxAscent + face.fontBoundingBoxDescent);
+      const bottom = round.top + face.fontBoundingBoxAscent * by;
+      const said = { left: round.left, right: round.right, width: round.width, top: bottom - face.actualBoundingBoxAscent * by, bottom };
+      if (said.width && (said.left < block.left || said.right > block.right || said.top < block.top || said.bottom > block.bottom + 1)) faults.push(el.innerText + ' is over the edge of its block: ' + JSON.stringify([said, block].map(({ left, top, right, bottom }) => [left, top, right, bottom].map(Math.round))));
       if (said.width && Math.abs(said.left + said.right - block.left - block.right) > 8) faults.push(el.innerText + ' is not in the middle of its block');
     }
     const names = [...document.querySelectorAll('.friend-room .friend-name')];
