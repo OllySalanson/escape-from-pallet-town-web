@@ -319,18 +319,20 @@ export const HUNTER_RIVALS: readonly OrdinaryHunterRival[] = [
     // Her FireRed Arbok's Ekans, then poison and ghosts: the Gastly late,
     // because a Ghost is no fight for a team whose Pokemon only Tackle.
     escorts: ['ekans', 'koffing', 'grimer', 'gastly', 'venonat'],
-    // ZUBAT and an EKANS were six turns of the same button. Her ZUBAT opens on
-    // CONFUSE RAY, which never misses, and from there the partner hits itself
-    // every other time it is told to fight. Calling a Pokemon back clears its
-    // head: PIDGEY goes out, and the partner comes in again as good as new.
-    // One ray, because a second would catch PIDGEY. LEECH LIFE behind it and
-    // not ASTONISH, a Ghost's move that cannot touch PIDGEY: that is LORELEI's
-    // answer. Held to under a third of the partner's level, because the
-    // partner is the one doing the damage. Measured over 240 fights a starter
-    // at Lv 7 to 9: the first move all through wins every one, in 3.4, 2.8 and
-    // 3.4 turns for BULBASAUR, CHARMANDER and SQUIRTLE, from 6.8, 5.4 and 6.8,
-    // and the partner is down at the end of one in ten; calling it back, none.
-    firstMeeting: { species: 'zubat', opens: ['confuse-ray'], then: ['leech-life'], most: 0.3 },
+    // ZUBAT and an EKANS were six turns of the same button. Now one ZUBAT
+    // drains a little and then uses CONFUSE RAY, which never misses, and from
+    // there the partner hits itself every other time it is told to fight.
+    // Calling a Pokemon back clears its head: PIDGEY goes out, and the partner
+    // comes in again as good as new. One ray, because a second would catch
+    // PIDGEY; LEECH LIFE and not ASTONISH, a Ghost's move that cannot touch
+    // PIDGEY, because that is LORELEI's answer. The ray is second and not
+    // first, because a muddle at the start of a fight has time to run: the
+    // longest fights were 10 turns with it first, and are 6. Measured over 240
+    // fights a starter at Lv 7 to 9: the first move all through wins every one,
+    // in 3.8, 3.1 and 3.8 turns for BULBASAUR, CHARMANDER and SQUIRTLE, from
+    // 6.8, 5.4 and 6.8, with 44, 58 and 47% of the partner's health left;
+    // calling it back costs a turn and leaves 74, 76 and 64%.
+    firstMeeting: { species: 'zubat', opens: ['leech-life', 'confuse-ray'], then: ['leech-life'], most: 0.5 },
     caught: ['AGATHA: "Hehehe! Is that pack for me? How kind!"', 'AGATHA: "That old duff OAK sent you out here alone? Hah!"'],
     lateCaught: ['AGATHA: "Hehehe! Out of time, child. Now you meet my nasty ones."', 'AGATHA: "Should\'ve gone home when the clock said so!"'],
     caughtAgain: ['AGATHA: "There you are, child! I wasn\'t finished. Hehehe!"'],
