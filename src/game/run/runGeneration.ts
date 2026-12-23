@@ -593,6 +593,8 @@ export interface HunterTuning {
    * save with no partner chosen.
    */
   readonly rivalStarter?: string;
+  /** The save's first turn round the five, when a hunter may bring something of their own to it (`HunterRival.firstTurn`). */
+  readonly firstTurn?: true;
 }
 
 export interface RunPlan {

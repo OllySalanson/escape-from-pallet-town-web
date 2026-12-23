@@ -65,6 +65,8 @@ export interface HunterThreat {
   readonly hard?: { readonly rival: HunterRivalId; readonly openingTeam: readonly HunterTeamMember[] };
   /** BLUE's own starter, carried into the raid's tuning for his best team (`HunterTuning.rivalStarter`). */
   readonly rivalStarter?: string;
+  /** The save's first turn round the five (`HunterTuning.firstTurn`). */
+  readonly firstTurn?: true;
   /**
    * Rungs the raid's contract added. It is the whole of `tierOffset` now: the
    * party no longer climbs the ladder, because the hunter's levels are read off
@@ -97,6 +99,8 @@ export function hunterThreatFor(
   hard?: HunterRivalId,
   /** BLUE's own starter, which leads his best team (`HunterTuning.rivalStarter`). */
   rivalStarter?: string,
+  /** The save's first turn round the five (`isFirstTurnRound`). */
+  firstTurn = false,
 ): HunterThreat {
   // The hunter's lead answers the party's strongest that can fight (the first
   // of them, at a tie), whoever walks in front (`hunterTeamFor`).
@@ -109,11 +113,12 @@ export function hunterThreatFor(
     rival,
     tierOffset,
     openingTier,
-    openingTeam: hunterTeamFor(openingTier, party, rival),
+    openingTeam: hunterTeamFor(openingTier, party, rival, undefined, firstTurn),
     arrivesSoonerMs: tierOffset * HUNTER_ARRIVAL_LEAD_PER_TIER_MS,
     ...(lead === undefined ? {} : { matchedTo: { name: lead.name, level: lead.level } }),
     ...(hard === undefined ? {} : { hard: { rival: hard, openingTeam: hunterTeamFor(hunterTiersFor(hard)[tierOffset], party, hard) } }),
     ...(rivalStarter === undefined ? {} : { rivalStarter }),
+    ...(firstTurn ? { firstTurn } : {}),
     contractTiers: tierOffset,
   };
 }
@@ -127,5 +132,6 @@ export function applyHunterThreat(tuning: HunterTuning, threat: HunterThreat): H
     rivalId: threat.rival,
     ...(threat.hard ? { hardRivalId: threat.hard.rival } : {}),
     ...(threat.rivalStarter ? { rivalStarter: threat.rivalStarter } : {}),
+    ...(threat.firstTurn ? { firstTurn: threat.firstTurn } : {}),
   };
 }
