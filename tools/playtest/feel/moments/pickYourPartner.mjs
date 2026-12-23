@@ -22,7 +22,8 @@ export default async ({ page, GAME, film, sceneIs, wait, until, press }) => {
     await film(ms, keys);
     at += ms;
   };
-  /** Holds a way until the player stands where they were going. */
+  /** Holds a way until the player is on the last step to where they were going. */
+  const going = '(b.targetTile ?? b.currentTile)';
   const walk = async (key, there) => {
     await page.keyDown(key);
     for (let guard = 0; guard < 60 && !(await base(there)); guard += 1) await run(30);
@@ -39,18 +40,18 @@ export default async ({ page, GAME, film, sceneIs, wait, until, press }) => {
 
   await run(STRAIGHT ? 30 : 600);
   const set = at;
-  await walk('ArrowUp', 'b.currentTile.y <= 53');
+  await walk('ArrowUp', `${going}.y <= 53`);
   if (!STRAIGHT) {
     await run(Number(LOOKS));
     console.log(`up the runner, out is ${await out()}`);
     for (const [key, who] of [['ArrowRight', 'squirtle'], ['ArrowLeft', 'charmander'], ['ArrowLeft', 'bulbasaur']]) {
-      await walk(key, `b.currentTile.x === ${COLUMNS[who]}`);
+      await walk(key, `${going}.x === ${COLUMNS[who]}`);
       await run(who === 'charmander' ? 420 : Number(LOOKS));
       console.log(`along to ${who}, out is ${await out()}`);
     }
     if (BY !== 'thumb') {
       for (let guard = 0; guard < 4 && (await base('b.currentTile.x')) !== COLUMNS[WHO]; guard += 1) {
-        await walk((await base('b.currentTile.x')) < COLUMNS[WHO] ? 'ArrowRight' : 'ArrowLeft', `b.currentTile.x === ${COLUMNS[WHO]}`);
+        await walk((await base('b.currentTile.x')) < COLUMNS[WHO] ? 'ArrowRight' : 'ArrowLeft', `${going}.x === ${COLUMNS[WHO]}`);
       }
     }
   }

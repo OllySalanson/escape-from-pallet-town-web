@@ -183,11 +183,21 @@ try {
     at = await lab(page);
     expectThat(feedback && at.tile.x === 35, `${window.name}: FEEDBACK opens over the rail and walking carries on after it (${JSON.stringify(at)})`);
 
-    // Nobody leaves without a partner, and nothing else opens without a game.
-    await walkTo(page, 35, 73);
-    await tap(page, 'ArrowDown');
+    // Held along the rail, the key stops at SQUIRTLE and not round OAK.
+    await page.keyDown('ArrowRight');
+    await sleep(2000);
+    await page.keyUp('ArrowRight');
+    await sleep(300);
     at = await lab(page);
-    expectThat(at.room === 'raid-arena' && at.reading, `${window.name}: down off the hall's mat, Oak calls them back (${JSON.stringify(at)})`);
+    expectThat(at.preview === 'squirtle' && at.tile.x === 36 && at.tile.y === 53, `${window.name}: a key held along the rail stops at the last of them (${JSON.stringify(at)})`);
+
+    // Nobody leaves without a partner, and nothing else opens without a game.
+    await walkTo(page, 35, 64);
+    await page.keyDown('ArrowDown');
+    await page.waitFor(`${GAME}.scene.getScene('base').dialogBox.visible`, { timeoutMs: 20_000, what: 'Oak calling them back' });
+    await page.keyUp('ArrowDown');
+    at = await lab(page);
+    expectThat(at.room === 'raid-arena' && at.reading, `${window.name}: down at the great doors, Oak calls them back (${JSON.stringify(at)})`);
     await page.screenshot(join(out, `${window.name}-06-dont-go-away.png`));
     await readThrough(page);
     await tap(page, 'KeyO', 300);

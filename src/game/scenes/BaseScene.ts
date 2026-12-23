@@ -3506,6 +3506,10 @@ export class BaseScene extends Phaser.Scene {
       (keeper !== undefined && sameTile(keeper, tile)) ||
       this.rivalOn(tile) ||
       this.leaderOn(tile) !== undefined ||
+      // The three there are to choose from, and OAK beside them: held along the rail to SQUIRTLE, a key went
+      // on round him and a step back from it, and there was SQUIRTLE gone again (23 Dec 2026).
+      (this.choosing && ballAt(tile) !== null) ||
+      (this.place.room?.people ?? []).some((person) => sameTile(person.tile, tile)) ||
       this.walkers.some((walker) => walker.holds(tile))
     );
   }
@@ -12127,9 +12131,10 @@ export class BaseScene extends Phaser.Scene {
             ? 'heart'
             : 'happy'
         : null;
-    // Just chosen at the rail, it is in the ball Oak handed over, and comes out of it (`sendOutPartner`).
+    // Just chosen at the rail, it is on its way up at the player (`sendOutPartner`). That is hello enough: its
+    // smile stood over one of the two on the sill watching it.
     if (data.chose && data.heldView) {
-      this.partnerInBall = { place, greeting };
+      this.partnerInBall = { place, greeting: null };
       return;
     }
     // Home from a raid the house has the floor, and the chirp would talk over it.
