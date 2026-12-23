@@ -24,6 +24,7 @@ mkdirSync(out, { recursive: true });
 const LAPTOP = { width: 1280, height: 720, deviceScaleFactor: 1, mobile: false, touch: false };
 
 let failed = false;
+let jo = null;
 const check = (ok, what) => {
   console.log(`${ok ? 'ok   ' : 'FAULT'} ${what}`);
   failed ||= !ok;
@@ -43,9 +44,9 @@ try {
     await tab.tap(code);
     await sleep(220);
   };
-  const toTheBoard = async (tab) => {
+  const toTheBoard = async (tab, opens = () => press(tab, 'Space')) => {
     await walkIntoBase(tab, 'raid-arena', { hallOnly: true, press: (code) => press(tab, code) });
-    await openFriendRoom(tab, { press: (code) => press(tab, code) });
+    await openFriendRoom(tab, { press: (code) => (code === 'Space' ? opens() : press(tab, code)) });
   };
   const members = (tab, code) => tab.evaluate(`(JSON.parse(localStorage.getItem('eptw-raid-rooms-local') ?? '{}')[${JSON.stringify(code)}]?.members ?? []).includes(sessionStorage.getItem('eptw-harbour-local-id'))`);
   /** The buttons along the foot from the left, a green one in stars: the green one is what ENTER does. */
@@ -72,16 +73,18 @@ try {
   await openFriendRoom(sam, { press: (key) => press(sam, key) });
   check((await sam.waitFor(FRIEND_ROOM_CODE, { what: 'the code again' })) === code, 'and it is there on the blocks to go back to');
 
-  const jo = await open('JO', DEVICES[phone]);
+  jo = await open('JO', DEVICES[phone]);
   await continueGame(jo, press);
-  await walkIntoBase(jo, 'raid-arena', { hallOnly: true, press: (key) => press(jo, key) });
-  // A finger puts the pad back after the keys that walked here, and the big OK is on it.
-  await jo.send('Page.bringToFront');
-  await touchTap(jo, 6, 6);
-  await sleep(400);
-  const ok = await jo.waitFor(`(() => { const box = document.querySelector('[data-key="Space"]')?.getBoundingClientRect(); return box?.width > 0 ? { x: box.x + box.width / 2, y: box.y + box.height / 2 } : null; })()`, { what: 'the big OK' });
-  await jo.evaluate(`(${GAME}.scene.getScene('base').askAtTheFriendBoard(), true)`);
-  await jo.waitFor(FRIEND_ROOM_UP, { what: 'the board' });
+  // Up to the board on the keys, and then by hand, as JO has no keys: a finger puts the
+  // pad back, and the big OK on it is what opens the board JO is stood at.
+  let ok = null;
+  const thumb = async () => {
+    await touchTap(jo, 6, 6);
+    await sleep(400);
+    ok = await jo.waitFor(`(() => { const box = document.querySelector('[data-key="Space"]')?.getBoundingClientRect(); return box?.width > 0 ? { x: box.x + box.width / 2, y: box.y + box.height / 2 } : null; })()`, { what: 'the big OK' });
+    await touchTap(jo, ok.x, ok.y);
+  };
+  await toTheBoard(jo, thumb);
   await sleep(400);
   // Typed where the finger is, as a person does it; the fourth letter sends it.
   await touchTap(jo, ...(await centreOf(jo, '.friend-line')));
@@ -116,6 +119,8 @@ try {
 } catch (error) {
   console.log(`FAULT ${error.stack}`);
   failed = true;
+  await jo?.screenshot(`${out}/jo-when-it-stopped.png`).catch(() => {});
+  console.log(await jo?.evaluate(`JSON.stringify(window.__escapeFromPalletTownGame__.scene.getScene('base').describeForTest?.() ?? null)`).catch(() => ''));
 } finally {
   await browser.close();
 }
