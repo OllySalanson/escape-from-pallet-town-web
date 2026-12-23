@@ -325,16 +325,16 @@ export const HUNTER_RIVALS: readonly OrdinaryHunterRival[] = [
     // there the partner hits itself every other time it is told to fight.
     // Calling a Pokemon back clears its head: PIDGEY goes out, and the partner
     // comes in again as good as new. One ray, because a second would catch
-    // PIDGEY; LEECH LIFE and not ASTONISH, a Ghost's move that cannot touch
-    // PIDGEY, because that is LORELEI's answer. The ray is second and not
-    // first, because a muddle at the start of a fight has time to run, and it
-    // is held to two fifths of the partner's level and not half, because at half
-    // it drains back what it loses: either way the slowest fights grew. Measured
-    // over 900 fights a starter at Lv 7 to 9: the first move all through wins
-    // every one, in 3.7, 2.3 and 3.7 turns for BULBASAUR, CHARMANDER and
-    // SQUIRTLE, from 6.8, 5.4 and 6.8, with 51, 72 and 52% of the partner's
-    // health left; calling it back leaves 73, 76 and 63%, and it never faints.
-    firstMeeting: { species: 'zubat', opens: ['leech-life', 'confuse-ray'], then: ['quick-attack'], most: 0.4 },
+    // PIDGEY, and second and not first, because a muddle at the start of a
+    // fight has time to run. BITE after it: with LEECH LIFE it heals while the
+    // partner hits itself, and the unluckiest fights outlasted today's; ASTONISH
+    // cannot touch PIDGEY, which is LORELEI's answer. Two fifths of the
+    // partner's level, as BRUNO's is. Measured over 1,200 fights a starter at Lv
+    // 7 to 9: the first move all through wins 99, 100 and 99 in a hundred for
+    // BULBASAUR, CHARMANDER and SQUIRTLE, from 100, in 3.7, 2.3 and 3.7 turns
+    // from 6.9, 5.4 and 6.9, with 50, 71 and 52% of the partner's health left;
+    // calling it back leaves 73, 76 and 64%, and it never faints.
+    firstMeeting: { species: 'zubat', opens: ['leech-life', 'confuse-ray'], then: ['bite'], most: 0.4 },
     caught: ['AGATHA: "Hehehe! Is that pack for me? How kind!"', 'AGATHA: "That old duff OAK sent you out here alone? Hah!"'],
     lateCaught: ['AGATHA: "Hehehe! Out of time, child. Now you meet my nasty ones."', 'AGATHA: "Should\'ve gone home when the clock said so!"'],
     caughtAgain: ['AGATHA: "There you are, child! I wasn\'t finished. Hehehe!"'],
