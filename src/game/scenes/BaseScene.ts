@@ -3559,14 +3559,17 @@ export class BaseScene extends Phaser.Scene {
     flowAcrossABout = null;
     flow.packSomebodyIfBenchEmpty();
     const held = heldRoomMapId();
+    // With a friend it opens where it would alone, as long as that is on the
+    // room's map: nearest the mission, for one on a mission, which is where
+    // everybody else in the room then opens too (`landWithFriends`).
+    const opens = acrossABout ? flow.insertionId : landingToOpenOn({ game, flow, picks: {} }, lastLandedBy);
+    const ways = held ? offeredInsertions(game.raidProgress).filter(({ mapId }) => mapId === held) : [];
+    const there = ways.find(({ id }) => id === opens)?.id ?? ways[0]?.id ?? opens;
+    if (there !== flow.insertionId) {
+      flow.chooseInsertion(there);
+    }
     if (held) {
-      const there = offeredInsertions(game.raidProgress).find((insertion) => insertion.mapId === held);
-      if (there) {
-        flow.chooseInsertion(there.id);
-      }
       friendRoom()?.atLab();
-    } else if (!acrossABout) {
-      flow.chooseInsertion(landingToOpenOn({ game, flow, picks: {} }, lastLandedBy));
     }
     this.kit = {
       game,
