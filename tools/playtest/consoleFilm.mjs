@@ -74,8 +74,9 @@ try {
   if (phone) {
     // What is filmed is the tab's window, which opens at its own size: it has to
     // hold the whole phone, and the film is cut to the phone out of its corner.
+    // Its bounds are in the screen's own dots.
     const { windowId } = await page.send('Browser.getWindowForTarget');
-    await page.send('Browser.setWindowBounds', { windowId, bounds: { width: 600, height: window.height + 200 } });
+    await page.send('Browser.setWindowBounds', { windowId, bounds: { width: 600 * sharp, height: (window.height + 200) * sharp } });
     await emulateDevice(page, device);
   } else {
     await page.send('Emulation.setDeviceMetricsOverride', { ...window, deviceScaleFactor: 1, mobile: false });
@@ -244,8 +245,11 @@ try {
   const seconds = frames.at(-1).at - frames[0].at;
   console.log(`${frames.length} pictures in ${seconds.toFixed(1)}s`);
   const made = spawnSync('ffmpeg', ['-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', 'frames.txt', '-itsoffset', (soundFrom - frames[0].at).toFixed(3), '-i', 'sound.webm',
-    '-vf', `fps=30,crop=${window.width * sharp}:${window.height * sharp}:0:0`, '-c:v', 'libx264', '-crf', '25', '-preset', 'veryfast', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '96k', '-shortest', '-movflags', '+faststart', 'film.mp4'], { cwd: out, encoding: 'utf8' });
+    '-vf', `fps=30,crop=min(iw\\,${window.width * sharp}):min(ih\\,${window.height * sharp}):0:0,crop=trunc(iw/2)*2:trunc(ih/2)*2:0:0`, '-c:v', 'libx264', '-crf', '25', '-preset', 'veryfast', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '96k', '-shortest', '-movflags', '+faststart', 'film.mp4'], { cwd: out, encoding: 'utf8' });
   if (made.status !== 0) throw new Error(`ffmpeg: ${made.stderr}`);
+  const size = spawnSync('ffprobe', ['-v', 'error', '-select_streams', 'v', '-show_entries', 'stream=width,height', '-of', 'csv=p=0:s=x', 'film.mp4'], { cwd: out, encoding: 'utf8' }).stdout.trim();
+  console.log(`film.mp4 is ${size}`);
+  if (size !== `${window.width * sharp}x${window.height * sharp}`) faults.push(`the film is ${size}, which is not the whole screen`);
   for (const spent of ['frames', 'frames.txt', 'sound.webm']) rmSync(join(out, spent), { recursive: true });
 
   if (!onlyFilm && !phone) {
