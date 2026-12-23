@@ -400,7 +400,7 @@ try {
   if (only.includes('ride')) {
     /** Steps onto the first ride home a walk from the landing comes to - never one under the cloud, where nobody can go - and films what it does. */
     const tooEarly = async (name) => {
-      const held = await page.evaluate(`${W}.missionRideHeld() ?? null`);
+      const held = await page.evaluate(`(${W}.rideWaitsForPidgey?.() ? 'the PIDGEY' : ${W}.missionRideHeld()) ?? null`);
       check(held !== null, `${name}: the ride waits for ${held}`);
       const reached = await page.evaluate(`(() => { const w = ${W};
         const rides = new Map(w.runSession.plan.extractionPoints.filter((p) => p.mapId === w.currentMap.id).map((p) => [p.position.x + ',' + p.position.y, p.label]));
