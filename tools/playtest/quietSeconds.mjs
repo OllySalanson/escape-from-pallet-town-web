@@ -6,10 +6,13 @@
 // steps with it, and the hunter; and every word the street called out with a
 // hunter after the player.
 //
-//   node tools/playtest/quietSeconds.mjs <plain build url> <out dir> [--phone=portrait|small] [--mash] [--step] [--seed=7]
+//   node tools/playtest/quietSeconds.mjs <plain build url> <out dir> [--phone=portrait|small] [--mash] [--look|--step] [--seed=7]
 //
-// --mash taps OK as fast as a thumb goes. --step is only the landing, and takes a
-// step at once: Oak has to ring as it lands. Writes timeline.json, and the frames
+// --mash taps OK as fast as a thumb goes. --look and --step are only the landing,
+// on MISSION 1, the one raid whose landing is looked at before it is talked over
+// (`WorldScene.breatheOnLanding`): --look leaves it alone, and --step takes a step
+// at once, which Oak has to ring on. Without either it is JOY's bag and what comes
+// of lifting it. Writes timeline.json, and the frames
 // the browser showed of the landing and of the bag, each named by its millisecond,
 // for `ffmpeg` or an eye.
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -21,9 +24,10 @@ const args = process.argv.slice(2);
 const option = (name) => args.find((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3);
 const [base, out] = args.filter((arg) => !arg.startsWith('--'));
 const phone = option('phone') ? DEVICES[option('phone')] : undefined;
-if (!base || !out || (option('phone') && !phone)) throw new Error('usage: quietSeconds.mjs <plain build url> <out dir> [--phone=portrait|small] [--mash] [--step] [--seed=7]');
+if (!base || !out || (option('phone') && !phone)) throw new Error('usage: quietSeconds.mjs <plain build url> <out dir> [--phone=portrait|small] [--mash] [--look|--step] [--seed=7]');
 const mash = args.includes('--mash');
 const stepOnly = args.includes('--step');
+const landingOnly = stepOnly || args.includes('--look');
 const seed = Number(option('seed') ?? 7);
 mkdirSync(out, { recursive: true });
 const W = `${GAME}.scene.getScene('world')`;
@@ -151,7 +155,7 @@ try {
     }
     throw new Error('never saw the raid open');
   })();
-  await deploy(page, base, { press, click, until, wait: sleep, missions: 0, errands: ['medicine-bag'] });
+  await deploy(page, base, { press, click, until, wait: sleep, missions: 0, errands: landingOnly ? [] : ['medicine-bag'] });
   await rolling;
   if (phone) await page.evaluate(`window.dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'touch' }))`);
 
@@ -165,6 +169,11 @@ try {
     throw new Error('never came down');
   })();
   const oaks = (each) => each.key === 'box' && each.what.startsWith('OAK');
+  /** Oak's first box, with OK tapped all the way to it when mashing. */
+  const oakRings = async () => {
+    if (mash) for (let guard = 0; guard < 40 && !(await events()).some(oaks); guard += 1) await press('Space', 40).then(() => sleep(60));
+    return seen(oaks, down.at);
+  };
   if (stepOnly) {
     await sleep(250);
     const way = await world(`[['ArrowRight', 1, 0], ['ArrowLeft', -1, 0], ['ArrowDown', 0, 1], ['ArrowUp', 0, -1]].find(([, dx, dy]) => !w.isBlocked({ x: w.currentTile.x + dx, y: w.currentTile.y + dy }))[0]`);
@@ -175,11 +184,12 @@ try {
     check(oak !== null && oak.steps === 1, `a step rings Oak at once (${oak?.steps} step taken)`);
     check(oak !== null && oak.at - pressed < 700 && !(await world('Boolean(w.targetTile)')), 'as it lands, and not half way through the next');
     check(oak?.clock === down.clock, 'and the clock has not moved');
-  } else {
-    if (mash) for (let guard = 0; guard < 40 && !(await events()).some(oaks); guard += 1) await press('Space', 40).then(() => sleep(60));
-    const oak = await seen(oaks, down.at);
+  } else if (landingOnly) {
+    const oak = await oakRings();
     check(oak !== null && oak.at - down.at >= 1300, `feet on the ground, and ${oak?.at - down.at} ms to look before Oak speaks`);
     check(oak?.clock === down.clock, 'and the clock stood still for it');
+  } else {
+    const oak = await oakRings();
     await sleep(600);
     const landed = Date.now();
     const landing = frames.filter((each) => each.at >= down.at - 700 && each.at <= landed);

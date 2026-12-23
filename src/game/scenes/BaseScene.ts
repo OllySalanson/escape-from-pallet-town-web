@@ -299,6 +299,7 @@ import { MEET_HOP_MS, besideYouAtTheRail, whoMeetsYouAtTheRail } from '../base/r
 import { closestZoom, closeUpFrame, closeUpView, COMES_IN_MS, type CloseUp, type CloseView } from '../base/closeUp';
 import { JOY_STEP_MS, OAK_WANTS_A_PIDGEY, joysWords, outOfTheCloseUp, type PidgeyFlight } from '../base/pidgeyFindsJoy';
 import { PidgeyFindsJoyView } from '../base/pidgeyFindsJoyView';
+import { oneBall } from '../base/pidgeyFigure';
 import { PIDGEY_DEX, PIDGEY_MISSION, isPidgeyRaid, pidgeyStep } from '../hub/pidgeyMission';
 import {
   ESCORT_RUN_MS,
@@ -544,7 +545,7 @@ import type { GoodShown } from '../base/billShown';
 import { inTheBag, packWhatWasBought } from '../base/boughtIntoBag';
 import { RELEASE_ARMING_MS } from '../ui/spatialFocus';
 import { dueMilestone, milestoneWords, pokedexLookLines, pokedexOwned } from '../hub/pokedex';
-import { oakBeforeHisBoard } from '../base/labBoard';
+import { oakBeforeHisBoard, surveyOakGives } from '../base/labBoard';
 import { corkBoard } from '../base/corkBoard';
 import { openCorkBoard } from '../ui/CorkBoardOverlay';
 import { friendRoom, friendRoomsOffered, raidName } from '../raidRoom/friendRoom';
@@ -5166,7 +5167,6 @@ export class BaseScene extends Phaser.Scene {
       flight,
       player: this.currentTile,
       shiny: pidgey.shiny,
-      ball: { texture: BASE_SHEET_SOURCE.source.textureKey, frame: this.ballFrame() },
       joyComes: () => comesIn(() => this.joyAsks(stand, pit, true, out)),
     });
     this.pidgeyOut = out;
@@ -7106,12 +7106,7 @@ export class BaseScene extends Phaser.Scene {
 
   /** One ball off the base's own sheet, cut the first time it is wanted. */
   private ballFrame(): string {
-    const texture = this.textures.get(BASE_SHEET_SOURCE.source.textureKey);
-    if (!texture.has('ball.one')) {
-      const piece = BASE_PIECES['ball.one'];
-      texture.add('ball.one', 0, piece.column * TILE_SIZE, piece.row * TILE_SIZE, piece.width * TILE_SIZE, piece.height * TILE_SIZE);
-    }
-    return 'ball.one';
+    return oneBall(this).frame;
   }
 
   /**
@@ -15819,6 +15814,7 @@ export class BaseScene extends Phaser.Scene {
     // `oakBeforeHisBoard`). Then the board is looked at close, and nothing on
     // it is read out (`corkBoard.ts`).
     const posts = oakBeforeHisBoard(this.savedGame);
+    const job = surveyOakGives(this.savedGame.raidProgress);
     const words = [...lead, ...posts];
     // Shown by Oak at the rail, it is his board and not his lab's wall.
     const look = (): void => this.lookAtTheBoard(lead.length > 0 ? 'Professor Oak' : undefined);
@@ -15827,7 +15823,8 @@ export class BaseScene extends Phaser.Scene {
       return;
     }
     this.say(words, about, () => {
-      if (posts.length > 0) {
+      if (job !== undefined) {
+        this.saveManager.giveJob(job);
         this.hearFirstWords('stakes');
       }
       look();

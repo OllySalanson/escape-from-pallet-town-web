@@ -1,6 +1,6 @@
 // A save's very first ball, thrown from a pack with no square to spare: from the throw to the world again, reading each line as it is up.
 export default async ({ page, GAME, deploy, world, fight, battle, sceneIs, film }) => {
-  await deploy({ raids: 1, missions: 0, level: 7, starter: 'Charmander', stash: ['poke-ball:5'], pack: ['poke-ball:5'] });
+  await deploy({ raids: 1, missions: 0, level: 7, starter: 'Charmander' });
   const pack = await world(`(() => { const [potions, elsewhere] = [w.bag.room('potion'), w.runSession.manager.snapshot().caughtPokemon.length]; w.bag.add('potion', potions); return { lesson: w.runSession.plan.catchLesson, potions, elsewhere, room: w.bag.room('potion') }; })()`);
   console.log(JSON.stringify(pack));
   await fight({ speciesId: 'pidgey', level: 2 }, 0);

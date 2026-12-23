@@ -237,7 +237,7 @@ import { drawOnlyWhatCouldShow } from '../display/viewCulling';
 import { endFlash, flashScreen } from '../ui/screenFlash';
 import { ensureTexture } from '../ui/paintedTexture';
 import { ledgeMark, watchTileMark, WATCH_FILL_ALPHA, WATCH_TINT, type GroundMark } from '../world/groundMarks';
-import { WORLD_ICONS, iconTextureKey, iconUrl, itemIconName } from '../ui/icons';
+import { RIDE_ICONS, WORLD_ICONS, iconTextureKey, iconUrl, itemIconName } from '../ui/icons';
 import { fromMouse } from '../ui/gridArranging';
 import { DRAG_SLOP_PX } from '../ui/menuDrag';
 import { rollEncounter, type WildEncounter } from '../world/wildEncounters';
@@ -404,6 +404,7 @@ import { cloudBanksLifted } from '../base/harbourCloud';
 import { PARTNER_FALLS_FROM, THE_DIVE, WHOLE_DIVES, divePress } from '../moments/theDive';
 import { KEEPS_ITS_COLOUR, THE_RISE, riseTimes } from '../moments/theRise';
 import type { RidesHome } from './RideHomeScene';
+import { PidgeyKnowsTheWayView } from '../world/pidgeyKnowsTheWayView';
 import { glancesAtTheRide, rideGlanceFrame, rideGlanceMs, rideGlanceTarget, rideGlanceTravelMs } from '../world/rideGlance';
 import { ChoicePrompt, lastPromptAnswer } from '../ui/ChoicePrompt';
 import { OakWireless } from '../ui/OakWireless';
@@ -595,7 +596,7 @@ import { fileMap } from '../world/playerMaps';
 import { RaidCloudView } from '../world/raidCloudView';
 import { litBuildings } from '../world/raidNight';
 import { RaidNightView } from '../world/raidNightView';
-import { lightsAreOnFor, washFor, type HarbourWash } from '../base/harbourLight';
+import { lightsAreOnFor, tintInLight, washFor, type HarbourWash } from '../base/harbourLight';
 import {
   fieldMoveLines,
   strengthUsedLine,
@@ -1694,6 +1695,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    * (`world/rideGlance.ts`).
    */
   private rideGlanceDue: { readonly line: string; readonly exit: GridPosition } | undefined;
+  /** MISSION 1's PIDGEY, for a player lost on the way home with it (`world/pidgeyKnowsTheWay.ts`). */
+  private wayHome: PidgeyKnowsTheWayView | undefined;
   /** Oak's line calling the ride for the thing just lifted, till it is up; and whether it has been held back yet (`letThemHoldIt`). */
   private rideToBeSaid: { readonly line: string; readonly waited: boolean } | undefined;
   /** The step and the raid clock the player had got to when the last of what a lift says was read (`liftChaseDue`). */
@@ -2309,6 +2312,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // The camera it moved was the last raid's: this one follows the player from its first frame.
     this.rideGlanceDue = undefined;
     this.rideGlance = undefined;
+    this.wayHome = undefined;
     this.rideToBeSaid = undefined;
     this.liftReadAt = undefined;
     this.landingBreathMs = undefined;
@@ -2984,6 +2988,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     }
     this.lookUpAtTheirShip();
     this.bringTheBirdDown();
+    this.tendTheWayHome(deltaMs);
     // After everything that draws a figure this frame.
     this.speaking?.update(deltaMs, this.dialogBox, this.player);
   }
@@ -4456,6 +4461,12 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // last is above the player, which is what lets a wood have an inside. The
     // tops of the crowns go in that band too, after the crowns themselves,
     // because a tree's brim is in front of whatever stands in the row behind it.
+    //
+    // After dark the crowns over the figures take the night's wash through
+    // their own art, as the harbour's brims do: the wash under the marks never
+    // reaches them. No crown and brim share a tile, so nothing is washed twice.
+    const wash = this.nightWash();
+    const evening = wash?.light ? wash : null;
     for (const [name, layer, depth] of [
       ['ground', layers.ground, atRow(TERRAIN_DEPTH, 0)],
       ['overlay', layers.overlay, atRow(TERRAIN_DEPTH, 1)],
@@ -4463,13 +4474,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       ['canopy', layers.canopy, CANOPY_BAND],
       ['brim', layers.brim, CANOPY_BAND],
     ] as const) {
-      this.createTileLayer(map, sheets, name, layer, depth, { streamed: true });
+      this.createTileLayer(map, sheets, name, layer, depth, { streamed: true, light: depth === CANOPY_BAND ? evening : null });
     }
-    // After dark the crowns over the figures take the night's wash through
-    // their own art, as the harbour's brims do: the wash under the marks never
-    // reaches them. No crown and brim share a tile, so nothing is washed twice.
-    const wash = this.nightWash();
-    if (wash) {
+    if (wash && !evening) {
       this.createTileLayer(map, sheets, 'canopy-night', layers.canopy, CANOPY_BAND + NIGHT_WASH_OVER, { streamed: true, wash });
       this.createTileLayer(map, sheets, 'brim-night', layers.brim, CANOPY_BAND + NIGHT_WASH_OVER, { streamed: true, wash });
     }
@@ -4730,11 +4737,12 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // After dark each layer of the lid takes the night's wash a hair over its
     // own art, so a pixel of hillside under what stands on it is washed once.
     const wash = this.nightWash();
+    const light = wash?.light ? wash : null;
     const lid = [
-      ...this.createTileLayer(map, sheets, 'roofGround', layers.roofGround, ROOF_BAND),
-      ...(wash ? this.createTileLayer(map, sheets, 'roofGround-night', layers.roofGround, ROOF_BAND + NIGHT_WASH_OVER, { wash }) : []),
-      ...this.createTileLayer(map, sheets, 'roof', layers.roof, ROOF_BAND + 0.01),
-      ...(wash ? this.createTileLayer(map, sheets, 'roof-night', layers.roof, ROOF_BAND + 0.01 + NIGHT_WASH_OVER, { wash }) : []),
+      ...this.createTileLayer(map, sheets, 'roofGround', layers.roofGround, ROOF_BAND, { light }),
+      ...(wash && !light ? this.createTileLayer(map, sheets, 'roofGround-night', layers.roofGround, ROOF_BAND + NIGHT_WASH_OVER, { wash }) : []),
+      ...this.createTileLayer(map, sheets, 'roof', layers.roof, ROOF_BAND + 0.01, { light }),
+      ...(wash && !light ? this.createTileLayer(map, sheets, 'roof-night', layers.roof, ROOF_BAND + 0.01 + NIGHT_WASH_OVER, { wash }) : []),
     ];
     for (const interior of this.currentMap.interiors) {
       this.roofLayers.set(interior.id, lid);
@@ -4897,7 +4905,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     name: string,
     layer: TileLayer,
     depth: number,
-    { streamed = false, wash = null }: { readonly streamed?: boolean; readonly wash?: HarbourWash | null } = {},
+    { streamed = false, wash = null, light = null }: { readonly streamed?: boolean; readonly wash?: HarbourWash | null; readonly light?: HarbourWash | null } = {},
   ): Phaser.Tilemaps.TilemapLayer[] {
     const chunks = new Map<string, { readonly x: number; readonly y: number; readonly layer: Phaser.Tilemaps.TilemapLayer }>();
     const make = (chunk: LayerChunk): Phaser.Tilemaps.TilemapLayer => {
@@ -4933,6 +4941,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
           tile.tint = wash.colour;
           tile.tintFill = true;
           tile.alpha = wash.alpha;
+        } else if (light) {
+          // The evening is a light and no film, so the art is drawn in it and needs no copy of itself.
+          tile.tint = tintInLight(tint >= 0 ? tint : 0xffffff, light);
         } else if (tint >= 0) {
           tile.tint = tint;
         }
@@ -18759,6 +18770,48 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     };
     camera.stopFollow();
     this.dialogBox.hold(rideGlanceMs(this.rideGlance.travelMs));
+  }
+
+  /**
+   * MISSION 1's PIDGEY aboard and the bike come for them: a player no nearer it after
+   * a while is shown the way by the PIDGEY itself (`world/pidgeyKnowsTheWay.ts`).
+   * Held still under anything being read or chosen, and gone back in its ball under
+   * a roof, which it cannot fly out of.
+   */
+  private tendTheWayHome(deltaMs: number): void {
+    const session = this.runSession;
+    if (!session || !this.outForAPidgey() || session.missionRideCalled !== true) {
+      return;
+    }
+    if (this.radioBusy() || this.rideGlance || this.wireless || this.mapScreen || this.search || this.pendingHubTransition) {
+      return;
+    }
+    const exit = this.boardedAtMs === null && this.ridePlace() === 'outdoors' ? this.nearestExitCue() : undefined;
+    const pidgey = exit && this.pidgeyAboard();
+    if (!exit || !pidgey) {
+      this.wayHome?.destroy();
+      this.wayHome = undefined;
+      return;
+    }
+    const costs = this.routeCosts();
+    const walk = this.routeField(exit.position);
+    const view = this.cameras.main.worldView;
+    const onScreen = ({ x, y }: GridPosition, spare: number): boolean =>
+      x - spare >= view.x / TILE_SIZE && x + 1 + spare <= view.right / TILE_SIZE && y - spare >= view.y / TILE_SIZE && y + 1 + spare <= view.bottom / TILE_SIZE;
+    const foot = footOf(this.player);
+    this.wayHome ??= new PidgeyKnowsTheWayView(this, pidgey.shiny);
+    this.wayHome.update(
+      deltaMs,
+      { tile: this.currentTile, at: { x: foot.x / TILE_SIZE - 0.5, y: foot.y / TILE_SIZE - 1 } },
+      {
+        toRide: ({ x, y }) => walk[y]?.[x] ?? -1,
+        along: (from, steps) => aheadAlongWalk(walk, from, steps, costs),
+        // A row more above it, for what it is thinking of.
+        lands: ({ x, y }) => onScreen({ x, y }, 1) && onScreen({ x, y: y - 1 }, 1) && this.partnerCanStand({ x, y }),
+        seen: (tile) => onScreen(tile, 0),
+      },
+      RIDE_ICONS[rideOnMap(this.currentMap, exit.position).vehicle],
+    );
   }
 
   /**

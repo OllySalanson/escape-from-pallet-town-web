@@ -685,12 +685,13 @@ the prize a first raid lays past Joy's bag, walks out, and goes down again: what
 the second raid's pack holds of it (`OPENING_STAKE` in `world/raidStake.ts`,
 `docs/screens/first-prize-potion/`).
 
-`quietSeconds.mjs <plain build url> <dir> [--phone=portrait|small] [--mash] [--step]`
+`quietSeconds.mjs <plain build url> <dir> [--phone=portrait|small] [--mash] [--look|--step]`
 plays a new save's first raid at its own speed as far as JOY's bag and the hunter
-it brings, and times the moments nothing new comes on to the screen: feet down to
-Oak, the bag held up, the last box to the hunter, and every word the street calls
-out with one after them. `--mash` taps OK as fast as a thumb goes, and `--step`
-takes a step as they land (`docs/screens/quiet-seconds/`).
+it brings, and times the moments nothing new comes on to the screen: the bag held
+up, the last box to the hunter, and every word the street calls out with one after
+them. `--mash` taps OK as fast as a thumb goes. `--look` is only MISSION 1's
+landing, feet down to Oak, and `--step` takes a step as they land
+(`docs/screens/quiet-seconds/`).
 
 `catchKeptSafe.mjs <test-mode build url> <dir> <name> [--phone=portrait|small] [--before]`
 catches a PIDGEY on a new save's first raid, loses the raid, and reads who came
@@ -829,11 +830,13 @@ every URL, `?testmode=pixels` or not.
 walks a save with every mission done into THE RAID ARENA's hall, and Oak takes it
 to the telescope and the first gym (`base/firstGym.ts`).
 
-`somebodyAnswers.mjs <test-mode build url> <dir> [--window=1280x720 | --phone=portrait|small] [--only=cloud,thanks,rod,gym,joy] [--before]`
+`somebodyAnswers.mjs <test-mode build url> <dir> [--window=1280x720 | --phone=portrait|small] [--only=cloud,thanks,rod,gym,joy,job,bag] [--before]`
 presses and closes what nobody used to answer, or the wrong person did: the
 DAY-CARE MAN through the cloud, a thank you closed on, water with no rod in the
 pack, the gym picked through the telescope, and JOY told NOT NOW with everybody
-fainted (`docs/screens/somebody-answers/`).
+fainted (`docs/screens/somebody-answers/`). And the job OAK gives at his board,
+looked for at the pit, and the FEED SACK walked onto with a full bag
+(`docs/screens/the-job-oak-gave/`).
 
 `oaksTour.mjs <test-mode build url> <dir> --mission=1..14 [--told=N] [--reload] [--names | --name=ASH] [--live] [--port=N [--tab=ID]] [--before] [--phone=portrait|narrow|small|landscape [--dpr=1] | --window=WxH]`
 plays Oak's tour after a mission from a raid's result (missions 1 to 3 and the

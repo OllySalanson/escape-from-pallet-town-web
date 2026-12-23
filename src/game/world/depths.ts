@@ -55,7 +55,8 @@ export const RAID_NIGHT_LIGHTS_DEPTH = RAID_NIGHT_DEPTH + 0.01;
 /**
  * How far over its own art something drawn above the night's wash - a crown,
  * a brim, a lid, the cloud - takes the same wash again, as a copy of itself
- * filled with the wash's colour (`HarbourNight.washBrims`).
+ * filled with the wash's colour (`HarbourNight.washBrims`). At dusk a tile has
+ * no copy: it is drawn in the evening's light (`tintInLight`).
  */
 export const NIGHT_WASH_OVER = 0.001;
 

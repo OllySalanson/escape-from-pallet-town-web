@@ -145,6 +145,7 @@ import { mergeSurvey, type SurveyRecord } from '../world/survey';
 import { mergeTrodden, troddenFromSurvey } from '../world/trodden';
 import { activeSaveSlot, PLAYTEST_SAVE_KEY, TRY_IT_SAVE_KEY, type SaveSlot } from '../dev/playtestMode';
 import { isFirstWordsId, type FirstWordsId } from '../hub/firstWords';
+import { readJobGiven, type JobGiven } from '../hub/jobGiven';
 import {
   dueMilestone,
   pokedexMilestone,
@@ -420,6 +421,8 @@ export interface RaidProgress {
    * way back in. Absent is nothing to say.
    */
   readonly giftUntold?: GiftUntold;
+  /** The job Oak gave as he read his board to them, and when (`hub/jobGiven.ts`). Absent is none. */
+  readonly jobGiven?: JobGiven;
   /**
    * Whether BROCK has shown them his workshop, in through his door after his
    * crate came home (`BaseScene.brockShows`): until he has, he is there to do
@@ -1943,6 +1946,15 @@ export class SaveManager {
       return false;
     }
     return this.save({ ...game, raidProgress: { ...game.raidProgress, rivalWentIn: true } });
+  }
+
+  /** Oak has given them this job off his board: the next raid is out for it (`RaidProgress.jobGiven`). */
+  public giveJob(id: string): boolean {
+    const game = this.load();
+    if (!game) {
+      return false;
+    }
+    return this.save({ ...game, raidProgress: { ...game.raidProgress, jobGiven: { id, raids: raidsDeployed(game.raidProgress) } } });
   }
 
   /** What came back for the last thing handed over has been said and read (`RaidProgress.giftUntold`). */
@@ -4144,6 +4156,7 @@ function deserializeRaidProgress(value: unknown): RaidProgress {
     ...(value.arenaIntroSeen === true ? { arenaIntroSeen: true } : {}),
     ...(value.rivalWentIn === true ? { rivalWentIn: true } : {}),
     ...(readGiftUntold(value.giftUntold) ?? {}),
+    ...(readJobGiven(value.jobGiven) === undefined ? {} : { jobGiven: readJobGiven(value.jobGiven) }),
     ...(typeof value.workshopShown === 'boolean' ? { workshopShown: value.workshopShown } : {}),
     ...(value.brocksCrateOpened === true ? { brocksCrateOpened: true } : {}),
     ...(Array.isArray(value.filmsSeen) ? { filmsSeen: uniqueStrings(value.filmsSeen) } : {}),
