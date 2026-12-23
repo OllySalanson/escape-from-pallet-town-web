@@ -4,7 +4,6 @@ import { EVOLUTIONS } from '../pokemon/evolution';
 import { getSpeciesById } from '../pokemon/species';
 import { outOnRaidLine } from '../run/raidInFlight';
 import type { Stash, StashedPokemon } from '../stash/Stash';
-import { withArticle } from '../ui/article';
 
 /**
  * THE TRADER on the lawn by the Pokémon Center: FireRed's in-game trades, and a

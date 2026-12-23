@@ -98,37 +98,6 @@ export function pixelStatusBadge(pokemon: { readonly isFainted: boolean; readonl
   return badge ? `<span class="px-status" style="--status:#${badge.fill.toString(16).padStart(6, '0')}">${badge.label}</span>` : null;
 }
 
-/** The bar under a tile's icon, beside a two-figure level. */
-export const MON_TILE_BAR = 18;
-
-export interface MonTileSubject extends MonIconSubject {
-  readonly level: number;
-  readonly isFainted: boolean;
-}
-
-/**
- * One Pokémon in a grid of them, as FireRed's PC box draws one, with the two
- * facts a Pokémon is picked by under it: its level and a short bar. TEAM's
- * boxes and Bill's PC are the same tile.
- */
-export function pixelMonTile(
-  pokemon: MonTileSubject,
-  options: {
-    readonly classes?: readonly string[];
-    readonly attributes: string;
-    /**
-     * What stands under the icon instead of the level and bar, when the tile
-     * has something more pressing to say: the raid time NURSE JOY's treatment
-     * of a hurt one costs, in Bill's PC at the Center, where ENTER pays it.
-     */
-    readonly line?: string;
-  },
-): string {
-  const classes = ['px-mon-tile', ...(pokemon.isFainted ? ['is-fainted'] : []), ...(options.classes ?? [])].join(' ');
-  const line = options.line ?? `<span class="px-mon-level">${levelText(pokemon.level)}</span>${pixelHpBar(pokemon.currentHp, pokemon.maxHp, MON_TILE_BAR)}`;
-  return `<button class="${classes}" ${options.attributes}>${pixelMonIcon(pokemon)}<span class="px-mon-tile-line">${line}</span></button>`;
-}
-
 /**
  * A Pokémon's icon by its national dex number, for a screen that carries the
  * number rather than the Pokémon (the raid's result): the icon sheet is in dex

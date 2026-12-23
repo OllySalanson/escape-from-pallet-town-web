@@ -595,6 +595,7 @@ import { openChestMoment } from '../ui/ChestMoment';
 import { CameBack } from '../ui/CameBack';
 import { openFossilMoment } from '../ui/FossilMoment';
 import { openDayCare } from '../ui/DayCarePage';
+import { openTrader } from '../ui/TraderPage';
 import { openFavourRoom } from '../ui/FavourRoomOverlay';
 import { groundTileRound } from '../ui/groundTile';
 import type { RoomPlace } from '../ui/roomFigures';
@@ -12946,11 +12947,11 @@ export class BaseScene extends Phaser.Scene {
     if (local?.kind === 'person' && this.speakForFavour(local, target)) {
       return;
     }
-    // THE TRADER says what he is after, and his list is what to trade.
+    // THE TRADER says what he is after, and his mat is who he has for it.
     if (local?.id === TRADER_ID) {
       this.harbourLife?.face(local.id, this.towardThePlayer(target));
       this.say(traderLines(this.freshGame().raidProgress.tradesMade ?? []), [target], () =>
-        this.openHub({ savedGame: this.savedGame, view: 'trades', at: { ...this.currentTile } }),
+        this.openTrader(),
       );
       return;
     }
@@ -15995,6 +15996,37 @@ export class BaseScene extends Phaser.Scene {
       const now = this.saveManager.load();
       if (left !== undefined && now) {
         this.goTo({ savedGame: now, at: { ...this.currentTile }, said: leftLines(left) }, 'interiorLeave');
+        return;
+      }
+      this.showMoment();
+    });
+  }
+
+  /**
+   * THE TRADER's mat (`ui/TraderPage.ts`), over the lawn he is stood on: the
+   * harbour behind him is the harbour as this save has it, in the light there is.
+   * A trade made is seen out here, as he says so (`sayTraded`).
+   */
+  private openTrader(): void {
+    if (this.leaving || this.favoursScreen || this.choosing) {
+      return;
+    }
+    this.standStill();
+    this.placeSign?.takeDown();
+    audioManager.play('menuOpen');
+    const { raidProgress } = this.savedGame;
+    const harbour = { ...getBaseMapFor(raidProgress), sources: BASE_TILESET.sources, cloudOver: (area: TileRect) => paintCloudLying(cloudBanksLifted(raidProgress), area) };
+    this.favoursScreen = openTrader(this, { saves: this.saveManager, ground: this.hereWithYou().ground, harbour, hour: harbourWash(new Date()) }, (struck) => {
+      this.favoursScreen = null;
+      // As FAVOURS does: a key held as it opened never came back up here.
+      this.input.keyboard?.resetKeys();
+      this.spentPresses.spendHeld(this.directionKeys());
+      const now = this.saveManager.load();
+      if (struck && now) {
+        if (!TRADED_ACROSS) {
+          audioManager.play('itemObtained');
+        }
+        this.goTo({ savedGame: now, at: { ...this.currentTile }, said: struck.lines, saidBy: TRADER_POSITION, ...(TRADED_ACROSS ? { traded: struck.traded } : {}) }, 'interiorLeave');
         return;
       }
       this.showMoment();

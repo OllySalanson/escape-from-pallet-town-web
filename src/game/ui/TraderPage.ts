@@ -116,7 +116,10 @@ class TraderPage {
         return target.kind !== 'trader' ? null : why === undefined ? { ok: true } : { ok: false, why };
       },
       drop: (source) => {
-        this.mine = source.id;
+        if (source.id !== this.across?.id) {
+          this.mine = source.id;
+          this.showPair();
+        }
         this.comeClose();
       },
       refuse: () => this.refuse(),
@@ -274,7 +277,7 @@ class TraderPage {
       this.close = true;
       this.pressedAt = this.scene.time.now;
       audioManager.play('select');
-      this.showPair();
+      this.showFoot();
     }
   }
 
@@ -361,10 +364,10 @@ class TraderPage {
     }
     if (key === 'Enter' || key === ' ') {
       event.preventDefault();
-      if (isReady(this.seat ?? { yours: [] } as unknown as MatSeat)) {
+      if (this.seat && isReady(this.seat)) {
         this.act();
       } else {
-        audioManager.play('denied');
+        this.refuse();
       }
       return;
     }

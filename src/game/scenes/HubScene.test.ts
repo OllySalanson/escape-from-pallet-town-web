@@ -64,10 +64,8 @@ describe('the lobby as a screen of the game', () => {
   function everyScreen(): readonly string[] {
     const { hub } = createWornHub();
     const screens: string[] = [];
-    for (const view of ['reselect', 'trades'] as const) {
-      hub.setView(view);
-      screens.push(markupOf(hub));
-    }
+    hub.setView('reselect');
+    screens.push(markupOf(hub));
     // The wall map in Oak's Lab, at a glance and close up.
     hub.setView('wallmap');
     screens.push(markupOf(hub));
@@ -121,7 +119,7 @@ interface WorldSceneData {
 
 interface HubInternals {
   init(data?: HubSceneData): void;
-  setView(view: 'rim' | 'reselect' | 'wallmap' | 'trades'): void;
+  setView(view: 'rim' | 'reselect' | 'wallmap'): void;
   goBack(): void;
   wallMapInspect: string | undefined;
   startRun(): void;
@@ -1328,15 +1326,12 @@ describe('Brock', () => {
     return { hub, start, storage };
   }
 
-  it("stands the Trader and the swap on the wood floor, and not Oak's own screens", () => {
+  it("stands the swap on the wood floor, and not Oak's own screens", () => {
     const { hub } = createWorkshopHub();
     const floor = (hub as unknown as { overlay: { root: { classList: { toggle: ReturnType<typeof vi.fn> } } } }).overlay.root.classList.toggle;
-    hub.init({ view: 'trades' });
-    for (const view of ['reselect', 'trades'] as const) {
-      hub.setView(view);
-      markupOf(hub);
-      expect(floor).toHaveBeenLastCalledWith('wood-floor', true);
-    }
+    hub.init({ view: 'reselect' });
+    markupOf(hub);
+    expect(floor).toHaveBeenLastCalledWith('wood-floor', true);
     hub.setView('wallmap');
     markupOf(hub);
     expect(floor).toHaveBeenLastCalledWith('wood-floor', false);
@@ -1442,10 +1437,10 @@ describe('taking a status line down', () => {
   it('leaves a status line on the screen that raised it', () => {
     const { hub, internals, timers } = hubWithRenderCount();
     const views = hub as unknown as { setView(view: string): void };
-    views.setView('trades');
-    internals.setStatus('He is not looking for that one.');
-
     views.setView('reselect');
+    internals.setStatus('That swap could not be saved.');
+
+    views.setView('wallmap');
 
     expect(statusOf(hub)).toBe('');
     expect(timers[0].remove).toHaveBeenCalledOnce();

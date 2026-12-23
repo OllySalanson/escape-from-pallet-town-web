@@ -8,7 +8,7 @@ import type { PokemonBase } from '../pokemon';
 import { levelText } from '../pokemon/levelText';
 import { publicAssetUrl } from '../publicAssetUrl';
 import type { StashedPokemon } from '../stash/Stash';
-import { characterAssetPath } from '../world/characterDesigns';
+import { characterDesignAssetPath } from '../world/characterDesigns';
 import { withArticle } from './article';
 import { boxAt, kitFoot, kitRoomScreen, kitSaid, type KitPress } from './kitRoomView';
 import { dragSource, dropTarget } from './menuDrag';
@@ -40,7 +40,7 @@ const walking = (species: PokemonBase): FigureSheet => ({
 });
 
 const HIM: FigureSheet = {
-  url: publicAssetUrl(characterAssetPath('poke-maniac')),
+  url: publicAssetUrl(characterDesignAssetPath('poke-maniac')),
   columns: 4,
   width: CHARACTER_FRAME_WIDTH,
   height: CHARACTER_FRAME_HEIGHT,
@@ -75,7 +75,7 @@ export function tradingMatScreen(room: TradingMat, seats: readonly MatSeat[], to
   return kitRoomScreen(
     room,
     { touch, boards: [] },
-    `<i class="mat-him" style="${figureStyle(HIM, 'down')};--x:${him.x};--y:${him.y}" role="img" aria-label="The trader"></i>${sat}<div class="mat-side" ${dropTarget('trader', 'his')} style="${boxAt(room.hisSide)}"></div><span data-yours></span><span data-his></span>`,
+    `<i class="kit-figure mat-him" style="${figureStyle(HIM, 'down')};--x:${him.x};--y:${him.y}" role="img" aria-label="The trader"></i>${sat}<div class="mat-side" ${dropTarget('trader', 'his')} style="${boxAt(room.hisSide)}"></div><span data-yours></span><span data-his></span>`,
   );
 }
 
@@ -127,7 +127,7 @@ export function matFoot({ seat, mine, refusal, close, isNew, touch }: MatFootAsk
     return '';
   }
   const { kind, sits, nickname, wants } = seat;
-  const fresh = isNew ? '<span class="mat-new">New</span>' : '';
+  const fresh = isNew ? '<span class="mat-new">NEW</span>' : '';
   if (kind === 'settled') {
     return kitFoot(`<strong class="px-name">${sits.name}</strong>`, `You got ${escapeAttribute(nickname)} for it.`, [], touch);
   }

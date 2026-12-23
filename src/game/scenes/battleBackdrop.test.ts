@@ -88,7 +88,7 @@ const expectNoStripes = (deep: RgbaImage, top: number, bottom: number): void => 
   }
 };
 
-/** `scripts/cut-battle-platform.mjs`'s platform colours. */
+/** The platforms' own colours. */
 const PLATFORM_GRASS = new Set([
   '88,72,32', '96,208,128', '136,224,168', '72,184,104', '144,120,48',
   '32,160,64', '224,192,96', '192,160,72', '160,208,80', '120,216,152',

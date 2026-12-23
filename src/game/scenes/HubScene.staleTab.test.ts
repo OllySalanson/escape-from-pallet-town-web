@@ -51,7 +51,7 @@ class MemoryStorage implements StorageLike {
 
 interface CenterInternals {
   init(): void;
-  setView(view: 'trades'): void;
+  setView(view: 'wallmap'): void;
   render(): void;
   offerPendingMoves(): void;
   readonly view: string;
@@ -96,7 +96,7 @@ function openCenter(storage: MemoryStorage): CenterInternals {
     },
   });
   hub.init();
-  hub.setView('trades');
+  hub.setView('wallmap');
   // Drawn as the scene draws it on arrival, so nothing the tests below do is the first look.
   hub.render();
   return hub;
@@ -155,7 +155,7 @@ describe('a Pokemon Center left open in another tab', () => {
     expect(center.status).toBe(STALE_SAVE_REFUSAL);
     // It caught up and stayed where it was, so the next press is made against
     // the game as it now stands - and goes through without losing the contract.
-    expect(center.view).toBe('trades');
+    expect(center.view).toBe('wallmap');
     expect(center.savedGame.raidProgress.completedContracts).toEqual([FIRST_CONTRACT_ID]);
     write(center);
     expect(center.status).not.toBe(STALE_SAVE_REFUSAL);

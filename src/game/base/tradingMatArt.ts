@@ -1,6 +1,6 @@
 import { dithered, scatter } from './arenaHall';
 import { TRADER_POSITION } from './harbourLife';
-import type { HarbourWash } from './harbourLight';
+import { washedStrength, type HarbourWash } from './harbourLight';
 import { TILE_SIZE } from '../worldMap';
 import { FINGERTIP, SAID, type Box, type Feet } from './roomMeasures';
 import { GROUND_TILE, mixed, putInto, shadeUnder, type GroundTile, type Put, type Rgb } from './roomGround';
@@ -213,13 +213,7 @@ export interface LawnUnder {
 }
 
 /** The hour laid over the ground, as the harbour lays it over its own (`base/harbourLight.ts`). */
-function washed([r, g, b]: Rgb, { colour, alpha, light }: HarbourWash): Rgb {
-  const by = (ink: number, shift: number): number => {
-    const film = (colour >> shift) & 255;
-    return Math.round(ink * (1 - alpha) + (light ? (ink * film) / 255 : film) * alpha);
-  };
-  return [by(r, 16), by(g, 8), by(b, 0)];
-}
+const washed = ([r, g, b]: Rgb, wash: HarbourWash): Rgb => [washedStrength(r, wash, 16), washedStrength(g, wash, 8), washedStrength(b, wash, 0)];
 
 /** The lawn out from the foot of the buildings, the mat on it, and the shade under everybody who does not move. */
 export function paintTradingMat(into: Uint8ClampedArray, room: TradingMat, over: { readonly width: number; readonly height: number }, { tile, harbour, hour }: LawnUnder = {}): void {
@@ -249,10 +243,5 @@ export function paintTradingMat(into: Uint8ClampedArray, room: TradingMat, over:
     }
   }
   paintMat(put, mat);
-  for (const feet of room.seats) {
-    shadeUnder(into, over, feet, 9);
-  }
   shadeUnder(into, over, room.him, 7);
-  shadeUnder(into, over, room.yours, 20);
-  shadeUnder(into, over, room.his, 20);
 }
