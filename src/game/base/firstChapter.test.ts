@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { errandsInHand, errandsToLay, withErrandAsked, withErrandTold, type ErrandRecord } from '../hub/errands';
 import { nextStepCard } from '../hub/nextStep';
 import { BANK_MISSIONS, guidedMission, missionAskedFor, withMissionsGiven } from './bankMissions';
-import { CHAPTER_MISSIONS, comesIntoSight, isFreeRoam, whoComesBeforeThePit, whoHasYetToAsk } from './firstChapter';
+import { CHAPTER_MISSIONS, comesIntoSight, isFreeRoam, mayGoOut, whatComesFirst, whoComesBeforeThePit, whoHasYetToAsk } from './firstChapter';
 import { CLOUD_BANK_COUNT } from './harbourCloud';
 
 const nothing = (): number => 0;
@@ -36,6 +36,16 @@ describe('one thing at a time, until free roam', () => {
     for (const lifted of EVERY_COUNT.slice(CHAPTER_MISSIONS)) {
       expect(whoComesBeforeThePit(home(lifted)), `${lifted} home`).toBeNull();
     }
+  });
+
+  it('has a name for what comes before going out, and never for a thing nobody has asked for', () => {
+    expect(whatComesFirst(home(0))).toBe('The PIDGEY');
+    // A PIDGEY home and JOY still on her way in: nobody has said a word about a bag.
+    const caught = { ...home(0), pokedexOwned: [16] };
+    expect(whatComesFirst(caught)).toBeNull();
+    const asked = { ...caught, errands: withErrandTold(withErrandAsked(caught.errands, 'medicine-bag'), 'medicine-bag') };
+    expect(whatComesFirst(asked)).toBe("JOY's MEDICINE BAG");
+    expect([caught, asked].some(mayGoOut)).toBe(false);
   });
 
   // An old save, or one in the middle of any of this, must never be stuck.

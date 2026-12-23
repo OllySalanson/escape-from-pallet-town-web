@@ -65,7 +65,7 @@ import {
   type StashedPokemon,
 } from '../stash';
 import { hunterThreatFor, type HunterThreat } from '../world/hunterThreat';
-import { hardHunterForRaid, isFirstTurnRound, rivalForRaid } from '../world/hunters';
+import { hardHunterForRaid, isFirstMeeting, rivalForRaid } from '../world/hunters';
 import { isNightRaid } from '../world/nightRaids';
 import { type WindowLight } from '../base/homeClock';
 import type { GridPosition } from '../movement/gridMovement';
@@ -537,17 +537,18 @@ export class HubScene extends Phaser.Scene {
    * check prints it and the deploy spends it, so both ask here.
    */
   private hunterThreatAt(insertionId: RunInsertionId, party: readonly StashedPokemon[]): HunterThreat {
+    // Whose turn it is: read before `startRun` counts this raid, so the name
+    // the final check prints is the one the raid is hunted by.
+    const rival = rivalForRaid(raidsDeployed(this.savedGame.raidProgress));
     return hunterThreatFor(
       party.map((stored) => stored.pokemon),
       this.contractFor(insertionId)?.hunterPressure,
-      // Whose turn it is: read before `startRun` counts this raid, so the name
-      // the final check prints is the one the raid is hunted by.
-      rivalForRaid(raidsDeployed(this.savedGame.raidProgress)),
+      rival,
       // GIOVANNI from the sixth raid, on a raid alone: a room's one hunter is drawn from the five.
       friendRoom()?.room ? undefined : hardHunterForRaid(raidsDeployed(this.savedGame.raidProgress)),
       // BLUE's own starter, the one that beats the partner, for his best team.
       this.savedGame.starterSpeciesId ? rivalStarterFor(this.savedGame.starterSpeciesId) : undefined,
-      isFirstTurnRound(raidsDeployed(this.savedGame.raidProgress)),
+      isFirstMeeting(rival, this.savedGame.raidProgress.huntersMet),
     );
   }
 
@@ -935,6 +936,10 @@ export class HubScene extends Phaser.Scene {
       recorded ? inFlight.id : undefined,
       honoursWorn(this.savedGame.raidProgress),
     );
+    const held = room ? friendRoom()?.room : null;
+    if (held) {
+      runSession.room = held;
+    }
     // What the last raid lost waits one raid where it fell (`run/lostHaul.ts`):
     // this raid takes it off the save, and it lies on the map only if this is
     // that map. Either way it was this raid's, and it does not wait again.

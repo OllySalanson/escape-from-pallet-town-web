@@ -216,6 +216,16 @@ describe('a raid taken up after the page it was in went', () => {
     expect(taken?.data.runSession.objectives[0]?.progress(taken.data.runSession.manager.snapshot())).toBeDefined();
   });
 
+  it('knows the raid room it was played in (two friends on their first night, 23 Dec 2026)', () => {
+    const storage = new MemoryStorage();
+    seedSave(storage);
+    const raid = deploy(storage);
+    const room = { code: 'BHRK', mapId: 'greystone-vale', role: 'guest' as const, me: '11111111-1111-4111-8111-111111111111', hostName: 'ASH', seed: 7 };
+    raid.runSession!.room = room;
+    writeRaidResume(new SaveManager(storage), 'world', raid);
+    expect(takeUpRaid(new SaveManager(storage), nobodyElse)?.data.runSession.room).toEqual(room);
+  });
+
   it('takes a raid up again and again, never settling it', () => {
     const storage = new MemoryStorage();
     seedSave(storage);

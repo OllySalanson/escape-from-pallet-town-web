@@ -24,7 +24,9 @@ import { ARENA_KEEPER_TILE, ARENA_MAT, arenaCollision } from '../base/arenaHall'
 import { GATEWAY } from '../base/railGate';
 import { SLIDE_AFTER_MS } from '../base/arenaWalk';
 import { PEEK_AFTER_MS } from '../base/hallCamera';
+import { OAK_AT_THE_RAIL, RAIL_BALLS, ballTile } from '../base/starterTable';
 import type { GridPosition } from '../movement/gridMovement';
+import { STARTER_SPECIES } from '../stash';
 
 const SOLID = arenaCollision();
 /** On the rail, pressing right along a stair of the south-east curve, which goes on up and round. */
@@ -93,6 +95,31 @@ describe("a key held against a stair of THE RAID ARENA's curve", () => {
       isBlocked: (tile: GridPosition) => (tile.x === ahead.x && tile.y === ahead.y) || (SOLID[tile.y]?.[tile.x] ?? true),
     });
     expect(round(self, held, true, 1000)).toEqual({ side: null, waiting: false });
+  });
+});
+
+describe('a key held along the rail to a new partner', () => {
+  const at = (x: number, facing: 'right' | 'up') => {
+    const solid = [...STARTER_SPECIES.map(({ id }) => ballTile(id)), OAK_AT_THE_RAIL];
+    const self = Object.assign(scene({}), {
+      choosing: true,
+      currentTile: { x, y: RAIL_BALLS.y + 1 },
+      place: { room: { room: {}, people: [{ tile: OAK_AT_THE_RAIL }] } },
+      isBlocked: (tile: GridPosition) => solid.some((each) => each.x === tile.x && each.y === tile.y),
+    });
+    return (
+      BaseScene.prototype as unknown as { roundTheStair(this: unknown, p: object, i: object, w: boolean, d: number): { side: string | null } }
+    ).roundTheStair.call(self, { facing, target: null }, { ...nobody, [facing]: true }, true, 1000).side;
+  };
+
+  it('stops in front of the last of them, and not a step back round OAK', () => {
+    expect(at(RAIL_BALLS.x + 2, 'right')).toBeNull();
+  });
+
+  it('stops in front of whichever it was held up to', () => {
+    for (const { id } of STARTER_SPECIES) {
+      expect(at(ballTile(id).x, 'up')).toBeNull();
+    }
   });
 });
 

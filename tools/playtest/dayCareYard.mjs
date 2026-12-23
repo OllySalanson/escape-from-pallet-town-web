@@ -15,7 +15,7 @@
 // `dayCare.mjs` is the rules, spoken to on foot; this is the screen.
 import { mkdirSync } from 'node:fs';
 import { launchBrowser, sleep } from './browser.mjs';
-import { DAY_CARE_KEEPER, GAME, SAVE_KEY, WHOLE_HARBOUR, sceneIs } from './deploy.mjs';
+import { AFTERNOON, DAY_CARE_KEEPER, GAME, SAVE_KEY, WHOLE_HARBOUR, sceneIs } from './deploy.mjs';
 import { DEVICES, centreOf, emulateDevice, touchTap } from './phone.mjs';
 
 const args = process.argv.slice(2);
@@ -43,14 +43,7 @@ const KEPT = [
 ];
 
 const browser = await launchBrowser({ window: { width, height } });
-// By day, whenever it is played: at night the yard he talks in is dark.
-const AFTERNOON = `(() => {
-  const Real = Date, shift = ((14 - new Date().getHours() + 24) % 24) * 3600000;
-  globalThis.Date = class extends Real {
-    constructor(...given) { if (given.length) super(...given); else super(Real.now() + shift); }
-    static now() { return Real.now() + shift; }
-  };
-})()`;
+// By day, whenever it is played: at night he is indoors.
 const page = await browser.openPage('about:blank', { init: AFTERNOON });
 if (device) await emulateDevice(page, device);
 let failed = false;

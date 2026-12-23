@@ -15,6 +15,8 @@ describe('the friend chip', () => {
   it('says the room has closed, once it has under this raid, rather than a code nobody can join', () => {
     expect(friendChipLines({ code: 'BHRK', standing: 'closed', news: null, friends: [] })).toEqual(['ROOM CLOSED']);
     expect(friendChipLines({ code: 'BHRK', standing: 'offline', news: null, friends: [] })).toEqual(['NO CONNECTION']);
+    // A player whose page went is told who is being looked for, never a code nobody needs.
+    expect(friendChipLines({ code: 'BHRK', looking: 'ASH', news: null, friends: [] })).toEqual(['FINDING ASH']);
   });
 
   it('says the room is not answering above everything else, for as long as a piece waits on it', () => {
@@ -120,6 +122,15 @@ describe('the lab’s raid-with-a-friend screen', () => {
     expect(html).not.toContain('RAID ARENA');
     expect(html).not.toContain('data-room-prepare');
     expect(html).toContain('data-room-leave');
+  });
+
+  it('never has OK waiting on the way out of a room somebody has only just got into', () => {
+    for (const hostName of [null, 'ASH']) {
+      const html = friendRoomView({ ...base, room: { code: 'BHRK', mapName: 'Route 1', hostName } });
+      const waiting = /<button[^>]*data-cursor-start[^>]*>/.exec(html)?.[0] ?? '';
+      expect(waiting).toContain('data-back');
+      expect(html).not.toMatch(/data-room-leave[^>]*data-cursor-start/);
+    }
   });
 
   it('says who else is in the room held', () => {
