@@ -173,7 +173,8 @@ try {
   if (filming) {
     await page.evaluate(`localStorage.setItem('${NAME_KEY}', 'SAM')`);
     await page.evaluate(HOLD_THE_CLOCK);
-    await sitDown(0);
+    // The clock is held, so nothing moves while this console's own board is asked for and answers.
+    await sitDown(1500);
     await town(TOWN, 'SAM');
     await run(5200);
     await page.tap('ArrowRight', 30);

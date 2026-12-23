@@ -53,7 +53,7 @@ export interface ConsoleRoom {
 
 export const TELLY = { wide: 106, tall: 98 } as const;
 const GLASS = { x: 9, y: 15, wide: 88, tall: 68 } as const;
-export const SHEET = { wide: 130, tall: 138 } as const;
+export const SHEET = { wide: 132, tall: 138 } as const;
 /** The tape it is up by is out past it by so much. */
 const TAPE = 5;
 const BETWEEN = 14;
