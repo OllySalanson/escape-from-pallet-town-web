@@ -586,7 +586,8 @@ export class PartnerFigure {
     const was = trick.ms;
     trick.ms += deltaMs;
     if (was < TRICK_LANDS_MS && trick.ms >= TRICK_LANDS_MS) {
-      audioManager.play(trick.of === 'somersault' ? 'landClean' : 'statusMove', { loudness: 0.5 });
+      const itsFeet = fitsTheBasket(FOLLOWER_ART[this.species].topPixelY) ? 'landClean' : 'landThud';
+      audioManager.play(trick.of === 'somersault' ? itsFeet : 'statusMove', { loudness: 0.5 });
     }
     if (trick.ms >= TRICK_MS) {
       this.stopTrick();

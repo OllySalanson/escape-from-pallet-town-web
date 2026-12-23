@@ -119,7 +119,7 @@ export function trickBits(trick: Trick, ms: number, tall: number): readonly Move
           art: share < 0.16 || share > 0.84 ? 'ember' : share > 0.36 && share < 0.7 ? 'blaze' : 'flame',
           frame: share < 0.16 || share > 0.84 ? 0 : Math.floor(ms / 70 + index) % 2,
           x: whole(((index % 3) - 1) * 9 * share),
-          y: whole(-tall - 2 - 34 * (1 - (1 - share) ** 2)),
+          y: whole(-tall + 1 - 36 * share ** 0.85),
         })),
         ...each(ms, LET_GO_MS + 150, 6, 40, 300, (share, index) => ({
           art: 'ember', frame: 0, x: whole((index % 2 ? 1 : -1) * (6 + (5 + index * 2) * share)), y: whole(-tall - 30 + 26 * share * share),
@@ -147,11 +147,14 @@ export function trickBits(trick: Trick, ms: number, tall: number): readonly Move
     }
     case 'sparks':
       return [
-        ...each(ms, LET_GO_MS, 2, 190, 110, (_share, index) => ({ art: 'bolt', frame: index, x: index ? -4 : 4, y: -tall - 6 })),
-        ...each(ms, LET_GO_MS + 30, 9, 52, 120, (share, index) => {
+        // Struck by its own lightning, top to toe, three times over.
+        ...[0, 1, 2].flatMap((link) =>
+          each(ms, LET_GO_MS, 3, 170, 95, (_share, strike) => ({ art: 'bolt', frame: (link + strike) % 2, x: (link + strike) % 2 ? -3 : 3, y: -tall - 3 - link * 11 })),
+        ),
+        ...each(ms, LET_GO_MS + 20, 15, 32, 130, (share, index) => {
           const angle = index * 2.4;
-          const far = 13 + 9 * share;
-          return { art: index % 3 === 0 ? 'fork' : 'spark', frame: index % 3 === 0 ? 0 : index % 2, x: whole(Math.cos(angle) * far), y: whole(Math.sin(angle) * far * 0.8 - 3), flipX: Math.cos(angle) < 0 };
+          const far = 13 + 11 * share;
+          return { art: index % 3 === 0 ? 'fork' : 'spark', frame: index % 3 === 0 ? 0 : index % 2, x: whole(Math.cos(angle) * far), y: whole(Math.sin(angle) * far * 0.8 - 1), flipX: Math.cos(angle) < 0 };
         }),
       ];
     case 'wings':
