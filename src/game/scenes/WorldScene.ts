@@ -6307,10 +6307,12 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       runOff(this.currentTile);
       return;
     }
+    const ours = this.ourMeowth();
     const ball = new PlanetEmptyBallView(this, {
       spots,
       people: () => planet.sprites,
-      theirs: this.ourMeowth(),
+      // With nowhere to come out it stays where it is, and PLUTO owns up to it.
+      theirs: spots.beside || (ours && 'at' in ours) ? ours : undefined,
       player: () => this.currentTile,
       comingAt: () => this.comingAtMeowth(),
       ball: iconTextureKey(itemIconName('poke-ball')),

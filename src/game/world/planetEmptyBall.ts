@@ -127,7 +127,8 @@ export function emptyBallSpots(
   const from = (tile: GridPosition): number => steps(tile, player) + stands.reduce((sum, stand) => sum + steps(tile, stand), 0);
   const best = (tiles: readonly GridPosition[], near: 1 | -1): GridPosition | undefined => tiles.filter(free).sort((a, b) => hidden(a) - hidden(b) || near * (from(a) - from(b)))[0];
   // MEOWTH on the side of the player they are not, which leaves the ground between them for the ball.
-  const beside = best(around(player), -1);
+  // Boxed in, it is a step further out.
+  const beside = best(around(player), -1) ?? best(around(player).flatMap(around), -1);
   const ball = best([...stands.flatMap(around), ...around(player)].filter((tile) => !beside || !same(tile, beside)), 1);
   return ball ? { ball, beside } : beside && { ball: beside, beside: undefined };
 }

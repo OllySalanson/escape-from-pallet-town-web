@@ -69,6 +69,16 @@ describe('TEAM PLANET reach for the MEOWTH that lives with the player now (a pla
     expect(spots.ball).not.toEqual(spots.beside);
   });
 
+  it('comes out a step further off when the player is boxed in', () => {
+    // A crate on one side of them, VENUS on the other, a bench under them and a wall over them.
+    const shut = ['4,5', '5,6', '5,4'];
+    const open = (tile: GridPosition): boolean => !shut.includes(`${tile.x},${tile.y}`);
+    const spots = emptyBallSpots([{ x: 6, y: 5 }, { x: 6, y: 4 }], { x: 5, y: 5 }, undefined, open)!;
+    expect(spots.beside).toBeDefined();
+    expect(Math.abs(spots.beside!.x - 5) + Math.abs(spots.beside!.y - 5)).toBe(2);
+    expect(spots.ball).not.toEqual(spots.beside);
+  });
+
   it('makes do with one tile, and with none does without the ball', () => {
     const only = (tile: GridPosition): boolean => tile.x === 6 && tile.y === 5;
     expect(emptyBallSpots([{ x: 4, y: 5 }], { x: 5, y: 5 }, undefined, only)).toEqual({ ball: { x: 6, y: 5 }, beside: undefined });
