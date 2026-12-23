@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { audioManager } from '../audio/AudioManager';
 import { CONSOLE_GAME_CLASS, CONSOLE_GAMES, consoleGame, type ConsoleGame } from '../console/consoleGames';
-import { seatConsoleGame } from '../console/consoleSeat';
+import { seatConsoleGame, sitsOnStage, type SeatPage, type Sitting } from '../console/consoleSeat';
 import { ConsoleSession } from '../console/consoleSession';
 import { boardRows, gamesMenuMarkup, scoreLine, unnamedScoreLine, waitingLine } from '../console/gamesMenu';
 import { DeviceBoard, Leaderboards, WaitingScores, type Board } from '../console/leaderboard';
@@ -28,6 +28,19 @@ export interface ConsoleSceneData {
   /** Only resume the house when this screen paused it. */
   readonly pausedBase: boolean;
 }
+
+/** The page a console game is seated on. */
+const SEAT_PAGE: SeatPage = {
+  stage: () => document.querySelector('#app > canvas')?.getBoundingClientRect(),
+  size: () => ({ width: window.innerWidth, height: window.innerHeight }),
+  addEventListener: (type, listener) => window.addEventListener(type, listener),
+  removeEventListener: (type, listener) => window.removeEventListener(type, listener),
+};
+
+const sittingAt = (game: ConsoleGame): Sitting => ({ touch: touchPlay(), byFinger: game.byFinger !== undefined });
+
+/** Whether the touch pad is what `game` is played with now, rather than a keyboard or a finger on its own picture. */
+const byThePad = (game: ConsoleGame): boolean => sitsOnStage(sittingAt(game), SEAT_PAGE.size());
 
 function deviceStorage(): Storage | undefined {
   try {
@@ -117,18 +130,14 @@ export class ConsoleScene extends Phaser.Scene implements ProvidesFeedbackContex
         host.className = CONSOLE_GAME_CLASS;
         host.setAttribute('aria-label', game.name);
         document.body.append(host);
-        seatConsoleGame(host, touchPlay(), {
-          stage: () => document.querySelector('#app > canvas')?.getBoundingClientRect(),
-          addEventListener: (type, listener) => window.addEventListener(type, listener),
-          removeEventListener: (type, listener) => window.removeEventListener(type, listener),
-        });
+        seatConsoleGame(host, { ...sittingAt(game), moved: (onStage) => session.setTouch(onStage && touchPlay()) }, SEAT_PAGE);
         return host;
       },
       boardRead: (game, board) => this.showBoard(game, board),
       leave: () => this.close(),
       later: (run) => window.setTimeout(run, 0),
       record: recordAction,
-      touch: touchPlay,
+      touch: byThePad,
       sound: {
         lend: () => {
           audioManager.lendTheRoom();
@@ -160,7 +169,8 @@ export class ConsoleScene extends Phaser.Scene implements ProvidesFeedbackContex
     });
     const session = this.session;
     // A game names the keys being used: the pad's buttons, or the keyboard's once one is picked up.
-    const stopFollowingTouch = onTouchPlayChange((on) => session.setTouch(on));
+    // One with the whole of an upright phone has no pad to name.
+    const stopFollowingTouch = onTouchPlayChange(() => session.setTouch(session.playing !== undefined && byThePad(session.playing)));
     const stopFollowingSound = audioManager.onMuteChange((muted) => session.setMuted(muted));
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       stopFollowingTouch();
@@ -221,6 +231,7 @@ export class ConsoleScene extends Phaser.Scene implements ProvidesFeedbackContex
     }
     overlay.root.innerHTML = gamesMenuMarkup({
       games: CONSOLE_GAMES,
+      helpFor: (game) => (touchPlay() && !byThePad(game) ? game.byFinger : undefined) ?? game.help,
       boards: this.boards,
       playerName: this.playerName,
       naming: this.naming,

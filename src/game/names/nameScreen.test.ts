@@ -33,7 +33,7 @@ describe('YOUR NAME?', () => {
 
     const help = /data-name-field[^>]*data-help="([^"]*)"/.exec(nameScreenMarkup({ where: 'continue', value: '' }))?.[1];
     const consoleLine = /Up to ten:[^<]*/.exec(
-      gamesMenuMarkup({ games: CONSOLE_GAMES, boards: new Map(), playerName: null, naming: { value: '' } }),
+      gamesMenuMarkup({ games: CONSOLE_GAMES, helpFor: (game) => game.help, boards: new Map(), playerName: null, naming: { value: '' } }),
     )?.[0];
     for (const line of [help, consoleLine]) {
       expect(line).toBeDefined();

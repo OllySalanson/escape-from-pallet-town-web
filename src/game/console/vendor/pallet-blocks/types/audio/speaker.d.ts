@@ -21,7 +21,7 @@ export declare class Speaker {
     get output(): GainNode | null;
     /** Creates (or resumes) the audio context. Call from a user gesture. */
     unlock(): void;
-    /** A quarter of a second of white noise, for thuds and drums. */
+    /** Two seconds of white noise, for thuds, drums and a rocket's engine. */
     noise(ctx: AudioContext): AudioBuffer;
     close(): void;
     /** Every sound goes through the master volume, so dropping it silences them all. */

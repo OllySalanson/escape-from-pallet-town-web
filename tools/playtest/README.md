@@ -1424,6 +1424,10 @@ told, and SAM sees JO before JO has taken a step
 (`docs/screens/back-with-a-friend/`). It and `friendLanding.mjs` start from the
 same two players at the pit's edge (`samAndJo.mjs`).
 
+`friendOk.mjs <pixels test-mode build url> <out dir> [--jo=portrait|small]` presses
+OK in a raid room somebody has only just got into, on a phone and on a laptop, and
+fails if it takes them out again (`docs/screens/lets-go/`).
+
 `firstHour.mjs <url> [out dir]` prints the first lines a new player meets: where
 the starter screen's cursor starts (a card, never CONFIRM), and two trainer
 fights in the rain against a Splashing Swift Swim Magikarp - each weather
