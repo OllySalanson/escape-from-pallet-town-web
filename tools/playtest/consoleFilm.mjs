@@ -3,17 +3,23 @@
 // on a phone), leaves the game by QUIT, and walks away. The house's sound and
 // the game's are listened to apart, and it exits 1 if both had a tune on at
 // once, if the house's did not come back, if the game's sound setting was not
-// the house's, or if the score left by QUIT is not on this console's board. A
-// phone's own sound button, over the game all the while, is pressed as well.
+// the house's, or if the score left by QUIT is not on this console's board.
 // Then, on a laptop, it sits down once more with the house muted, and the game
 // has to open silent and unmute them both.
 //
-//   node tools/playtest/consoleFilm.mjs <test-mode build url> <live build url> <out dir> [--phone] [--only-film]
+// A phone held upright gives the game its whole screen, and a finger plays it
+// there: every other game on its title is opened as well, and the phone is then
+// turned on its side and back, which has to bring the pad and take it away.
+// One already on its side plays by the pad, and so does the build from before;
+// the pad's own sound button, over the game all the while, is pressed too.
+//
+//   node tools/playtest/consoleFilm.mjs <test-mode build url> <live build url> <out dir> [--phone[=small|tall|narrow-landscape|...]] [--only-film]
 //
 // The first page only makes the save. The second is the game as it ships, built
 // with `VITE_EPTW_MUSIC=on` while the harbour's own music is switched off
 // (`BACKGROUND_MUSIC`, `audio/AudioManager.ts`), or there is nothing to hand
-// over. `--phone` plays it on a small phone (375x667), by touch alone. `--only-film` is
+// over. `--phone` plays it on a phone of `phone.mjs`'s, the small one if none is
+// named (375x667), by touch alone. `--only-film` is
 // for the build from before, which breaks every one of those promises.
 // Writes film.mp4 (needs ffmpeg), pictures along the way and heard.json.
 import { spawnSync } from 'node:child_process';
@@ -25,9 +31,10 @@ import { DEVICES, emulateDevice, touchTap } from './phone.mjs';
 
 const args = process.argv.slice(2);
 const [testUrl, liveUrl, out] = args.filter((arg) => !arg.startsWith('--'));
-const phone = args.includes('--phone');
+const named = args.find((arg) => /^--phone(=|$)/.test(arg));
+const phone = named !== undefined;
 const onlyFilm = args.includes('--only-film');
-if (!out) throw new Error('usage: consoleFilm.mjs <test-mode build url> <live build url> <out dir> [--phone] [--only-film]');
+if (!out) throw new Error('usage: consoleFilm.mjs <test-mode build url> <live build url> <out dir> [--phone[=<device>]] [--only-film]');
 mkdirSync(join(out, 'frames'), { recursive: true });
 
 const BASE = `${GAME}.scene.getScene('base')`;
@@ -35,7 +42,20 @@ const CONSOLE = `${GAME}.scene.getScene('console')`;
 const BOARD_KEY = 'escape-from-pallet-town.console.board.pallet-blocks';
 const MUTED_KEY = 'escape-from-pallet-town.muted';
 const NAME = 'ASH';
-const device = DEVICES.small;
+const device = DEVICES[named?.split('=')[1] ?? 'small'];
+if (!device) throw new Error(`no such phone: ${named}`);
+/**
+ * Where a finger finds things on PALLET BLOCKS' tall screen, in its own pixels
+ * (`render/layout.ts`, there): the first lines of the title's menu and of the
+ * paused one, PAUSE, MENU once a game is over, and what to tap to start each
+ * of the other games as it stands. Each phone has a screen of its own shape,
+ * so its own places.
+ */
+const SPOTS = {
+  small: { wide: 150, title: 86, paused: 140, back: [131, 8], menu: [119, 204], 'A-TYPE': [[29, 96]], 'B-TYPE': [[21, 96], [102, 96]], '2 PLAYER': [[20, 94], [87, 94], [73, 163]] },
+  tall: { wide: 135, title: 100, paused: 157, back: [116, 8], menu: [104, 221], 'A-TYPE': [[21, 96]], 'B-TYPE': [[13, 96], [94, 96]], '2 PLAYER': [[13, 94], [80, 94], [66, 163]] },
+};
+const spots = SPOTS[named?.split('=')[1] ?? 'small'];
 const sharp = phone ? device.deviceScaleFactor : 1;
 const window = phone ? { width: device.width, height: device.height } : { width: 1280, height: 720 };
 
@@ -176,53 +196,148 @@ try {
     await listen(`on again by ${name}`, 'game', { afterMs: 400, forMs: 800 });
   };
 
+  /** Whether the game has the whole phone, or sits on the stage with the pad round it. */
+  const hasTheWholePhone = async () => phone && !(await page.evaluate(`document.querySelector('.console-game').classList.contains('is-on-stage')`));
+  /** A finger on the game's own picture, whose places are in the game's own pixels. */
+  const finger = {
+    async at(x, y) {
+      const box = await page.evaluate(`(() => { const { left, top, width } = document.querySelector('.console-game canvas').getBoundingClientRect(); return { left, top, width }; })()`);
+      return [box.left + ((x + 0.5) * box.width) / spots.wide, box.top + ((y + 0.5) * box.width) / spots.wide];
+    },
+    async tap([x, y]) {
+      await touchTap(page, ...(await finger.at(x, y)), 45);
+    },
+    async drag(dx, dy, ms) {
+      const [middleX, middleY] = await finger.at(spots.wide / 2, spots.paused);
+      const [x, y] = [middleX - dx / 2, middleY - dy / 2];
+      const steps = Math.max(2, Math.round(ms / 16));
+      const touch = (type, share) => page.send('Input.dispatchTouchEvent', { type, touchPoints: share === null ? [] : [{ x: x + dx * share, y: y + dy * share }] });
+      await touch('touchStart', 0);
+      for (let i = 1; i <= steps; i += 1) {
+        await sleep(ms / steps);
+        await touch('touchMove', i / steps);
+      }
+      await touch('touchEnd', null);
+    },
+    /** So many squares across: a finger goes a square's own width for each, or 22 where that is less. */
+    async slide(squares) {
+      const [from] = await finger.at(0, 0);
+      const [to] = await finger.at(8, 0);
+      if (squares) await finger.drag((squares + Math.sign(squares) * 0.25) * Math.max(22, to - from), 0, 60 + 40 * Math.abs(squares));
+    },
+    turn: () => finger.tap([spots.wide * 0.8, spots.paused]),
+    flick: () => finger.drag(0, 110, 90),
+    title: (line) => finger.tap([67, spots.title + line * 13]),
+    /** PAUSE, and then QUIT, the third of its lines. */
+    async quit() {
+      await finger.tap(spots.back);
+      await sleep(900);
+      await finger.tap([spots.wide / 2 + 11, spots.paused + 24]);
+      await sleep(1600);
+    },
+  };
+  /** Plays a few pieces: how many squares across, and whether turned first. */
+  const byFinger = async (moves) => {
+    for (const [across, turned] of moves) {
+      if (turned) await finger.turn();
+      await sleep(90);
+      await finger.slide(across);
+      await sleep(90);
+      await finger.flick();
+      await sleep(260);
+    }
+  };
+
   await sleep(700);
   await sitDown();
   await listen('at the GAMES menu', 'house', { afterMs: 300 });
   await start();
   await listen("on the game's title", 'game');
   await page.screenshot(join(out, '1-title.png'));
-  if (phone) {
-    // No M on a phone: SOUND, two lines up from EXIT round the end of the menu.
-    for (const key of ['ArrowUp', 'ArrowUp']) {
-      await press(key);
-      await sleep(250);
+  const wholePhone = await hasTheWholePhone();
+  if (phone && !onlyFilm && wholePhone !== device.height > device.width) faults.push(wholePhone ? 'the game covers the pad on a phone on its side' : 'the game has only a strip of an upright phone');
+  if (wholePhone) {
+    if (!spots) throw new Error(`nobody has said where a finger finds things on ${named}`);
+    // SOUND, the fifth line: GAME and LEVEL and MUSIC come between it and PLAY.
+    await muteAndBack('SOUND', () => finger.title(4));
+    await finger.title(0);
+    await sleep(1500);
+    await byFinger([[-4], [3], [0, true], [-2]]);
+    await listen('playing', 'game', { afterMs: 0 });
+    await byFinger([[4, true], [2], [-4], [1, true]]);
+    await page.screenshot(join(out, '2-playing.png'));
+    await finger.quit();
+  } else {
+    if (phone) {
+      // No M on a phone: SOUND, two lines up from EXIT round the end of the menu.
+      for (const key of ['ArrowUp', 'ArrowUp']) {
+        await press(key);
+        await sleep(250);
+      }
+      await muteAndBack('SOUND', () => press('Space'));
+      for (const key of ['ArrowDown', 'ArrowDown']) {
+        await press(key);
+        await sleep(250);
+      }
     }
-    await muteAndBack('SOUND', () => press('Space'));
-    for (const key of ['ArrowDown', 'ArrowDown']) {
-      await press(key);
-      await sleep(250);
+    await press('Space');
+    await sleep(1500);
+    for (const [i, across] of [-4, 3, 0, -2, 4, 2, -4, 1].entries()) {
+      for (let n = Math.abs(across); n > 0; n -= 1) {
+        await press(across < 0 ? 'ArrowLeft' : 'ArrowRight', 35);
+        await sleep(60);
+      }
+      await press('Space', 40);
+      await sleep(180);
+      if (i === 3) await listen('playing', 'game', { afterMs: 0 });
     }
+    await page.screenshot(join(out, '2-playing.png'));
+    // The town's own button, over the game: it turns the game off with the town, and shows it.
+    if (phone) await muteAndBack("the phone's sound button", () => press('Sound'));
+    if (!phone) await muteAndBack('M', () => page.tap('KeyM'));
+    await press('Escape');
+    await sleep(700);
+    await press('ArrowUp');
+    await sleep(500);
+    await press('Space');
+    await sleep(2200);
   }
-  await press('Space');
-  await sleep(1500);
-  for (const [i, across] of [-4, 3, 0, -2, 4, 2, -4, 1].entries()) {
-    for (let n = Math.abs(across); n > 0; n -= 1) {
-      await press(across < 0 ? 'ArrowLeft' : 'ArrowRight', 35);
-      await sleep(60);
-    }
-    await press('Space', 40);
-    await sleep(180);
-    if (i === 3) await listen('playing', 'game', { afterMs: 0 });
-  }
-  await page.screenshot(join(out, '2-playing.png'));
-  // The town's own button, over the game: it turns the game off with the town, and shows it.
-  if (phone) await muteAndBack("the phone's sound button", () => press('Sound'));
-  if (!phone) await muteAndBack('M', () => page.tap('KeyM'));
-  await press('Escape');
-  await sleep(700);
-  await press('ArrowUp');
-  await sleep(500);
-  await press('Space');
-  await sleep(2200);
   await page.screenshot(join(out, '4-quit.png'));
   const board = await page.evaluate(`JSON.parse(localStorage.getItem(${JSON.stringify(BOARD_KEY)}) ?? '[]')`);
   console.log(`this console's board: ${JSON.stringify(board)}`);
   if (!board.some((entry) => entry.name === NAME && entry.score > 0)) faults.push('the score left by QUIT is on no board');
-  await press('Escape');
-  await sleep(1300);
-  // The build from before is on its title already, and this one step away from it.
-  if (await page.evaluate(`${GAME}.scene.isActive('console')`)) await press('Escape');
+  if (wholePhone) {
+    await finger.tap(spots.menu);
+    await sleep(900);
+    for (const game of ['A-TYPE', 'B-TYPE', '2 PLAYER']) {
+      const file = game.replaceAll(/\W+/g, '-').toLowerCase();
+      await finger.title(1);
+      await sleep(500);
+      await finger.title(0);
+      await sleep(1000);
+      await page.screenshot(join(out, `7-${file}.png`));
+      for (const spot of spots[game]) {
+        await finger.tap(spot);
+        await sleep(700);
+      }
+      await sleep(900);
+      await byFinger([[-3], [3], [0, true]]);
+      await page.screenshot(join(out, `7-${file}-playing.png`));
+      await finger.quit();
+      // Over a score there is a MENU to go back by; without one this is the title, and nothing is there.
+      await finger.tap(spots.menu);
+      await sleep(700);
+    }
+    // Round to MARATHON again, whose title has a LEVEL and so EXIT on its sixth line.
+    await finger.title(1);
+    await sleep(500);
+    await finger.title(5);
+  } else {
+    await press('Escape');
+    await sleep(1300);
+    // The build from before is on its title already, and this one step away from it.
+    if (await page.evaluate(`${GAME}.scene.isActive('console')`)) await press('Escape');
+  }
   await page.waitFor(`!${GAME}.scene.isActive('console')`, { what: 'the house again' });
   await walkTo([{ x: 12, y: 5 }, { x: 11, y: 5 }, { x: 11, y: 6 }]);
   await listen('walking away', 'house', { afterMs: 1500 });
@@ -246,6 +361,30 @@ try {
   console.log(`film.mp4 is ${size}`);
   if (size !== `${window.width * sharp}x${window.height * sharp}`) faults.push(`the film is ${size}, which is not the whole screen`);
   for (const spent of ['frames', 'frames.txt', 'sound.webm']) rmSync(join(out, spent), { recursive: true });
+
+  if (!onlyFilm && wholePhone) {
+    // The phone turned on its side in the middle of a game, and back.
+    await sitDown();
+    await start();
+    await sleep(900);
+    await finger.title(0);
+    await sleep(1500);
+    await byFinger([[-3], [3]]);
+    const turn = async (width, height) => {
+      await page.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: sharp, mobile: false });
+      await sleep(1200);
+    };
+    await turn(device.height, device.width);
+    const lap = await page.evaluate(`(() => { const of = (s) => { const b = document.querySelector(s)?.getBoundingClientRect(); return b && [b.left, b.top, b.width, b.height].map(Math.round).join(); }; return { game: of('.console-game'), stage: of('#app > canvas') }; })()`);
+    if ((await hasTheWholePhone()) || lap.game !== lap.stage) faults.push(`turned on its side, the game is at ${lap.game} and the stage at ${lap.stage}`);
+    await press('ArrowLeft');
+    await press('Space');
+    await page.screenshot(join(out, '6-on-its-side.png'));
+    await turn(device.width, device.height);
+    if (!(await hasTheWholePhone())) faults.push('turned back upright, the game has only a strip of the phone');
+    await byFinger([[2]]);
+    await page.screenshot(join(out, '6-upright-again.png'));
+  }
 
   if (!onlyFilm && !phone) {
     // Sat down at with the house muted: the game opens so, and M in it is the house's too (N, in the house).

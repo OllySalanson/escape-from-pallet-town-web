@@ -660,9 +660,11 @@ body {
    the FEEDBACK tab. The game fills it and centres its own screen in it. */
 .console-game {
   position: fixed;
-  inset: 0;
+  /* Clear of a notch and of the home bar, on a phone it has all of: the dark carries on under them. */
+  inset: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   z-index: 10;
   background: #1b2a3a;
+  box-shadow: 0 0 0 100px #05080f;
 }
 /* Played by touch, on the stage instead (`console/consoleSeat.ts`), its box
    written inline, and under the touch pad (z-index 4), which stands round it
@@ -671,6 +673,7 @@ body {
 .console-game.is-on-stage {
   inset: auto;
   z-index: 3;
+  box-shadow: none;
 }
 
 /* The game's own canvas, and only it: a direct child of the stage. The DOM

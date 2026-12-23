@@ -94,6 +94,12 @@ export interface ConsoleGame {
    * is played (`scenes/ConsoleScene.ts`), so a phone can press them.
    */
   readonly touchKeys: readonly TouchShortcut[];
+  /**
+   * How a finger plays it on its own picture, with no pad, said on the help bar
+   * in place of `help`; or left out by a game that needs the pad. Held upright,
+   * a phone gives such a game its whole screen (`console/consoleSeat.ts`).
+   */
+  readonly byFinger?: string;
   /** Starts it in `element`, which it fills. */
   mount(element: HTMLElement, host: ConsoleGameHost): Promise<ConsoleGameHandle>;
 }
@@ -108,6 +114,7 @@ export const CONSOLE_GAMES: readonly ConsoleGame[] = [
     // usability test, 15 Dec 2026).
     help: 'ARROWS move, Z X or UP turns, SPACE drops, C holds. ESC on its title screen comes back to the house.',
     touchKeys: [{ code: 'KeyC', label: 'HOLD' }],
+    byFinger: 'SLIDE to move, TAP to turn, FLICK down to drop, SWIPE up to hold. EXIT on its title screen comes back to the house.',
     async mount(element, host) {
       const { mountPalletBlocks } = await import('./vendor/pallet-blocks/pallet-blocks.js');
       return mountPalletBlocks(element, {
