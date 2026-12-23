@@ -31,6 +31,8 @@ export declare class Board {
     fullRows(): number[];
     /** Removes the given rows and lets everything above fall into their place. */
     removeRows(rows: readonly number[]): void;
+    /** Pushes everything up by some rows, each full but for a gap in one column. What goes past the top is lost. */
+    pushUp(count: number, gap: number): void;
     /** How many rows the stack is high, from the floor to its topmost block. */
     stackHeight(): number;
     isEmpty(): boolean;

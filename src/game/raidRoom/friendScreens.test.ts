@@ -130,6 +130,15 @@ describe('the lab’s raid-with-a-friend screen', () => {
     expect(html).toContain('data-room-leave');
   });
 
+  it('never has OK waiting on the way out of a room somebody has only just got into', () => {
+    for (const hostName of [null, 'ASH']) {
+      const html = friendRoomView({ ...base, room: { code: 'BHRK', mapName: 'Route 1', hostName } });
+      const waiting = /<button[^>]*data-cursor-start[^>]*>/.exec(html)?.[0] ?? '';
+      expect(waiting).toContain('data-back');
+      expect(html).not.toMatch(/data-room-leave[^>]*data-cursor-start/);
+    }
+  });
+
   it('says who else is in the room held', () => {
     expect(friendStatusLine([], 'Route 1')).toBe('Nobody else is in yet.');
     expect(friendStatusLine([{ name: 'ASH', place: 'map:route-1' }], 'Route 1')).toBe('ASH is already on Route 1.');

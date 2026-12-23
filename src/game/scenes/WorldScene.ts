@@ -11613,6 +11613,11 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       if (!tapped && !isFishingWater(this.currentMap, targetTile) && this.goToWhatIsBeside()) {
         return;
       }
+      // Nothing at all is there, and nobody is after them: it is their partner who answers.
+      if (!tapped && !isFishingWater(this.currentMap, targetTile) && this.raidEnding === 0 && this.hunterStepsAfter() === null) {
+        this.partner?.showOff();
+        return;
+      }
       this.tryFishAt(targetTile);
       return;
     }
@@ -14969,7 +14974,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
 
   private showIdlePose(): void {
     this.player.stop();
-    this.player.setFrame(this.playerIdleFrame(this.facing));
+    // Turned to watch their partner's trick while it lasts, and still facing the way they face.
+    this.player.setFrame(this.playerIdleFrame(this.partner?.watchedFrom ?? this.facing));
   }
 
   // -- the Bicycle -----------------------------------------------------------

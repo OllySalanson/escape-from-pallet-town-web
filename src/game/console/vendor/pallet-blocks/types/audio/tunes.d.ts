@@ -10,6 +10,8 @@
  *   computer version of 1988, and the winning tune of the 1989 handheld.
  * - C-TYPE: Bach, the Menuet of the French Suite No. 3 (BWV 814, about 1722).
  *   The third tune of the 1989 handheld.
+ * - When a rocket goes up: Bizet, the Toreador Song (Carmen, 1875). In the
+ *   endings of the 1989 living-room game.
  *
  * A voice is written as notes and rests with bars between them: `f#5:2` is F
  * sharp in octave 5 for two steps, `-` is a rest, and a length of one step is
@@ -40,6 +42,10 @@ export interface Tune {
 export declare const MUSIC_TYPES: readonly ["A-TYPE", "B-TYPE", "C-TYPE", "OFF"];
 export type MusicType = (typeof MUSIC_TYPES)[number];
 export declare const TUNES: Readonly<Record<Exclude<MusicType, 'OFF'>, Tune>>;
+/** What plays, once through, when a game of 25 rows is won: the 1989 handheld's own choice. */
+export declare const WINNING_TUNE: Tune;
+/** What plays as a rocket goes up: Bizet, the Toreador Song (Carmen, 1875), as in the 1989 living-room game's endings. */
+export declare const ROCKET_TUNE: Tune;
 /** One note or drum, as it is played. */
 export interface PlayedNote {
     readonly voice: VoiceName;
