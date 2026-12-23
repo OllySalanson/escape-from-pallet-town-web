@@ -38,6 +38,8 @@ Twelve fights with each partner, six at level 6 and six at level 9, with a level
 - PIDGEY beat JYNX every time it was sent out, and never lost a point of health. Before, the same player drank a POTION in 27 fights of 36; now, in none.
 - The longest went up: 62 seconds, a SQUIRTLE whose player kept pressing FIGHT while it slept.
 
+And in the raid she comes on, played from the landing to the way out by somebody who reads every line (60 fights before, 46 after): BULBASAUR's fight went from 60 seconds to **38**, CHARMANDER's from 52 to **36**, and SQUIRTLE's from 59 to **41**. Nobody has lost to her, before or after. A partner can walk away asleep or paralysed, as in FireRed, until it is home: of 52 of those raids two were lost, one to a PSYDUCK before she came and one to a RATTATA after, by a BULBASAUR with 9 health left and two POTIONS not used. Before, none of 66 was.
+
 It is only her first turn of a save, the third raid. After that she has SHELLDER and the rest again, and past 0:00 she always does.
 
 ## How these were made
