@@ -43,20 +43,19 @@ export interface FriendFootAsk {
 }
 
 /**
- * The presses along the foot, the big one first: what there is to do next.
- * Alone in a room that is to send for somebody, and with somebody in it, to go.
- * LEAVE is never the big one and never what ENTER does: it was the only button
- * there, and JO, who had just typed the code, pressed OK and was thrown out (23
- * Dec 2026).
+ * The presses along the foot, the big one first, each on a key of its own. In a
+ * room the big one is LET'S GO, whoever made it and whether or not anybody else
+ * is heard of yet, and it is what ENTER does: the one button there was LEAVE,
+ * and JO, who had just typed the code, pressed OK and was thrown out, and so was
+ * SAM, who had just made it (23 Dec 2026).
  */
 export function friendPresses({ held, friends, busy, link }: Pick<FriendFootAsk, 'held' | 'friends' | 'busy' | 'link'>): readonly KitPress[] {
   if (!held) {
     return [{ deed: 'make', key: 'SPACE', word: 'MAKE A ROOM', off: busy }];
   }
-  const company = friends > 0;
   return [
-    ...(company ? [{ deed: 'go', key: 'ENTER', word: "LET'S GO" }] : []),
-    ...(link && friends + 1 < ROOM_SIZE ? [{ deed: 'link', key: company ? '+' : 'ENTER', word: 'SEND A LINK', quiet: company }] : []),
+    { deed: 'go', key: 'ENTER', word: "LET'S GO" },
+    ...(link && friends + 1 < ROOM_SIZE ? [{ deed: 'link', key: '+', word: 'SEND A LINK', quiet: true }] : []),
     { deed: 'leave', key: 'DEL', word: 'LEAVE', quiet: true },
   ];
 }

@@ -10,7 +10,7 @@ import type { Direction } from '../movement/gridMovement';
 import { FollowMyLeader } from '../raidRoom/followMyLeader';
 import type { FriendRoom, ReadyLook } from '../raidRoom/friendRoom';
 import { ROOM_CODE_LENGTH, ROOM_CODE_LETTERS, ROOM_SIZE, typedRoomCode } from '../raidRoom/roomCode';
-import { BLOCK_NOTES, blockSelector, feetOf, friendFoot, friendRoomMarkup, onBlocksMarkup, spokenBlock, type OnABlock } from './friendBlocks';
+import { BLOCK_NOTES, blockSelector, feetOf, friendFoot, friendPresses, friendRoomMarkup, onBlocksMarkup, spokenBlock, type OnABlock } from './friendBlocks';
 import { KitRoomStage } from './kitRoomStage';
 import { MenuOverlay } from './MenuOverlay';
 import { screensMove } from './menuMotion';
@@ -32,9 +32,8 @@ export interface FriendRoomHost {
   readonly dressed: (as: Omit<ReadyLook, 'partner'>) => string;
   readonly heel: (species: FollowerSpeciesId, shiny: boolean) => string;
   /**
-   * Sends somebody the way in. While there is one, SEND A LINK is the big
-   * button along the foot of a room nobody else is in yet, and a small one
-   * beside LET'S GO once somebody is; without it there is no button and no gap.
+   * Sends somebody the way in. While there is one, and room for somebody,
+   * SEND A LINK stands beside LET'S GO; without it there is no button and no gap.
    */
   readonly sendLink?: (code: string) => void;
   /** Off to the pit: said just before the page shuts, so whoever hears it shut knows why. */
@@ -54,6 +53,10 @@ const RUN_STEPS = 13;
 const WERE_THERE_MS = 2500;
 /** Somebody is heard of a word at a time - a name, what they wear, who is with them - and is not seen until it has all come. */
 const HEARD_OF_MS = 350;
+/** The press that made the room, or ended the code, is over: a second tap of it is no LET'S GO, which stands where MAKE A ROOM did. */
+const STILL_PRESSED_MS = 500;
+/** What the keys along the foot are written as (`friendPresses`). */
+const FOOT_KEYS: Readonly<Record<string, string>> = { Enter: 'ENTER', '+': '+', '=': '+', Delete: 'DEL' };
 /** As long as somebody who has just joined waits to hear which blocks are taken. */
 const HEARS_MS = 600;
 const STRUCK_MS = 170;
@@ -80,8 +83,8 @@ const arc = ([dx, dy]: readonly [number, number], high: number, steps: number = 
  * RAID WITH A FRIEND on the page (`ui/friendBlocks.ts` is what is drawn), stood
  * in the hall at the board it is opened from. SPACE makes a room and its letters
  * roll in; typing four letters joins one. From then on everybody in the room is
- * on a block, and hops when their player does, and as soon as there are two of
- * them the big button is LET'S GO, which walks to the pit. Until somebody comes, whoever is
+ * on a block, and hops when their player does, and the big button is LET'S GO,
+ * which walks to the pit. Until somebody comes, whoever is
  * at your heel plays follow-my-leader with you (`raidRoom/followMyLeader.ts`).
  * Shutting it leaves the room open: its code is on the blocks for as long as it
  * is held.
@@ -210,10 +213,10 @@ class FriendRoomPage {
 
   private footAsk(): Parameters<typeof friendFoot>[0] {
     const { maps, sendLink } = this.host;
-    const held = this.phase === 'up' || this.phase === 'landing';
+    const held = this.phase === 'up';
     const map = maps.length < 2 ? undefined : held ? maps.find(({ mapId }) => mapId === this.held?.mapId)?.name : maps[this.mapAt]?.name;
     const friends = held ? this.host.rooms.friends().length : 0;
-    return { held, friends, busy: this.phase === 'asking', map, said: this.said, link: sendLink !== undefined, touch: touchPlay() };
+    return { held, friends, busy: this.phase === 'asking' || this.phase === 'landing', map, said: this.said, link: sendLink !== undefined, touch: touchPlay() };
   }
 
   /** Written again only when it says something else: a button drawn again between a press and its release eats the click. */
@@ -719,12 +722,11 @@ class FriendRoomPage {
       (/^[1-4]$/.test(key) ? Number(key) - 1 : key === 'ArrowLeft' || letter === 'A' ? mine - 1 : key === 'ArrowRight' || letter === 'D' ? mine + 1 : [' ', 'ArrowUp', 'W'].includes(key) ? mine : undefined);
     if (to !== undefined) {
       this.hopTo(Math.max(0, Math.min(ROOM_SIZE - 1, to)));
-    } else if (key === 'Enter') {
-      this.deed(this.host.rooms.friends().length > 0 ? 'go' : 'link');
-    } else if (key === '+' || key === '=') {
-      this.deed('link');
-    } else if (key === 'Delete') {
-      this.deed('leave');
+      return;
+    }
+    const press = friendPresses(this.footAsk()).find((each) => each.key === FOOT_KEYS[key]);
+    if (press) {
+      this.deed(press.deed);
     }
   }
 
@@ -775,7 +777,7 @@ class FriendRoomPage {
       this.makes();
     } else if (deed === 'link' && this.held) {
       sendLink?.(this.held.code);
-    } else if (deed === 'go' && this.held) {
+    } else if (deed === 'go' && this.phase === 'up' && this.now - this.upAt >= STILL_PRESSED_MS) {
       this.host.go();
       this.close();
     } else if (deed === 'leave' && this.phase === 'up') {

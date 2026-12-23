@@ -20,10 +20,14 @@ describe('what there is to press', () => {
     expect(deeds({})).toEqual(['make']);
   });
 
-  it('is to go, as soon as somebody else is in', () => {
+  it('is to go, in every room there is: whoever made it, and before anybody else is heard of', () => {
     // JO typed the code, it worked, and the big OK threw JO out again: the only button there was LEAVE (23 Dec 2026).
-    for (const link of [true, false]) {
-      expect(big({ held: true, friends: 1, link })).toEqual(["LET'S GO"]);
+    for (const friends of [0, 1, 3]) {
+      for (const link of [true, false]) {
+        const [first] = friendPresses({ ...FOOT, held: true, friends, link });
+        expect([first.word, first.key]).toEqual(["LET'S GO", 'ENTER']);
+        expect(big({ held: true, friends, link })).toEqual(["LET'S GO"]);
+      }
     }
   });
 
@@ -37,11 +41,11 @@ describe('what there is to press', () => {
     }
   });
 
-  it('has a place for SEND A LINK, big while nobody else is in, and nothing in it until there is a link to send', () => {
-    expect(big({ held: true, link: true })).toEqual(['SEND A LINK']);
+  it('has a place for SEND A LINK, and nothing in it until there is a link to send', () => {
+    expect(deeds({ held: true, link: true })).toEqual(['go', 'link', 'leave']);
     expect(deeds({ held: true, friends: 1, link: true })).toEqual(['go', 'link', 'leave']);
     expect(deeds({ held: true, friends: ROOM_SIZE - 1, link: true }), 'a full room').toEqual(['go', 'leave']);
-    expect(deeds({ held: true })).toEqual(['leave']);
+    expect(deeds({ held: true })).toEqual(['go', 'leave']);
   });
 
   it('gives no two of them one key', () => {

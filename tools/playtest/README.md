@@ -506,8 +506,8 @@ somebody else or smaller than a fingertip, and on a word or a picture over its f
 `friendBlocks.mjs <url> <dir> [--window=1280x720] [--device=small] [--names=SAM,JO] [--moves] [--before]`
 plays RAID WITH A FRIEND as the two it is for: SAM at a window and JO on a phone, in two
 tabs of one browser on the local stand-in with a save each (`ownSave`). It types a wrong
-code and then the right one, checks each hop on the other screen, that ENTER and OK throw
-nobody out, that LET'S GO comes to the rail and that whoever has jumped leaves a hole;
+code and then the right one, checks each hop on the other screen, that LET'S GO is the
+big button of every room and comes to the rail and that whoever has jumped leaves a hole;
 `--moves` films both screens on one clock (`docs/screens/friend-blocks/`).
 
 `helpRoom.mjs <url> <dir> [--window=1280x720] [--moves] [--before]` plays HELP
@@ -1467,6 +1467,10 @@ everything of SAM's on JO's phone is as big as the clock.
 [--ends=home|lost]` puts JO's phone to sleep beside SAM and wakes it, and then ends
 JO's raid at a way out or by the clock: SAM must be told each for what it is, and
 see it (`docs/screens/how-a-friend-goes/`).
+
+`friendOk.mjs <pixels test-mode build url> <out dir> [--jo=portrait|small]` presses
+OK in a raid room somebody has only just got into, on a phone and on a laptop, alone in
+it and with a friend, and fails if it takes them out again (`docs/screens/lets-go/`).
 
 `firstHour.mjs <url> [out dir]` prints the first lines a new player meets: where
 the starter screen's cursor starts (a card, never CONFIRM), and two trainer

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ROOM_NOT_ANSWERING_LINE, friendChipLines, friendChipPing, type FriendChipFriend } from '../scenes/raidHud';
+import { friendFoot } from '../ui/friendBlocks';
 import { getWorldMap } from '../worldMap';
 
 describe('the friend chip', () => {
@@ -85,5 +86,21 @@ describe('a friend’s ping on a map with insides', () => {
     const near = { x: standing.x + 2, y: standing.y + 3 };
     expect(chip(friendChipPing(areas, standing, near, 'SE'))).toEqual(['ASH PING SE 5']);
     expect(chip(friendChipPing(undefined, standing, near, 'SE'))).toEqual(['ASH PING SE 5']);
+  });
+});
+
+describe('RAID WITH A FRIEND’s room', () => {
+  it('never has OK waiting on the way out of a room somebody has only just got into', () => {
+    // Whoever made it is alone in it, and whoever joined it has heard of nobody yet, or of one.
+    for (const friends of [0, 1]) {
+      for (const touch of [false, true]) {
+        const html = friendFoot({ held: true, friends, busy: false, map: undefined, said: undefined, link: false, touch });
+        const buttons = html.match(/<button[^>]*>/g) ?? [];
+        // The green one is the first of them, and what OK and ENTER do (`FriendRoomPage.hops`).
+        expect(buttons[0]).toContain('data-hand="go"');
+        expect(buttons[0]).not.toContain('is-quiet');
+        expect(buttons.find((button) => button.includes('data-hand="leave"'))).toContain('is-quiet');
+      }
+    }
   });
 });

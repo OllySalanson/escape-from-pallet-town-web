@@ -4,8 +4,8 @@
 // tabs of one browser on the local stand-in (`?harbour=local`), so not one
 // message reaches the live project, and a save each, as two people have.
 //
-// Fails loudly when a room says that nobody is in it, when ENTER or OK throws
-// anybody out of one, when a wrong code stays in the way of the right one, when
+// Fails loudly when a room says that nobody is in it, when its big button is not
+// LET'S GO (what one press of it does is `friendOk.mjs`'s), when a wrong code stays in the way of the right one, when
 // a hop is not seen on the other screen, when LET'S GO does not come to the rail,
 // when somebody who has jumped leaves no hole behind them, or when anything is
 // off the glass, cut off or too small for a finger. Photographs each.
@@ -308,10 +308,10 @@ try {
     check(!/nobody|yet|waiting/i.test(now.all), 'SAM is not told that nobody is in', now.all);
     await fits(sam, 'with a room');
     await shot(sam, 'sam-waits');
-    await press(sam, 'Enter');
+    check(big(now) === "LET'S GO" && now.presses.at(-1).word === 'LEAVE', 'alone in it, SAM’s big button is LET’S GO already', JSON.stringify(now.presses));
     await press(sam, 'Space');
     now = await look(sam);
-    check(now.code === code && who(now, samsName)?.on === 0, 'ENTER and SPACE throw nobody out');
+    check(now.code === code && who(now, samsName)?.on === 0, 'SPACE hops where you are, and throws nobody out');
 
     // Something to do meanwhile: whoever is with SAM goes off along the blocks, and further each time.
     const follow = async () => {
