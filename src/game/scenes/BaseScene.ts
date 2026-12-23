@@ -1420,6 +1420,8 @@ export class BaseScene extends Phaser.Scene {
   /** The friend's way in the hall was last opened on, and what of everybody's the edge has been shown (`landWithFriends`). */
   private landingFollowed: string | null = null;
   private landingsShown = '';
+  /** The code of the room the edge was last drawn with. */
+  private roomShown: string | null = null;
   /** The rod, its line and what is on it, and then what it was, held up (`feel/theCast.ts`, `feel/reeledIn.ts`). */
   private theCast: TheCast | undefined;
   private reeledIn: ReeledIn | undefined;
@@ -2231,6 +2233,7 @@ export class BaseScene extends Phaser.Scene {
     this.roomTickMs = 0;
     this.landingFollowed = null;
     this.landingsShown = '';
+    this.roomShown = null;
     this.pointedBall = null;
     this.railBalls = new Map();
     this.askedBall = null;
@@ -3663,6 +3666,12 @@ export class BaseScene extends Phaser.Scene {
       friendRoom()?.tick(time, this.roomTickMs);
       this.roomTickMs = 0;
       this.landWithFriends();
+      // Another room for another go (`raidRoom/nextRoom.ts`), or none once everybody has gone: the edge says whose it is.
+      const code = friendRoom()?.room?.code ?? null;
+      if (code !== this.roomShown) {
+        this.roomShown = code;
+        this.edge?.refresh();
+      }
     }
   }
 

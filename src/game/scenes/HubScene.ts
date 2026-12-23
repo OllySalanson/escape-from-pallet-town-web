@@ -1256,6 +1256,12 @@ export class HubScene extends Phaser.Scene {
     }
     rooms.tick(nowMs, deltaMs);
     const room = this.heldRoom;
+    // Another room under the player's feet (`raidRoom/nextRoom.ts`): the code on the screen is not it.
+    const code = this.overlay?.root.querySelector<HTMLElement>('[data-room-code]');
+    if (code && !this.roomBusy && code.textContent?.trim() !== room?.code) {
+      this.render();
+      return;
+    }
     const line = this.overlay?.root.querySelector<HTMLElement>('[data-room-friend]');
     if (room && line) {
       const said = friendStatusLine(rooms.friends(), worldMapName(room.mapId));

@@ -10,6 +10,10 @@ describe('the friend chip', () => {
 
   it('is the code to read out while nobody else is in', () => {
     expect(chip([])).toEqual(['ROOM BHRK: JUST YOU']);
+    expect(chip([{ ...ash, atLab: true }])).toEqual(['ASH GETTING READY']);
+    expect(chip([{ ...ash, atLab: true, home: true }])).toEqual(['ASH IS HOME']);
+    // And not in the same breath as the news of it.
+    expect(friendChipLines({ code: 'BHRK', news: { name: 'ASH', came: false, line: 'ASH GOT HOME!' }, friends: [{ ...ash, atLab: true, home: true }] })).toEqual(['ASH GOT HOME!']);
   });
 
   it('says the room has closed, once it has under this raid, rather than a code nobody can join', () => {

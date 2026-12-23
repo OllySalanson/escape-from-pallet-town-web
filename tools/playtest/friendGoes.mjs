@@ -152,8 +152,8 @@ try {
   await readOn(sam);
   if (samsPhone) await sam.thumb();
   await on(300);
-  check((await sam.tab.evaluate(CHIP)).endsWith(': JUST YOU'), `then the corner says SAM is on their own (${await sam.tab.evaluate(CHIP)})`);
-  await picture('8-just-you');
+  check((await sam.tab.evaluate(CHIP)) === 'JO IS HOME', `then the corner says where JO is (${await sam.tab.evaluate(CHIP)})`);
+  await picture('8-jo-is-home');
 } catch (error) {
   console.log(`FAULT ${error.stack}`);
   faults += 1;

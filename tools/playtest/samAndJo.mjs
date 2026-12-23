@@ -147,7 +147,7 @@ export async function samAndJoAtTheRim(browser, url, phone = 'portrait', samsPho
   await sam.until(`document.querySelector('[data-room-friend]')?.textContent.includes('JO')`, 'JO in the room');
   await toTheRim(sam);
   await toTheRim(jo);
-  return { sam, jo, code };
+  return { sam, jo, code, toTheRim };
 }
 
 /** Over the edge. */

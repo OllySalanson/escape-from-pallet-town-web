@@ -218,6 +218,8 @@ export interface FriendChipFriend {
   readonly name: string;
   /** Still getting ready at base. */
   readonly atLab: boolean;
+  /** At base because they have been down and are home again. */
+  readonly home?: boolean;
   /** Fast asleep where they stand: their page has gone quiet (`raidRoom/friendGoing.ts`). */
   readonly asleep?: boolean;
   /** Which way to go for them - straight at them, or at the door between - once they are seen. */
@@ -313,8 +315,8 @@ export function friendChipLines(input: FriendChipInput): readonly string[] {
     ? [input.news.line ?? (input.news.came ? `${input.news.name} IS IN THE ROOM` : `${input.news.name} LEFT THE RAID`)]
     : [];
   const friends = input.friends
-    // Not said twice: the news is that they came, or that they fell asleep.
-    .filter((friend) => !(input.news?.name === friend.name && (friend.asleep || (input.news.came && !input.news.line))))
+    // Not said twice: the news is that they came, got home or fell asleep.
+    .filter((friend) => !(input.news?.name === friend.name && (friend.asleep || friend.home || (input.news.came && !input.news.line))))
     .map(friendLine);
   const lines = [...(input.standing === 'not-answering' ? [ROOM_NOT_ANSWERING_LINE] : []), ...news, ...friends];
   if (lines.length > 0) {
@@ -333,7 +335,7 @@ function friendLine(friend: FriendChipFriend): string {
     return friend.heading === null ? `${friend.name} ASLEEP` : `${friend.name} ASLEEP ${friend.heading} ${friend.distance ?? ''}`.trimEnd();
   }
   if (friend.atLab) {
-    return `${friend.name} GETTING READY`;
+    return `${friend.name} ${friend.home ? 'IS HOME' : 'GETTING READY'}`;
   }
   if (friend.ping) {
     const { heading, distance, elsewhere } = friend.ping;
