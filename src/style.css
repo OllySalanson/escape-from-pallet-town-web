@@ -8907,6 +8907,8 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
 }
 .pixel-ui .kit-room.is-touch .kit-press {
   justify-content: center;
+  /* There is no key before the word on a phone, so it is in the middle. */
+  padding: 0 calc(var(--u) * 6);
   min-width: calc(var(--u) * var(--tip));
   height: calc(var(--u) * var(--tip));
 }

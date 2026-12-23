@@ -182,11 +182,19 @@ const fits = async (tab, when) => {
     for (const el of document.querySelectorAll('.friend-room :is(button, .friend-name, .kit-said, .kit-figure)')) if (of(el).width > 0) inside(of(el), el.className + ' ' + el.innerText);
     const foot = of(document.querySelector('.friend-room .kit-foot'));
     for (const el of document.querySelectorAll('.friend-room .friend-block > b')) {
-      // The letter itself: its line has a quarter of its own height over it and under it.
+      if (!el.innerText.trim()) continue;
+      // The letter itself and not its line, which is taller than the block: a capital stands on
+      // the line's foot, found by standing something with no height beside it, and is as tall as the face makes it.
       const line = document.createRange(); line.selectNodeContents(el);
       const [round, block] = [line.getBoundingClientRect(), of(el.parentElement)];
-      if (!el.innerText.trim()) continue;
-      const said = { left: round.left, right: round.right, width: round.width, top: round.top + round.height / 4, bottom: round.bottom - round.height / 4 };
+      const foot = el.appendChild(Object.assign(document.createElement('i'), { style: 'display:inline-block;width:0;height:0' }));
+      const bottom = of(foot).bottom;
+      foot.remove();
+      const drawn = document.createElement('canvas').getContext('2d');
+      const style = getComputedStyle(el);
+      drawn.font = style.fontSize + ' ' + style.fontFamily;
+      const tall = drawn.measureText(el.innerText).actualBoundingBoxAscent * (Number(style.scale) || 1);
+      const said = { left: round.left, right: round.right, width: round.width, top: bottom - tall, bottom };
       if (said.width && (said.left < block.left || said.right > block.right || said.top < block.top || said.bottom > block.bottom + 1)) faults.push(el.innerText + ' is over the edge of its block');
       if (said.width && Math.abs(said.left + said.right - block.left - block.right) > 8) faults.push(el.innerText + ' is not in the middle of its block');
     }
