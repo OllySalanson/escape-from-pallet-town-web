@@ -53,6 +53,11 @@ export interface LockFlash {
     readonly cells: readonly (readonly [number, number])[];
     readonly atMs: number;
 }
+/** A line of a menu, and its setting if it has one. */
+export interface MenuItem {
+    readonly label: string;
+    readonly value?: string;
+}
 /** Everything the renderer needs to draw one frame. */
 export interface SceneState {
     readonly screen: Screen;
@@ -66,7 +71,7 @@ export interface SceneState {
     /** Played by a host's touch pad: the help bar names its buttons, and a name is spelt with the d-pad. */
     readonly touch: boolean;
     readonly playerName: string | null;
-    readonly titleItems: readonly string[];
+    readonly titleItems: readonly MenuItem[];
     readonly best: number;
     readonly table: readonly ScoreEntry[];
     readonly tableTitle: string;
