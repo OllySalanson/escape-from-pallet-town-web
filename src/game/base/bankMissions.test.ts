@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import type { GridPosition } from '../movement/gridMovement';
 import { ERRANDS, errandDistrict, harbourGiver, withErrandCompleted } from '../hub/errands';
-import { frontDoorFor } from '../run/runGeneration';
+import { frontDoorFor, requireInsertion } from '../run/runGeneration';
 import { districtsForMap } from '../world/districts';
+import { cloudOver, cloudOverLanding } from '../world/valeCloud';
+import { isLandingOpen } from '../world/valeQuarters';
 import { BASE_SPAWN, getBaseMap, getBaseMapWithEveryPlace } from './baseMap';
 import { BANK_MISSIONS, beforeTheKeeper, keeperAtTheShore, keeperHasAWord, missionAskedFor, missionToFollow, missionWantedBy, missionsDue, withJoysMission, withMissionPiecesEarned, withMissionsGiven } from './bankMissions';
 import { BASE_DOORS } from './doors';
@@ -80,6 +82,21 @@ describe('the harbour’s missions', () => {
       }
     },
   );
+
+  // Forty-eight jumps came down on two squares out of the six (23 Dec 2026).
+  it('each come down somewhere the one before did not, on every landing a save with no gym beaten has', () => {
+    const [bag, ...rest] = BANK_MISSIONS.map(({ errand }) => errand);
+    const landings = [bag.landsAt ?? frontDoorFor(bag.mapId)!.id, ...rest.map((errand) => errand.landsAt)];
+    landings.forEach((id, index) => {
+      const { errand } = BANK_MISSIONS[index];
+      expect(id, errand.id).toBeDefined();
+      expect(id, errand.id).not.toBe(landings[index - 1]);
+      expect(requireInsertion(id!).mapId, errand.id).toBe(errand.mapId);
+      expect(isLandingOpen(id!, []), errand.id).toBe(true);
+      expect(cloudOver(index), errand.id).not.toContain(cloudOverLanding(id!));
+    });
+    expect(new Set(landings).size).toBe(6);
+  });
 
   it('are given one at a time as each piece comes next, and none once the cloud is gone', () => {
     expect(missionsDue({}).map((mission) => mission.bank)).toEqual(['center']);

@@ -30,8 +30,8 @@ export function planetArgs(usage) {
   return { option, flag: (name) => args.includes(`--${name}`), raid: { url, out, logic: args.includes('--logic'), still: args.includes('--still'), seed: option('seed'), level: Number(option('level') ?? '5'), window: option('window'), phone: option('phone'), team: list('team'), resting: list('resting'), lead: option('lead') } };
 }
 
-/** @param {{url: string, out: string, mission: number, seed?: string|number, level?: number, window?: string, phone?: string, logic?: boolean, still?: boolean, owned?: number[], team?: string[], resting?: string[], lead?: string, supplies?: string[]}} options `team` and `lead` go on the raid and `resting` stay at home, as `deploy.mjs` has them, and `supplies` go in the bag (`great-ball:8`); `owned` are the Pokédex numbers the save has caught: with none, a raid's first-catch lesson comes before its way home; `logic` draws nothing in colour and takes no pictures; `still` is a player who asks for less motion */
-export async function planetRaid({ url, out, mission, seed, level = 5, window: size = '1280x720', phone: phoneName, logic = false, still = false, owned, team = [], resting = [], lead, supplies = [] }) {
+/** @param {{url: string, out: string, mission: number, seed?: string|number, level?: number, window?: string, phone?: string, logic?: boolean, still?: boolean, owned?: number[], team?: string[], resting?: string[], lead?: string, supplies?: string[]}} options `team` and `lead` go on the raid and `resting` stay at home, as `deploy.mjs` has them, and `supplies` go in the bag (`great-ball:8`); `reached` are the landings they have come down on before, and `owned` are the Pokédex numbers the save has caught: with none, a raid's first-catch lesson comes before its way home; `logic` draws nothing in colour and takes no pictures; `still` is a player who asks for less motion */
+export async function planetRaid({ url, out, mission, seed, level = 5, window: size = '1280x720', phone: phoneName, logic = false, still = false, owned, team = [], resting = [], lead, supplies = [], reached = [] }) {
   const phone = phoneName ? DEVICES[phoneName] : undefined;
   const [width, height] = phone ? [phone.width, phone.height] : size.split('x').map(Number);
   mkdirSync(out, { recursive: true });
@@ -77,7 +77,7 @@ export async function planetRaid({ url, out, mission, seed, level = 5, window: s
       });
     }
     await page.send('Page.navigate', { url: address.href });
-    await deploy(page, address.href, { press, click, until, wait, paused: true, missions: mission - 1, raids: mission - 1, level, team, resting, stash: supplies, pack: supplies, ...(lead ? { lead } : {}), ...(owned ? { owned } : {}) });
+    await deploy(page, address.href, { press, click, until, wait, paused: true, missions: mission - 1, raids: mission - 1, level, team, resting, stash: supplies, pack: supplies, reached, ...(lead ? { lead } : {}), ...(owned ? { owned } : {}) });
     await until(`${sceneIs('world')} && !${GAME}.scene.getScene('world').arrival`, 'the raid');
     const goal = await world(`(() => { const at = b.guidedMissionWhere(); return at ? { x: at.x, y: at.y } : null; })()`);
     if (!goal) throw new Error('the raid is out for nothing');

@@ -71,10 +71,11 @@ export const isHeld = (number: number): boolean => number <= GUIDED_MISSIONS;
 
 /**
  * The ways in a friend who has played the ladder straight can jump at for a
- * mission: a held mission's own (`Errand.landsAt`, the only one the rim offers
- * then), else the front door and - from the third, once mission 2 has landed
- * there and kept it (`WorldScene.keepTheWayInLandedBy`) - THE HERON HIDE.
- * Every other drop-in is found on foot.
+ * mission: its own (`Errand.landsAt`), which is the only one the rim offers for
+ * a held one and the one the hall opens on for the rest; and for those the front
+ * door too and - from the third, once mission 2 has landed there and kept it
+ * (`WorldScene.keepTheWayInLandedBy`) - THE HERON HIDE. The own landings of the
+ * missions before it are kept the same way, and are not asked about here.
  */
 export function straightLandings(number: number): readonly RunInsertionId[] {
   const errand = ladderErrand(number);
@@ -83,7 +84,7 @@ export function straightLandings(number: number): readonly RunInsertionId[] {
   }
   const front = frontDoorFor(errand.mapId)!.id;
   const kept = BANK_MISSIONS.slice(0, Math.min(number - 1, GUIDED_MISSIONS)).flatMap(({ errand: before }) => (before.landsAt === undefined ? [] : [before.landsAt]));
-  return [front, ...kept.filter((id) => requireInsertion(id).mapId === errand.mapId)];
+  return [...new Set([errand.landsAt ?? front, front, ...kept.filter((id) => requireInsertion(id).mapId === errand.mapId)])];
 }
 
 export { compassCosts };
