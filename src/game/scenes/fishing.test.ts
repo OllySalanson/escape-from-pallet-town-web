@@ -190,7 +190,7 @@ describe('fishing in a raid', () => {
     const load = vi.spyOn(SaveManager.prototype, 'load').mockReturnValue(saved);
     const world = standingAtTheWater();
     const refuse = vi.fn();
-    Object.assign(world.scene as object, { reactions: { refuse }, overTile: (tile: GridPosition) => tile });
+    Object.assign(world.scene as object, { time: { now: 0 }, reactions: { refuse }, overTile: (tile: GridPosition) => tile });
     try {
       world.scene.tryFishAt(world.water);
     } finally {
