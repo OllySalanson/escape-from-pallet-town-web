@@ -217,7 +217,7 @@ const SCREENS = {
   'oaks-wall-map': hub('wallmap'),
   'brocks-workshop': open('openWorkshop()'),
   'bills-cottage-shop': open('openBillsShop()'),
-  'day-care': hub('daycare'),
+  'day-care': open('openDayCare()'),
   trades: hub('trades'),
   'friend-room': hub('friend'),
   'your-things': open('openThings()'),

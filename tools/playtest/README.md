@@ -510,6 +510,13 @@ not the bar's word for it, when a walking key does not walk, or when a letter is
 middle of its key; then over the title, on a raid and in a fight. `--moves` films a tune
 (`docs/screens/help-keyboard/`).
 
+`dayCareYard.mjs <url> <dir> [--window=1280x720 | --device=portrait|small|landscape] [--home=N] [--moves] [--before]`
+plays THE DAY-CARE (`ui/DayCarePage.ts`) with N Pokémon at home: one who has fainted is
+pressed and turned down, one is sent over his fence, and it fails when the save has not got
+them at once, when they are not stood in the pen, when he does not say so in the yard after,
+or when anything is off the glass, over another or smaller than a fingertip. `--moves` films
+somebody going over (`docs/screens/day-care-yard/`).
+
 `settingsRoom.mjs <url> <dir> [--window=1280x720 | --device=portrait|small|landscape] [--moves] [--before]`
 plays SETTINGS (`ui/SettingsRoomPage.ts`) in the harbour, over the title and on a raid:
 each thing in it is reached by the arrows or a finger and pressed once, and it fails

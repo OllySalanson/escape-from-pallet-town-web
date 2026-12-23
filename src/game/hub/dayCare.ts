@@ -113,6 +113,18 @@ export function dayCareExperience(pokemon: Pokemon, raids: number): number {
   return Math.max(0, experience - pokemon.experience);
 }
 
+/** How many raids from now the next level is, or undefined at the top of the curve: two, or one for somebody halfway there. */
+export function raidsToNextLevel(pokemon: Pokemon): number | undefined {
+  if (pokemon.level >= MAX_LEVEL) {
+    return undefined;
+  }
+  let raids = 1;
+  while (levelAt(pokemon.experience + dayCareExperience(pokemon, raids), pokemon) === pokemon.level) {
+    raids += 1;
+  }
+  return raids;
+}
+
 /** How a stay stands today, without touching the Pokémon in it. */
 export interface DayCareReport {
   readonly stay: DayCareStay;
@@ -136,23 +148,16 @@ export function dayCareReport(stay: DayCareStay, raidsNow: number): DayCareRepor
 }
 
 /**
- * His refusal of a fainted Pokémon, which is this game's own rule. FireRed
- * takes one (it asks only that somebody else in the party can still battle)
- * and its `BoxMonToMon` hands it back at full HP with its status cleared, so
- * there it is a revive. Here he heals nothing - healing is Nurse Joy's and
- * costs raid time - so a fainted Pokémon would sit in his pen fainted, growing
- * levels and learning moves it could not have fought for, and come home still
- * needing her. He sends it to her first instead.
- */
-// Every name he says is in the capitals the box names it in elsewhere (`fireRedCaps`):
-// "Your Pidgey has grown a lot." and "Your Rattata has fainted!" were the
-// last of the harbour's boxes in sentence case (the AI-stank hunt, 7 Dec 2026).
-function fainted(name: string): string {
-  return `Your ${fireRedCaps(name)} has fainted! I can raise it, but I can’t revive it. NURSE JOY can.`;
-}
-
-/**
- * Why a Pokémon cannot be left, in his words, or undefined when it can.
+ * Why a Pokémon cannot be left, in the one line along the foot of his yard
+ * (`ui/dayCareYard.ts`), or undefined when it can.
+ *
+ * Not taking a fainted one is this game's own rule. FireRed takes one (it asks
+ * only that somebody else in the party can still battle) and its `BoxMonToMon`
+ * hands it back at full HP with its status cleared, so there it is a revive.
+ * Here he heals nothing - healing is Nurse Joy's and costs raid time - so a
+ * fainted Pokémon would sit in his pen fainted, growing levels and learning
+ * moves it could not have fought for, and come home still needing her.
+ *
  * `away` is who is out on the raid in flight (`awayOnRaid`): two tabs share
  * one save, and a Pokémon out on a raid in the other is that raid's until it
  * ends - left with him, a wipe could not take it and an extraction could not
@@ -165,23 +170,23 @@ export function dayCareRefusal(
 ): string | undefined {
   const stored = stash.listPokemon();
   if (stash.dayCare() !== null) {
-    return `I’m already raising your ${fireRedCaps(stash.dayCare()!.pokemon.name)}.`;
+    return `He has your ${fireRedCaps(stash.dayCare()!.pokemon.name)}.`;
   }
   if (!stored.some((entry) => entry.id === pokemonId)) {
-    return 'That Pokémon isn’t at base.';
+    return 'Not at base.';
   }
   if (away.has(pokemonId)) {
-    return `Your ${fireRedCaps(stored.find((entry) => entry.id === pokemonId)!.pokemon.name)} is out on a raid in your other window. Bring it to me once it’s home.`;
+    return 'Out on a raid in your other window.';
   }
   if (stored.length === 1) {
     return ONLY_ONE_LINE;
   }
   const chosen = stored.find((entry) => entry.id === pokemonId)!.pokemon;
   if (chosen.isFainted) {
-    return fainted(chosen.name);
+    return 'Fainted. NURSE JOY can help.';
   }
   if (!stored.some((entry) => entry.id !== pokemonId && !entry.pokemon.isFainted)) {
-    return 'If you leave me that Pokémon, what will you battle with?';
+    return 'Nobody else can battle.';
   }
   return undefined;
 }
