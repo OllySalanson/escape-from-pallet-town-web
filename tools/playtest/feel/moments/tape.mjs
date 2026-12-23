@@ -9,6 +9,9 @@ export default async ({ deploy, world, press, wait, until, film, sceneIs }) => {
   const race = await world(`(() => {
     const course = w.currentMap.entities.map((entity) => w.courseOfPerson(entity)).find(Boolean);
     if (!course) return null;
+    // A raid may have laid something on the planks, and a race that stops to pick it up is another film.
+    const loot = w.runSession.plan.loot;
+    loot[w.currentMap.id] = loot[w.currentMap.id].filter(({ position: { x, y } }) => x < 60 || x > 90 || y < 212 || y > 224);
     w.startRace(course);
     const race = w.runSession.race;
     race.phase = 'running';
