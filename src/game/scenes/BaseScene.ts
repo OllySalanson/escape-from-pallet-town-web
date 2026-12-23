@@ -74,10 +74,11 @@ import { GOES_DOWN_MS, LINE_AFTER_MS, PARTNER_ARRIVES } from '../feel/partnerArr
 import { PartnerArrival } from '../ui/PartnerArrival';
 import { HANDED_OVER, HELD_OVER_HEAD, HELD_OVER_PARTNER } from '../feel/handedOver';
 import { HAT_WORN, SUN_HAT } from '../feel/hatWorn';
+import { CAME_BACK, headGoes } from '../feel/cameBack';
 import { comesOutAt, HELD_HIGHER, heldUp, looksAt, NEW_FRIEND, turnsTo } from '../feel/newFriend';
 import { FRIEND_MIDDLE_Y, NewFriend } from '../ui/NewFriend';
 import { handsOut, looksBetween, standsBeside } from '../feel/tradedAcross';
-import { TradedAcross, walkingPicture } from '../ui/TradedAcross';
+import { sendForColours, TradedAcross, walkingPicture, type Trader } from '../ui/TradedAcross';
 import { HandedOver, type Stack } from '../ui/HandedOver';
 import { JoysBall } from '../ui/JoysBall';
 import { TalkingFigure } from '../ui/TalkingFigure';
@@ -220,7 +221,8 @@ import { drawFixture, fixtureArt } from '../ui/fixturePicture';
 import { COURSE_GATE_FRONT, HARBOUR_LANDMARKS, landmarkFaced, landmarkHint, OUTDOOR_GAME_LANDMARKS, type OutdoorGameId } from '../base/landmarks';
 import { HarbourLifeFigures } from '../base/harbourLifeFigures';
 import { HomeGardenFigures } from '../base/homeGardenFigures';
-import { PEN_GLINT_PLACE, ShinyGlints, glintHeadStart } from '../base/shinyGlint';
+import { FOLLOWER_ART } from '../base/generated/followerArt';
+import { GLINT_OVER, PEN_GLINT_PLACE, ShinyGlints, glintHeadStart } from '../base/shinyGlint';
 import { gardenLines, gardenPokemon, gardenQuestion } from '../base/homeGarden';
 import {
   COURSE_KEEPER_ID,
@@ -365,6 +367,7 @@ import { mapPictureSize } from '../hub/dropIn';
 import {
   followerTextureKey,
   isFollowerSpecies,
+  PARTNER_FEET_PIXEL_Y,
   PARTNER_FRAME,
   partnerFrame,
   PARTNER_THROUGH_THE_DOOR_MS,
@@ -386,9 +389,10 @@ import {
   PartnerFigure,
   drawEmoteBubble,
   type PartnerHost,
+  PARTNER_GLINT_DROP,
 } from '../base/partnerFigure';
 import { WAVE_SHOWN_MS } from '../harbour/harbourLink';
-import { DAY_CARE_KEEPER, PEN_HOME, PEN_RESIDENTS, nextPenTile } from '../base/dayCarePen';
+import { DAY_CARE_KEEPER, DAY_CARE_PEN, PEN_HOME, PEN_RESIDENTS, nextPenTile } from '../base/dayCarePen';
 import {
   checkOnLines,
   DAY_CARE_OFFER_LINES,
@@ -401,14 +405,7 @@ import {
   takenBackReport,
   takenElsewhereLine,
 } from '../hub/dayCare';
-import {
-  POKEMON_ICON_FRAME_MS,
-  POKEMON_ICON_TEXTURE,
-  isFigureSpecies,
-  pokemonIconFrames,
-  pokemonSoleDrop,
-  type FigureSpeciesId,
-} from '../world/pokemonFigures';
+import { POKEMON_ICON_FRAME_MS } from '../world/pokemonFigures';
 import type { ConsoleSceneData } from './ConsoleScene';
 import type { HubSceneData } from './HubScene';
 import type { ArenaIntroSceneData } from './ArenaIntroScene';
@@ -576,6 +573,7 @@ import { openKnockScreen, type LetIn } from '../ui/KnockOverlay';
 import { feedbackTabOverGame } from '../feedback/feedbackTabCover';
 import { ChoicePrompt, lastPromptAnswer, type ChoicePicture, type ChoicePromptOptions } from '../ui/ChoicePrompt';
 import { drawKitPlates } from '../ui/kitPlates';
+import { CameBack } from '../ui/CameBack';
 import { openFossilMoment } from '../ui/FossilMoment';
 import { openFavourList } from '../ui/FavourListOverlay';
 import {
@@ -987,6 +985,8 @@ export interface BaseSceneData {
   readonly saidBy?: GridPosition;
   /** A trade just made, seen to be made while `said` is read (`feel/tradedAcross.ts`). */
   readonly traded?: TradeMade;
+  /** Taken back from THE DAY-CARE, and seen to come while `said` is read (`feel/cameBack.ts`). */
+  readonly cameBack?: Pick<TradeMade['got'], 'speciesId' | 'isShiny'>;
   /**
    * Opened by the title's CONTINUE: the game is picked up where it was left,
    * which for a game whose next step is the jump is at THE RAID ARENA's rail
@@ -1536,6 +1536,7 @@ export class BaseScene extends Phaser.Scene {
   private tradedAcross: TradedAcross | undefined;
   /** The library's end bookcase, sticking and then giving, and what is to happen once it stands open. */
   private bookcase: { readonly shown: BookcaseGives; whenOpen: (() => void) | undefined } | undefined;
+  private cameBack: CameBack | undefined;
   /** The partner going on JOY's machine and coming off it, while her counter has the player (`feel/joysBall.ts`). */
   private joysBall: JoysBall | null = null;
   /** Whether Joy has the team, so nobody healed is let out before she hands them back. */
@@ -2128,6 +2129,7 @@ export class BaseScene extends Phaser.Scene {
     this.arrival = null;
     this.handed = null;
     this.newFriend = undefined;
+    this.cameBack = undefined;
     this.tradedAcross = undefined;
     this.bookcase = undefined;
     this.joysBall = null;
@@ -2685,6 +2687,8 @@ export class BaseScene extends Phaser.Scene {
       const speaker = room ? room.keeper?.position : (data.saidBy ?? DAY_CARE_KEEPER.position);
       if (data.traded && speaker) {
         this.sayTraded(data.said, speaker, data.traded, turnsToYou);
+      } else if (data.cameBack && speaker) {
+        this.sayCameBack(data.said, speaker, data.cameBack, turnsToYou);
       } else {
         this.say(data.said, speaker ? [speaker] : [], turnsToYou);
       }
@@ -2832,6 +2836,9 @@ export class BaseScene extends Phaser.Scene {
     }
     this.newFriend?.update(deltaMs);
     this.tradedAcross?.update(deltaMs);
+    if (this.cameBack?.update(deltaMs) === false) {
+      this.cameBack = undefined;
+    }
     if (this.theCast && !this.theCast.update(deltaMs)) {
       this.theCast = undefined;
     }
@@ -6756,6 +6763,57 @@ export class BaseScene extends Phaser.Scene {
     );
   }
 
+  /** One taken back from THE DAY-CARE, over the fence and on to you as he says so (`feel/cameBack.ts`). */
+  private sayCameBack(said: readonly string[], him: GridPosition, back: NonNullable<BaseSceneData['cameBack']>, then?: () => void): void {
+    this.comesOverTheFence(him, back);
+    this.say(
+      said,
+      [him],
+      () => {
+        this.cameBack?.letsYouUp();
+        then?.();
+      },
+      (index) => {
+        if (index > 0) {
+          this.cameBack?.lands();
+        }
+      },
+    );
+  }
+
+  private comesOverTheFence(him: GridPosition, { speciesId, isShiny }: NonNullable<BaseSceneData['cameBack']>): void {
+    const species = getSpeciesById(speciesId);
+    if (!CAME_BACK || !species || !isFollowerSpecies(species.id) || !this.textures.exists(followerTextureKey(species.id))) {
+      return;
+    }
+    const you = this.currentTile;
+    const isOpen = (tile: GridPosition): boolean => !this.isBlocked(tile) && !this.someoneElseOn(tile);
+    // Standing by you and nobody knocked over, with less motion asked for.
+    const from = this.still ? standsBeside(you, him, isOpen) : PEN_HOME;
+    if (!from) {
+      return;
+    }
+    const onTheGround = (tile: GridPosition) => ({ x: tile.x * TILE_SIZE + TILE_SIZE / 2, y: (tile.y + 1) * TILE_SIZE });
+    this.cameBack = new CameBack(
+      this,
+      {
+        who: { species: species.id, dexId: species.dexId, isShiny },
+        seat: {
+          from: onTheGround(from),
+          you: onTheGround(you),
+          fenceX: (you.x < DAY_CARE_PEN.x ? DAY_CARE_PEN.x + 0.5 : DAY_CARE_PEN.x + DAY_CARE_PEN.width - 0.5) * TILE_SIZE,
+          head: headGoes(you, PEN_HOME.x, isOpen),
+        },
+        player: {
+          texture: this.playerTexture,
+          setVisible: (visible) => this.player.setVisible(visible),
+        },
+        onLanding: () => this.partner?.hop(),
+      },
+      this.still,
+    );
+  }
+
   /** Joy behind her counter: her figure, turned to look one way. */
   private joyTurns(facing: Direction): void {
     const keeper = this.place.room?.room.keeper;
@@ -9456,7 +9514,7 @@ export class BaseScene extends Phaser.Scene {
         [...(this.harbourLife?.standing('person') ?? []), ...(this.harbourLife?.standing('pokemon') ?? [])].some(
           (tile) => sameTile(tile, above),
         ));
-    this.playerHeadMark.setVisible(!covered && !this.pidgeyOut && this.startled === undefined && this.runnerWayMarks?.overThePlayer !== true && !this.headMarkOnAThought());
+    this.playerHeadMark.setVisible(!covered && !this.cameBack?.hasYouDown && !this.pidgeyOut && this.startled === undefined && this.runnerWayMarks?.overThePlayer !== true && !this.headMarkOnAThought());
   }
 
   /** Where the player's head mark is drawn, in the world. A Graphics has no bounds of its own: the chevron's are its painted rectangles. */
@@ -10199,44 +10257,31 @@ export class BaseScene extends Phaser.Scene {
 
     // His own little ones, each starting its pottering at its own moment.
     PEN_RESIDENTS.forEach(({ species, home }, index) => {
-      this.putInThePen(species, home, false, null, PEN_STEP_EVERY_MS + (index + 1) * (PEN_STEP_SPREAD_MS / (PEN_RESIDENTS.length + 1)));
+      this.putInThePen({ species, isShiny: false }, home, false, PEN_STEP_EVERY_MS + (index + 1) * (PEN_STEP_SPREAD_MS / (PEN_RESIDENTS.length + 1)));
     });
-    const stay = this.savedGame.stash.dayCare();
-    const species = stay?.pokemon.base.id;
-    if (!species || !isFigureSpecies(species)) {
+    const base = this.savedGame.stash.dayCare()?.pokemon;
+    const species = base?.base.id;
+    if (!species || !isFollowerSpecies(species)) {
       return;
     }
-    const glints = stay.pokemon.shiny ? new ShinyGlints(this, glintHeadStart(PEN_GLINT_PLACE)) : null;
-    this.putInThePen(species, PEN_HOME, true, glints, PEN_STEP_EVERY_MS);
+    this.putInThePen({ species, isShiny: base.shiny }, PEN_HOME, true, PEN_STEP_EVERY_MS);
   }
 
-  /** A Pokemon in the pen: FireRed's own party icon, bobbing as the party menu bobs it - the one picture of a Pokemon the game has for every species. */
-  private putInThePen(species: FigureSpeciesId, home: GridPosition, lodger: boolean, glints: ShinyGlints | null, nextStepMs: number): void {
-    const [first, second] = pokemonIconFrames(species);
-    const key = `pokemon-icon-${species}`;
-    if (!this.anims.exists(key)) {
-      this.anims.create({
-        key,
-        frames: [
-          { key: POKEMON_ICON_TEXTURE, frame: first },
-          { key: POKEMON_ICON_TEXTURE, frame: second },
-        ],
-        frameRate: 1000 / POKEMON_ICON_FRAME_MS,
-        repeat: -1,
-      });
-    }
+  /** A Pokemon in the pen, in the picture it walks in: the one left there is seen to be the one that comes back over the fence (`feel/cameBack.ts`). */
+  private putInThePen(who: Pick<Trader, 'species' | 'isShiny'>, home: GridPosition, lodger: boolean, nextStepMs: number): void {
     const tile = { ...home };
-    const pokemon = this.add
-      .sprite(...this.penPoint(tile, species), POKEMON_ICON_TEXTURE, first)
-      .setOrigin(0.5, 1)
-      .setDepth(atRow(FIGURE_BAND, tile.y))
-      .play(key);
-    this.penPokemon.push({ sprite: pokemon, species, lodger, glints, tile, nextStepMs });
+    sendForColours(this, who);
+    const sprite = this.add
+      .sprite(...this.penPoint(tile), walkingPicture(this, who), partnerFrame('down', 0))
+      .setOrigin(0.5, PARTNER_FEET_PIXEL_Y / PARTNER_FRAME)
+      .setDepth(atRow(FIGURE_BAND, tile.y));
+    const glints = who.isShiny ? new ShinyGlints(this, glintHeadStart(PEN_GLINT_PLACE)) : null;
+    this.penPokemon.push({ sprite, species: who.species, isShiny: who.isShiny, lodger, glints, tile, facing: 'down', bobMs: nextStepMs, nextStepMs });
   }
 
-  /** Where an icon stands on a tile of the pen: centred, its feet on the tile's last row. */
-  private penPoint(tile: GridPosition, species: FigureSpeciesId): [number, number] {
-    return [tile.x * TILE_SIZE + TILE_SIZE / 2, (tile.y + 1) * TILE_SIZE + pokemonSoleDrop(species)];
+  /** Where one stands on a tile of the pen: in the middle, its feet on the tile's last row. */
+  private penPoint(tile: GridPosition): [number, number] {
+    return [tile.x * TILE_SIZE + TILE_SIZE / 2, (tile.y + 1) * TILE_SIZE];
   }
 
   /**
@@ -10251,8 +10296,10 @@ export class BaseScene extends Phaser.Scene {
   }
 
   private wanderInThePen(pen: PenPokemon, deltaMs: number): void {
+    pen.bobMs += deltaMs;
+    pen.sprite.setTexture(walkingPicture(this, pen), partnerFrame(pen.facing, Math.floor(pen.bobMs / POKEMON_ICON_FRAME_MS) % 2 === 0 ? 0 : 1));
     pen.glints?.update(deltaMs);
-    pen.glints?.placeOverIcon(pen.sprite, pen.species);
+    pen.glints?.place(pen.sprite.x, pen.sprite.y - PARTNER_FEET_PIXEL_Y + FOLLOWER_ART[pen.species].topPixelY + PARTNER_GLINT_DROP, pen.sprite.depth + GLINT_OVER);
     if (this.dialogBox.visible) {
       return;
     }
@@ -10266,12 +10313,9 @@ export class BaseScene extends Phaser.Scene {
     if (to.x === pen.tile.x && to.y === pen.tile.y) {
       return;
     }
-    // FireRed's icons look left; one walking right is turned round.
-    if (to.x !== pen.tile.x) {
-      pen.sprite.setFlipX(to.x > pen.tile.x);
-    }
+    pen.facing = directionBetween(pen.tile, to) ?? pen.facing;
     pen.tile = to;
-    const [x, y] = this.penPoint(to, pen.species);
+    const [x, y] = this.penPoint(to);
     pen.sprite.setDepth(atRow(FIGURE_BAND, to.y));
     this.tweens.add({ targets: pen.sprite, x, y, duration: STEP_DURATION_MS * 2 });
   }
@@ -15658,6 +15702,7 @@ export class BaseScene extends Phaser.Scene {
             savedGame: this.saveManager.load() ?? this.savedGame,
             at: { ...this.currentTile },
             said: takenBackReport(taken),
+            cameBack: { speciesId: stay.pokemon.base.id, isShiny: stay.pokemon.shiny },
           },
           'interiorLeave',
         );
@@ -16446,12 +16491,16 @@ const LEAP_SHAKE_PX = 3;
 /** A Pokemon walking about the Day-Care Man's pen. */
 interface PenPokemon {
   readonly sprite: Phaser.GameObjects.Sprite;
-  readonly species: FigureSpeciesId;
+  readonly species: Trader['species'];
+  readonly isShiny: boolean;
   /** Whether it is the player's, left with him, rather than one of his own (`PEN_RESIDENTS`). */
   readonly lodger: boolean;
   /** Its glints, if it is shiny (`base/shinyGlint.ts`). */
   readonly glints: ShinyGlints | null;
   tile: GridPosition;
+  /** The way it last walked, and how long it has been up and down on its feet. */
+  facing: Direction;
+  bobMs: number;
   nextStepMs: number;
 }
 
