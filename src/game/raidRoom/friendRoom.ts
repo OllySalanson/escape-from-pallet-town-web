@@ -344,13 +344,13 @@ export class FriendRoom {
     if (!answer?.ok) {
       return;
     }
-    if (this.place !== 'lab' || !this.everybodyHome) {
-      // Somebody jumped while it was being made, into the room they are all in: it is not over yet.
-      void this.service.leave(answer.room.code);
+    const { code } = answer.room;
+    if (this.place !== 'lab' || !this.everybodyHome || !this.link?.signal(encodeNextRoom({ from: held.me, code }))) {
+      // Somebody jumped while it was being made, into the room they are all in, or nobody could be told of it: not yet.
+      void this.service.leave(code);
       await this.service.join(held.code, name);
       return;
     }
-    this.link?.signal(encodeNextRoom({ from: held.me, code: answer.room.code }));
     this.moveTo(answer.room);
   }
 
