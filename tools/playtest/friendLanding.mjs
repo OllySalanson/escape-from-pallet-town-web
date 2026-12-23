@@ -17,7 +17,7 @@
 // frame of both screens rather than the four that matter.
 import { mkdirSync } from 'node:fs';
 import { launchBrowser, sleep } from './browser.mjs';
-import { GAME, SAVE_KEY, WHOLE_HARBOUR, goOver, openFriendRoom, openHallPanel, sceneIs, takePokemon, walkIntoBase } from './deploy.mjs';
+import { FRIEND_ROOM_CODE, GAME, SAVE_KEY, WHOLE_HARBOUR, goOver, openFriendRoom, openHallPanel, sceneIs, takePokemon, walkIntoBase } from './deploy.mjs';
 import { nameTab, page as harbour } from './friendTabs.mjs';
 import { DEVICES, emulateDevice } from './phone.mjs';
 
@@ -123,6 +123,7 @@ try {
   };
   const toTheRim = async (who) => {
     await who.front();
+    await who.press('Escape');
     await openHallPanel(who.tab, 'bench', { press: who.press, until: who.until, wait: who.wait });
     await who.until(takePokemon(who.starter), `${who.starter} on the bench`);
     await openHallPanel(who.tab, 'rim', { press: who.press, until: who.until, wait: who.wait });
@@ -130,15 +131,16 @@ try {
 
   const sam = await player('SAM', 'charmander', LAPTOP);
   await toTheBoard(sam);
-  await sam.until(`(() => { const b = document.querySelector('[data-room-map]'); if (!b) return false; b.click(); return true; })()`, 'a map to make a room on');
-  const code = await sam.until(`document.querySelector('[data-room-code]')?.textContent.trim() || null`, 'the code');
+  await sam.press('Space');
+  const code = await sam.until(FRIEND_ROOM_CODE, 'the code');
   console.log(`SAM made room ${code}`);
 
   const jo = await player('JO', 'squirtle', DEVICES[phone]);
   await toTheBoard(jo);
-  await jo.tab.evaluate(`(() => { const field = document.querySelector('[data-room-form] .px-field'); field.value = ${JSON.stringify(code)}; field.dispatchEvent(new Event('input', { bubbles: true })); field.form.requestSubmit(); })()`);
-  await jo.until(`document.querySelector('[data-room-friend]')?.textContent.includes('SAM')`, 'SAM in the room');
-  await sam.until(`document.querySelector('[data-room-friend]')?.textContent.includes('JO')`, 'JO in the room');
+  for (const letter of code) await jo.press(`Key${letter}`);
+  const isIn = (name) => `[...document.querySelectorAll('.friend-room .friend-name')].some((each) => each.textContent === '${name}')`;
+  await jo.until(isIn('SAM'), 'SAM in the room');
+  await sam.until(isIn('JO'), 'JO in the room');
   await toTheRim(sam);
   await toTheRim(jo);
 
