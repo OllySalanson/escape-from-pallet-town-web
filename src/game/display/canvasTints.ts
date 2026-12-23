@@ -25,7 +25,7 @@ const WHITE = 0xffffff;
 
 /** The one thing asked of a canvas here: a cut of a picture, and where it goes. */
 interface Drawing {
-  drawImage: (image: CanvasImageSource, x: number, y: number, width: number, height: number, ...to: number[]) => void;
+  drawImage: (image: CanvasImageSource, x: number, y: number, width: number, height: number, toX: number, toY: number, toWidth: number, toHeight: number) => void;
 }
 type Bounds = readonly [x: number, y: number, width: number, height: number];
 
@@ -51,12 +51,18 @@ function paintTinted(canvas: HTMLCanvasElement, image: CanvasImageSource, [x, y,
   context.globalCompositeOperation = 'source-over';
 }
 
-/** Runs `draw` with every picture it draws taken from `tinted` instead. */
+/**
+ * Runs `draw` with every picture it draws taken from `tinted` instead.
+ *
+ * Each covers its own pixels and no more. Phaser draws a picture half a pixel
+ * too big, so that no gap shows between two: harmless to a solid one, but where
+ * two pieces of the portal's cloud met, a line of it had the night laid on twice.
+ */
 function drawnFrom(context: Drawing, tinted: (image: CanvasImageSource, cut: Bounds) => HTMLCanvasElement, draw: () => void): void {
   const own = Object.getOwnPropertyDescriptor(context, 'drawImage');
   const { drawImage } = context;
-  context.drawImage = (image, x, y, width, height, ...to) => {
-    drawImage.call(context, tinted(image, [x, y, width, height]), 0, 0, width, height, ...to);
+  context.drawImage = (image, x, y, width, height, toX, toY, toWidth, toHeight) => {
+    drawImage.call(context, tinted(image, [x, y, width, height]), 0, 0, width, height, toX, toY, Math.floor(toWidth), Math.floor(toHeight));
   };
   try {
     draw();

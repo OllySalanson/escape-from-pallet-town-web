@@ -82,8 +82,9 @@ class SmallContext {
   public transform(): void {}
   public setTransform(): void {}
 
-  public drawImage(image: SmallCanvas, sx: number, sy: number, width: number, height: number, dx: number, dy: number): void {
-    this.lay(width, height, dx, dy, (x, y) => image.pixels[(sy + y) * image.width + sx + x]);
+  /** Half a pixel over is a whole one more, and it is the picture's last again: as a browser lays it with no smoothing. */
+  public drawImage(image: SmallCanvas, sx: number, sy: number, width: number, height: number, dx: number, dy: number, toWidth: number, toHeight: number): void {
+    this.lay(Math.round(toWidth), Math.round(toHeight), dx, dy, (x, y) => image.pixels[(sy + Math.min(y, height - 1)) * image.width + sx + Math.min(x, width - 1)]);
   }
 
   public fillRect(x: number, y: number, width: number, height: number): void {
@@ -94,7 +95,12 @@ class SmallContext {
   private lay(width: number, height: number, dx: number, dy: number, from: (x: number, y: number) => Pixel): void {
     for (let y = 0; y < height; y += 1) {
       for (let x = 0; x < width; x += 1) {
-        const at = (this.moved.y + dy + y) * this.canvas.width + this.moved.x + dx + x;
+        const across = this.moved.x + dx + x;
+        const down = this.moved.y + dy + y;
+        if (across >= this.canvas.width || down >= this.canvas.height) {
+          continue;
+        }
+        const at = down * this.canvas.width + across;
         this.canvas.pixels[at] = this.over(from(x, y), this.canvas.pixels[at]);
       }
     }
@@ -208,7 +214,7 @@ describe('a game drawn with no WebGL', () => {
       currentContext: screen.context as never,
       batchSprite: ({ alpha }: { alpha: number; tintTopLeft: number; tintFill: boolean }) => {
         screen.context.globalAlpha = alpha;
-        screen.context.drawImage(art, 0, 0, TILE, TILE, 0, 0);
+        screen.context.drawImage(art, 0, 0, TILE, TILE, 0, 0, TILE, TILE);
       },
     };
     tintSprites(renderer as unknown as Parameters<typeof tintSprites>[0]);
@@ -220,6 +226,30 @@ describe('a game drawn with no WebGL', () => {
     art.pixels[3] = LEAF;
     renderer.batchSprite({ alpha: 1, tintTopLeft: 0xffffff, tintFill: true });
     expect(screen.pixels[3]).toEqual([255, 255, 255, 1]);
+  });
+
+  // Phaser draws a picture half a pixel too big, and the portal's cloud is laid in pieces.
+  it('lays the night once along the line where two pictures meet', () => {
+    const wash = washFor('night')!;
+    const screen = new SmallCanvas(TILE * 2, TILE);
+    const art = new SmallCanvas(TILE, TILE);
+    art.pixels = art.pixels.map(() => LEAF);
+    const renderer = {
+      currentContext: screen.context as never,
+      batchSprite: ({ x, alpha }: { x: number; alpha: number; tintTopLeft: number; tintFill: boolean }) => {
+        screen.context.globalAlpha = alpha;
+        screen.context.drawImage(art, 0, 0, TILE, TILE, x, 0, TILE + 0.5, TILE + 0.5);
+      },
+    };
+    tintSprites(renderer as unknown as Parameters<typeof tintSprites>[0]);
+    for (const x of [0, TILE]) {
+      renderer.batchSprite({ x, alpha: 1, tintTopLeft: 0xffffff, tintFill: false });
+    }
+    for (const x of [0, TILE]) {
+      renderer.batchSprite({ x, alpha: wash.alpha, tintTopLeft: wash.colour, tintFill: true });
+    }
+    expect(screen.pixels[0]).not.toEqual(LEAF);
+    expect(screen.pixels).toEqual(screen.pixels.map(() => screen.pixels[0]));
   });
 
   it('is only for a plain canvas: WebGL draws its own', () => {
