@@ -975,6 +975,28 @@ export const SOUND_EFFECTS = {
       held(sweep(sq(988, 0.42, 0.03, 0.58), 110)),
     ],
   },
+  agathaCaughtOut: {
+    channel: 'hunter',
+    moment: "AGATHA's shadow does not like how this is going: a squeak, and all the wind out of it",
+    tones: [sweep(sq(880, 0.07, 0.03, 0.05), 1175), sweep(tri(740, 0.3, 0.08, 0.16), 262), sweep(sq(740, 0.22, 0.018, 0.16), 262)],
+  },
+  agathaHides: {
+    channel: 'hunter',
+    moment: "AGATHA's shadow is behind her before you can look: small quick feet, and then its teeth",
+    tones: [
+      ...[0.04, 0.1, 0.16, 0.22, 0.28].map((at, step) => noise(1500 + step * 260, 0.025, 0.05, at)),
+      ...[0.46, 0.52, 0.58, 0.64, 0.7, 0.76].map((at, tooth) => sq(tooth % 2 === 0 ? 831 : 740, 0.022, 0.03, at)),
+    ],
+  },
+  agathaStartled: {
+    channel: 'hunter',
+    ducksMusic: true,
+    moment: "The last blow has AGATHA's shadow on its own two feet with both hands in the air, and it says so",
+    tones: [
+      noise(2600, 0.05, 0.04, 0.03), sweep(sq(587, 0.2, 0.04, 0.03), 1397), sweep(tri(587, 0.2, 0.08, 0.03), 1397),
+      ...[0, 1, 2, 3, 4].flatMap((shake) => [tri(shake % 2 === 0 ? 1397 : 1245, 0.05, 0.07 - shake * 0.01, 0.24 + shake * 0.055), sq(shake % 2 === 0 ? 1397 : 1245, 0.05, 0.02 - shake * 0.003, 0.24 + shake * 0.055)]),
+    ],
+  },
   brunoLooks: {
     channel: 'hunter',
     moment: 'BRUNO opens one eye: a low note, and one that goes up from it, like a hm?',
