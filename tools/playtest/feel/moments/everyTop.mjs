@@ -7,7 +7,8 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
 const HOUR = Number(process.env.HOUR ?? 23);
-const PLACES = 22;
+const PLACES = Number(process.env.PLACES ?? 22);
+const MAPS = (process.env.MAPS ?? 'greystone-vale').split(',');
 /** Missions home: at two the portal's cloud is over most of the vale, and at twelve it has gone. */
 const MISSIONS = Number(process.env.MISSIONS ?? 12);
 
@@ -72,17 +73,26 @@ export default async ({ page, GAME, deploy, world, wait, until, sceneIs, film })
   await page.send('Emulation.setTimezoneOverride', { timezoneId: zoneFor(HOUR) });
   await deploy({ raids: MISSIONS + 1, missions: MISSIONS, level: 8, starter: 'Charmander' });
   const drawnBy = (await page.evaluate(`${GAME}.renderer.type`)) === 1 ? 'Canvas' : 'WebGL';
-  const places = await world(WHERE);
+  // The maps put away for now have the roofs somebody can walk in under (`world/mapRoster.ts`), and are kept fit to come back.
+  const places = [];
+  for (const mapId of MAPS) {
+    if (mapId !== 'greystone-vale') {
+      await world(`(() => { const { returnLocation, ...rest } = w.raidCarriage(); w.scene.start('world', { ...rest, returnLocation: { mapId: '${mapId}', position: { x: 20, y: 20 }, facing: 'down' } }); return 1; })()`);
+      await wait(700);
+      await until(sceneIs('world'), mapId);
+    }
+    places.push(...(await world(WHERE)).map((each) => ({ mapId, ...each })));
+  }
   const kept = [];
-  for (const { sort, stand } of places) {
-    await world(`(() => { const { returnLocation, ...rest } = w.raidCarriage(); w.scene.start('world', { ...rest, returnLocation: { mapId: w.currentMap.id, position: ${JSON.stringify(stand)}, facing: 'down' } }); return 1; })()`);
+  for (const { mapId, sort, stand } of places) {
+    await world(`(() => { const { returnLocation, ...rest } = w.raidCarriage(); w.scene.start('world', { ...rest, returnLocation: { mapId: '${mapId}', position: ${JSON.stringify(stand)}, facing: 'down' } }); return 1; })()`);
     await wait(700);
     await until(sceneIs('world'), `the map at ${stand.x},${stand.y}`);
     await wait(500);
     await film(30);
     await page.evaluate(COLOURS(GAME));
     for (let i = 0; i < 40 && !(await page.evaluate('window.__tiles !== null')); i += 1) await wait(100);
-    kept.push({ sort, stand, tiles: await page.evaluate('window.__tiles') });
+    kept.push({ mapId, sort, stand, tiles: await page.evaluate('window.__tiles') });
   }
   if (process.env.KEEP) writeFileSync(process.env.KEEP, JSON.stringify({ drawnBy, hour: HOUR, places: kept }));
   const lit = await world('JSON.stringify(w.nightWash())');
@@ -101,7 +111,7 @@ const compare = (one, other) => {
       count.looked += 1;
       const off = theirs ? Math.max(...colour.map((each, k) => Math.abs(each - theirs[k + 1]))) : 255;
       if (off > 12) count.off += 1;
-      if (off > count.worst) Object.assign(count, { worst: off, at });
+      if (off > count.worst) Object.assign(count, { worst: off, at: `${place.mapId} ${at}, picture ${i}` });
     }
   }
   console.log(`${first.hour}:00, ${first.places.length} places, ${first.drawnBy} beside ${second.drawnBy}`);

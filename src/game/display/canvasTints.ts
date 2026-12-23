@@ -23,7 +23,10 @@ interface Tint {
 
 const WHITE = 0xffffff;
 
-type Drawing = Pick<CanvasRenderingContext2D, 'drawImage'>;
+/** The one thing asked of a canvas here: a cut of a picture, and where it goes. */
+interface Drawing {
+  drawImage: (image: CanvasImageSource, x: number, y: number, width: number, height: number, ...to: number[]) => void;
+}
 type Bounds = readonly [x: number, y: number, width: number, height: number];
 
 /** Paints one cut of a picture in a tint, on a canvas of that cut alone. */
@@ -51,11 +54,10 @@ function paintTinted(canvas: HTMLCanvasElement, image: CanvasImageSource, [x, y,
 /** Runs `draw` with every picture it draws taken from `tinted` instead. */
 function drawnFrom(context: Drawing, tinted: (image: CanvasImageSource, cut: Bounds) => HTMLCanvasElement, draw: () => void): void {
   const own = Object.getOwnPropertyDescriptor(context, 'drawImage');
-  const drawImage = context.drawImage as (image: CanvasImageSource, ...at: number[]) => void;
-  context.drawImage = ((image: CanvasImageSource, ...at: number[]) => {
-    const [x, y, width, height, ...to] = at;
+  const { drawImage } = context;
+  context.drawImage = (image, x, y, width, height, ...to) => {
     drawImage.call(context, tinted(image, [x, y, width, height]), 0, 0, width, height, ...to);
-  }) as Drawing['drawImage'];
+  };
   try {
     draw();
   } finally {

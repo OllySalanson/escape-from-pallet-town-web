@@ -206,16 +206,19 @@ describe('a game drawn with no WebGL', () => {
     const art = sheet();
     const renderer = {
       currentContext: screen.context as never,
-      batchSprite: (_sprite: { tintTopLeft: number; tintFill: boolean }) => screen.context.drawImage(art, 0, 0, TILE, TILE, 0, 0),
+      batchSprite: ({ alpha }: { alpha: number; tintTopLeft: number; tintFill: boolean }) => {
+        screen.context.globalAlpha = alpha;
+        screen.context.drawImage(art, 0, 0, TILE, TILE, 0, 0);
+      },
     };
     tintSprites(renderer as unknown as Parameters<typeof tintSprites>[0]);
-    renderer.batchSprite({ tintTopLeft: 0xffffff, tintFill: false });
+    renderer.batchSprite({ alpha: 1, tintTopLeft: 0xffffff, tintFill: false });
     expect(screen.pixels[0]).toEqual(LEAF);
-    renderer.batchSprite({ tintTopLeft: 0xffffff, tintFill: true });
+    renderer.batchSprite({ alpha: 1, tintTopLeft: 0xffffff, tintFill: true });
     expect(screen.pixels[0]).toEqual([255, 255, 255, 1]);
     expect(screen.pixels[3]).toEqual(NOTHING);
     art.pixels[3] = LEAF;
-    renderer.batchSprite({ tintTopLeft: 0xffffff, tintFill: true });
+    renderer.batchSprite({ alpha: 1, tintTopLeft: 0xffffff, tintFill: true });
     expect(screen.pixels[3]).toEqual([255, 255, 255, 1]);
   });
 
