@@ -98,6 +98,28 @@ describe('a sore loser, beaten', () => {
     expect(alley.runSession.soreLoserAt).toBeUndefined();
   });
 
+  it('has your partner smile once his own MANKEY has sat down on him, and not over its face before', () => {
+    const scene = back({ x: 10, y: 11 });
+    const joy = { emote: 'happy', quiet: false };
+    const mankey = { sat: false, update: vi.fn() };
+    const gladOf = vi.fn();
+    Object.assign(scene as object, {
+      tantrum: { tile: { x: 12, y: 10 }, begin: vi.fn(), update: vi.fn() },
+      hisMankey: mankey,
+      partner: { gladOf },
+      gladOnceTheyAreGone: joy,
+      dialogBox: { visible: false },
+      toHoldUp: [],
+    });
+    const tend = () => (scene as unknown as { tendTantrum(deltaMs: number): void }).tendTantrum(16);
+    tend();
+    expect(gladOf).not.toHaveBeenCalled();
+    mankey.sat = true;
+    tend();
+    tend();
+    expect(gladOf.mock.calls).toEqual([[joy]]);
+  });
+
   it('is nobody unbeaten', () => {
     const scene = back({ x: 10, y: 11 }, { beaten: false });
     scene.keepTheSoreLoser();

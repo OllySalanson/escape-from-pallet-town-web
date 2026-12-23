@@ -2129,7 +2129,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   private planetHole: PlanetHoleView | undefined;
   private planetFishing: PlanetFishingView | undefined;
   private planetGranny: PlanetGrannyView | undefined;
-  /** The partner's smile at beating TEAM PLANET, kept until they are off the screen: it came up over VENUS's face as she came round. */
+  /** The partner's smile at beating TEAM PLANET, kept until they are off the screen: it came up over VENUS's face as she came round. RUFUS's MANKEY has its go first as well. */
   private gladOnceTheyAreGone: PartnerJoyShown | undefined;
   private planetTug: PlanetTugView | undefined;
   private planetNet: PlanetNetView | undefined;
@@ -2639,7 +2639,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.listenForTaps();
     // After the dialogue box, which the partner asks whether a line is being read.
     this.createPartner(!data.returnLocation && data.droppedIn !== true);
-    if (data.joy && this.planetLaunch) {
+    if (data.joy && (this.planetLaunch || this.hisMankey)) {
       this.gladOnceTheyAreGone = data.joy;
     } else if (data.joy) {
       this.partner?.gladOf(data.joy);
@@ -12825,6 +12825,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     const { x, y } = this.currentTile;
     this.tantrum.update(deltaMs, Math.hypot(this.tantrum.tile.x - x, this.tantrum.tile.y - y) <= TANTRUM_HEARD);
     this.hisMankey?.update(deltaMs, this.dialogBox.visible);
+    if (this.gladOnceTheyAreGone && this.hisMankey?.sat) {
+      this.partner?.gladOf(this.gladOnceTheyAreGone);
+      this.gladOnceTheyAreGone = undefined;
+    }
   }
 
   /** The player stands within a guard's reach: it comes at them. */

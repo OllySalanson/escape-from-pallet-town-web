@@ -11,7 +11,7 @@ import type { Tantrum } from './Tantrum';
 export const HIS_MANKEY_SHEET = followerTextureKey('mankey');
 const MANKEY = 56;
 /** From its feet to the middle of what it holds up over its head. */
-const HELD_UP = 23;
+const HELD_UP = 18;
 const POSE_MS = 180;
 
 export interface MankeyHas {
@@ -51,6 +51,11 @@ export class HisMankey {
   /** The middle of what it is holding up. */
   get hands(): { readonly x: number; readonly y: number } {
     return { x: this.figure.x, y: this.figure.y - HELD_UP };
+  }
+
+  /** It is sitting on him, and there is no more to see. */
+  get sat(): boolean {
+    return this.onHim;
   }
 
   /** It is on its way to whoever won it. */

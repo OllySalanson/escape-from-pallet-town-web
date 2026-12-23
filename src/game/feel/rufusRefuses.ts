@@ -266,7 +266,9 @@ export class RufusRefusing {
 
   /** He has something else to look at. */
   private calms(): void {
-    if (this.doing === 'refuses' || (this.doing === 'aghast' && !this.mad)) {
+    // The blow that put his MANKEY down can be told of after its bar is seen to be empty.
+    const down = (this.left[0] ?? 1) <= 0 && !this.gotUp;
+    if (this.doing === 'refuses' || (this.doing === 'aghast' && !this.mad && !down)) {
       this.go('stands');
     }
   }

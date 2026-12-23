@@ -207,6 +207,7 @@ const spriteStub = () => ({
   setAlpha: vi.fn().mockReturnThis(),
   setScale: vi.fn().mockReturnThis(),
   setY: vi.fn().mockReturnThis(),
+  setCrop: vi.fn().mockReturnThis(),
   setDepth: vi.fn().mockReturnThis(),
   setVisible: vi.fn().mockReturnThis(),
 });

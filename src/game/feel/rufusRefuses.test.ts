@@ -60,6 +60,9 @@ describe('RUFUS, who will not have it', () => {
     expect(last(over(rufus, 200, [1, 0.5])).cell).toBe(CELLS.smug);
     expect(last(over(rufus, 200, [0.4, 0.5])).cell).toBe(CELLS.bites);
     expect(last(over(rufus, 200, [0, 0.5])).cell).toBe(CELLS.aghast);
+    // Tapped through, the blow that did it comes after its bar has emptied.
+    rufus.struck();
+    expect(last(over(rufus, 200, [0, 0.5])).cell).toBe(CELLS.aghast);
     rufus.again();
     expect(last(over(rufus, 200, [0, 0.5])).cell).toBe(CELLS.refuses);
     rufus.struck();
