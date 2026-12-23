@@ -4005,11 +4005,13 @@ export class BaseScene extends Phaser.Scene {
   private startCheer(show: CheerShow, words: CheerWords): void {
     this.standStill();
     this.cheerWords = words;
-    const higher = this.pikachuHome ? heldClearOfHim(this.player.y + 3 - THINGS_UP, this.player.y + (TILE_SIZE - this.cameras.main.height / this.cameras.main.zoom) / 2) : 0;
     this.cheer = new CheerView(
       this,
       show,
-      () => ({ x: this.player.x + this.player.displayWidth / 2, y: this.player.y + 3 - higher }),
+      () => {
+        const y = this.player.y + 3;
+        return { x: this.player.x + this.player.displayWidth / 2, y: this.pikachuHome ? y - heldClearOfHim(y - THINGS_UP, this.cameras.main.worldView.y) : y };
+      },
       this.still,
     );
   }
