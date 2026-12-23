@@ -35,7 +35,7 @@ export function tintInLight(tint: number, light: HarbourWash): number {
   return [16, 8, 0].reduce((tinted, shift) => tinted | (Math.round(washedStrength((tint >> shift) & 0xff, light, shift)) << shift), 0);
 }
 
-/** The wash for this hour: rose at dusk, deep blue at night, none by day. */
+/** The wash for this hour: a soft purple at dusk, deep blue at night, none by day. */
 export function harbourWash(now: Date): HarbourWash | null {
   return washFor(windowLight(now));
 }
@@ -51,7 +51,8 @@ export function washFor(light: WindowLight): HarbourWash | null {
     case 'dusk':
       // The sky they fell through on the way in is purple and the fight has a sunset, so the
       // ground between them is in the evening too, and still light enough to see a find in.
-      return { colour: 0xebadb8, alpha: 1, light: true };
+      // Purple and not rose: on rose stone the red of a hunter's look was a fifth less clear.
+      return { colour: 0xdbb3d1, alpha: 1, light: true };
     case 'night':
       // Deep enough to read as night at a glance, not a teal dusk (wave 1's playtest).
       return { colour: 0x08103a, alpha: 0.64 };

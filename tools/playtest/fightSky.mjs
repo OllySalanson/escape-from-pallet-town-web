@@ -52,7 +52,7 @@ const film = async () => {
   for (let at = 0; at < 30_000 && commands < 30; at += 50) {
     await shoot(`film-${String(at).padStart(5, '0')}`);
     await wait(50);
-    const now = await page.evaluate(`(() => { const w = ${GAME}.scene.getScene('world'), b = ${FIGHT}; return ${sceneIs('battle')} && b.state ? { fight: true, mode: b.mode, box: b.dialog?.visible } : { box: Boolean(w.dialogBox?.visible) }; })()`);
+    const now = await page.evaluate(`(() => { const w = ${GAME}.scene.getScene('world'), b = ${FIGHT}; return ${sceneIs('battle')} && b.state ? { fight: true, mode: b.mode, box: b.dialog?.visible } : { box: Boolean(w.dialogBox?.visible || w.trainerPrompt) }; })()`);
     if (now.mode === 'main') commands += 1;
     else if (now.box && at % 1000 === 0) await press('Space');
   }

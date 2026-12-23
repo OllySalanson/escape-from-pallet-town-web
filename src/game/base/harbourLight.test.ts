@@ -5,7 +5,7 @@ import { findPortholes, findWindows, windowPanes } from './litWindows';
 const at = (hour: number): Date => new Date(2026, 9, 25, hour, 30);
 
 describe('the harbour by the clock', () => {
-  it('is daylight from seven until six, rose at dusk and deep blue at night, as the house window is', () => {
+  it('is daylight from seven until six, a soft purple at dusk and deep blue at night, as the house window is', () => {
     expect(harbourWash(at(12))).toBeNull();
     expect(lightsAreOn(at(12))).toBe(false);
     const dusk = harbourWash(at(19));
@@ -42,11 +42,13 @@ describe('the harbour by the clock', () => {
       expect(seen(colour, dusk), name).toBeGreaterThan(seen(colour, null) * 0.65);
       expect(seen(colour, dusk), name).toBeGreaterThan(seen(colour, night) * 1.5);
     }
-    // White stone goes rose, and grass is still grass.
+    // White stone goes purple, and grass is still grass.
     const at = (colour: number): number[] => [16, 8, 0].map((shift) => washedStrength((colour >> shift) & 0xff, dusk!, shift));
     const [red, green, blue] = at(0xffffff);
     expect(red).toBeGreaterThan(blue);
     expect(blue).toBeGreaterThan(green);
+    // As much blue as red, or near it: a hunter's look is red, and is seen on this stone.
+    expect(blue / red).toBeGreaterThan(0.9);
     expect(at(GROUND.grass)[1]).toBeGreaterThan(at(GROUND.grass)[0]);
   });
 
