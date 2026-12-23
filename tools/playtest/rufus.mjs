@@ -36,7 +36,7 @@ const film = async (long = every) => {
 const fighting = () => page.evaluate(sceneIs('battle'));
 const has = () => world(`b.collectedLootIds.has('errand-champion-belt')`);
 const fightNow = () => battle(`(b.state ? { mode: b.mode, box: b.dialog.visible ? b.dialog.shownText ?? '' : '', whole: b.dialog.isCurrentMessageComplete !== false, foe: b.state.enemy.currentHp, stays: b.stayer?.refusing ? { crowd: b.stayer.refusing.seen().crowd.length, cell: b.stayer.refusing.seen().cell, belt: b.stayer.refusing.seen().taker?.belt === true } : null } : null)`);
-const mapNow = () => world(`({ mode: 'world', box: b.dialogBox.visible && !b.dialogBox.unseen ? b.dialogBox.shownText : '', whole: b.dialogBox.isCurrentMessageComplete !== false, mankey: b.hisMankey ? { gave: b.hisMankey.gave, onHim: b.hisMankey.onHim } : null })`);
+const mapNow = () => world(`({ mode: 'world', box: b.dialogBox.visible && !b.dialogBox.unseen ? b.dialogBox.shownText : '', up: b.dialogBox.visible, whole: b.dialogBox.isCurrentMessageComplete !== false, mankey: b.hisMankey ? { gave: b.hisMankey.gave, onHim: b.hisMankey.onHim } : null })`);
 const boxes = [];
 let presses = 0;
 let from = null;
@@ -65,7 +65,7 @@ try {
   await walkTo(goal, { near: 6 });
   for (let shots = 0; shots < 200 && !(await fighting()); shots += 1) {
     const now = await mapNow();
-    if (now.box || now.whole === false) {
+    if (now.up) {
       await hold(null);
       await reads(now);
     } else {
@@ -104,7 +104,7 @@ try {
     await reload();
     ms += 2000;
   }
-  for (let shots = 0; shots < 200 && !((await has()) && !(await mapNow()).box && (await mapNow()).whole); shots += 1) {
+  for (let shots = 0; shots < 200 && !((await has()) && !(await mapNow()).up); shots += 1) {
     await reads(await mapNow());
     await film();
   }
