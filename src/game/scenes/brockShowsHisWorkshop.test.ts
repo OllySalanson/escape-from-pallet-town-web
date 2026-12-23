@@ -147,9 +147,9 @@ describe("Brock's crate home: taken into his workshop", () => {
 // It opened on "0 of 4" for a machine that differed from one player to the next (the ten-minute judge, 22 Dec 2026).
 it("opens his crate as he shows it, and shows the machine its parts are all of, whatever else has been found", () => {
   const order: string[] = [];
-  const openWorkshop = vi.fn((_machine: string) => order.push('his screen'));
+  const openWorkshop = (machine: string): void => void order.push(`his screen, on ${machine}`);
   const stash = new Stash({ items: { 'radio-valve': 3, 'mooring-rope': 1 } });
-  const drawn = { setOrigin: () => drawn, setDepth: () => drawn, setAlpha: () => drawn, setVisible: () => drawn, destroy: () => undefined };
+  const drawn: Record<string, () => unknown> = { setOrigin: () => drawn, setDepth: () => drawn, setAlpha: () => drawn, setVisible: () => drawn, destroy: () => undefined };
   const scene = aScene({
     place: { room: buildRoom(roomNamed(BROCK_HOME)!, baseGame()) },
     player: { setFrame: vi.fn() },
@@ -164,8 +164,7 @@ it("opens his crate as he shows it, and shows the machine its parts are all of, 
     openWorkshop,
   });
   (scene as unknown as { brockShows(): void }).brockShows();
-  expect(order).toEqual(['the crate', 'his screen']);
-  expect(openWorkshop).toHaveBeenCalledExactlyOnceWith('secure-locker-1');
+  expect(order).toEqual(['the crate', 'his screen, on secure-locker-1']);
 });
 
 describe("Brock's show", () => {
