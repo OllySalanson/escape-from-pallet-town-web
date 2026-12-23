@@ -1473,7 +1473,7 @@ export const SOUND_EFFECTS = {
     channel: 'world',
     moment: 'A letter taken back falls off the plate',
     // It slips, and is gone into the window box.
-    tones: [sweep(tri(440, 0.13, 0.045), 165), noise(500, 0.05, 0.03, 0.13)],
+    tones: [sweep(tri(440, 0.13, 0.06), 165), noise(500, 0.05, 0.03, 0.13)],
   },
   nameUp: {
     channel: 'fanfare',

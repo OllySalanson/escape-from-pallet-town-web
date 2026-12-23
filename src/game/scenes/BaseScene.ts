@@ -9466,7 +9466,7 @@ export class BaseScene extends Phaser.Scene {
         [...(this.harbourLife?.standing('person') ?? []), ...(this.harbourLife?.standing('pokemon') ?? [])].some(
           (tile) => sameTile(tile, above),
         ));
-    this.playerHeadMark.setVisible(!covered && !this.pidgeyOut && this.startled === undefined && this.runnerWayMarks?.overThePlayer !== true && !this.headMarkOnAThought());
+    this.playerHeadMark.setVisible(!covered && !this.pidgeyOut && !this.plateLook && this.startled === undefined && this.runnerWayMarks?.overThePlayer !== true && !this.headMarkOnAThought());
   }
 
   /** Where the player's head mark is drawn, in the world. A Graphics has no bounds of its own: the chevron's are its painted rectangles. */

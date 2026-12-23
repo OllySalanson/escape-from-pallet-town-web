@@ -143,7 +143,7 @@ export const PLATE_LINE = 'Everybody will see it.';
  * letters are up, and stay as they are.
  */
 export function plateLine(why: Extract<PlayerNameCheck, { ok: false }>['problem'] | Exclude<NameClaim, 'claimed'>): string {
-  return { empty: 'Type your name.', unkind: 'Not that one.', refused: 'Not that one.', taken: 'Somebody has that one.', offline: 'No answer. Try again.' }[why];
+  return { empty: 'Type your name.', unkind: 'Not that one.', refused: 'Not that one.', taken: 'Somebody has that.', offline: 'No answer. Try again.' }[why];
 }
 
 /**

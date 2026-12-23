@@ -175,7 +175,9 @@ try {
   await until(sceneIs('base'), 'the hall');
   await until(`${base}?.takeStarterForDriver?.('charmander') === true`, 'a starter');
   await until(`localStorage.getItem('${SAVE_KEY}') !== null`, 'the save');
-  const wholeHarbour = `(() => { const save = JSON.parse(localStorage.getItem('${SAVE_KEY}')); save.raidProgress = ${WHOLE_HARBOUR}(save.raidProgress); delete save.raidProgress.nameLaterAt; localStorage.setItem('${SAVE_KEY}', JSON.stringify(save)); return true; })()`;
+  const wholeHarbour = `(() => { const save = JSON.parse(localStorage.getItem('${SAVE_KEY}')); save.raidProgress = ${WHOLE_HARBOUR}(save.raidProgress); const p = save.raidProgress; delete p.nameLaterAt;
+    // Home from many a raid with its regular gym beaten, so CONTINUE is out in the yard and nobody is owed a word.
+    p.raidRecord = { 'greystone-vale': { deployed: 20, extracted: 20, wiped: 0 } }; p.standingContractsBanked = 1; p.defeatedBosses = [...(p.defeatedBosses ?? []), 'vale-gym-koga']; localStorage.setItem('${SAVE_KEY}', JSON.stringify(save)); return true; })()`;
   await reload(wholeHarbour);
   check(!(await look()).up, 'nobody is asked at CONTINUE, nor out in the yard');
 
@@ -212,7 +214,7 @@ try {
   await keys(KEYBOARD);
   if (phone) await fits("with the phone's own keyboard up");
   await type('ash');
-  await until(`document.querySelector('[data-name-line]')?.textContent === 'Somebody has that one.'`, 'ASH to be somebody else');
+  await until(`document.querySelector('[data-name-line]')?.textContent === 'Somebody has that.'`, 'ASH to be somebody else');
   await sleep(500);
   check((await look()).plate === 'ASH', 'what is typed is what is up, in capitals', (await look()).plate);
   await shot('somebody-has-that-one');

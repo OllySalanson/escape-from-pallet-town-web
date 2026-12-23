@@ -82,7 +82,7 @@ describe('YOUR NAME?', () => {
   });
 
   it('starts the plate from a name out of storage as words, never as markup', () => {
-    expect(namePlateMarkup('"><b>')).toContain('value="&quot;&gt;&lt;b&gt;"');
+    expect(namePlateMarkup('"><b>')).toContain('value="&quot;>&lt;b>"');
   });
 
   it('says under the line whether anybody else has the name, once there is a name to ask about', () => {

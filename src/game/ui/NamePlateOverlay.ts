@@ -12,6 +12,10 @@ import { speechBox } from './speechBox';
 
 /** A menu's letters, in its own pixels (`.menu-overlay.pixel-ui`). */
 const MENU_LETTERS = 12.5;
+/** The least a button is across and down, in CSS pixels: a thumb's worth on the smallest phone. */
+const THUMB = 48;
+/** An iPhone goes in close on any line being typed in smaller than this, in CSS pixels. */
+const TYPED_IN = 16;
 /** Between the box and a phone's own keyboard, in CSS pixels. */
 const OFF_THE_KEYBOARD = 4;
 
@@ -95,19 +99,24 @@ export function openNamePlate(scene: Phaser.Scene, host: NamePlateHost, onDone: 
       return;
     }
     const [canvas, page] = [scene.game.canvas.getBoundingClientRect(), overlay.root.getBoundingClientRect()];
+    // Over all of the picture, which on a phone is more than the menus' room: a tap anywhere on it is a tap on the line.
+    Object.assign(form.style, { left: `${canvas.left - page.left}px`, top: `${canvas.top - page.top}px`, width: `${canvas.width}px`, height: `${canvas.height}px` });
     const pixel = canvas.width / scene.scale.width;
     const speech = speechBox(scene.scale);
     // What is typed is said in the hand people speak in, and to the nearest half, so a frame's edges are even.
-    form.style.setProperty('--u', `${Math.max(1, Math.round((parseInt(speech.fontSize, 10) * pixel * 2) / MENU_LETTERS) / 2)}px`);
-    box.style.left = `${canvas.left - page.left + Math.max(0, speech.x) * pixel}px`;
+    const unit = Math.max(1, Math.round((parseInt(speech.fontSize, 10) * pixel * 2) / MENU_LETTERS) / 2);
+    form.style.setProperty('--u', `${unit}px`);
+    form.style.setProperty('--thumb', `${THUMB}px`);
+    field.style.fontSize = `${Math.max(TYPED_IN, unit * MENU_LETTERS)}px`;
+    box.style.left = `${Math.max(0, speech.x) * pixel}px`;
     box.style.width = `${Math.min(speech.width, scene.scale.width) * pixel}px`;
     const seen = keyboard ? { top: keyboard.offsetTop, bottom: keyboard.offsetTop + keyboard.height } : { top: canvas.top, bottom: canvas.bottom };
     const foot = Math.min(canvas.top + (speech.y + speech.height) * pixel, seen.bottom - OFF_THE_KEYBOARD);
     const top = foot - box.offsetHeight;
-    box.style.top = `${top - page.top}px`;
+    box.style.top = `${top - canvas.top}px`;
     const plate = host.seenIn({ top: Math.max(0, (seen.top - canvas.top) / pixel), bottom: Math.max(0, (top - canvas.top) / pixel) });
-    field.style.left = `${canvas.left - page.left + plate.x * pixel}px`;
-    field.style.top = `${canvas.top - page.top + plate.y * pixel}px`;
+    field.style.left = `${plate.x * pixel}px`;
+    field.style.top = `${plate.y * pixel}px`;
     field.style.width = `${plate.width * pixel}px`;
     field.style.height = `${plate.height * pixel}px`;
   };
