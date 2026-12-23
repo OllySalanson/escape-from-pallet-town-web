@@ -4,7 +4,7 @@ import { type StageSize } from './stage';
 import { RING } from './stageFrame';
 import { computeTouchLayout, type Rect, type SafeInsets, type TouchLayout } from './touchLayout';
 import { viewportSize } from './viewport';
-import { onWholePhoneChange, wholePhoneTaken } from './wholePhone';
+import { keysStandIn, onWholePhoneChange, wholePhoneTaken } from './wholePhone';
 
 /**
  * Keeps the running game's screen matched to the browser window.
@@ -180,6 +180,7 @@ export function watchViewport(game: ScalableGame, touch?: TouchFit, parentId = '
     if (layout && wholePhoneTaken()) {
       coverTheGlass(menuLayer(), layout.glass);
     }
+    keysStandIn(layout && { width: layout.glass.x + layout.glass.width - layout.buttons.x, height: layout.glass.y + layout.glass.height - layout.buttons.y });
     touch?.place(layout);
     const box = parent()?.getBoundingClientRect();
     const canvas = box ? { x: box.left, y: box.top, width: stage.width * stage.zoom, height: stage.height * stage.zoom } : null;
