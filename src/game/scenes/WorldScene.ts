@@ -468,7 +468,7 @@ import {
   overTheTrees,
 } from '../world/depths';
 import { hiddenInArea, placedAreaAt, type PlacedArea } from '../world/mapAreas';
-import { justLandedAt, seatAmongFriends } from '../raidRoom/friendLanding';
+import { isSeat, justLandedAt, seatAmongFriends } from '../raidRoom/friendLanding';
 import { FriendLandingView } from '../raidRoom/friendLandingView';
 import { friendRoom } from '../raidRoom/friendRoom';
 import { hunterKeeper, hunterLife, nearestQuarry, type SharedHunter } from '../raidRoom/groupHunter';
@@ -3706,7 +3706,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.friendFigures = new HarbourFigures(
       this,
       () => RAID_NAME_PLATE_DEPTH,
-      (tile) => this.partnerCanStand(tile) && !(tile.x === this.currentTile.x && tile.y === this.currentTile.y),
+      (tile) => this.partnerCanStandAmongFriends(tile) && !(tile.x === this.currentTile.x && tile.y === this.currentTile.y),
       null,
       true,
     );
@@ -9283,14 +9283,26 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // it comes to their side too, never onto the row above a player who fell
     // in facing down, where it sat on their head (`arrivalPlace`'s `besideFirst`).
     // Never on a friend either, who comes down at the player's other side.
-    const friends = friendRoom()?.figuresOn(this.currentMap.id) ?? [];
     const place = arrivalPlace(
       this.currentTile,
       this.facing,
-      (tile) => this.partnerCanStand(tile) && !friends.some((friend) => friend.tile.x === tile.x && friend.tile.y === tile.y),
+      (tile) => this.partnerCanStandAmongFriends(tile),
       true,
     );
     this.partner = new PartnerFigure(this, this.partnerHost(), who, place, { fadeIn });
+  }
+
+  /** Where a follower may arrive in a room: never on a friend, nor on the square one is about to come down on. */
+  private partnerCanStandAmongFriends(tile: GridPosition): boolean {
+    const rooms = friendRoom();
+    if (rooms?.room?.mapId !== this.currentMap.id) {
+      return this.partnerCanStand(tile);
+    }
+    return (
+      this.partnerCanStand(tile) &&
+      !rooms.figuresOn(this.currentMap.id).some((friend) => friend.tile.x === tile.x && friend.tile.y === tile.y) &&
+      !isSeat(tile, insertionsOn(this.currentMap.id).map(({ position }) => position))
+    );
   }
 
   /** The player, as the partner reads them (`PartnerHost`). */

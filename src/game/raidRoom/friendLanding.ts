@@ -46,6 +46,14 @@ const LANDED_WITHIN = SEAT_STEPS;
 
 const same = (a: GridPosition, b: GridPosition): boolean => a.x === b.x && a.y === b.y;
 
+/**
+ * Whether a tile is one of the seats beside a landing: where a partner never waits,
+ * as a friend still on their way down would come down on top of it.
+ */
+export function isSeat(tile: GridPosition, landings: readonly GridPosition[]): boolean {
+  return landings.some((landing) => SEATS.some((seat) => same(tile, { x: landing.x + seat.x, y: landing.y + seat.y })));
+}
+
 /** Every tile within `SEAT_STEPS` of the landing on foot, nearest first. */
 function walkedTo(landing: GridPosition, open: (tile: GridPosition) => boolean): readonly GridPosition[] {
   const reached: GridPosition[] = [landing];

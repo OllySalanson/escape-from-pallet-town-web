@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { GridPosition } from '../movement/gridMovement';
 import { WAVE_SHOWN_MS } from '../harbour/harbourLink';
-import { FriendLandings, justLandedAt, seatAmongFriends, type Landing } from './friendLanding';
+import { FriendLandings, isSeat, justLandedAt, seatAmongFriends, type Landing } from './friendLanding';
 
 const AT: GridPosition = { x: 20, y: 20 };
 const everywhere = (): boolean => true;
@@ -29,6 +29,17 @@ describe('friends who jump together come down side by side (two friends on their
       const jo = seat({ standing: [sam] });
       expect(apart(jo, sam)).toBe(1);
     }
+  });
+
+  it('has a partner wait on no square a friend may come down on: JO landed on SAM\'s CHARMANDER', () => {
+    for (const standing of [[], [AT], [{ x: AT.x - 1, y: AT.y }]]) {
+      for (const me of ['jo', 'zed']) {
+        expect(isSeat(seat({ me, standing }), [AT])).toBe(true);
+      }
+    }
+    // And there is room for one at the side of either of two in a row.
+    expect(isSeat({ x: AT.x + 1, y: AT.y }, [AT])).toBe(false);
+    expect(isSeat({ x: AT.x - 2, y: AT.y }, [AT])).toBe(false);
   });
 
   it('gives a full room four tiles of its own, all near', () => {
