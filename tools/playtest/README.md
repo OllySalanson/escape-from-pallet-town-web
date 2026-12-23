@@ -1392,7 +1392,11 @@ The friend drivers (`friendRaid`, `friendHunter`, `friendTalk`, `friendBoss`,
 `friendLoot.mjs --keep-going` says each fault and plays on, to photograph an old
 build, and `friendFollowers.mjs` always does: each friend's lead walking at
 their heel on the other's screen, and gone once their party faints
-(`docs/screens/raid-friend-followers/`). On a loaded machine the stand-in
+(`docs/screens/raid-friend-followers/`). `friendLanding.mjs <pixels test-mode
+build url> <dir> [--jo=portrait|small] [--apart] [--film]` is SAM on a laptop
+and JO on a phone, a save each in one browser, going over the edge together (or
+JO after SAM): it fails unless they come down side by side and each sees the
+other at once, and `--film` keeps every frame of both screens. On a loaded machine the stand-in
 forgets a tab it has not heard from for four seconds while the watchdog pauses
 the browser for ten, so a friend can blink out between a read and a picture:
 give the drivers `EPTW_WAIT_MS=60000`, which `friendTabs.mjs`'s own waits now
