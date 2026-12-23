@@ -1426,6 +1426,11 @@ told, and SAM sees JO before JO has taken a step
 (`docs/screens/back-with-a-friend/`). It and `friendLanding.mjs` start from the
 same two players at the pit's edge (`samAndJo.mjs`).
 
+`friendAims.mjs <pixels test-mode build url> <out dir> [--jo=portrait|small]
+[--sam=portrait|small]` puts SAM in free roam and JO on THE BOLTHOLE KEY in one
+room, and fails unless SAM's pit opens on JO's light, with JO's name by it, and
+they come down side by side.
+
 `friendGoes.mjs <pixels test-mode build url> <out dir> [--jo=portrait|small]
 [--ends=home|lost]` puts JO's phone to sleep beside SAM and wakes it, and then ends
 JO's raid at a way out or by the clock: SAM must be told each for what it is, and
