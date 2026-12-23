@@ -2,7 +2,7 @@
 // film of it onto the player's head, his girl comes running, and TEAM PLANET's last film starts. That is
 // skipped, and it goes on through everything rising over them, Oak's word, and the two of them off to play.
 // A build from before it shows what was there instead: the end of the film, and then the next one.
-// `--set=window.__hurry=1` has somebody pressing OK all through it, who still sees who it is.
+// `--set=window.__hurry=1` has somebody pressing OK all through it, who still sees who it is, and says how long they were.
 import { SAVE_KEY, WHOLE_HARBOUR } from '../../deploy.mjs';
 
 export default async ({ page, GAME, press, until, wait, sceneIs, film, set }) => {
@@ -41,6 +41,18 @@ export default async ({ page, GAME, press, until, wait, sceneIs, film, set }) =>
   for (; ran < 9000 && !(await page.evaluate(showing('ending', 900))); ran += 150) await film(150, hurry ? { 0: 'Space' } : {});
   if (ran >= 9000) throw new Error(`pikachuHome: TEAM PLANET's last film never came: ${JSON.stringify(await base('b.describeForTest().pikachuHome'))}`);
   console.log(`from the end of one film to the next: ${ran - 900}ms`);
+  if (hurry) {
+    // On through theirs, everything going up and Oak's word, never waiting to read any of it.
+    let [more, up] = [0, false];
+    for (; more < 15_000; more += 150) {
+      await film(150, { 0: 'Space' });
+      const cheering = await base('Boolean(b.cheer)');
+      if (up && !cheering) break;
+      up ||= cheering;
+    }
+    console.log(`pressing OK all the way, from the end of the first film to OAK setting off: ${ran + more}ms`);
+    return;
+  }
   // Past the rest of theirs, which any key ends.
   for (let tries = 0; tries < 20 && (await page.evaluate(`${GAME}.scene.isActive('film')`)); tries += 1) await press('Space', 100);
   for (let spoke = 0, more = 0; more < 12_000 && spoke < 3000; more += 150) {
