@@ -91,7 +91,7 @@ The session report is the table of section 2 with a verdict and a picture name i
 
 `../playtest-personas/common.md` is the hands. For this skill:
 
-- Play a pixels build in a real window (`../playtest-personas/common.md`, "Colour and looks need a pixels build"). `act`'s own build draws no tints, so water shows as grass: never judge colour from one of its pictures.
+- Play a pixels build in a real window (`../playtest-personas/common.md`, "Colour and looks need a pixels build"). `act`'s own build is drawn without WebGL and has no shaders: never judge colour from one of its pictures.
 - Text size at every size the game is played: 400x256, 1280x800, and a phone (`tools/playtest/README.md`, "On a phone"; `tools/playtest/menusAudit.mjs --fit` already measures what fits).
 - The touch pad: `tools/playtest/phone.mjs` and `phoneTour.mjs` show how a phone is driven.
 - To slow down: `$A wait 5` between actions steps five seconds of game time.

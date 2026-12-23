@@ -4,6 +4,7 @@ import { ControlsScene } from './scenes/ControlsScene';
 import { FeedbackScene } from './scenes/FeedbackScene';
 import { TitleScene } from './scenes/TitleScene';
 import { TEST_MODE_LOOP, requestedTestMode, type TestMode } from './dev/testMode';
+import { drawTintsOnCanvas } from './display/canvasTints';
 import { BASE_STAGE_HEIGHT, BASE_STAGE_WIDTH, computeStage } from './display/stage';
 import { viewportSize } from './display/viewport';
 import { STEADY_LOADING_PLUGIN } from './assets/steadyLoadingPlugin';
@@ -42,7 +43,8 @@ export function createGameConfig(
   return {
     // Test mode changes how often and how the game is drawn, and nothing else. A
     // headless browser on a machine with no GPU runs WebGL in software, which was
-    // most of the cost of a frame; `pixels` pays it, because Canvas draws no tints.
+    // most of the cost of a frame; `pixels` pays it, to be the picture a player's
+    // own browser draws.
     type: testMode === 'logic' ? Phaser.CANVAS : Phaser.AUTO,
     ...(testMode === 'off' ? {} : { fps: { ...TEST_MODE_LOOP } }),
     parent: 'app',
@@ -66,6 +68,8 @@ export function createGameConfig(
       // so six at a time only added round trips (`assets/assetPacks.ts`).
       maxParallelDownloads: 32,
     },
+    // A browser with no WebGL is drawn the same colours (`display/canvasTints.ts`).
+    callbacks: { postBoot: (game) => drawTintsOnCanvas(game, Phaser.Tilemaps.TilemapLayer) },
     // Every scene's downloads are watched, and a stalled or failed one asked
     // for again (`assets/steadyLoading.ts`).
     plugins: { scene: [{ ...STEADY_LOADING_PLUGIN }] },

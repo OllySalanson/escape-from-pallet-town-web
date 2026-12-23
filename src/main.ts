@@ -148,6 +148,7 @@ const touchPad = installTouchPad({
   openSettings: () => openControlsScreen(game, 'settings', () => feedbackDesk.open()),
   toggleSound: () => audioManager.toggleMute(),
   soundMuted: () => audioManager.isMuted,
+  onSoundChange: (listener) => audioManager.onMuteChange(listener),
   wakeSound: () => void audioManager.activate(),
   fullScreen: () => phoneFullScreen(document, window),
   toggleFullScreen: () => void choosePhoneFullScreen(document, safeLocalStorage()),

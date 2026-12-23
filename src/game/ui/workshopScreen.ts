@@ -63,7 +63,7 @@ export function workshopScreen({ room, shown, touch, only, you, pictures }: Work
     })
     .join('');
   return kitRoomScreen(
-    room,
+    { ...room, signOver: room.middle },
     { title: 'Brock’s Workshop', touch, boards: [] },
     `${hung}${only === undefined ? '<div class="works-mark" data-mark></div>' : ''}<div class="works-near" data-near></div>${figure(you, room.middle - room.apart, room.stood)}<div class="works-floor" data-parts style="--x:${room.middle};--y:${room.parts}"></div>`,
   );

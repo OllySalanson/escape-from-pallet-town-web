@@ -49,10 +49,19 @@ the generator over many seeds with no browser.
 | `?testmode=pixels` | WebGL | timer, 10fps | a screenshot that will be judged by eye |
 
 Canvas is the cheap one because a headless browser here has no GPU and runs
-WebGL in software. It is not for screenshots: Phaser's Canvas renderer draws no
-tints, and this game's water, trees and tall grass are tints, so a `?testmode=1`
-frame of the Floodplain shows a lawn where the river is. The rules of the game
-are identical in all three - see the numbers below.
+WebGL in software. Phaser's Canvas renderer draws no tints of its own, and this
+game's water and its nights are tints; `src/game/display/canvasTints.ts` draws
+them there, for a player whose browser has no WebGL. It still has no shaders, so
+a screenshot to be judged is a WebGL one. The rules of the game are identical in
+all three - see the numbers below.
+
+**A browser shown on a screen can lose WebGL without a word.** `--headless=new`
+with `--disable-gpu` draws WebGL in software; take the first away and keep the
+second, to film a display, and there is none, so the game falls back to Canvas.
+`--enable-unsafe-swiftshader` beside them gives it back (22 Dec 2026: a film of a
+night in MILLBROOK had every tree top in daylight). `--disable-3d-apis` is the
+other way about: a player with no WebGL, on purpose. `feel/moments/nightTops.mjs`
+and `everyTop.mjs` hold the two to the same colours.
 
 The plain pass is a player's game, live harbour and all, where a test-mode page
 is on none unless it asks (`?harbour=local`). So only a plain page asks YOUR
@@ -812,14 +821,13 @@ on to the POLICEMAN, keys mashed against it - failing on any of it, with a pictu
 the same raid on a build from before the walk and photographs coming home and
 walking out (`docs/screens/oak-to-joy/`). Build it with
 `VITE_EPTW_TEST_MODE=pixels`: a build made with `=1` is in the Canvas mode at
-every URL, `?testmode=pixels` or not, and Canvas draws no tints - the frozen
-square comes out white and the partner never shines.
+every URL, `?testmode=pixels` or not.
 
 `firstGym.mjs <test-mode build url> <dir> <name> [--phone=portrait|small] [--before]`
 walks a save with every mission done into THE RAID ARENA's hall, and Oak takes it
 to the telescope and the first gym (`base/firstGym.ts`).
 
-`oaksTour.mjs <test-mode build url> <dir> --mission=1..14 [--told=N] [--run | --reload] [--names | --name=ASH] [--live] [--port=N [--tab=ID]] [--before] [--phone=portrait|narrow|small|landscape [--dpr=1] | --window=WxH]`
+`oaksTour.mjs <test-mode build url> <dir> --mission=1..14 [--told=N] [--reload] [--names | --name=ASH] [--live] [--port=N [--tab=ID]] [--before] [--phone=portrait|narrow|small|landscape [--dpr=1] | --window=WxH]`
 plays Oak's tour after a mission from a raid's result (missions 1 to 3 and the
 last; from 4 to 13 they wait at the rail and `wayHome.mjs` plays it, so those are
 only for an older build, with `--before`), with the mission's thing
@@ -835,18 +843,15 @@ every walk (`oak-a-step-ahead` pictures it once). Oak walks them on every walk
 of his (`docs/agents/harbour.md`): the driver holds an arrow against each frame
 of it and fails a step that was not onto the trail's next tile, and prints and
 pictures each line of his tale of THE RAID ARENA as it comes up over his head
-(`oak-tells-N`), failing a line said twice, out of order, not saved, or a first
-mission whose four walks do not end on why they jump; `--told=N` seeds a save
+(`oak-tells-N`), failing a line said twice, out of order or not saved; `--told=N` seeds a save
 that has heard N lines, as the missions before this one's walks told them; mission 2 is the key handed to the POLICEMAN,
-the house waking, its door going up, in and out, Oak saying the harbour is theirs
-as the camera looks along the cloud to his lab, and walked up to at his lab's
-cloud, his parcel said and MISSION 3's ribbon stamped. From
+the house waking, its door going up, in and out, Oak saying to come and find him,
+and walked up to at his lab's cloud, his parcel said and MISSION 3's ribbon stamped. From
 mission 3 on it is his short walk ("Come on, this way!"): to the keeper, the piece
 waking, on to the next keeper with the next ribbon stamped, and Oak home to his
 lab (with `--mission=4`, Brock first leads them into his workshop, shows the parts
 of his next build hopping into its chalked bay and opens his screen on it, and the
-driver fails a tour that never went in, `docs/screens/brock-shows-his-workshop/`); `--run` presses ESC on the walk out and checks that Oak and they run it, with
-everything else as it was, and `--reload` reloads the page out in the yard
+driver fails a tour that never went in, `docs/screens/brock-shows-his-workshop/`); `--reload` reloads the page out in the yard
 with Oak and presses CONTINUE, and checks he is waiting by the keeper with the
 floor arrow on their spot and the cloud still owed
 (`docs/screens/short-walk-reload/`). Every line said is printed and pictured, eight
@@ -1123,6 +1128,14 @@ hand, and DONE leaves the chair where it was shown - `docs/screens/decorate-done
 SPACE throws its lid back and opens the bag's screen headed CHEST, B opens
 the same screen headed BAG, and decorating moves it while X is refused -
 `docs/screens/vault-makeover/`.
+
+`consoleFilm.mjs <test-mode build url> <live build url> <dir> [--phone] [--only-film]`
+films a go on the console in THE BOLTHOLE as it happens, with its sound: walks up
+to the machine, plays PALLET BLOCKS, turns its sound off and on, leaves by QUIT
+and walks away. It listens to the house and the game apart, and exits 1 if both
+have a tune on at once, if the house's does not come back, or if their sound
+settings part company. The live build wants `VITE_EPTW_MUSIC=on` while the
+harbour's own music ships switched off.
 
 `gameClip.mjs <cdp port> <url> <save.json> <dir> --room=game-corner --opens=pokemon-jump`
 (or `--at=x:y --facing=dir` for a yard game: THE DIG, a board on THE PROMENADE)
@@ -1422,7 +1435,7 @@ out for the wide one; take a phone picture in its own run.
 
 `rescue.mjs <test-mode build url> <dir> [after|before] [--at=lone,second,third,twentieth,full] [--sizes=1280x720,portrait,small] [--hop]` stands at RESCUE in the Arena's kit room on a save that far on and chooses who comes home whatever happens, by key or - on a phone - by finger alone: everything to press is a fingertip big and on the screen, one press puts a friend up on the cap and it is written down, another takes its place, somebody too big slides off, a friend is dragged up and down, TEAM and BAG open and come back with the X and the big button still under the same thumb (and nothing in the frame of the three moved by a pixel, but on a phone on its side), and it is all there after a reload. `--at=lone` has no RESCUE to open, and `--at=second` photographs its board being hung up, a step at a time (`docs/screens/second-friend/`). `--hop` films a friend going up. The saves are quickest side by side, one `--at` each (`docs/screens/rescue/`).
 
-`workshop.mjs <test-mode build url> <dir> [after|before] [--at=nothing,partway,ready,standing,all] [--sizes=1280x720,portrait,small] [--knocks]` stands before BROCK'S PLANS in his room with that many parts and machines and opens his workshop, by key or - on a phone - by finger alone: all seven can be turned to, a fingertip big, over no other and with no word cut; one that cannot be built goes nowhere and spends nothing; one that can goes out into the yard, spends nothing until it is put down, and with BACK is come back to; it hangs in its colours after, with MOVE for its press; the way out is his room where they stood; and the X and the big button are where BAG has them. `--knocks` films BROCK coming over and knocking parts in (`docs/screens/workshop/`).
+`workshop.mjs <test-mode build url> <dir> [after|before] [--at=first,nothing,partway,ready,standing,all] [--sizes=1280x720,portrait,small] [--knocks]` stands before BROCK'S PLANS in his room with that many parts and machines and opens his workshop, by key or - on a phone - by finger alone: all seven can be turned to, a fingertip big, over no other and with no word cut; one that cannot be built goes nowhere and spends nothing, and what it is short of jumps; one that can goes out into the yard, spends nothing until it is put down, and with BACK is come back to; it hangs in its colours after, with MOVE for its press; the way out is his room where they stood; and the X, and on a laptop the big button, are where BAG has them. A phone keeps OK and BACK on the glass, with nothing under them. `first` is the day BROCK's crate comes home: full, built by one press, and never full again. `--knocks` films BROCK coming over and knocking parts in (`docs/screens/workshop/`).
 
 `billShop.mjs <test-mode build url> <dir> [after|before] [--at=first,short,full] [--sizes=1280x720,portrait,small] [--moves]` stands before BILL'S LIST with that much money and opens his shop, by key or - on a phone - by finger alone: every thing on his counter can be turned to and is in his hands, a fingertip big, over nothing else and with no word cut; what there is no money for spends nothing; BUY only holds it out, a double press buys nothing, BACK spends nothing, and PAY buys one that is in the bag; a trade is asked twice too and is off the counter once struck; and the way out is his room where they stood. `--moves` films a thing going up into his hands and down into the bag, on a page opened with `menumotion` (`docs/screens/bill-shop/`).
 
@@ -1490,9 +1503,9 @@ through every window size without reloading, and `--scrollbars` gives Chromium
 its scrollbars back so a pane's own track can be seen.
 
 `cameHome.mjs <url> <dir> [--phone=portrait|small|laptop] [--missions=1,2] [--reward]` comes home with each
-mission's thing and says how much of the place won back was in the picture, and for how long
-(`docs/screens/won-back-in-view/`); `--reward` pictures the line that says what
-whoever wanted it gave, on the walk before the piece comes home (`docs/screens/paid-every-time/`).
+mission's thing and says how much of the place won back was in the picture as they got their
+feet back, and fails where the view leaves the player (`docs/screens/feet-at-once/`); `--reward` pictures
+the line that says what whoever wanted it gave, on the walk before the piece comes home (`docs/screens/paid-every-time/`).
 
 `newPhoneThree.mjs <url> <dir> [--device=portrait|small|laptop]` plays three things a new
 phone player tripped on: BROCK's screen with nothing put by, TEAM at the pit while the team is

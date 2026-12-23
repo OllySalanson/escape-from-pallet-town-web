@@ -50,7 +50,7 @@ class MemoryStorage implements StorageLike {
 interface Driven {
   walkOnInTheYard(data: { continued?: boolean; escort?: true | 'center' | 'tour' }): void;
   afterTheLook(): void;
-  escort: { pause: { then: () => void } | null; short?: boolean; phase: string } | null;
+  escort: { pause: { then: () => void } | null; phase: string } | null;
   toJoysDoor: { withHerBag?: boolean } | null;
   facing: Direction;
   savedGame: { raidProgress: RaidProgress };
@@ -174,7 +174,6 @@ describe('CONTINUE with Oak owed', () => {
     heSpeaks(scene);
 
     expect(said).toEqual([oakComeAndSee(BANK_MISSIONS[2].errand), '(off they go)']);
-    expect(scene.escort).toMatchObject({ short: true });
   });
 
   it("with the house's key handed over and its door not yet opened, he takes them to the door", () => {
@@ -221,7 +220,7 @@ describe('CONTINUE with Oak owed', () => {
 
     expect(placed).toEqual([theirSide]);
     expect(said).toEqual(['OAK: "There you are! Up to the telescope!"', '(off they go)']);
-    expect(scene.escort).toMatchObject({ short: true, phase: 'walking' });
+    expect(scene.escort).toMatchObject({ phase: 'walking' });
 
     const ending = comeBackTo(awake, [], { cheer: {} });
     ending.scene.walkOnInTheYard({ continued: true });

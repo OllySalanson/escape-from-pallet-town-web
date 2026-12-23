@@ -3,6 +3,7 @@ import { audioManager } from '../audio/AudioManager';
 import type { PlacingAsk } from '../base/fixturePlacing';
 import { paintWorkshopRoom, workshopRoom, type WorkshopRoom } from '../base/workshopRoomArt';
 import { machinePress, workshopShown, type MachineShown, type WorkshopShown } from '../base/workshopShown';
+import { keysCorner, type KeysCorner } from '../display/wholePhone';
 import { recordAction } from '../feedback/actionLog';
 import type { FeedbackDetail, ProvidesFeedbackContext } from '../feedback/feedbackContext';
 import type { WorkshopVault } from '../hub/workshop';
@@ -12,7 +13,7 @@ import { withHisHammer } from '../ui/brockAtWork';
 import { KitRoomStage, LOOK_MS } from '../ui/kitRoomStage';
 import { pressesTheRail } from '../ui/kitRoomView';
 import { machinePictures, type MachinePictures } from '../ui/machinePicture';
-import { playRefusal } from '../ui/menuMotion';
+import { playJump, playRefusal } from '../ui/menuMotion';
 import { MenuOverlay } from '../ui/MenuOverlay';
 import { nearPicture } from '../ui/nearPicture';
 import { isOverlayDismissKey } from '../ui/overlayKeyboard';
@@ -80,7 +81,7 @@ export class WorkshopScene extends Phaser.Scene implements ProvidesFeedbackConte
     this.readTheSave();
     this.chosen = this.machine(data.build ?? '')?.id ?? this.shown.next;
     const covered = (): void => this.stage.takePhone(false);
-    const uncovered = (): void => this.stage.takePhone(true);
+    const uncovered = (): void => this.stage.takePhone(true, true);
     this.events.on(Phaser.Scenes.Events.PAUSE, covered);
     this.events.on(Phaser.Scenes.Events.RESUME, uncovered);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
@@ -141,17 +142,23 @@ export class WorkshopScene extends Phaser.Scene implements ProvidesFeedbackConte
 
   // -- drawing it ----------------------------------------------------------------------------------------
 
+  /** The one there is to see, the first time: his slate is clean but for it. */
+  private only(): string | null {
+    return this.asked.firstTime ? this.chosen : null;
+  }
+
   private roomAsked(): string {
     const root = this.overlay?.root;
-    return JSON.stringify([root?.clientWidth || 1200, root?.clientHeight || 720, globalThis.devicePixelRatio || 1, this.scale?.zoom || 3, touchPlay()]);
+    return JSON.stringify([root?.clientWidth || 1200, root?.clientHeight || 720, globalThis.devicePixelRatio || 1, this.scale?.zoom || 3, touchPlay(), keysCorner(), this.only()]);
   }
 
   private layOutRoom(): WorkshopRoom {
     const asked = this.roomAsked();
     if (!this.room || asked !== this.roomFor) {
-      const [width, height, ratio, world, touch] = JSON.parse(asked) as [number, number, number, number, boolean];
-      const machines = this.shown.machines.map(({ id }) => ({ id, width: this.pictures(id).width, height: this.pictures(id).height }));
-      this.room = workshopRoom({ width, height, ratio, world, touch, machines });
+      const [width, height, ratio, world, touch, keys, only] = JSON.parse(asked) as [number, number, number, number, boolean, KeysCorner | null, string | null];
+      // With one on it the slate need be no taller than that, and a small phone draws the whole room bigger.
+      const machines = this.shown.machines.filter(({ id }) => only === null || id === only).map(({ id }) => ({ id, width: this.pictures(id).width, height: this.pictures(id).height }));
+      this.room = workshopRoom({ width, height, ratio, world, touch, machines, keys });
       this.roomFor = asked;
     }
     return this.room;
@@ -163,14 +170,16 @@ export class WorkshopScene extends Phaser.Scene implements ProvidesFeedbackConte
       return;
     }
     const { root } = overlay;
-    this.stage.takePhone(true);
+    const only = this.only();
+    // OK and BACK stay: a newcomer is brought here with nothing pressed on a screen like it.
+    this.stage.takePhone(true, true);
     const room = this.layOutRoom();
     overlay.redraw(
       workshopScreen({
         room,
         shown,
         touch: touchPlay(),
-        ...(asked.firstTime ? { only: this.chosen } : {}),
+        ...(only === null ? {} : { only }),
         you: nearPicture(this, asked.you, getIdleFrame('right')),
         pictures: (id) => this.pictures(id),
       }),
@@ -253,7 +262,7 @@ export class WorkshopScene extends Phaser.Scene implements ProvidesFeedbackConte
 
   // -- what a press does ----------------------------------------------------------------------------------
 
-  /** BUILD or MOVE: out into the yard with it. Short of a part, or of another machine, that shakes, and so does BROCK. */
+  /** BUILD or MOVE: out into the yard with it. Short of a part, or of another machine, that is what jumps, and the button shakes. */
   private act(): void {
     this.readTheSave();
     const machine = this.machine(this.chosen);
@@ -272,11 +281,12 @@ export class WorkshopScene extends Phaser.Scene implements ProvidesFeedbackConte
     this.showChosen();
     const root = this.overlay?.root;
     const first = this.shown.machines.find(({ name }) => name === machine.after);
+    playRefusal(root?.querySelector<HTMLElement>('[data-hand-card] [data-hand]'));
     const why =
       machine.state === 'short'
         ? [...(root?.querySelectorAll<HTMLElement>('.works-floor .part-tag.is-short') ?? [])]
         : [root?.querySelector<HTMLElement>(first ? `${machineOf(first.id)} > img` : '.works-machine')];
-    [...why, root?.querySelector<HTMLElement>('.works-brock')].forEach((each) => playRefusal(each));
+    why.forEach((each) => playJump(each));
   }
 
   /** A finger's tap on one of them, or a click: it chooses it, and the foot has the button for it. */

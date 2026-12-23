@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { LEAVE_MS, arrivalLength, arrivalPlan, movesAsScreen, playRefusal, screensMove } from './menuMotion';
+import { LEAVE_MS, arrivalLength, arrivalPlan, movesAsScreen, playJump, playRefusal, screensMove } from './menuMotion';
 
 describe('a screen arriving', () => {
   it('takes about a fifth of a second, however many cards it holds', () => {
@@ -71,7 +71,7 @@ describe('test mode', () => {
  * stands - never nothing but the sound (the phone hunt, 9 Dec 2026).
  */
 describe('a refused piece', () => {
-  const played = (reduced: boolean) => {
+  const played = (reduced: boolean, play = playRefusal) => {
     const calls: { frames: Keyframe[]; options: KeyframeAnimationOptions }[] = [];
     vi.stubGlobal('window', {
       location: { search: '' },
@@ -79,7 +79,7 @@ describe('a refused piece', () => {
     });
     vi.stubGlobal('getComputedStyle', () => ({ getPropertyValue: (name: string) => (name === '--u' ? '3' : '') }));
     try {
-      playRefusal({ animate: (frames: Keyframe[], options: KeyframeAnimationOptions) => calls.push({ frames, options }) } as unknown as HTMLElement);
+      play({ animate: (frames: Keyframe[], options: KeyframeAnimationOptions) => calls.push({ frames, options }) } as unknown as HTMLElement);
     } finally {
       vi.unstubAllGlobals();
     }
@@ -106,7 +106,20 @@ describe('a refused piece', () => {
     expect(blink.frames.map((frame) => frame.filter)).toEqual(['brightness(1)', 'brightness(1.6)', 'brightness(1)', 'brightness(1.6)', 'brightness(1)']);
   });
 
+  it('or what it was waiting for jumps, twice, in whole pixels, and lands where it was', () => {
+    const [jump] = played(false, playJump);
+    const up = jump.frames.map((frame) => 0 - Number(/translateY\((-?\d+)px\)/.exec(String(frame.transform))?.[1]));
+    expect(up.every((each) => each % 3 === 0)).toBe(true);
+    expect([up[0], up.at(-1)]).toEqual([0, 0]);
+    expect(up.filter((each) => each === Math.max(...up))).toEqual([27]);
+    expect(up.slice(1, -1).some((each) => each === 0), 'down, and up again').toBe(true);
+    expect(jump.options.duration).toBeLessThanOrEqual(500);
+    // For less motion it blinks.
+    expect(played(true, playJump)).toEqual(played(true));
+  });
+
   it('does nothing with nothing to shake', () => {
     expect(() => playRefusal(null)).not.toThrow();
+    expect(() => playJump(null)).not.toThrow();
   });
 });

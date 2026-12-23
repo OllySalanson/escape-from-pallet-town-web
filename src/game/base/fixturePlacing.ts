@@ -12,13 +12,22 @@ import { BASE_FIXTURES, fixtureAt, placeIndex, type BaseFixture, type FixturePla
  *
  * This is the choosing; `BaseScene` draws it - the build as a ghost in the
  * place, ringed in gold, with the camera on it - and writes the answer.
+ *
+ * The first machine of all, out of BROCK's own crate, goes into its first
+ * place by itself (`PlacingAsk.byItself`): one press in his workshop builds it,
+ * and MOVE is there for whoever wants it somewhere else.
  */
+
+/** How long the first machine is seen where it will stand before it does: OK is quicker. */
+export const STANDS_BY_ITSELF_MS = 900;
 
 /** What the workshop hands the yard. */
 export interface PlacingAsk {
   readonly upgradeId: string;
   /** Building it spends its parts on ENTER; moving one that stands is free. */
   readonly mode: 'build' | 'move';
+  /** Nothing to choose: it is put down in its first place after a look at it there. */
+  readonly byItself?: boolean;
 }
 
 export interface Placing extends PlacingAsk {
@@ -55,8 +64,8 @@ export function placingHint(placing: Placing): string {
 
 /** The caption over the build on show: what it is, where, and which of how many. */
 export function placingCaption(placing: Placing): string {
-  const { fixture, index } = placing;
-  const which = fixture.places.length > 1 ? `  ${index + 1} OF ${fixture.places.length}` : '';
+  const { fixture, index, byItself } = placing;
+  const which = fixture.places.length > 1 && !byItself ? `  ${index + 1} OF ${fixture.places.length}` : '';
   return `${fixture.name}\n${fixture.places[index].name}${which}`;
 }
 
