@@ -34,7 +34,8 @@
 // is somebody who looks at what has happened to them: with the partner asleep they
 // send out the next of the team who can stand, with it confused they do the same and
 // call it back out the turn after, and they drink the POTION sooner with it asleep
-// and nobody to send, or on a turn the foe has to rest. Every result counts `presses` by
+// and nobody to send, or on a turn the foe has to rest. With the foe's DEFENSE up they
+// throw what does not have to get through it, LEECH SEED with the rest. Every result counts `presses` by
 // what was chosen, and `buttons`, how many different things that was. `--one-button`
 // never opens the bag and throws the first attack in the list every time, which is
 // what pressing OK all through throws. `--shoot-answer` photographs the menu the first
@@ -163,8 +164,11 @@ try {
     if (!battle.state) return { mode: 'starting' };
     const said = battle.describeForTest();
     const own = battle.state.player.pokemon.base;
-    const worth = (move) => move.pp <= 0 ? -1 : move.power * (move.type === own.primaryType || move.type === own.secondaryType ? 1.5 : 1)
-      * (/NO EFFECT/.test(move.against) ? 0 : /NOT VERY/.test(move.against) ? 0.5 : /SUPER/.test(move.against) ? 2 : 1);
+    const curled = ${answers} && (battle.state.enemy?.statStages?.defense ?? 0) > 0;
+    const known = battle.state.player.moves;
+    const plain = (index) => known[index]?.base.category === 'Physical';
+    const worth = (move, index) => curled && move.name === 'Leech Seed' ? (battle.state.enemy.seededBy ? -1 : 200) : move.pp <= 0 ? -1 : move.power * (move.type === own.primaryType || move.type === own.secondaryType ? 1.5 : 1)
+      * (curled && plain(index) ? 0.5 : 1) * (/NO EFFECT/.test(move.against) ? 0 : /NOT VERY/.test(move.against) ? 0.5 : /SUPER/.test(move.against) ? 2 : 1);
     const scores = (said.moves ?? []).map(worth);
     return {
       mode: said.mode, line: said.message?.text ?? '', whole: said.message?.complete ?? false, asks: battle.dialog?.prompting !== false,
@@ -227,6 +231,8 @@ try {
       const shot = new Set();
       let last = {};
       const shoot = async (why) => {
+        // The keys pressed here are not what plays a phone: under a thumb the screen says OK.
+        if (deviceName !== 'laptop') await page.evaluate(`(() => { window.dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'touch' })); ${GAME}.stepFrames(1, 1); return true; })()`);
         await page.screenshot(join(out, `${deviceName}-${name.toLowerCase().replaceAll(' ', '-')}-${round + 1}-${why}.png`));
         shot.add(why);
       };
