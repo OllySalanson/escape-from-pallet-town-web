@@ -231,6 +231,7 @@ import { COUNTDOWN_WORDS, FINISH_WAIT_MS, GO_SHOWN_MS, countdownWord, formatRace
 import { RACER_GROUND, knowingLine, raceGround, racerLine } from '../world/raceLine';
 import { evolutionByStone } from '../pokemon/evolution';
 import { roomZoom } from '../display/roomZoom';
+import { closeUpFrame, closeUpView, closestZoom, type CloseUp } from '../base/closeUp';
 import { ScreenCamera, screenRectOnWorld, viewCorner, worldRectOnScreen, type ViewCorner } from '../display/screenCamera';
 import { SPOTTED_BOXES } from '../world/spottedMark';
 import { ghostPlace, trailTime, trailWith, type RaceTrail } from '../world/raceGhost';
@@ -653,7 +654,7 @@ import { timeToNearlyWin } from '../world/planetBell';
 import { PlanetCat, catSeat, lookingAt } from '../world/planetCat';
 import { EMPTY_BALL_SAYS, emptyBallSpots, isTheirMeowth } from '../world/planetEmptyBall';
 import { PlanetEmptyBallView, type PlanetEmptyBallOptions } from '../world/planetEmptyBallView';
-import type { PlanetFishing } from '../world/planetFishing';
+import { THEY_ARE_OFF_MS, fishingTiles, type PlanetFishing } from '../world/planetFishing';
 import { PLANET_FISHING_TEXTURE, PlanetFishingView } from '../world/planetFishingView';
 import { GRANNY_NAME, PLANET_GRANNY_TEXTURE } from '../world/planetGranny';
 import { PlanetGrannyView } from '../world/planetGrannyView';
@@ -2128,6 +2129,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   private planetBall: PlanetEmptyBallView | undefined;
   private planetHole: PlanetHoleView | undefined;
   private planetFishing: PlanetFishingView | undefined;
+  /** The view in close on something small and worth it (`base/closeUp.ts`), and how far off the player it was before. */
+  private closeUp: CloseUp | undefined;
+  private ownLean: { readonly x: number; readonly y: number } | undefined;
   private planetGranny: PlanetGrannyView | undefined;
   /** The partner's smile at beating TEAM PLANET, kept until they are off the screen: it came up over VENUS's face as she came round. RUFUS's MANKEY has its go first as well. */
   private gladOnceTheyAreGone: PartnerJoyShown | undefined;
@@ -2264,6 +2268,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.planetBall = undefined;
     this.planetHole = undefined;
     this.planetFishing = undefined;
+    this.closeUp = undefined;
+    this.ownLean = undefined;
     this.planetGranny = undefined;
     this.gladOnceTheyAreGone = undefined;
     this.planetTug = undefined;
@@ -3023,6 +3029,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.tendTrainerGlints();
     this.tendGuards(deltaMs);
     this.tendPlanet(deltaMs);
+    this.comeInClose(deltaMs);
     this.sayGuardBeaten();
     this.handOverHeldThing();
     this.tendTantrum(deltaMs);
@@ -5245,7 +5252,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    */
   private streetHushed(): boolean {
     return (
-      this.isWarping || this.pendingHubTransition || this.trainerPrompt !== undefined || this.dialogBox.visible || this.landingBreathMs !== undefined || this.planetHasTheStage() || this.hermitHut?.playing === true || this.isHunted() || this.runSession?.manager.isEnraged === true
+      this.isWarping || this.pendingHubTransition || this.trainerPrompt !== undefined || this.dialogBox.visible || this.landingBreathMs !== undefined || this.planetHasTheStage() || this.planetFishingInSight() || this.hermitHut?.playing === true || this.isHunted() || this.runSession?.manager.isEnraged === true
     );
   }
 
@@ -5253,6 +5260,12 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   private planetHasTheStage(): boolean {
     const view = this.cameras?.main?.worldView;
     return this.planetIsUpToSomething() || (view !== undefined && this.planet?.inSight(view) === true);
+  }
+
+  /** Whether the three of them are sat on the screen with the box open behind them: "It was THIS big." was stood on top of it. */
+  private planetFishingInSight(): boolean {
+    const [fishing, view] = [this.planetFishing?.waiting ? this.fishingHere() : undefined, this.cameras?.main?.worldView];
+    return fishing !== undefined && view?.contains((fishing.cat.x + 0.5) * TILE_SIZE, (fishing.cat.y + 0.5) * TILE_SIZE) === true;
   }
 
   /** Whether they are doing or saying anything just now, and not only stood about in sight. */
@@ -5273,6 +5286,11 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         // Seen to come down, and then read about.
         this.dialogBox.comeInAfter(DOWN_AT_MS);
       }
+      return;
+    }
+    if (this.missTheTackleBox()) {
+      // Watched to the end by whoever is watching, and read at once by whoever is not.
+      this.dialogBox.comeInAfter(THEY_ARE_OFF_MS, THEIRS_FIRST_MS);
       return;
     }
     const view = this.cameras?.main?.worldView;
@@ -6489,10 +6507,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     return hat?.mapId === this.currentMap.id ? hat : undefined;
   }
 
-  /** Ground of theirs that is walked round: the hole they dug, or the net they bounce on, whether they are in it or not, or the two of them being scarecrows, or a picnic. */
+  /** Ground of theirs that is walked round: the hole they dug, or the net they bounce on, whether they are in it or not, or the two of them being scarecrows, or a picnic, or the three of them sat fishing. */
   private theirGround(): readonly GridPosition[] {
-    const [hole, bounce, crows, hat] = [this.holeHere(), this.bounceHere(), this.crowsHere(), this.hatHere()];
-    return hole ? holeTiles(hole.position) : bounce ? bounceTiles(bounce.position) : crows ? crowTiles(crows.position) : hat ? rugTiles(hat.position) : [];
+    const [hole, bounce, crows, hat, fishing] = [this.holeHere(), this.bounceHere(), this.crowsHere(), this.hatHere(), this.fishingHere()];
+    return hole ? holeTiles(hole.position) : bounce ? bounceTiles(bounce.position) : crows ? crowTiles(crows.position) : hat ? rugTiles(hat.position) : fishing && this.planetFishing?.sitting ? fishingTiles(fishing) : [];
   }
 
   private theirsToWalkRound(tile: GridPosition): boolean {
@@ -6761,7 +6779,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   /** Where TEAM PLANET are fishing on this map, if this raid has them at it (`world/planetFishing.ts`). */
   private fishingHere(): PlanetFishing | undefined {
     const fishing = this.runSession?.plan?.planetFishing;
-    return fishing?.mapId === this.currentMap.id ? fishing : undefined;
+    // A raid saved before the box was put behind them has nowhere to put it, and nobody fishing.
+    return fishing?.mapId === this.currentMap.id && 'start' in fishing ? fishing : undefined;
   }
 
   /** The three of them at the water's edge, or the boots they were towed out of. */
@@ -6784,21 +6803,55 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     });
   }
 
-  /** They fish until somebody comes near enough to be seen, or has the box they thought was theirs. */
-  private tendPlanetFishing(deltaMs: number, session: ActiveRunSession, view: Phaser.Geom.Rectangle, quiet: boolean): void {
-    const fishing = this.fishingHere();
-    if (!this.planetFishing || !fishing) {
+  /** The box has gone from behind them, and they are about to find out. */
+  private missTheTackleBox(): boolean {
+    const [session, fishing] = [this.runSession, this.fishingHere()];
+    if (!session || !fishing || !this.planetFishing?.waiting || !this.collectedLootIds.has(this.standoffThing()?.id ?? '')) {
+      return false;
+    }
+    session.planetSeen = true;
+    this.planetFishing.missTheBox(this.currentTile.x === fishing.start.x && this.currentTile.y === fishing.start.y);
+    return true;
+  }
+
+  /** They fish with their backs to everybody until the box is taken from behind them. */
+  private tendPlanetFishing(deltaMs: number, view: Phaser.Geom.Rectangle): void {
+    this.missTheTackleBox();
+    if (this.planetFishing?.robbed && this.runSession?.onAir) {
+      // The light the lift brings down on them starts once there is nobody left to catch them in it.
+      this.liftedAtMs = this.time.now;
+    }
+    this.planetFishing?.update(deltaMs, view, () => [...this.callKeepsClear(), ...offScreenSides(view)]);
+  }
+
+  /**
+   * The view goes in on MEOWTH feeling about for its box, and steps back as it is towed
+   * off: a paw is five points across on a phone, and the whole joke is what it lands on.
+   * What is fixed to the screen keeps its own size (`ScreenCamera`), and somebody who
+   * has read the find and is on their way has their own view back.
+   */
+  private comeInClose(deltaMs: number): void {
+    const on = !this.reducedMotion && this.dialogBox.visible ? this.planetFishing?.worthALook : undefined;
+    if (!this.closeUp && !on) {
       return;
     }
-    if (this.planetFishing.waiting && quiet) {
-      const thing = this.standoffThing();
-      const taken = thing !== undefined && this.collectedLootIds.has(thing.id);
-      if (taken || [fishing.cat, fishing.her].some((stand) => seesThePlayer(stand, this.currentTile, viewTiles(view, TILE_SIZE)))) {
-        session.planetSeen = true;
-        this.planetFishing.bite();
-      }
+    const camera = this.cameras.main;
+    const own = (this.ownLean ??= { x: camera.followOffset.x, y: camera.followOffset.y });
+    this.closeUp = closeUpFrame(this.closeUp ?? null, on ?? null, deltaMs) ?? undefined;
+    if (!this.closeUp) {
+      camera.setZoom(CAMERA_ZOOM);
+      camera.setFollowOffset(own.x, own.y);
+      this.ownLean = undefined;
+      this.screenCamera.fit(CAMERA_ZOOM);
+      return;
     }
-    this.planetFishing.update(deltaMs, view, () => [...this.callKeepsClear(), ...offScreenSides(view)]);
+    const { x, y } = this.player;
+    const { zoom: close, middle } = closeUpView(this.closeUp, { x: x - own.x, y: y - own.y }, closestZoom(this.scale), CAMERA_ZOOM);
+    // A whole number of points to a tile, or there are black lines between one piece of the ground and the next.
+    const zoom = Math.round(close * TILE_SIZE) / TILE_SIZE;
+    camera.setZoom(zoom);
+    camera.setFollowOffset(x - middle.x, y - middle.y);
+    this.screenCamera.fit(zoom);
   }
 
   /** What they went up with is let go of, and back where it was: caught, by anybody stood there. */
@@ -6955,7 +7008,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.tendPlanetPass(deltaMs, session, view, quiet);
     this.tendStandoff(deltaMs, session, view, quiet);
     this.tendPlanetHole(deltaMs, session, view, quiet);
-    this.tendPlanetFishing(deltaMs, session, view, quiet);
+    this.tendPlanetFishing(deltaMs, view);
     this.tendPlanetScarecrows(deltaMs, session, view, quiet);
     this.tendPlanetBounce(deltaMs, session, view, quiet);
     this.tendPlanetHat(deltaMs, session, quiet);
@@ -11124,6 +11177,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   }
 
   private configureCamera(): void {
+    // Following the player afresh, and in close on nothing.
+    this.closeUp = undefined;
+    this.ownLean = undefined;
     const area = this.currentArea();
     let zoom = CAMERA_ZOOM;
     if (area) {
@@ -11919,6 +11975,14 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     );
     const trainer = this.trainerStoodOn(targetTile);
     if (this.theirsToWalkRound(targetTile)) {
+      if (this.planetFishing) {
+        // A tap on the shoulder, and they need no words for it. The box is left where it is.
+        if (this.runSession) {
+          this.runSession.planetSeen = true;
+        }
+        this.planetFishing.startle();
+        return;
+      }
       this.dialogBox.showMessages([...(this.planetBounce?.says ?? this.planetHat?.says ?? (this.crowsHere() ? CROWS_SAY : this.runSession?.planetSeen ? HOLE_AFTER : HOLE_SAYS))]);
       return;
     }
@@ -12179,8 +12243,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    * so they stand in it (`ON_AIR_BEAM_DEPTH`).
    */
   private drawOnAirBeam(): void {
-    // Nor across somebody who is in the bath: it comes down when his curtain does (`tendHermitHut`).
-    const shown = this.runSession?.onAir === true && this.ridePlace() === 'outdoors' && this.player.visible && this.hermitHut?.openToView !== true;
+    // Nor across somebody who is in the bath: it comes down when his curtain does (`tendHermitHut`). Nor on a thief behind three people's backs.
+    const shown = this.runSession?.onAir === true && this.ridePlace() === 'outdoors' && this.player.visible && this.hermitHut?.openToView !== true && this.planetFishing?.robbed !== true;
     if (!shown) {
       this.onAirBeam?.sky.setVisible(false);
       this.onAirBeam?.foot.setVisible(false);
@@ -18071,7 +18135,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       return;
     }
     const next = this.toHoldUp.find(({ line }) => isSaid(line));
-    if (!next) {
+    // Not over the heads of the three they have just had it from: it goes up when the words for it do.
+    if (!next || (this.planetFishing?.robbed && this.dialogBox.unseen)) {
       return;
     }
     this.toHoldUp = this.toHoldUp.filter((each) => each !== next);
@@ -19411,7 +19476,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       return;
     }
     const due = this.rideGlanceDue;
-    if (!due) {
+    if (!due || this.closeUp) {
       return;
     }
     const marker = this.extractionMarkers.find(({ point }) => point.position.x === due.exit.x && point.position.y === due.exit.y);

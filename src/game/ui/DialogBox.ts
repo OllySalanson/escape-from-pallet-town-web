@@ -144,6 +144,8 @@ export class DialogBox extends Phaser.GameObjects.Container {
   private heldMs = 0;
   /** How much longer the box is up and not drawn. See `comeInAfter`. */
   private unseenMs = 0;
+  /** With this much of that left, a key brings it in. */
+  private askedForMs = 0;
 
   public constructor(scene: Phaser.Scene, options: DialogBoxOptions = {}) {
     const widthPx = options.width ?? DEFAULT_WIDTH;
@@ -384,9 +386,11 @@ export class DialogBox extends Phaser.GameObjects.Container {
    * Lets the player see what is in front of them for `ms` before the box just put
    * up is drawn over it, and starts to type. It is up all the same: the world waits
    * for it as it does for any, and no key moves it on before anybody has seen it.
+   * `asked` is when a key brings it in, for somebody who would sooner read than watch.
    */
-  public comeInAfter(ms: number): void {
+  public comeInAfter(ms: number, asked = ms): void {
     this.unseenMs = ms;
+    this.askedForMs = ms - asked;
     this.setAlpha(0);
   }
 
@@ -426,7 +430,13 @@ export class DialogBox extends Phaser.GameObjects.Container {
   }
 
   public skip(): void {
-    if (!this.typewriter || this.typewriter.isDone || this.unseenMs > 0) {
+    if (!this.typewriter || this.typewriter.isDone) {
+      return;
+    }
+    if (this.unseenMs > 0) {
+      if (this.unseenMs <= this.askedForMs) {
+        this.beSeen();
+      }
       return;
     }
 

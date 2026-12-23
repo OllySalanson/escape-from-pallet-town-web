@@ -285,6 +285,19 @@ describe('DialogBox', () => {
     expect(box.advance()).toBe(false);
     expect(onComplete).toHaveBeenCalledTimes(1);
 
+    // Or comes in for a key, once there has been time to see something.
+    box.showMessages(['You found the TACKLE BOX!']);
+    box.comeInAfter(3000, 1000);
+    box.update(900);
+    box.skip();
+    expect(box.unseen).toBe(true);
+    box.update(100);
+    box.skip();
+    expect(alpha()).toBe(1);
+    expect(box.unseen).toBe(false);
+    // That key only brought it in: it is still to be read.
+    expect(box.isCurrentMessageComplete).toBe(false);
+
     // Cut short, whatever is said next is seen.
     box.showMessages(['One.']);
     box.comeInAfter(1000);

@@ -1,13 +1,14 @@
 import { BASE_MAP_WIDTH, getBaseMapFor } from '../base/baseMap';
 import { BASE_TILESET } from '../base/baseTileset';
-import { CLOUD_BANKS, cloudBankIndexAt, cloudBanksLifted } from '../base/harbourCloud';
+import { BAY_SHADOW_BANK, bayWay, onTheBayWay, shadowRuns } from '../base/bayShadow';
+import { CLOUD_BANKS, cloudBankIndex, cloudBankIndexAt, cloudBanksLifted } from '../base/harbourCloud';
 import { findWindows, isPane, windowPanes } from '../base/litWindows';
 import { bossFilmOwed } from '../base/wantedPosters';
 import { DEFAULT_RAID_PROGRESS, type RaidProgress } from '../save/SaveManager';
 import { DUSK_CLOUD, GOLD_CLOUD, pour } from './cloud';
 import { drawStars, duskSky } from './duskSky';
 import { COMES_BACK_FROM, shotInSteps, type Film, type FilmPainter, type FilmSetting, type Shot, type Stretch } from './film';
-import { standFollower, stepping } from './figures';
+import { standFollower, standPerson, stepping } from './figures';
 import { letterbox } from './letters';
 import { PIKACHU_SHEET, pikachuRiding, RING_SHEETS, ringLoad } from './loot';
 import { bar, blank, chance, clamp, DITHER, easeIn, easeOut, flash, glow, ink, lay, layTurned, lerp, share, shake, smooth, wash, type Picture } from './pixels';
@@ -58,6 +59,21 @@ export interface HomecomingTold {
 
 /** PIKACHU, let go with the last of it: over which column of THE PROMENADE he comes into the picture, and when. */
 const PIKACHU_FALLS = { x: 107, from: 3060 } as const;
+
+/**
+ * TEAM PLANET, still on the end of the ANGLER's line (`world/planetFishing.ts`): the
+ * big one tows them in past the boats of THE COVE, round its rock and off, as the light
+ * comes down on the water. It takes no time of its own.
+ */
+const TOWED = { from: 3040, already: 90, speed: 0.3, laps: 0 } as const;
+/** From its nose: where the line comes out of it, MEOWTH on the rod, PLUTO on MEOWTH and VENUS on PLUTO. */
+const ON_THE_LINE = { float: 20, cat: 58, him: 70, her: 82 } as const;
+const MEOWTH_SHEET = { kind: 'follower', species: 'meowth' } as const;
+const PLUTO_SHEET = { kind: 'person', design: 'planet-grunt' } as const;
+const VENUS_SHEET = { kind: 'person', design: 'planet-grunt-woman' } as const;
+const DEEP_WATER = '#4a5890';
+const FOAM = ink('#e8f0ff');
+const FISHING_LINE = ink('#d8d0e0');
 
 const SLATE = '#5a5a86';
 const EVENING = '#c3a4bc';
@@ -111,7 +127,7 @@ export const HOMECOMING: Film<HomecomingTold> = {
   cut: (told) => cutOf(told ?? NOBODYS_YET),
   // The harbour's own tune, and one more in it as they come down (`audio/music/tunes/home.ts`).
   music: (told) => [{ atMs: LANDS_FROM, theme: 'home', state: { home: (told?.bank ?? 0) + 1 } }],
-  needs: [...BASE_TILESET.sources.map(({ textureKey }) => ({ kind: 'tiles', textureKey }) as const), ...RING_SHEETS, PIKACHU_SHEET],
+  needs: [...BASE_TILESET.sources.map(({ textureKey }) => ({ kind: 'tiles', textureKey }) as const), ...RING_SHEETS, PIKACHU_SHEET, MEOWTH_SHEET, PLUTO_SHEET, VENUS_SHEET],
   sounds: [
     { atMs: TEARS, effect: 'cloudBreath' },
     { atMs: IN_THE_CLOUD[1] - 20, effect: 'diveWind' },
@@ -354,6 +370,7 @@ function placeOf({ width, height, sheet }: FilmSetting, { bank, progress }: Home
   const lands = landings.sort((a, b) => a.at - b.at).map((landing, index) => ({ ...landing, at: (index / Math.max(1, landings.length - 1)) * LANDS_FOR }));
 
   yield;
+  const towed = bank === cloudBankIndex(BAY_SHADOW_BANK) ? towedIn(sheet) : null;
   for (const { x, y } of lamps) {
     glow(lit, x, y, 26, LAMP, 0.8);
     glow(lit, x, y, 7, PANE_HOT, 1);
@@ -426,6 +443,7 @@ function placeOf({ width, height, sheet }: FilmSetting, { bank, progress }: Home
         }
       }
     }
+    towed?.(screen, ms, left, top + eyeY);
     pour(screen, { ms, eye: { x: left, y: top + eyeY }, cover: (x, y) => after(x, y + eyeY), colours: DUSK_CLOUD });
     for (const [index, { x, y, at, stays }] of lands.entries()) {
       const since = now - at;
@@ -486,6 +504,71 @@ function heartOf(bank: number, width: number, height: number): { readonly x: num
     }
   }
   return { x: lerp(at.x, x / tiles, 0.6), y: lerp(at.y, y / tiles, 0.8) };
+}
+
+/** The three of them being towed round the bay, looking back the way they came: drawn with `left`, `top` of the harbour at the picture's corner. */
+function towedIn(sheet: FilmSetting['sheet']): (to: Picture, ms: number, left: number, top: number) => void {
+  // In the same evening as the place is.
+  const evening = (from: Picture): Picture => {
+    const picture = { ...from, data: from.data.slice() };
+    wash(picture, EVENING);
+    return picture;
+  };
+  const [cat, him, her] = [evening(sheet(MEOWTH_SHEET)), evening(sheet(PLUTO_SHEET)), evening(sheet(VENUS_SHEET))];
+  const deep = ink(DEEP_WATER);
+  const under = (to: Picture, x: number, y: number, width: number): void => {
+    const [first, last] = [Math.max(0, x), Math.min(to.width, x + width)];
+    if (y < 0 || y >= to.height) {
+      return;
+    }
+    for (let at = y * to.width + first; at < y * to.width + last; at += 1) {
+      const pixel = to.data[at];
+      const through = (shift: number): number => Math.round((((pixel >> shift) & 0xff) * ((deep >> shift) & 0xff)) / 255) << shift;
+      to.data[at] = ((pixel & 0xff000000) | through(16) | through(8) | through(0)) >>> 0;
+    }
+  };
+  return (to, ms, left, top) => {
+    const nose = TOWED.already + (ms - TOWED.from) * TOWED.speed;
+    if (ms < TOWED.from || nose - ON_THE_LINE.her > bayWay(TOWED.laps)) {
+      return;
+    }
+    const back = (by: number): { x: number; y: number } => {
+      const at = onTheBayWay(nose - by, TOWED.laps);
+      return { x: at.x - left, y: at.y - top };
+    };
+    for (const { x, y, width } of shadowRuns(back)) {
+      under(to, x, y, width);
+    }
+    // Foam opening out behind the last of them, and a splash at the heels of each.
+    for (let along = 8; along < 84; along += 7) {
+      const [at, before] = [back(ON_THE_LINE.her + along), back(ON_THE_LINE.her + along + 2)];
+      const [dx, dy] = [(at.x - before.x) / 2, (at.y - before.y) / 2];
+      const size = along < 30 ? 3 : along < 56 ? 2 : 1;
+      for (const side of [-1, 1]) {
+        const apart = side * (4 + along * 0.1);
+        bar(to, Math.round(at.x - dy * apart), Math.round(at.y + dx * apart), size, size === 3 ? 2 : size, FOAM);
+      }
+    }
+    const skips = (who: number): number => Math.round(4 * Math.abs(Math.sin(ms / 95 - who * 0.9)));
+    const [paw, mouth] = [back(ON_THE_LINE.cat), back(ON_THE_LINE.float)];
+    const drawn = [
+      { sheet: cat, at: paw, who: 0, stands: standFollower },
+      { sheet: him, at: back(ON_THE_LINE.him), who: 1, stands: standPerson },
+      { sheet: her, at: back(ON_THE_LINE.her), who: 2, stands: standPerson },
+    ];
+    for (let step = 0; step <= 24; step += 1) {
+      bar(to, Math.round(lerp(paw.x, mouth.x, step / 24)), Math.round(lerp(paw.y - 9 - skips(0), mouth.y, step / 24)), 1, 1, FISHING_LINE);
+    }
+    // Whoever is further down the picture is in front.
+    for (const { sheet: wears, at, who, stands } of drawn.sort((a, b) => a.at.y - b.at.y)) {
+      const next = back(ON_THE_LINE.cat + who * 12 - 6);
+      const [dx, dy] = [next.x - at.x, next.y - at.y];
+      const facing = Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? 'left' : 'right') : dy > 0 ? 'up' : 'down';
+      stands(to, wears, Math.round(at.x), Math.round(at.y), { facing, step: stepping(ms + who * 60, 70), up: skips(who), shadow: false });
+      bar(to, Math.round(at.x) - 7 - (Math.floor(ms / 60) % 2), Math.round(at.y) - 1, 4, 2, FOAM);
+      bar(to, Math.round(at.x) + 4 + (Math.floor(ms / 60) % 2), Math.round(at.y) - 1, 4, 2, FOAM);
+    }
+  };
 }
 
 /**
