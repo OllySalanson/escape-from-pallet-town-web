@@ -116,7 +116,11 @@ async function face(direction) {
  */
 async function readThrough(name, { answer = true } = {}) {
   for (let page = 1; page < 60; page += 1) {
-    const state = await base(`({ box: b.dialogBox.visible, question: Boolean(b.boxQuestion) })`);
+    const state = await base(`({ box: b.dialogBox.visible, question: Boolean(b.boxQuestion), watching: Boolean(b.chartGoesUp?.shown.isGoingUp) })`);
+    if (state.watching) {
+      await sleep(200);
+      continue;
+    }
     if (!state.box && !state.question) return;
     if (name) {
       // Long enough for the line to finish typing, even on a loaded machine.
