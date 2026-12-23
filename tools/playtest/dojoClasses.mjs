@@ -112,6 +112,16 @@ try {
     await step(600);
   };
   const counter = () => page.evaluate(`${GAME}.scene.getScene('dojo-counter').counterState`);
+  /** With the moves up, the hardest one with any PP left: VENUSAUR's first is SLEEP POWDER, and pressed with none left it never ends. */
+  const ontoAnAttack = async () => {
+    const battle = await page.evaluate(`${GAME}.describe().scene?.battle ?? null`);
+    if (battle?.mode !== 'moves') return;
+    const hardest = battle.moves.reduce((best, move, at) => (move.pp > 0 && move.power > (battle.moves[best]?.power ?? -1) ? at : best), -1);
+    if (hardest < 0 || hardest === battle.cursor) return;
+    // Two across and two down.
+    if (hardest % 2 !== battle.cursor % 2) await press(hardest % 2 ? 'ArrowRight' : 'ArrowLeft');
+    if (hardest >> 1 !== battle.cursor >> 1) await press(hardest >> 1 ? 'ArrowDown' : 'ArrowUp');
+  };
   const fightWith = async (opponent, strongest) => {
     await page.evaluate(`document.querySelector('.dojo-counter [data-opponent=${JSON.stringify(opponent)}]').click()`);
     await step(400);
@@ -124,6 +134,7 @@ try {
     await step(1200);
     const bout = await page.evaluate(`(() => { const s = ${GAME}.scene.getScene('battle'); return { dojo: s.exhibition?.dojo, name: s.trainer?.name, theirs: s.trainer.party.map((p) => p.base.id) }; })()`);
     for (let guard = 0; guard < 900 && !(await page.evaluate(sceneIs('base'))); guard += 1) {
+      await ontoAnAttack();
       await page.tap('Space', 0);
       await step(300);
     }

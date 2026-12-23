@@ -246,7 +246,7 @@ try {
       check((await team()) === was, `a click on Spearow takes nobody (${await team()})`);
       const lit = await offer(on('spearow-80'), `${menu} [data-seat]`, 'team-02-carried');
       check(/is-drag-target/.test(lit) && (await team()).includes('spearow-80'), `Spearow, let go on an empty place, comes along (${await team()})`);
-      await offer(on('rattata-80'), `${menu} [data-seat]`);
+      await offer(on('rattata-80'), `${menu} [data-seat]`, 'team-02b-fainted');
       check(!(await team()).includes('rattata-80'), 'the fainted Rattata stays home');
       const told = await page.evaluate(`(document.querySelector('${menu} .kit-foot')?.textContent ?? 'no foot').replace(/\\s+/g, ' ').trim()`);
       check(/fainted/i.test(told), `and the foot says why: "${told}"`);
