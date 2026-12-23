@@ -96,7 +96,7 @@ try {
   check(said.SAM.some((line) => line.includes('JO IS BACK')), 'SAM is told JO is back');
 
   // In a fight, met as the grass meets one.
-  await jo.until(`!${W}.dialogBox.visible || (${W}.dialogBox.advance?.(), false)`, 'the line read');
+  for (let guard = 0; guard < 20 && (await jo.tab.evaluate(`${W}.dialogBox.visible`)); guard += 1) await jo.press('Space');
   await jo.tab.evaluate(`${W}.transitionToBattle({ wild: { speciesId: 'rattata', level: 3, shiny: false }, teachingBattle: false })`);
   await jo.until(sceneIs('battle'), 'the fight');
   await on(2000);
