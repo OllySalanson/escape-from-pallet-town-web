@@ -517,6 +517,14 @@ them at once, when they are not stood in the pen, when he does not say so in the
 or when anything is off the glass, over another or smaller than a fingertip. `--moves` films
 somebody going over (`docs/screens/day-care-yard/`).
 
+`tradingMat.mjs <url> <dir> [--window=1280x720 | --device=portrait|small|landscape] [--home=some|none] [--hour=night] [--moves] [--before]`
+plays THE TRADER (`ui/TraderPage.ts`): whoever of his is looked at comes out in front, the
+other of two of yours is put forward, one trade is taken as far as nose to nose and kept, its
+press is hammered on, and then it is made; it fails when the hammering gives anybody away,
+when the save has not got the trade on the last press, when yours is not sat where his was
+after, or when anything is off the glass, over another or smaller than a fingertip. `--moves`
+films one (`docs/screens/trading-mat/`).
+
 `settingsRoom.mjs <url> <dir> [--window=1280x720 | --device=portrait|small|landscape] [--moves] [--before]`
 plays SETTINGS (`ui/SettingsRoomPage.ts`) in the harbour, over the title and on a raid:
 each thing in it is reached by the arrows or a finger and pressed once, and it fails

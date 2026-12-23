@@ -16,12 +16,11 @@
  *
  * Phaser-free and a pure string, so the pace rule is tested without a browser.
  */
-import { levelText } from '../pokemon/levelText';
 import { POKEMON_ICON_ORDER } from '../pokemon/generated/pokemonIcons';
 import { monIconCell } from '../pokemon/pokemonIconCell';
 import { partyStatusBadge, type PrimaryStatus } from '../pokemon/battle/status';
 import { itemIcon } from './icons';
-import { escapeAttribute, pixelHpBar } from './pixelUi';
+import { escapeAttribute } from './pixelUi';
 
 /** FireRed's five icon paces, by how much health is left: ticks of 60 a frame is held, or still. */
 export type MonIconPace = 'full' | 'green' | 'yellow' | 'red' | 'still';

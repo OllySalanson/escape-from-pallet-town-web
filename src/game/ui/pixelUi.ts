@@ -1,13 +1,7 @@
 import { keysLineMarkup } from './keycaps';
 import { canRotate, formatMoney, itemRefAt, pieceRefKey, type GridCargoPlacement, type GridPacking } from '../items';
 import { publicAssetUrl } from '../publicAssetUrl';
-import { CHARACTER_FEET_PIXEL_Y } from '../playerFrames';
 import { pokemonSpritePath } from '../pokemon/pokemonSprites';
-import {
-  characterDesignAssetPath,
-  getCharacterDesign,
-  type CharacterDesignId,
-} from '../world/characterDesigns';
 import { describeKey } from './hoverDescribe';
 import { STAND_IN_ATTRIBUTE } from './menuPictures';
 
