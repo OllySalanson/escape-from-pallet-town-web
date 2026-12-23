@@ -2,38 +2,37 @@ import type { StarterSpeciesId } from '../stash';
 import type { MoveBit } from './moveMotion';
 
 /**
- * Your partner comes out of its ball at you. YES is the biggest press a new game
- * has, and what it got was a ball sixteen pixels across and a Pokemon standing
- * where it landed.
+ * Your partner leaps at you. YES is the biggest press a new game has, and what it
+ * got was a ball sixteen pixels across and a Pokemon standing where it landed.
  *
- * Now the hall goes dark as the ball opens and out it leaps, up into the middle
- * of the screen as big as the screen will take it, white and then its own
- * colours, in turning rays of its own kind's light. It hangs there while the line
- * that says it is yours is read; read, it drops to its place at the player's heel
- * and the lights come up.
+ * It has been stood on the rail looking at you (`feel/partnerWaits.ts`). Now the
+ * hall goes dark and off it comes, the same picture from the same spot, up into
+ * the middle of the screen as big as the screen will take it, in turning rays of
+ * its own kind's light. It hangs there while the line that says it is yours is
+ * read; read, it drops to its place at the player's heel and the lights come up.
  *
  * Each of the three has its own way of arriving, because they are three
  * characters and not one with three skins. CHARMANDER is the hot-head: it goes up
  * in a flare and comes down with a stamp that throws embers, and hops, keen to be
- * off. SQUIRTLE is the show-off: it comes up spinning on a spout, flips out of it
+ * off. SQUIRTLE is the show-off: it goes up spinning on a spout, flips out of it
  * the right way up, looks round to see who saw, and it rains. BULBASAUR is the
- * gentle one: it grows out of the ball like a plant, squat and then tall, with
+ * gentle one: it goes up as a plant does, squat and then tall, with
  * leaves going round it, and sways.
  *
  * It takes no time of its own: the line goes up sooner than it did, and the drop
  * is over the next thing said. With less motion asked for there is none of it.
- * Pure: `ui/PartnerArrival.ts` draws it. `PARTNER_ARRIVES` false is the ball
- * and the Pokemon standing there.
+ * Pure: `ui/PartnerArrival.ts` draws it. `PARTNER_ARRIVES` false is the
+ * Pokemon standing at the player's heel.
  */
 export const PARTNER_ARRIVES: boolean = true;
 
-/** When its line goes up, from the ball opening: it is there to be looked at first. */
+/** When its line goes up, from YES: it is there to be looked at first. */
 export const LINE_AFTER_MS = 300;
 /** By when it has done its trick, and is hanging there to be looked at. */
 export const SETTLED_MS = 950;
 /** Down to the player's heel. */
 export const GOES_DOWN_MS = 280;
-/** White for this long at each end, where one picture is swapped for another. */
+/** White for this long at the end, where one picture is swapped for another. */
 const LIT_MS = 170;
 const DUSK = 0.72;
 const RAYS_TURN_A_SECOND = 0.35;
@@ -54,7 +53,7 @@ export interface Speck {
 
 /** How it stands: everything here is in its own pixels, or a share of its own size. */
 interface Pose {
-  /** How far it is from the ball to the middle of the screen, 0 to 1. */
+  /** How far it is from the rail to the middle of the screen, 0 to 1. */
   readonly along: number;
   /** Off that line: to the right of it, and over it. */
   readonly x: number;
@@ -81,7 +80,8 @@ export interface ArrivalNow extends Pose {
 }
 
 interface Way {
-  readonly pose: (ms: number) => Partial<Pose> & { readonly along: number; readonly size: number };
+  /** `grown` is how far it has got, 0 to 1, from the size it stood on the rail to its biggest. */
+  readonly pose: (ms: number) => Partial<Omit<Pose, 'size'>> & { readonly along: number; readonly grown: number };
   readonly bits: (ms: number) => readonly MoveBit[];
   /** When it comes down hard enough to shake the hall, if it does. */
   readonly stampsAt?: number;
@@ -114,7 +114,7 @@ const WAYS: Readonly<Record<StarterSpeciesId, Way>> = {
         along: easeOut(rise),
         // Over the top of it, and down on both feet.
         up: Math.round(ms < 210 ? LEAP * easeOut(rise) : LEAP * (1 - down * down)) + hop(ms, 480, 170, 8) + hop(ms, 650, 130, 5),
-        size: 0.12 + 0.88 * easeOut(rise),
+        grown: easeOut(rise),
         wide: 1 + 0.2 * flat,
         tall: 1 - 0.2 * flat,
       };
@@ -148,7 +148,7 @@ const WAYS: Readonly<Record<StarterSpeciesId, Way>> = {
       return {
         along: easeOut(rise),
         up: hop(ms, 240, 220, 7) + hop(ms, 520, 260, 10),
-        size: 0.12 + 0.88 * easeOut(rise),
+        grown: easeOut(rise),
         // Out of the spin the right way up, long and then itself.
         wide: 1 - 0.12 * flat,
         tall: 1 + 0.12 * flat,
@@ -194,7 +194,7 @@ const WAYS: Readonly<Record<StarterSpeciesId, Way>> = {
       return {
         along: easeOut(rise),
         x: ms > 500 && ms < SETTLED_MS ? Math.round(3 * Math.sin(((ms - 500) / (SETTLED_MS - 500)) * Math.PI * 4)) : 0,
-        size: 0.12 + 0.88 * easeOut(rise),
+        grown: easeOut(rise),
         wide: 1 + bends,
         tall: 1 - bends,
       };
@@ -226,8 +226,9 @@ const WAYS: Readonly<Record<StarterSpeciesId, Way>> = {
 /** When it comes down hard enough to be felt, or null where it lands softly. */
 export const stampsAt = (who: StarterSpeciesId): number | null => WAYS[who].stampsAt ?? null;
 
-function comingUp(who: StarterSpeciesId, ms: number): ArrivalNow {
+function comingUp(who: StarterSpeciesId, ms: number, stood: number): ArrivalNow {
   const way = WAYS[who];
+  const { grown, ...pose } = way.pose(ms);
   return {
     x: 0,
     up: 0,
@@ -235,9 +236,10 @@ function comingUp(who: StarterSpeciesId, ms: number): ArrivalNow {
     tall: 1,
     turns: 0,
     flip: false,
-    ...way.pose(ms),
+    ...pose,
+    size: stood + (1 - stood) * grown,
     dusk: DUSK * clamp01(ms / 140),
-    lit: ms < LIT_MS,
+    lit: false,
     rays: clamp01((ms - 60) / 260),
     turn: (ms / 1000) * RAYS_TURN_A_SECOND,
     specks: specksAt(ms),
@@ -248,7 +250,7 @@ function comingUp(who: StarterSpeciesId, ms: number): ArrivalNow {
 const BURST = 14;
 const BURST_MS = 460;
 
-/** What flies off as the ball opens. */
+/** What flies off as it leaps. */
 function specksAt(ms: number): readonly Speck[] {
   const share = ms / BURST_MS;
   if (share >= 1) {
@@ -262,17 +264,21 @@ function specksAt(ms: number): readonly Speck[] {
   });
 }
 
-/** Everything `ms` after the ball opened; `sentDownAt` is when its line was read, if it has been. Null once it is at the player's heel. */
-export function arrivalAt(who: StarterSpeciesId, ms: number, sentDownAt: number | null = null): ArrivalNow | null {
+/**
+ * Everything `ms` after YES, for one that `stood` on the rail at that share of
+ * its biggest; `sentDownAt` is when its line was read, if it has been. Null once
+ * it is at the player's heel.
+ */
+export function arrivalAt(who: StarterSpeciesId, ms: number, stood: number, sentDownAt: number | null = null): ArrivalNow | null {
   if (sentDownAt === null) {
-    return comingUp(who, ms);
+    return comingUp(who, ms, stood);
   }
   const since = ms - sentDownAt;
   if (since >= GOES_DOWN_MS) {
     return null;
   }
   // From wherever it had got to, for a line read before it was all the way up.
-  const was = comingUp(who, sentDownAt);
+  const was = comingUp(who, sentDownAt, stood);
   const share = clamp01(since / GOES_DOWN_MS);
   const left = 1 - share * share;
   return {
@@ -286,7 +292,7 @@ export function arrivalAt(who: StarterSpeciesId, ms: number, sentDownAt: number 
     tall: 1,
     turns: 0,
     flip: false,
-    lit: was.lit || since > GOES_DOWN_MS - LIT_MS,
+    lit: since > GOES_DOWN_MS - LIT_MS,
     rays: was.rays * clamp01(1 - share * 2),
     specks: [],
     bits: [],

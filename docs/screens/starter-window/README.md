@@ -1,5 +1,7 @@
 # The starter's picture window, across the top
 
+Since 23 Dec 2026 the window is gone: whoever is in the ball stands on the rail over it (`docs/screens/pick-your-partner/`).
+
 Walking up to a Poké Ball on the rail shows what is in it, in FireRed's picture
 window (`showmonpic`). The window and the question box under it should frame the
 rail between them, the way FireRed frames Oak's table.

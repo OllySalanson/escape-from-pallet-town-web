@@ -3,7 +3,7 @@ import { MovePictures } from '../feel/MovePictures';
 import { ARRIVAL_INKS, arrivalAt, arrivalScale, stampsAt } from '../feel/partnerArrives';
 import type { StarterSpeciesId } from '../stash';
 
-/** Over the hall and everybody in it, under the picture card and the dialogue box (`StarterPreview.ts`). */
+/** Over the hall and everybody in it, under the dialogue box. */
 const DEPTH = 940;
 const RAYS = 12;
 /** Half a ray's width, in radians. */
@@ -25,26 +25,37 @@ interface Point {
   readonly y: number;
 }
 
-/** Draws a new partner leaping out of its ball (`feel/partnerArrives.ts`), pinned to the screen. */
+/** Where it is on the screen as it is now: the view may be on the move. */
+type OnScreen = () => Point;
+
+/** The middle of its picture as it stood on the rail, and how many times its own size it stood there. */
+interface Stood {
+  readonly at: OnScreen;
+  readonly scale: number;
+}
+
+/** Draws a new partner leaping off the rail (`feel/partnerArrives.ts`), pinned to the screen. */
 export class PartnerArrival {
   private readonly dusk: Phaser.GameObjects.Rectangle;
   private readonly light: Phaser.GameObjects.Graphics;
   private readonly picture: Phaser.GameObjects.Image;
   private readonly bits: MovePictures;
   private readonly who: StarterSpeciesId;
-  /** Where the ball opened, and then where it is to stand, on the screen as it is now: the view may be on the move. */
-  private readonly ground: () => Point;
+  private readonly stood: Stood;
+  /** Where it is to stand, at the player's heel. */
+  private readonly heel: OnScreen;
   /** How much of the foot of the screen its line stands in. */
   private readonly foot: number;
   private readonly scene: Phaser.Scene;
   private ms = 0;
   private sentDownAt: number | null = null;
 
-  public constructor(scene: Phaser.Scene, who: StarterSpeciesId, texture: string, foot: number, ground: () => Point) {
+  public constructor(scene: Phaser.Scene, who: StarterSpeciesId, texture: string, foot: number, stood: Stood, heel: OnScreen) {
     this.scene = scene;
     this.who = who;
     this.foot = foot;
-    this.ground = ground;
+    this.stood = stood;
+    this.heel = heel;
     this.dusk = scene.add.rectangle(0, 0, scene.scale.width, scene.scale.height, 0x080818).setOrigin(0, 0).setScrollFactor(0).setDepth(DEPTH);
     this.light = scene.add.graphics().setScrollFactor(0).setDepth(DEPTH + 0.1);
     this.picture = scene.add.image(0, 0, texture).setScrollFactor(0).setDepth(DEPTH + 0.2);
@@ -68,16 +79,16 @@ export class PartnerArrival {
   }
 
   private draw(): boolean {
-    const now = arrivalAt(this.who, this.ms, this.sentDownAt);
+    const { width } = this.scene.scale;
+    const height = this.scene.scale.height - this.foot;
+    const scale = arrivalScale(width, height);
+    const now = arrivalAt(this.who, this.ms, this.stood.scale / scale, this.sentDownAt);
     if (!now) {
       this.destroy();
       return false;
     }
-    const { width } = this.scene.scale;
-    const height = this.scene.scale.height - this.foot;
-    const ground = this.ground();
+    const ground = this.sentDownAt === null ? this.stood.at() : this.heel();
     const middle = { x: Math.round(width / 2), y: Math.round(height / 2) };
-    const scale = arrivalScale(width, height);
     // Where it has got to, before its own hops: its light and its pictures go up with it.
     const heart = { x: Math.round(ground.x + (middle.x - ground.x) * now.along), y: Math.round(ground.y + (middle.y - ground.y) * now.along) };
     const at = { x: heart.x + now.x * scale, y: heart.y - now.up * scale };
