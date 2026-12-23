@@ -35,7 +35,9 @@ export default async ({ page, GAME, press, until, wait, sceneIs, film }) => {
   if (!(await base('b.dialogBox.visible'))) throw new Error('bookcase: MARLOW said nothing');
   // To the last of what he says: that it sticks.
   for (let i = 0; i < 20 && (await base('b.dialogBox.linesLeft.length')) > 2; i += 1) await press('Space', 300);
-  await wait(900);
+  // Typed to its end, so that the first press filmed is the one that brings his last line up.
+  for (let i = 0; i < 40 && !(await base('b.dialogBox.isCurrentMessageComplete')); i += 1) await wait(200);
+  await wait(300);
   await film(300);
   await film(SOON ? 500 : 3000, { 0: 'Space' });
   await film(SKIPS ? 700 : 2400, { 0: 'Space' });
