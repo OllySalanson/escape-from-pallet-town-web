@@ -9,7 +9,7 @@ describe('the friend chip', () => {
     friendChipLines({ code: 'BHRK', news, friends });
 
   it('is the code to read out while nobody else is in', () => {
-    expect(chip([])).toEqual(['ROOM BHRK']);
+    expect(chip([])).toEqual(['ROOM BHRK: JUST YOU']);
   });
 
   it('says the room has closed, once it has under this raid, rather than a code nobody can join', () => {
