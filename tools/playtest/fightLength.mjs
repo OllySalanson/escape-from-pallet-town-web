@@ -236,8 +236,10 @@ try {
       const shoot = async (why) => {
         // A menu or a new turn is up before the last hit has finished blinking and the bar has
         // finished falling, and both are tweens, which Phaser times by the real clock and not by
-        // the stepped one. A line's own picture (`--shoot=`) is of the moment, so it is not kept waiting.
-        for (let waited = 0; waited < SETTLE_MS && !why.startsWith('words'); waited += FRAME_MS) {
+        // the stepped one. A line's own picture (`--shoot=`) is of the moment, and so are the birds
+        // round a muddled head, which only fly as the menu comes up: neither is kept waiting.
+        const ofTheMoment = why.startsWith('words') || (why === 'answer' && last.confused);
+        for (let waited = 0; waited < SETTLE_MS && !ofTheMoment; waited += FRAME_MS) {
           await new Promise((resolve) => setTimeout(resolve, FRAME_MS));
           await step('watching');
         }
