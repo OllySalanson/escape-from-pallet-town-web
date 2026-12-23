@@ -1131,6 +1131,14 @@ SPACE throws its lid back and opens the bag's screen headed CHEST, B opens
 the same screen headed BAG, and decorating moves it while X is refused -
 `docs/screens/vault-makeover/`.
 
+`consoleFilm.mjs <test-mode build url> <live build url> <dir> [--phone] [--only-film]`
+films a go on the console in THE BOLTHOLE as it happens, with its sound: walks up
+to the machine, plays PALLET BLOCKS, turns its sound off and on, leaves by QUIT
+and walks away. It listens to the house and the game apart, and exits 1 if both
+have a tune on at once, if the house's does not come back, or if their sound
+settings part company. The live build wants `VITE_EPTW_MUSIC=on` while the
+harbour's own music ships switched off.
+
 `gameClip.mjs <cdp port> <url> <save.json> <dir> --room=game-corner --opens=pokemon-jump`
 (or `--at=x:y --facing=dir` for a yard game: THE DIG, a board on THE PROMENADE)
 records a harbour minigame from the thing that opens it - walks up, presses SPACE,

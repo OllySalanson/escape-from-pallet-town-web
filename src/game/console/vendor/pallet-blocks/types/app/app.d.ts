@@ -33,8 +33,24 @@ export interface PalletBlocksOptions {
     readonly loadLeaderboard?: () => Promise<readonly LeaderboardEntry[]>;
     /** The level the LEVEL option starts on, 1 to 15. Default: the one this browser last picked, else 1. */
     readonly startLevel?: number;
-    /** Start with sound off. The player can still toggle it with M. */
+    /**
+     * Whether the sound is off, music and all, for a host with a sound setting of
+     * its own. Given at all, true or false, the host's setting is the one that
+     * counts: this browser's own is neither read nor kept. The player can still
+     * change it with M, or SOUND on the title: see `onMutedChange`.
+     */
     readonly muted?: boolean;
+    /**
+     * Called when the player turns the sound off or on in the game, so a host's
+     * own setting can follow. Not called for `setMuted`.
+     */
+    readonly onMutedChange?: (muted: boolean) => void;
+    /**
+     * How loud the tunes are, for a host with a music setting of its own: 0 is no
+     * music, 1 (the default) the level they are written at, and up to 3 louder.
+     * Sound effects are not changed by it.
+     */
+    readonly musicVolume?: number;
     /** localStorage key for this browser's high-score table. */
     readonly storageKey?: string;
     /** Take keyboard focus on mount. Defaults to true. */
@@ -63,7 +79,10 @@ export declare class PalletBlocksApp {
     private readonly displayCtx;
     private readonly buffer;
     private readonly bufferCtx;
+    private readonly speaker;
+    private readonly sound;
     private readonly sfx;
+    private readonly music;
     private readonly localScores;
     private readonly resizeObserver;
     /** Puts the host's element back as it was before the game was mounted. */
@@ -74,6 +93,7 @@ export declare class PalletBlocksApp {
     private inputGuardUntil;
     private game;
     private startLevel;
+    private musicType;
     private nowMs;
     /** Like `nowMs`, but stopped while paused: in-play effects are timed by it. */
     private effectsMs;
@@ -108,6 +128,8 @@ export declare class PalletBlocksApp {
     focus(): void;
     /** Switches between the host's touch pad and a keyboard: see `PalletBlocksOptions.touch`. */
     setTouch(on: boolean): void;
+    /** The host's sound setting has changed: see `PalletBlocksOptions.muted`. */
+    setMuted(muted: boolean): void;
     destroy(): void;
     private readonly tick;
     private update;
@@ -121,8 +143,11 @@ export declare class PalletBlocksApp {
     private raiseBanner;
     private onLock;
     private startGame;
+    /** QUIT, or with `again` RESTART: the score is kept as it is on losing, if there is one. */
+    private leaveGame;
+    /** The game has ended. With `again` a new one starts as soon as its score is dealt with. */
     private finishGame;
-    /** Saves the score under a name (if any), reports the game, and shows the results. */
+    /** Saves the score under a name (if any), reports the game, and shows the results or starts again. */
     private record;
     private report;
     private refreshLeaderboard;
@@ -133,13 +158,19 @@ export declare class PalletBlocksApp {
     private isLive;
     private acceptsGameInput;
     private titleItems;
-    private titleLabel;
+    private titleItem;
     private titleKey;
     private pausedKey;
     private resultsKey;
     private nameKey;
     /** The LEVEL choice is kept in this browser, like the sound setting, for next time. */
     private setStartLevel;
+    /** Moving onto a tune plays it from its beginning, and it is kept in this browser for next time. */
+    private setMusicType;
+    /** Plays the chosen tune from its beginning, or nothing when it is OFF. */
+    private playTune;
+    /** At GO: a paused tune carries on where it was, and a new game's starts. */
+    private startOrResumeTune;
     private toggleMute;
     private readonly onKeyDown;
     private handleKeyDown;

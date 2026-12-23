@@ -1691,8 +1691,9 @@ body.touch-play .pixel-ui .moment-buttons .px-button {
   display: grid;
   place-items: center;
 }
-/* A fossil waking (`ui/FossilMoment.ts`) is said at twice the one size, so its stems stay whole pixels: one line on a laptop, two on a phone. */
-.pixel-ui.fossil-moment .moment-stage-words {
+/* A fossil waking (`ui/FossilMoment.ts`) and a chest opening (`ui/ChestMoment.ts`) are said at twice the one size, so their stems stay whole pixels: one line on a laptop, two on a phone. */
+.pixel-ui.fossil-moment .moment-stage-words,
+.pixel-ui.chest-moment .moment-stage-words {
   font-size: calc(var(--u) * 25);
   line-height: calc(var(--u) * 24);
 }
@@ -5846,12 +5847,14 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
 .pixel-ui .moment-stage-press [hidden] {
   display: none;
 }
-/* A fossil waking is over OAK's lab and nothing of a menu: the lab is what goes dark behind it (`ui/FossilMoment.ts`). */
-.menu-overlay.pixel-ui.fossil-moment {
+/* A fossil waking is over OAK's lab and a chest opening over MARLOW's room, and nothing of a menu: the room is what goes dark behind it (`ui/FossilMoment.ts`, `ui/ChestMoment.ts`). */
+.menu-overlay.pixel-ui.fossil-moment,
+.menu-overlay.pixel-ui.chest-moment {
   overflow: hidden;
   background: none;
 }
-.pixel-ui.fossil-moment .moment-stage {
+.pixel-ui.fossil-moment .moment-stage,
+.pixel-ui.chest-moment .moment-stage {
   height: 100%;
   padding: 0;
   background: none;
