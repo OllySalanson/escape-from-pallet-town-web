@@ -18,7 +18,7 @@ export interface PalletBlocksOptions {
      * asked to type one; it is also shown in the title bar.
      */
     readonly playerName?: string;
-    /** Called once at the end of every game, after any name entry. */
+    /** Called once at the end of every MARATHON, after any name entry. The other games' scores stay in this browser. */
     readonly onGameOver?: (result: GameOverResult) => void | Promise<void>;
     /**
      * Called when the player chooses EXIT on the title screen (or presses Esc
@@ -83,8 +83,10 @@ export declare class PalletBlocksApp {
     private readonly sound;
     private readonly sfx;
     private readonly music;
-    private readonly localScores;
     private readonly resizeObserver;
+    private readonly fourRowsFlash;
+    /** Whether the player's own machine asks for less motion. */
+    private readonly lessMotion;
     /** Puts the host's element back as it was before the game was mounted. */
     private readonly giveBack;
     private renderer;
@@ -92,7 +94,16 @@ export declare class PalletBlocksApp {
     /** Keys are ignored until this time, so a player still mashing drop at the end of a game does not skip what comes next. */
     private inputGuardUntil;
     private game;
+    private gameType;
     private startLevel;
+    /** The levels A-TYPE's and B-TYPE's grids are on, and the height B-TYPE's other one is. */
+    private readonly gridLevels;
+    private height;
+    /** The heights and BLUE's speed for a game for two, the match being played, its round, and the luck they are dealt by. */
+    private chosen;
+    private match;
+    private round;
+    private luck;
     private musicType;
     private nowMs;
     /** Like `nowMs`, but stopped while paused: in-play effects are timed by it. */
@@ -106,6 +117,13 @@ export declare class PalletBlocksApp {
     private reported;
     private lastName;
     private touch;
+    /** Whether the last thing used was a finger on the screen, rather than a key. */
+    private fingers;
+    /** The fingers on the screen. */
+    private readonly swipes;
+    private nameField;
+    /** The handheld's shape, or a phone's: whichever is drawn bigger in the space there is. */
+    private layout;
     private callout;
     private banner;
     /** Banners waiting for the one up now to finish. */
@@ -134,6 +152,8 @@ export declare class PalletBlocksApp {
     private readonly tick;
     private update;
     private stepGame;
+    /** Whether the picture about to be drawn is one of four rows' flashes, for a player who has not asked for less motion. */
+    private isWhite;
     private render;
     private handleEvents;
     /** Puts a banner up, or queues it behind the one already up. */
@@ -142,9 +162,32 @@ export declare class PalletBlocksApp {
     /** A level banner brings the jingle with it (and the renderer flashes the LEVEL row). */
     private raiseBanner;
     private onLock;
+    /**
+     * This browser's own table for the game chosen: one for the long game, one for
+     * each level of A-TYPE, and one for each level and height of B-TYPE.
+     */
+    private get ownScores();
+    /** The host's board, which is the long game's. */
+    private get sharedScores();
+    private get tableTitle();
+    private showScores;
     private startGame;
+    /** The next round of a match for two. */
+    private startRound;
+    private begin;
+    /** One of the two has won, or both at once: who it was, how many rounds each has, and the menu if that was the last. */
+    private endRound;
+    /** On from a round: to the next, or after the last where its menu says. */
+    private roundKey;
+    /** The score the game leaves behind: none, for one with an end that was not reached. */
+    private get keptScore();
     /** QUIT, or with `again` RESTART: the score is kept as it is on losing, if there is one. */
     private leaveGame;
+    /** The well has filled up. A great score at 1989's points sends a rocket up before anything else. */
+    private afterCurtain;
+    private leaveRocket;
+    /** The rocket's smoke, then its engine, then its tune, which goes on until the title. */
+    private playRocket;
     /** The game has ended. With `again` a new one starts as soon as its score is dealt with. */
     private finishGame;
     /** Saves the score under a name (if any), reports the game, and shows the results or starts again. */
@@ -160,11 +203,26 @@ export declare class PalletBlocksApp {
     private titleItems;
     private titleItem;
     private titleKey;
+    private levels;
+    /** The grid of levels, and B-TYPE's of heights after it. The three best scores under them are those of what is chosen. */
+    private levelsKey;
+    private chooseOnGrid;
+    /** A height for each of the two, and BLUE's speed, one after the other. */
+    private twoPlayerKey;
+    private chooseTwoPlayer;
+    /** The count after a win: the first press brings it to its end, and the next goes on. */
+    private tallyKey;
     private pausedKey;
-    private resultsKey;
+    /** PLAY AGAIN or TITLE, once it is all over. */
+    private menuAfter;
+    private saveName;
+    /** For fingers, there is a box over the name to tap for the phone's keyboard. */
+    private showNameField;
     private nameKey;
     /** The LEVEL choice is kept in this browser, like the sound setting, for next time. */
     private setStartLevel;
+    /** The GAME choice is kept in this browser too, and brings its own scores up beside it. */
+    private setGameType;
     /** Moving onto a tune plays it from its beginning, and it is kept in this browser for next time. */
     private setMusicType;
     /** Plays the chosen tune from its beginning, or nothing when it is OFF. */
@@ -174,8 +232,20 @@ export declare class PalletBlocksApp {
     private toggleMute;
     private readonly onKeyDown;
     private handleKeyDown;
+    private pressInGame;
     private readonly onKeyUp;
     private readonly onPointerDown;
+    private readonly onPointerMove;
+    private readonly onPointerUp;
+    private readonly onPointerCancel;
+    private get playedWith();
+    /** What a finger does: it plays the piece while there is one, and taps what is on the screen when there is not. */
+    private onGesture;
+    /** A tap on a menu chooses what it is on. */
+    private onTap;
+    private tapTwoPlayer;
+    /** A tap on a number moves there, and a tap on the one it is on goes on, as confirming does. */
+    private tapOnGrid;
     private readonly onFocusOut;
     private readonly onVisibilityChange;
     private readonly onWindowResize;

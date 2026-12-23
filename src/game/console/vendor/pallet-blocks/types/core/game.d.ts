@@ -1,6 +1,7 @@
-import { Board } from './board';
+import { type Board } from './board';
 import { type PieceKind, type Rotation } from './pieces';
 import type { Random } from './random';
+import { type Rules } from './rules';
 import { type SpinKind } from './scoring';
 /** What the player can ask for. The keyboard layer maps keys onto these. */
 export type GameAction = 'left' | 'right' | 'softDrop' | 'hardDrop' | 'rotateCW' | 'rotateCCW' | 'hold';
@@ -48,15 +49,32 @@ export type GameEvent = {
     readonly distance: number;
 } | ({
     readonly type: 'lock';
-} & LockResult) | {
+} & LockResult)
+/** Part way through a stop, the rows above came down where the full ones were. */
+ | {
+    readonly type: 'comeDown';
+} | {
     readonly type: 'levelUp';
     readonly level: number;
+}
+/** Rows the other player sent came up from below. */
+ | {
+    readonly type: 'pushedUp';
+    readonly rows: number;
+}
+/** The rows a game is won by have gone. It is over. */
+ | {
+    readonly type: 'won';
 } | {
     readonly type: 'gameOver';
 };
 export type GamePhase = 'falling' | 'clearing' | 'over';
 export interface GameOptions {
+    /** Which game this is. Default `MARATHON`. */
+    readonly rules?: Rules;
     readonly startLevel?: number;
+    /** How much junk to start over, for a game that has it. Default 0. */
+    readonly height?: number;
     readonly random?: Random;
     /** Pieces dealt before the bag takes over. For tests and scripted scenarios. */
     readonly sequence?: readonly PieceKind[];
@@ -77,14 +95,10 @@ export interface GameOptions {
 }
 export declare const DEFAULT_LOCK_DELAY_MS = 500;
 export declare const DEFAULT_MAX_LOCK_RESETS = 15;
-/** The stop when rows go, for one, two, three and four rows: the more go, the longer it is. */
-export declare const CLEAR_DELAYS_MS: readonly number[];
 export declare const DEFAULT_DAS_MS = 167;
 export declare const DEFAULT_ARR_MS = 33;
 export declare const DEFAULT_SOFT_DROP_FACTOR = 20;
 export declare const PREVIEW_COUNT = 5;
-/** A stack this many rows high is in danger: it has reached the sixth row from the top. */
-export declare const DANGER_ROWS: number;
 /**
  * The rules of the game, with no knowledge of keys, pixels or sound.
  *
@@ -92,13 +106,21 @@ export declare const DANGER_ROWS: number;
  * it; and `drainEvents()` once a frame to hear what happened.
  */
 export declare class Game {
+    readonly rules: Rules;
     readonly board: Board;
     readonly startLevel: number;
+    readonly height: number;
     phase: GamePhase;
     piece: ActivePiece | null;
     held: PieceKind | null;
     canHold: boolean;
+    /** Whether the game was won. If so it is over. */
+    won: boolean;
     score: number;
+    /** How much of the score came from drops. */
+    dropPoints: number;
+    /** How many times one, two, three and four rows have gone at once. */
+    readonly clears: number[];
     lines: number;
     level: number;
     /** -1 when the last piece cleared nothing. */
@@ -109,7 +131,7 @@ export declare class Game {
     elapsedMs: number;
     /** The most recent lock that cleared lines, for the HUD to name. */
     lastClear: LockResult | null;
-    /** The rows being cleared while `phase` is `clearing`. */
+    /** The rows being cleared while `phase` is `clearing`, until those above come down. */
     clearingRows: readonly number[];
     clearTimerMs: number;
     private readonly bag;
@@ -135,11 +157,17 @@ export declare class Game {
     private bufferedHold;
     private dasTimerMs;
     private arrTimerMs;
+    private rowsToCome;
+    private gap;
     private events;
     constructor(options?: GameOptions);
     /** The next pieces to come, nearest first. */
     get preview(): readonly PieceKind[];
     get isOver(): boolean;
+    /** What LINES shows: the rows gone, or for a game won by a number of them, how many are left. */
+    get linesShown(): number;
+    /** Whether there is a score to show or keep. A game with an end to reach has one only once it is reached. */
+    get scoreCounts(): boolean;
     /** Whether the stack is high enough for the music to hurry. The falling piece does not count. */
     get inDanger(): boolean;
     /**
@@ -162,6 +190,11 @@ export declare class Game {
     release(action: GameAction): void;
     /** Lets go of everything, for when the game loses focus. */
     releaseAll(): void;
+    /**
+     * Another player's rows, each with its gap in this column. They come up from
+     * below when a piece next sets and fills no row.
+     */
+    sendRows(rows: number, gap: number): void;
     update(dtMs: number): void;
     private startShift;
     private updateAutoShift;
@@ -176,10 +209,14 @@ export declare class Game {
     private updateGravity;
     private updateLock;
     private hardDrop;
+    private addDropPoints;
+    private addPoints;
     private hold;
     /** The three-corner rule, with the two front corners deciding full or mini. */
     private detectSpin;
     private lockPiece;
+    /** The rows above the full ones come down. Any stop there is left is waited out. */
+    private comeDown;
     private finishClear;
     /** What was pressed early acts on the piece: a hold first, then the turns. */
     private applyBufferedInput;

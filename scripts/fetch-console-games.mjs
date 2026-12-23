@@ -44,7 +44,7 @@ export const CONSOLE_GAME_SOURCES = [
   {
     id: 'pallet-blocks',
     repo: 'https://github.com/OllySalanson/pallet-blocks.git',
-    commit: '9ecdf1e7078bacf0f3e59c2eeefff2d34715c1c8',
+    commit: '83bc9d359d8dda0cdc2d04500d30728de40b80c3',
     build: ['npm', 'run', 'build:lib'],
     module: 'dist-lib/pallet-blocks.js',
     types: 'dist-lib/types',
