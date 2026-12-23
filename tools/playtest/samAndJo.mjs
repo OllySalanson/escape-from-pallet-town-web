@@ -5,7 +5,7 @@
 // the live project, each with a save of their own as two devices have, and each
 // game stepped by the driver.
 import { sleep } from './browser.mjs';
-import { GAME, SAVE_KEY, WHOLE_HARBOUR, goOver, openFriendRoom, openHallPanel, sceneIs, takePokemon, walkIntoBase } from './deploy.mjs';
+import { GAME, MISSION_LADDER, SAVE_KEY, WHOLE_HARBOUR, goOver, openFriendRoom, openHallPanel, sceneIs, takePokemon, walkIntoBase } from './deploy.mjs';
 import { nameTab, page as harbour } from './friendTabs.mjs';
 import { DEVICES, emulateDevice } from './phone.mjs';
 
@@ -30,9 +30,14 @@ export const SEEN = `(() => { const w = ${W}; if (!w?.sys.isActive() || !w.curre
       partner: drawn.heel?.sprite.visible ? tileOf(drawn.heel.sprite, 8, 8) : null,
       inView: drawn.sprite.visible && drawn.sprite.x >= view.x && drawn.sprite.y >= view.y && drawn.sprite.x + 16 <= view.right && drawn.sprite.y + 16 <= view.bottom } : null }; })()`;
 
-/** SAM and JO in one room, both standing at the pit's edge. `phone` is JO's (`phone.mjs` DEVICES), and SAM's too where they have one. */
-export async function samAndJoAtTheRim(browser, url, phone = 'portrait', samsPhone = null) {
-  const player = async (name, starter, device) => {
+/**
+ * SAM and JO in one room, both standing at the pit's edge. `phone` is JO's
+ * (`phone.mjs` DEVICES), and SAM's too where they have one. `inHand` is the
+ * mission JO is on, by its errand (`deploy.mjs` MISSION_LADDER), with every one
+ * before it home and none after: otherwise JO has the whole harbour, as SAM does.
+ */
+export async function samAndJoAtTheRim(browser, url, phone = 'portrait', samsPhone = null, { inHand = null } = {}) {
+  const player = async (name, starter, device, mission = null) => {
     const tab = await browser.openPage('about:blank', { init: `${NOON}${ownSave(name)}${nameTab(name)}` });
     await emulateDevice(tab, device);
     // The one behind plays on as a phone in somebody else's hand does.
@@ -103,13 +108,17 @@ export async function samAndJoAtTheRim(browser, url, phone = 'portrait', samsPho
     await tab.evaluate(`(() => { const save = JSON.parse(localStorage.getItem('${SAVE_KEY}')); const p = save.raidProgress = (${WHOLE_HARBOUR})(save.raidProgress);
       p.firstContractExtracted = true; p.pokedexOwned = [...new Set([...(p.pokedexOwned ?? []), 16])];
       p.raidRecord = { 'greystone-vale': { deployed: 4, extracted: 4, wiped: 0 } };
+      p.reachedInsertions = [...new Set([...(p.reachedInsertions ?? []), 'greystone-vale-stepping-stones', 'greystone-vale-moor-top'])];
+      const ladder = ${JSON.stringify(MISSION_LADDER)}, on = ${JSON.stringify(mission)};
+      if (on) { const home = ladder.indexOf(on); p.cloudEarned = home; p.cloudLifted = home; p.reachedInsertions = [];
+        p.errands = [...ladder.slice(0, home).map((id) => ({ id, status: 'completed', found: 1, lossesHeard: 1 })), { id: on, status: 'started', found: 0, lossesHeard: 0, told: true }]; }
       const look = ${JSON.stringify(LOOKS[name])}; if (look) { p.look = look; p.wardrobe = Object.values(look); }
       localStorage.setItem('${SAVE_KEY}', JSON.stringify(save)); })()`);
     await tab.send('Page.reload', {});
     await sleep(500);
     await title();
     await intoTheBase();
-    return { name, tab, front, step, wait, press, until, title, starter, thumb, sleepNow, wake };
+    return { name, tab, front, step, wait, press, until, title, starter, mission, thumb, sleepNow, wake };
   };
   const toTheBoard = async (who) => {
     await who.front();
@@ -118,8 +127,10 @@ export async function samAndJoAtTheRim(browser, url, phone = 'portrait', samsPho
   };
   const toTheRim = async (who) => {
     await who.front();
-    await openHallPanel(who.tab, 'bench', { press: who.press, until: who.until, wait: who.wait });
-    await who.until(takePokemon(who.starter), `${who.starter} on the bench`);
+    if (!who.mission) {
+      await openHallPanel(who.tab, 'bench', { press: who.press, until: who.until, wait: who.wait });
+      await who.until(takePokemon(who.starter), `${who.starter} on the bench`);
+    }
     await openHallPanel(who.tab, 'rim', { press: who.press, until: who.until, wait: who.wait });
   };
 
@@ -129,7 +140,7 @@ export async function samAndJoAtTheRim(browser, url, phone = 'portrait', samsPho
   const code = await sam.until(`document.querySelector('[data-room-code]')?.textContent.trim() || null`, 'the code');
   console.log(`SAM made room ${code}`);
 
-  const jo = await player('JO', 'squirtle', DEVICES[phone]);
+  const jo = await player('JO', 'squirtle', DEVICES[phone], inHand);
   await toTheBoard(jo);
   await jo.tab.evaluate(`(() => { const field = document.querySelector('[data-room-form] .px-field'); field.value = ${JSON.stringify(code)}; field.dispatchEvent(new Event('input', { bubbles: true })); field.form.requestSubmit(); })()`);
   await jo.until(`document.querySelector('[data-room-friend]')?.textContent.includes('SAM')`, 'SAM in the room');
