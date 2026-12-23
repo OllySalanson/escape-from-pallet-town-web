@@ -63,6 +63,8 @@ try {
     if (way === 'reload') {
       await film(900);
       await reload();
+      // The raid waits for the box that says where they were.
+      await readOn();
       const after = await up();
       console.log(`opened again: ${JSON.stringify(after)}`);
       if (await has()) failures.push('the hat was had by a reload');
