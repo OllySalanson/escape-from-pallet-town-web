@@ -99,7 +99,7 @@ const fits = async (when) => {
     const said = (el) => el.dataset.seat ?? el.dataset.mine ?? (el.innerText.replace(/\\s+/g, ' ').trim() || el.className);
     const shown = [...document.querySelectorAll('.trading-mat :is(button, .kit-said)')].filter((el) => of(el).width > 0);
     for (const el of shown) { const box = of(el); if (box.left < -0.5 || box.top < -0.5 || box.right > innerWidth + 0.5 || box.bottom > innerHeight + 0.5) faults.push(said(el) + ' is off the glass'); }
-    const buttons = shown.filter((el) => el.tagName === 'BUTTON' && !el.matches('.is-waiting'));
+    const buttons = shown.filter((el) => el.tagName === 'BUTTON');
     buttons.forEach((a, at) => buttons.slice(at + 1).forEach((b) => {
       const [m, n] = [of(a), of(b)];
       if (Math.min(m.right, n.right) - Math.max(m.left, n.left) > 1 && Math.min(m.bottom, n.bottom) - Math.max(m.top, n.top) > 1) faults.push(said(a) + ' is over ' + said(b));

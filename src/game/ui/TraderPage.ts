@@ -184,7 +184,7 @@ class TraderPage {
     const asked = this.roomAsked();
     if (!this.room || asked !== this.roomFor) {
       const [width, height, ratio, world, touch] = JSON.parse(asked) as [number, number, number, number, boolean];
-      this.room = tradingMat({ width, height, ratio, world, touch, seats: this.seats.length });
+      this.room = tradingMat({ width, height, ratio, world, touch, seats: this.seats.length, waits: this.seats.some(({ yours }) => yours.length > 1) });
       this.roomFor = asked;
     }
     return this.room;

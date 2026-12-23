@@ -79,7 +79,8 @@ export function tradingMatScreen(room: TradingMat, seats: readonly MatSeat[], to
   );
 }
 
-const bigAt = ({ x, y }: Feet, dexId: number): string => standAt({ x, y, tall: 60 }, 64, dexId);
+/** Their picture is as wide as in a battle; `wide` is how much of it is there to press. */
+const bigAt = ({ x, y }: Feet, dexId: number, wide = 64): string => standAt({ x, y, tall: 60 }, wide, dexId);
 
 /** Whoever of his has come forward: as they are, or the shape of what yours will be when it is back. */
 export function hisPicture(room: TradingMat, { kind, sits, nickname }: MatSeat): string {
@@ -102,7 +103,7 @@ export function yoursPicture(room: TradingMat, { kind, wants, yours }: MatSeat, 
   return inOrder
     .map(({ id, pokemon }, at) => {
       const { base, name, shiny, level } = pokemon;
-      return `<button type="button" class="team-one is-home mat-big mat-yours${at > 0 ? ' is-waiting' : ''}" data-mine="${escapeAttribute(id)}" tabindex="-1" ${dragSource('trade', id)} aria-label="${escapeAttribute(`Your ${name}, level ${level}`)}" style="${bigAt(at === 0 ? room.yours : room.waiting[at - 1], base.dexId)};--back:${at}">${pixelPortrait(base.dexId, name, shiny)}</button>`;
+      return `<button type="button" class="team-one is-home mat-big mat-yours${at > 0 ? ' is-waiting' : ''}" data-mine="${escapeAttribute(id)}" tabindex="-1" ${dragSource('trade', id)} aria-label="${escapeAttribute(`Your ${name}, level ${level}`)}" style="${bigAt(at === 0 ? room.yours : room.waiting[at - 1], base.dexId, at > 0 ? room.pressed.waiting : inOrder.length > 1 ? room.pressed.first : undefined)};--back:${at}">${pixelPortrait(base.dexId, name, shiny)}</button>`;
     })
     .reverse()
     .join('');

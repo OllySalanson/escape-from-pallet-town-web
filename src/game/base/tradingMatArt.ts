@@ -29,6 +29,8 @@ export interface TradingMatAsk {
   readonly touch: boolean;
   /** How many are sat on it. */
   readonly seats: number;
+  /** You have two or more of a kind he is after, so there is somebody to stand behind the first. */
+  readonly waits?: boolean;
 }
 
 /** Everything but `unit` is in game pixels. */
@@ -51,6 +53,8 @@ export interface TradingMat {
   readonly his: Feet;
   /** Where more of yours of the one kind wait behind the first. */
   readonly waiting: readonly Feet[];
+  /** How wide the first of them and each of those behind it is to press: none of it is shared. */
+  readonly pressed: { readonly first: number; readonly waiting: number };
   /** All the ground there is to let go of one of yours on his. */
   readonly hisSide: Box;
   readonly foot: Box;
@@ -64,6 +68,8 @@ const ON_THE_MAT = { over: 21, under: 8, aside: 9 } as const;
 const BIG = 64;
 /** From the middle of the two of them to either. */
 const APART = 42;
+/** How much of yours is pressed where another of the kind shows behind it, and the least of that other one. */
+const PRESSED = { first: 44, waiting: 24 } as const;
 /** The least of the harbour that still tells anybody where they are. */
 const LEAST_BEHIND = 54;
 /** Lawn between the foot of the buildings and the mat. */
@@ -116,11 +122,16 @@ function fitted(ask: TradingMatAsk, unit: number, beside: boolean): TradingMat |
   const behind = LEAST_BEHIND + (beside ? spare : Math.min(74, Math.round(spare * 0.6)));
   const between = beside ? 0 : Math.min(40, floor - needed - (behind - LEAST_BEHIND));
   const mat: Box = { x: beside ? EDGE + 2 : Math.round((width - matWide) / 2), y: behind + STEP_OUT, width: matWide, height: tall };
-  const middle = beside ? Math.round((mat.x + mat.width + width) / 2) : width / 2;
+  const left = beside ? mat.x + mat.width : 0;
+  const even = beside ? Math.round((left + width) / 2) : width / 2;
+  // On an upright phone the two of them move over for whoever stands behind yours, who was half off the glass.
+  const waiting = Math.max(PRESSED.waiting, tip + (tip % 2));
+  const behindYours = (PRESSED.first + waiting) / 2;
+  const short = ask.waits ? Math.max(0, left + BIG / 2 + behindYours - (even - APART)) : 0;
+  const middle = even + Math.min(short, Math.max(0, width - BIG / 2 - (even + APART)));
   const feet = beside ? floor - 8 : Math.min(floor - 7, mat.y + mat.height + 2 + BIG + between);
   const his = { x: middle + APART, y: feet };
   const yours = { x: middle - APART, y: feet };
-  const left = beside ? mat.x + mat.width : 0;
   const him = { x: mat.x + Math.round(mat.width / 2), y: behind - 2 };
   return {
     unit,
@@ -133,7 +144,8 @@ function fitted(ask: TradingMatAsk, unit: number, beside: boolean): TradingMat |
     him,
     yours,
     his,
-    waiting: [1, 2, 3].map((at) => ({ x: yours.x - at * 30, y: feet - at * 4 })).filter(({ x }) => x - left > 16),
+    waiting: [1, 2, 3].map((at) => ({ x: yours.x - at * behindYours, y: feet - at * 4 })).filter(({ x }) => x - left > 16),
+    pressed: { first: PRESSED.first, waiting },
     hisSide: { x: middle, y: Math.max(0, feet - BIG - 10), width: BIG + 30, height: BIG + 18 },
     foot,
     stackedFoot,

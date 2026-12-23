@@ -51,6 +51,17 @@ describe("where everybody is at THE TRADER's mat", () => {
     },
   );
 
+  it.each(Object.entries(EVERY))('moves over for a second one of yours, who is on the glass and has a fingertip of their own: %s', (_, ask) => {
+    const room = tradingMat({ ...ask, waits: true });
+    const [next] = room.waiting;
+    expect(next.x - 32).toBeGreaterThanOrEqual(-4);
+    expect(room.his.x + 32).toBeLessThanOrEqual(room.width);
+    expect(room.yours.x - next.x).toBeGreaterThanOrEqual((room.pressed.first + room.pressed.waiting) / 2);
+    if (ask.touch) {
+      expect(Math.min(room.pressed.first, room.pressed.waiting) * room.unit).toBeGreaterThanOrEqual(FINGERTIP - 0.6);
+    }
+  });
+
   it('has him behind the mat, stood on his own spot in the harbour between the buildings', () => {
     for (const [name, ask] of Object.entries(EVERY)) {
       const { him, mat, behind } = tradingMat(ask);
