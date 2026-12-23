@@ -1,28 +1,41 @@
 import Phaser from 'phaser';
 import { audioManager } from '../audio/AudioManager';
-import { DOJO_TEAM_SIZE, dojoRefusal } from '../arena/boutRules';
-import { dojoRegularsToday } from '../arena/dojoCounter';
-import { beltFoe, dojoClass, dojoFoe, headRefusal, regularFoe, type DojoFoe } from '../arena/classes';
-import { classOf } from '../arena/dojoRecord';
-import { openingTeam, opponentsBody, PICKING_HINTS, teamBody } from '../arena/dojoCounterView';
-import { runPeriod, type DojoRun, type DojoRunMode } from '../arena/arenaRuns';
-import { CUP_RUN_BOUTS, cupFoe, cupOfTheWeek, cupRefusal, cupSideProblem, cupWeek } from '../arena/cups';
-import { liveRentalRun, nextRunScored, pairToday, rentalFoe, rentalsToday, rentalTeamProblem, startsNewRun } from '../arena/rentals';
-import { cupBody, modesBody, openingCupTeam } from '../arena/runsView';
 import { arenaTabs, cupPoster, rentalPoster, type ArenaFoe, type ArenaWay } from '../arena/arenaBoldView';
-import { dojoRegular } from '../arena/dojoCounter';
+import { runPeriod, type DojoRun, type DojoRunMode } from '../arena/arenaRuns';
+import { DOJO_TEAM_SIZE, dojoRefusal, flatLevelCopy } from '../arena/boutRules';
+import { classBallPixels } from '../arena/classBall';
+import { classBoardPoster } from '../arena/classBoard';
+import { beltFoe, dojoClass, dojoFoe, headRefusal, regularFoe, STREAK_TO_CHALLENGE, streakOf, type DojoFoe } from '../arena/classes';
+import { cupBoardPoster } from '../arena/cupBoard';
+import { CUP_RUN_BOUTS, cupCopy, cupFoe, cupOfTheWeek, cupRefusal, cupSideProblem, cupWeek } from '../arena/cups';
+import { dojoRegular, dojoRegularsToday } from '../arena/dojoCounter';
+import { classOf } from '../arena/dojoRecord';
+import { openingCupTeam, openingTeam } from '../arena/openingSide';
+import { liveRentalRun, nextRunScored, pairToday, rentalFoe, rentalsToday, rentalTeamProblem, startsNewRun } from '../arena/rentals';
+import { arenaMat, paintArenaMat, paintWhoGoes, whoGoesRoom, type ArenaMat, type WhoGoesRoom } from '../base/arenaMatArt';
+import { DOJO_SHEET_SOURCE } from '../base/dojoSheet';
 import { recordAction } from '../feedback/actionLog';
 import type { FeedbackDetail, ProvidesFeedbackContext } from '../feedback/feedbackContext';
-import type { Pokemon } from '../pokemon';
-import { SaveManager, type RestoredGame } from '../save/SaveManager';
-import { pickerEntries, wirePickerFind, type PickerEntry } from '../ui/boxPicker';
-import { MenuOverlay } from '../ui/MenuOverlay';
-import { MenuDrag, type DragRef, type DropAnswer } from '../ui/menuDrag';
-import { isOverlayDismissKey } from '../ui/overlayKeyboard';
-import { pixelScreen, pixelTag } from '../ui/pixelUi';
-import { dockSidePanel, type SidePanelView } from '../ui/sidePanel';
+import { touchPlay } from '../input/touchPlay';
 import { composeLook, PIECE_HEIGHT, PIECE_WIDTH } from '../look/composeLook';
-import { wearablesAtlas } from '../look/lookTexture';
+import { sheetPixels, wearablesAtlas } from '../look/lookTexture';
+import type { Rgb } from '../base/roomGround';
+import type { Pokemon } from '../pokemon';
+import { publicAssetUrl } from '../publicAssetUrl';
+import { SaveManager, type RestoredGame } from '../save/SaveManager';
+import { arenaMatFoot, arenaMatScreen, stockSheet, theirsMarkup, THREE_ARE_GOING, walkingSheet, whoGoesFoot, whoGoesScreen, type ArenaOne, type MatFoe, type MatLook } from '../ui/arenaMat';
+import { flyAcross, type Flight } from '../ui/bagFlight';
+import { pickerEntries, type PickerEntry } from '../ui/boxPicker';
+import { fromMouse } from '../ui/gridArranging';
+import { KitRoomStage, LOOK_MS } from '../ui/kitRoomStage';
+import { pressesTheRail } from '../ui/kitRoomView';
+import { MenuDrag, type DragRef, type DropAnswer } from '../ui/menuDrag';
+import { playRefusal } from '../ui/menuMotion';
+import { MenuOverlay } from '../ui/MenuOverlay';
+import { isOverlayDismissKey } from '../ui/overlayKeyboard';
+import { pixelPortrait, pixelScreen } from '../ui/pixelUi';
+import { pictureOf } from '../ui/roomFigures';
+import { comesHome, lawnPages, leavesLawn, standOnLawn, type Lawn } from '../ui/teamLawn';
 
 /** What the counter hands back to the room: who to fight, and the vault's own Pokémon to copy for it. */
 export interface DojoChoice {
@@ -32,53 +45,95 @@ export interface DojoChoice {
   readonly run?: DojoRun;
 }
 
-/** Which of the counter's three ways in is open: null is the first page that chooses one. */
-type CounterMode = 'class' | DojoRunMode | null;
+/** Which of the three ways to fight is open: the mat itself, the cup of the week or today's balls on loan. */
+type CounterMode = 'class' | DojoRunMode;
+
+/** What the cursor is on, on the mat: somebody along the wall, a board on it, or yours. */
+type Look = 'foe' | DojoRunMode | 'mine';
+
+const FOES = '[data-opponent]';
+const WAYS = '[data-mode]';
+const MINE = '[data-pick-team]';
+const ONES = '[data-mon]';
+const MORE = '[data-lawn-page]';
+const one = (id: string): string => `[data-mon="${CSS.escape(id)}"]`;
+const foeOf = (id: string): string => `[data-opponent="${CSS.escape(id)}"]`;
+
+/**
+ * How long the mat is up before ENTER or SPACE has anybody fight: whoever
+ * hurried the RECEPTIONIST through her words is still pressing when it comes.
+ */
+const SETTLED_MS = 450;
+/** Theirs, out of three balls and on to the mat one after another, before a hand is on the next key. */
+const THROWN: readonly Flight[] = [170, 210, 250].map((ms) => ({ ms, steps: 6, rise: 18 }));
+/** Long enough to see the third of them land before the mat is back. */
+const ALL_THREE_MS = 420;
+/** Whoever fights without a look of their own to wear: the wardrobe is not down yet. */
+const STOCK_FIGURE = stockSheet('youngster');
+const BELT_FIGURE = stockSheet('black-belt');
 
 export interface DojoCounterSceneData {
   /** Only resume the room when this screen paused it. */
   readonly pausedBase: boolean;
   /** Called once, as FIGHT is pressed, before the room is resumed to start the bout. */
   readonly fight: (choice: DojoChoice) => void;
-  /** The room beside the panel, told what the panel covers. */
-  readonly view?: SidePanelView;
   /** Open straight onto a run's page: the room does, as a run's bout comes back won. */
   readonly mode?: DojoRunMode;
 }
 
 /**
- * Who the player brought last time, by stash id, for the page's life: the
- * counter opens on that team again, and nothing about it is ever saved, because
- * a bout keeps nothing but its result.
+ * Who the player chose last, fought with or not, by stash id, for the page's
+ * life: the counter opens on that team again, and nothing about it is ever
+ * saved, because a bout keeps nothing but its result.
  */
 let lastDojoTeam: readonly string[] = [];
 
 /**
- * THE BATTLE ARENA's counter (`arena/dojoCounterView.ts` says what and why): a
- * side panel over the paused dojo, choosing a regular to fight and then up to
- * three to bring from every box. It writes nothing: FIGHT hands the choice back
- * to the room, which starts the bout on flat-level copies (`arena/boutRules.ts`).
+ * THE BATTLE ARENA's counter: the hall's own mat, with today's regulars along
+ * the wall and yours across from whoever steps out (`ui/arenaMat.ts` says what
+ * and why). One press there is a bout. T, or yours pressed, is the room where
+ * who goes is chosen; the cup and the balls on loan hang on the wall, each with
+ * its own page in Champion Red (`arena/arenaBoldView.ts`). It writes nothing:
+ * FIGHT hands the choice back to the room, which starts the bout on flat-level
+ * copies (`arena/boutRules.ts`).
  */
 export class DojoCounterScene extends Phaser.Scene implements ProvidesFeedbackContext {
   private overlay: MenuOverlay | undefined;
   private pausedBase = false;
   private fight: ((choice: DojoChoice) => void) | undefined;
-  private view: SidePanelView | undefined;
   private game_: RestoredGame | undefined;
   private now = new Date();
   private opponent: string | null = null;
   private team: string[] = [];
+  /** Whoever was chosen for a side last, whether or not the way that is open would have them all. */
+  private wanted: readonly string[] = [];
   private status: string | undefined;
-  private find = '';
-  private mode: CounterMode = null;
+  private mode: CounterMode = 'class';
   /** The three on loan, by kind, while the rental page is open. */
   private rentalTeam: string[] = [];
   /** One of the beaten team chosen to swap in, waiting for who of yours goes back. */
   private swapTake: string | null = null;
   /** START AGAIN pressed: the run going is set aside, and today's six are offered. */
   private freshRun = false;
-  /** On the cup's page, choosing who goes from the boxes (the list), rather than the cup itself. */
-  private pickingCup = false;
+  /** In the room where who goes is chosen, for a bout or for the cup. */
+  private picking = false;
+  private look: Look = 'foe';
+  private openedAt = 0;
+  private stage = new KitRoomStage();
+  private mat: ArenaMat | undefined;
+  private boards: WhoGoesRoom | undefined;
+  /** What the room that is up was laid out for. */
+  private laidOutFor = '';
+  private lawn: Lawn = [];
+  private lawnPage = 0;
+  /** The one the cursor is on in the room where who goes is chosen. */
+  private chosen: string | undefined;
+  /** Where on the boards each of those in a ring came from. */
+  private readonly cameFrom = new Map<string, number>();
+  /** On their way through the air. */
+  private readonly landing = new Set<string>();
+  /** The third is in their ring, and the mat is coming back by itself. */
+  private allChosen = false;
   /** Each regular's figure, drawn once a counter (`figureSheet`). */
   private readonly sheets = new Map<string, string>();
   private readonly saveManager = new SaveManager();
@@ -91,35 +146,55 @@ export class DojoCounterScene extends Phaser.Scene implements ProvidesFeedbackCo
     this.overlay = undefined;
     this.pausedBase = data.pausedBase;
     this.fight = data.fight;
-    this.view = data.view;
     this.status = undefined;
-    this.find = '';
     this.opponent = null;
     this.now = new Date();
     this.game_ = this.saveManager.load() ?? undefined;
-    const entries = this.entries();
-    const wanted = lastDojoTeam.length > 0 ? lastDojoTeam : (this.game_?.raidProgress.lastBench ?? []);
-    this.team = [...openingTeam(entries, wanted)];
-    this.mode = null;
+    this.wanted = lastDojoTeam.length > 0 ? lastDojoTeam : (this.game_?.raidProgress.lastBench ?? []);
     this.swapTake = null;
     this.freshRun = false;
-    this.pickingCup = false;
     this.rentalTeam = [];
+    this.stage = new KitRoomStage();
+    this.laidOutFor = '';
+    this.enterMode('class');
     if (data.mode) {
       this.enterMode(data.mode);
     }
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.stage.takePhone(false);
       this.overlay?.destroy();
       this.overlay = undefined;
-      this.view?.covers(0);
     });
     recordAction('Opened the Battle Arena counter');
   }
 
+  /** The hall has its own sheet down already; a counter opened from anywhere else asks for it. */
+  public preload(): void {
+    const { textureKey, imagePath } = DOJO_SHEET_SOURCE.source;
+    if (!this.textures.exists(textureKey)) {
+      this.load.image(textureKey, publicAssetUrl(imagePath));
+    }
+  }
+
   public create(): void {
-    this.overlay = new MenuOverlay(this, 'dojo-counter side-panel is-hugging pixel-ui wood-floor', (event) => this.onKey(event));
-    this.overlay.root.setAttribute('aria-label', 'Battle Arena counter');
-    dockSidePanel(this, this.overlay, this.view);
+    this.overlay = new MenuOverlay(this, 'dojo-counter pixel-ui wood-floor', (event) => this.onKey(event));
+    const { overlay } = this;
+    const { root } = overlay;
+    root.setAttribute('aria-label', 'Battle Arena counter');
+    root.addEventListener('focusin', (event) => this.lookedAt(event.target));
+    // In the two painted rooms a mouse looks by hovering, so its press never takes the cursor.
+    root.addEventListener('pointerdown', (event) => {
+      const target = event.target as Element | null;
+      if (!this.bold && (target?.closest?.(`[data-hand-card], ${MORE}`) || (fromMouse(event) && target?.closest?.(`${ONES}, ${FOES}, ${WAYS}, ${MINE}`)))) {
+        event.preventDefault();
+      }
+    });
+    root.addEventListener('click', (event) => this.clicked(event.target instanceof Element ? event.target : null));
+    overlay.onMeasure = () => {
+      if (this.laidOutFor !== '' && !this.bold && this.asked() !== this.laidOutFor) {
+        this.render();
+      }
+    };
     // The one mouse rule (the captain, 28 Nov 2026, `ui/menuDrag.ts`): a side is
     // chosen by dragging, a loan by dragging onto YOUR THREE, a swap by dragging
     // theirs onto yours; a click on any of them moves nobody.
@@ -134,15 +209,20 @@ export class DojoCounterScene extends Phaser.Scene implements ProvidesFeedbackCo
       },
       miss: () => audioManager.play('denied'),
     });
-    this.drag.attach(this.overlay.root);
+    this.drag.attach(root);
+    this.openedAt = this.time.now;
     this.render();
+    if (!this.bold) {
+      this.stage.arrive(root, this.mat?.unit ?? 2, '.arena-figure');
+      overlay.layout();
+    }
   }
 
   private drag: MenuDrag | undefined;
 
   /** What a side, YOUR THREE, the rail or one of yours says to a card dragged over it. */
   private dropAnswer(source: DragRef, target: DragRef): DropAnswer | null {
-    if (source.kind === 'dojo' && target.kind === 'side') {
+    if (source.kind === 'one' && target.kind === 'side') {
       const going = this.team.includes(source.id);
       if (going) {
         return target.id === 'boxes' ? { ok: true } : null;
@@ -174,7 +254,7 @@ export class DojoCounterScene extends Phaser.Scene implements ProvidesFeedbackCo
 
   /** Let go where it is taken: what ENTER does on the same cards, in the same order. */
   private dropOn(source: DragRef, target: DragRef): void {
-    if (source.kind === 'dojo') {
+    if (source.kind === 'one') {
       this.toggle(source.id);
     } else if (source.kind === 'rental' || source.kind === 'slot') {
       this.toggleRental(source.id);
@@ -182,10 +262,6 @@ export class DojoCounterScene extends Phaser.Scene implements ProvidesFeedbackCo
       this.takeTheirs(source.id);
       this.giveBack(target.id);
     }
-  }
-
-  public update(_time: number, deltaMs: number): void {
-    this.view?.frame(deltaMs);
   }
 
   public feedbackContext(): readonly FeedbackDetail[] {
@@ -196,29 +272,42 @@ export class DojoCounterScene extends Phaser.Scene implements ProvidesFeedbackCo
     ];
   }
 
-  /** For a playtest driver: the stage, who is chosen and who is on the side. */
+  /** For a playtest driver: which way is open, who has stepped out and who is on the side. */
   public get counterState(): {
     readonly mode: CounterMode;
     readonly opponent: string | null;
     readonly team: readonly string[];
+    readonly picking: boolean;
     readonly rentalTeam: readonly string[];
   } {
-    return { mode: this.mode, opponent: this.opponent, team: [...this.team], rentalTeam: [...this.rentalTeam] };
+    return { mode: this.mode, picking: this.picking, opponent: this.opponent, team: [...this.team], rentalTeam: [...this.rentalTeam] };
   }
 
-  /** Onto one of the three ways in, with its team as it stood. */
-  private enterMode(mode: Exclude<CounterMode, null>): void {
+  /** One of the two pages in Champion Red, rather than a painted room. */
+  private get bold(): boolean {
+    return this.mode !== 'class' && !this.picking;
+  }
+
+  /** Onto one of the three ways to fight, with whoever of those wanted may go. */
+  private enterMode(mode: CounterMode): void {
     this.mode = mode;
-    this.opponent = null;
-    this.find = '';
     this.swapTake = null;
     this.freshRun = false;
-    this.pickingCup = false;
-    if (mode === 'cup') {
-      this.team = [...openingCupTeam(this.entries(), this.team.length > 0 ? this.team : lastDojoTeam, cupOfTheWeek(this.now))];
-    }
+    this.picking = false;
+    this.look = 'foe';
     if (mode === 'rental') {
       this.rentalTeam = [...(liveRentalRun(this.game_?.raidProgress.dojo?.rental, this.now)?.team ?? [])];
+      return;
+    }
+    const entries = this.entries();
+    this.team = [...(mode === 'cup' ? openingCupTeam(entries, this.wanted, cupOfTheWeek(this.now)) : openingTeam(entries, this.wanted))];
+    if (mode === 'class') {
+      // He is keen, or the first who would make the run longer: one more win over somebody in it moves nothing.
+      const record = this.game_?.raidProgress.dojo;
+      const run = streakOf(record);
+      const regulars = dojoRegularsToday(this.now).map(({ bot }) => bot.id);
+      const belt = run.length >= STREAK_TO_CHALLENGE ? dojoClass(classOf(record)).head.id : undefined;
+      this.opponent = belt ?? regulars.find((id) => !run.includes(id)) ?? regulars[0] ?? null;
     }
   }
 
@@ -253,146 +342,393 @@ export class DojoCounterScene extends Phaser.Scene implements ProvidesFeedbackCo
   }
 
   private render(prefer: readonly string[] = []): void {
-    const overlay = this.overlay;
+    const { overlay } = this;
     if (!overlay) {
       return;
     }
-    const status = this.status;
-    this.status = undefined;
-    const game = this.game_;
-    const regular = this.opponent ? this.foe(this.opponent) : undefined;
-    const record = game?.raidProgress.dojo;
-    const classId = classOf(record);
-    const recordShown =
-      this.freshRun && record ? { ...record, rental: { ...record.rental, run: undefined } } : record;
-    const cupNow = this.mode === 'cup' ? this.cupOpponent() : null;
-    // The cup's and the rentals' own pages are the whole screen, in Champion Red;
-    // the first page, the class bouts and the cup's list of who goes stay the panel.
-    const bold = game !== undefined && ((this.mode === 'cup' && !this.pickingCup) || this.mode === 'rental');
-    overlay.root.toggleAttribute('data-whole', bold);
+    const { bold } = this;
     overlay.root.classList.toggle('is-bold', bold);
-    const body = !game
-      ? '<main class="px-body"><p class="px-empty">There is no saved game.</p></main>'
-      : this.mode === null
-        ? modesBody(record, cupOfTheWeek(this.now), this.now)
-        : cupNow
-          ? this.pickingCup
-            ? cupBody(this.entries(), this.team, cupNow.cup, cupNow.foe, cupNow.bout)
-            : cupPoster({
-                tabs: arenaTabs('cup', cupNow.cup),
-                cup: cupNow.cup,
-                week: cupWeek(record?.cup, this.now),
-                bout: cupNow.bout,
-                team: this.chosenTeam(),
-                problem: this.team.length === 0 ? 'Choose who goes first.' : cupSideProblem(this.chosenTeam(), cupNow.cup),
-                foes: Array.from({ length: CUP_RUN_BOUTS }, (_, index) => this.arenaFoe(cupFoe(cupNow.cup, index + 1, this.now))),
-              })
-          : this.mode === 'rental'
-            ? this.rentalPage(recordShown)
-            : regular
-              ? teamBody(this.entries(), this.team, regular)
-              : opponentsBody(
-                  dojoRegularsToday(this.now).map((one) => regularFoe(one, classId)),
-                  beltFoe(dojoClass(classId).head),
-                  record,
-                  null,
-                );
-    const picking = regular !== undefined || (this.mode === 'cup' && this.pickingCup);
-    overlay.redraw(
-      pixelScreen({
-        title: 'Battle Arena',
-        // Inside a mode the left of the bar steps back a page; the X always
-        // puts the counter away, wherever in it the player is.
-        ...(this.swapTake || this.opponent || this.mode !== null
-          ? { back: { label: 'Back', attribute: 'data-step-back' } }
-          : {}),
-        close: { attribute: 'data-close' },
-        aside: picking ? pixelTag(`${this.team.length} of 3`, this.team.length > 0 ? 'good' : 'risk') : undefined,
-        body,
-        hints: picking
-          ? PICKING_HINTS
-          : this.mode === 'rental'
-            ? 'ARROWS move · ENTER take or swap · SPACE fight · Q E ways to fight · ESC back'
-            : this.mode === 'cup'
-              ? 'ARROWS move · ENTER choose · Q E ways to fight · ESC back'
-              : this.mode === null
-              ? 'ARROWS move · ENTER choose · ESC back'
-              : 'ARROWS move · ENTER fight · ESC back',
-        ...(status ? { status } : {}),
-      }),
-    );
-    overlay.root.querySelectorAll<HTMLButtonElement>('[data-step-back]').forEach((button) => {
-      button.onclick = () => this.back();
-    });
-    overlay.root.querySelectorAll<HTMLButtonElement>('[data-close]').forEach((button) => {
-      button.onclick = () => this.close(true);
-    });
-    overlay.root.querySelectorAll<HTMLButtonElement>('[data-opponent]').forEach((button) => {
-      button.onclick = () => this.chooseOpponent(button.dataset.opponent!);
-    });
-    overlay.root.querySelectorAll<HTMLButtonElement>('[data-member]').forEach((button) => {
-      button.onclick = () => this.toggle(button.dataset.member!);
-    });
-    overlay.root.querySelectorAll<HTMLButtonElement>('[data-fight]').forEach((button) => {
-      button.onclick = () => this.startFight();
-    });
-    overlay.root.querySelectorAll<HTMLButtonElement>('[data-mode]').forEach((button) => {
-      button.onclick = () => this.chooseMode(button.dataset.mode as Exclude<CounterMode, null>);
-    });
-    overlay.root.querySelectorAll<HTMLButtonElement>('[data-rental]').forEach((button) => {
-      button.onclick = () => this.toggleRental(button.dataset.rental!);
-    });
-    overlay.root.querySelectorAll<HTMLButtonElement>('[data-theirs]').forEach((button) => {
-      button.onclick = () => this.takeTheirs(button.dataset.theirs!);
-    });
-    overlay.root.querySelectorAll<HTMLButtonElement>('[data-yours]').forEach((button) => {
-      button.onclick = () => this.giveBack(button.dataset.yours!);
-    });
-    overlay.root.querySelectorAll<HTMLButtonElement>('[data-new-run]').forEach((button) => {
-      button.onclick = () => this.startAgain();
-    });
-    overlay.root.querySelectorAll<HTMLButtonElement>('[data-pick-team]').forEach((button) => {
-      button.onclick = () => this.pickCupTeam();
-    });
-    if (picking) {
-      const apply = wirePickerFind(overlay.root, (key) => overlay.moveCursor(key), this.find);
-      overlay.root.querySelector<HTMLInputElement>('[data-picker-find]')?.addEventListener('input', (event) => {
-        this.find = (event.target as HTMLInputElement).value;
-      });
-      apply(this.find);
+    // A painted room answers whatever is pointed at or stood on; a red page has its own cards for that.
+    overlay.stickyPreview = !bold;
+    overlay.pointerRests = bold ? 0 : LOOK_MS;
+    overlay.onPointed = bold
+      ? undefined
+      : (control) => {
+          if (this.drag?.dragging || this.allChosen) {
+            return false;
+          }
+          this.lookedAt(control);
+          return true;
+        };
+    if (bold) {
+      this.renderRed(overlay, prefer);
+    } else if (this.picking) {
+      this.renderWhoGoes(overlay, prefer);
+    } else {
+      this.renderMat(overlay, prefer);
     }
-    overlay.refocus(
-      ...prefer,
-      '[data-cursor-start]:not([hidden])',
-      '[data-mode]',
-      '[data-opponent]',
-      '[data-rental]',
-      '[data-member]:not([hidden])',
-      '[data-close]',
-    );
     this.drag?.refresh();
   }
 
+  /** The cup's and the rentals' own pages, in Champion Red. */
+  private renderRed(overlay: MenuOverlay, prefer: readonly string[]): void {
+    const status = this.status;
+    this.status = undefined;
+    const record = this.game_?.raidProgress.dojo;
+    const recordShown = this.freshRun && record ? { ...record, rental: { ...record.rental, run: undefined } } : record;
+    this.stage.leave(overlay.root);
+    overlay.keepCursorIn(null);
+    overlay.redraw(
+      pixelScreen({
+        title: 'Battle Arena',
+        // The left of the bar steps back to the mat; the X always puts the
+        // counter away, wherever in it the player is.
+        back: { label: 'Back', attribute: 'data-step-back' },
+        close: { attribute: 'data-close' },
+        body: this.mode === 'cup' ? this.cupPage() : this.rentalPage(recordShown),
+        hints:
+          this.mode === 'rental'
+            ? 'ARROWS move · ENTER take or swap · SPACE fight · Q E ways to fight · ESC back'
+            : 'ARROWS move · ENTER choose · Q E ways to fight · ESC back',
+        ...(status ? { status } : {}),
+      }),
+    );
+    overlay.refocus(...prefer, '[data-cursor-start]:not([hidden])', '[data-rental]', '[data-close]');
+  }
+
+  private cupPage(): string {
+    const { cup, bout } = this.cupOpponent();
+    const team = this.chosenTeam();
+    return cupPoster({
+      tabs: arenaTabs('cup', cup),
+      cup,
+      week: cupWeek(this.game_?.raidProgress.dojo?.cup, this.now),
+      bout,
+      team,
+      problem: team.length === 0 ? 'Choose who goes first.' : cupSideProblem(team, cup),
+      foes: Array.from({ length: CUP_RUN_BOUTS }, (_, index) => this.arenaFoe(cupFoe(cup, index + 1, this.now))),
+    });
+  }
+
+  // -- the two painted rooms ---------------------------------------------------------------------------------
+
+  /** Everything a room is laid out for: a different glass is a different room. */
+  private asked(): string {
+    const root = this.overlay?.root;
+    return JSON.stringify([root?.clientWidth || 1200, root?.clientHeight || 720, globalThis.devicePixelRatio || 1, this.scale?.zoom || 3, touchPlay(), this.picking]);
+  }
+
+  private roomAsk() {
+    const [width, height, ratio, world, touch] = JSON.parse(this.asked()) as [number, number, number, number, boolean];
+    return { width, height, ratio, world, touch };
+  }
+
+  /** The hall's own sheet, a pixel at a time. */
+  private get sheet() {
+    return sheetPixels(this.textures, DOJO_SHEET_SOURCE.source.textureKey) ?? undefined;
+  }
+
+  /** Today's regulars along the wall, with the BLACK BELT of the player's class in the middle of them. */
+  private alongTheWall(): readonly MatFoe[] {
+    const record = this.game_?.raidProgress.dojo;
+    const [classId, run] = [classOf(record), streakOf(record)];
+    const regulars = dojoRegularsToday(this.now).map((regular): MatFoe => {
+      const drawn = this.figureSheet(regular.bot.id);
+      return { foe: regularFoe(regular, classId), sheet: drawn ? walkingSheet(drawn) : STOCK_FIGURE, beaten: run.includes(regular.bot.id), keen: false };
+    });
+    const belt: MatFoe = { foe: beltFoe(dojoClass(classId).head), sheet: BELT_FIGURE, beaten: false, keen: run.length >= STREAK_TO_CHALLENGE };
+    const middle = Math.floor(regulars.length / 2);
+    return [...regulars.slice(0, middle), belt, ...regulars.slice(middle)];
+  }
+
+  /** Somebody at home could go in for one of those who are going. */
+  private get choice(): boolean {
+    return this.entries().length > 1;
+  }
+
+  private renderMat(overlay: MenuOverlay, prefer: readonly string[]): void {
+    const { root } = overlay;
+    this.stage.takePhone(true);
+    const foes = this.alongTheWall();
+    const asked = this.asked();
+    if (!this.mat || asked !== this.laidOutFor) {
+      this.mat = arenaMat({ ...this.roomAsk(), regulars: foes.length });
+      this.laidOutFor = asked;
+    }
+    const { mat } = this;
+    const record = this.game_?.raidProgress.dojo;
+    overlay.redraw(arenaMatScreen({ room: mat, touch: touchPlay(), foes, cup: cupOfTheWeek(this.now).name, mine: this.chosenTeam().map((pokemon) => flatLevelCopy(pokemon)), choice: this.choice }));
+    this.stage.stand(root, mat, `${asked} ${this.now.toDateString()}`, (into, over) =>
+      paintArenaMat(into, mat, over, {
+        sheet: this.sheet,
+        classBoard: classBoardPoster(record, { width: 3, height: 2 }),
+        cupBoard: cupBoardPoster(record?.cup, { width: 3, height: 2 }, this.now),
+      }),
+    );
+    overlay.keepCursorIn(`${FOES}, ${WAYS}, ${MINE}`);
+    overlay.refocus(...prefer, ...(this.opponent ? [foeOf(this.opponent)] : []), FOES, '[data-close]');
+    this.stepsOut(true);
+  }
+
+  /** Whoever is looked at, a step out from the wall, and theirs on the mat: thrown there, where they are somebody new. */
+  private stepsOut(thrown: boolean): void {
+    const { mat, overlay } = this;
+    const foe = this.opponent ? this.foe(this.opponent) : undefined;
+    const theirs = overlay?.root.querySelector<HTMLElement>('[data-theirs-stand]');
+    if (!overlay || !mat || !theirs || !foe) {
+      return;
+    }
+    const { root } = overlay;
+    this.marks();
+    this.showMatFoot();
+    if (!thrown) {
+      return;
+    }
+    theirs.innerHTML = theirsMarkup(mat, foe.team, this.team.length);
+    const { air } = this.stage;
+    const from = root.querySelector(foeOf(foe.id))?.getBoundingClientRect();
+    if (!air || !from) {
+      return;
+    }
+    air.querySelectorAll('.kit-flying').forEach((each) => each.remove());
+    // Drawn from the last to the first, so the first stands in front of the other two.
+    [...theirs.children].reverse().forEach((stood, at) => {
+      const to = stood.querySelector('.px-portrait')?.getBoundingClientRect();
+      if (!to) {
+        return;
+      }
+      stood.classList.add('is-landing');
+      flyAcross(air, `<i class="arena-ball" style="background-image:url('${ballPicture()}')"></i>`, from, to, mat.unit, () => {
+        stood.classList.remove('is-landing');
+        stood.classList.add('is-landed');
+      }, THROWN[at]);
+    });
+  }
+
+  /** Who has stepped out, and which board has the gold corners. */
+  private marks(): void {
+    const { root } = this.overlay!;
+    root.querySelectorAll<HTMLElement>(FOES).forEach((each) => each.classList.toggle('is-looked-at', each.dataset.opponent === this.opponent));
+    root.querySelectorAll<HTMLElement>(WAYS).forEach((each) => each.classList.toggle('is-looked-at', each.dataset.mode === this.look));
+    root.querySelector(MINE)?.classList.toggle('is-looked-at', this.look === 'mine');
+  }
+
+  private showMatFoot(): void {
+    const foot = this.overlay?.root.querySelector<HTMLElement>('[data-hand-card]');
+    const look = this.matLook();
+    if (!foot || !look) {
+      return;
+    }
+    const said = this.status;
+    this.status = undefined;
+    foot.innerHTML = arenaMatFoot({ look, mine: this.chosenTeam(), choice: this.choice, touch: touchPlay(), ...(said ? { said } : {}) });
+  }
+
+  private matLook(): MatLook | undefined {
+    const record = this.game_?.raidProgress.dojo;
+    if (this.look === 'cup') {
+      const { name, rule } = cupOfTheWeek(this.now);
+      return { kind: 'cup', name, rule };
+    }
+    if (this.look === 'rental') {
+      const live = this.liveRun();
+      return { kind: 'rental', going: live ? `${live.won} of ${CUP_RUN_BOUTS} won so far.` : undefined };
+    }
+    if (this.look === 'mine') {
+      return { kind: 'mine' };
+    }
+    const stood = this.alongTheWall().find(({ foe }) => foe.id === this.opponent);
+    return stood && { kind: 'foe', one: stood, run: Math.min(STREAK_TO_CHALLENGE, streakOf(record).length), refusal: stood.foe.belt ? headRefusal(record) : null };
+  }
+
+  private renderWhoGoes(overlay: MenuOverlay, prefer: readonly string[]): void {
+    const { root } = overlay;
+    this.stage.takePhone(true);
+    const asked = this.asked();
+    if (!this.boards || asked !== this.laidOutFor) {
+      this.boards = whoGoesRoom({ ...this.roomAsk(), home: this.entries().length });
+      this.laidOutFor = asked;
+      this.cameFrom.clear();
+      const { columns, places, crowded } = this.boards;
+      const stay = this.entries().filter(({ id }) => !this.team.includes(id));
+      this.lawn = standOnLawn(stay, columns, crowded ? this.perPage : places.length);
+      this.lawnPage = Math.max(0, Math.floor(this.lawn.indexOf(this.chosen ?? null) / this.perPage));
+    }
+    const { boards } = this;
+    const pages = lawnPages(this.lawn, this.perPage);
+    this.lawnPage = Math.min(this.lawnPage, pages - 1);
+    const everybody = new Map(this.asTheyFight().map((each) => [each.id, each]));
+    const home = this.lawn.slice(this.lawnPage * this.perPage, (this.lawnPage + 1) * this.perPage);
+    overlay.redraw(
+      whoGoesScreen({
+        room: boards,
+        touch: touchPlay(),
+        title: this.mode === 'cup' ? cupOfTheWeek(this.now).name : 'Who goes',
+        going: this.team.flatMap((id) => everybody.get(id) ?? []),
+        home: home.map((id) => (id === null ? null : (everybody.get(id) ?? null))),
+        turnsPage: pages > 1,
+      }),
+    );
+    this.stage.stand(root, boards, asked, (into, over) => paintWhoGoes(into, boards, over, { sheet: this.sheet }));
+    this.landing.forEach((id) => root.querySelector(one(id))?.classList.add('is-landing'));
+    overlay.keepCursorIn(`${ONES}, ${MORE}`);
+    const shown = [...this.team, ...home.flatMap((id) => id ?? [])];
+    if (this.chosen === undefined || !shown.includes(this.chosen)) {
+      this.chosen = shown[0];
+    }
+    overlay.refocus(...prefer, ...(this.chosen === undefined ? [] : [one(this.chosen)]), ONES, '[data-close]');
+    this.showChosen();
+  }
+
+  private get perPage(): number {
+    return Math.max(1, (this.boards?.places.length ?? 1) - (this.boards?.crowded ? 1 : 0));
+  }
+
+  /** Everybody the player has as they would stand on the mat, whole and at its level, and why any of them may not. */
+  private asTheyFight(): readonly ArenaOne[] {
+    const cup = this.mode === 'cup' ? cupOfTheWeek(this.now) : null;
+    const side = this.chosenTeam();
+    return this.entries().map(({ id, pokemon }) => ({
+      id,
+      pokemon: cup ? cupCopy(pokemon, cup) : flatLevelCopy(pokemon),
+      // With three in their rings nobody else may go, which is said when one is pressed: they are not all in the shade for it.
+      refusal: this.team.includes(id) ? null : this.refusalBeside(pokemon, side.length >= DOJO_TEAM_SIZE ? [] : side),
+    }));
+  }
+
+  /** The gold corners round the one looked at, and the foot. */
+  private showChosen(): void {
+    const { root } = this.overlay!;
+    const chosen = this.asTheyFight().find(({ id }) => id === this.chosen);
+    const said = this.status;
+    this.status = undefined;
+    const ring = chosen ? this.team.indexOf(chosen.id) : -1;
+    const foot = root.querySelector<HTMLElement>('[data-hand-card]');
+    if (foot) {
+      foot.innerHTML = whoGoesFoot(chosen, ring < 0 ? null : ring, touchPlay(), said);
+    }
+    root.querySelectorAll('.is-looked-at').forEach((each) => each.classList.remove('is-looked-at'));
+    const stood = chosen ? root.querySelector<HTMLElement>(one(chosen.id)) : null;
+    stood?.classList.add('is-looked-at');
+    const mark = root.querySelector<HTMLElement>('[data-mark]');
+    if (mark) {
+      mark.hidden = !stood;
+      mark.style.cssText = stood?.style.cssText ?? '';
+    }
+  }
+
+  private turnPage(): void {
+    this.lawnPage = (this.lawnPage + 1) % lawnPages(this.lawn, this.perPage);
+    this.chosen = this.lawn.slice(this.lawnPage * this.perPage).find((id) => id !== null) ?? undefined;
+    audioManager.play('select');
+    this.render([MORE]);
+  }
+
+  /** The cursor or the pointer has come to something in a painted room. */
+  private lookedAt(target: EventTarget | null): void {
+    const at = target instanceof Element ? target : null;
+    if (!at || this.bold || this.allChosen) {
+      return;
+    }
+    if (this.picking) {
+      const id = at.closest<HTMLElement>(ONES)?.dataset.mon;
+      if (id !== undefined && id !== this.chosen) {
+        this.chosen = id;
+        this.showChosen();
+      }
+      return;
+    }
+    const foe = at.closest<HTMLElement>(FOES)?.dataset.opponent;
+    const way = at.closest<HTMLElement>(WAYS)?.dataset.mode as DojoRunMode | undefined;
+    const look: Look | undefined = foe ? 'foe' : (way ?? (at.closest(MINE) ? 'mine' : undefined));
+    if (!look || (look === this.look && (foe ?? this.opponent) === this.opponent)) {
+      return;
+    }
+    const another = foe !== undefined && foe !== this.opponent;
+    this.look = look;
+    this.opponent = foe ?? this.opponent;
+    this.stepsOut(another);
+  }
+
+  // -- the presses -------------------------------------------------------------------------------------------
+
+  /** A press of a mouse, a finger or, on the red pages, ENTER on a button. */
+  private clicked(at: Element | null): void {
+    const pressed = at?.closest<HTMLElement>('button');
+    if (!pressed) {
+      return;
+    }
+    const { dataset } = pressed;
+    if (dataset.close !== undefined) {
+      if (this.picking) {
+        this.back();
+      } else {
+        this.close(true);
+      }
+    } else if (dataset.stepBack !== undefined) {
+      this.back();
+    } else if (dataset.hand !== undefined) {
+      this.does(dataset.hand);
+    } else if (dataset.fight !== undefined) {
+      this.startFight();
+    } else if (dataset.pickTeam !== undefined) {
+      this.whoGoes();
+    } else if (dataset.mode !== undefined) {
+      this.chooseMode(dataset.mode as CounterMode);
+    } else if (dataset.opponent !== undefined || dataset.mon !== undefined) {
+      audioManager.play('select');
+      pressed.focus();
+    } else if (dataset.lawnPage !== undefined) {
+      this.turnPage();
+    } else if (dataset.rental !== undefined) {
+      this.toggleRental(dataset.rental);
+    } else if (dataset.theirs !== undefined) {
+      this.takeTheirs(dataset.theirs);
+    } else if (dataset.yours !== undefined) {
+      this.giveBack(dataset.yours);
+    } else if (dataset.newRun !== undefined) {
+      this.startAgain();
+    }
+  }
+
+  /** The foot's presses, in either painted room. */
+  private does(deed: string): void {
+    if (deed === 'fight') {
+      this.startFight();
+    } else if (deed === 'who') {
+      this.whoGoes();
+    } else if (deed === 'look') {
+      this.chooseMode(this.look as DojoRunMode);
+    } else if (deed === 'first') {
+      this.goesFirst();
+    } else if (this.chosen !== undefined) {
+      this.toggle(this.chosen);
+    }
+  }
+
   private onKey(event: KeyboardEvent): void {
+    const letter = event.key.toLowerCase();
+    const plain = !event.ctrlKey && !event.metaKey && !event.altKey && !event.repeat;
     if (isOverlayDismissKey(event)) {
       event.preventDefault();
       this.back();
       return;
     }
-    // On the two Champion Red pages, Q and E step between the three ways to
-    // fight, as the tabs across the top say, and SPACE is the rentals' FIGHT.
-    const bold = (this.mode === 'cup' && !this.pickingCup) || this.mode === 'rental';
-    const letter = event.key.toLowerCase();
-    if (bold && (letter === 'q' || letter === 'e') && !event.ctrlKey && !event.metaKey && !event.altKey && !event.repeat) {
+    // Q and E step between the three ways to fight, as the tabs across the top of the red ones say.
+    if (!this.picking && plain && (letter === 'q' || letter === 'e')) {
       event.preventDefault();
       const ways: readonly ArenaWay[] = ['class', 'cup', 'rental'];
-      const at = ways.indexOf(this.mode as ArenaWay);
-      this.chooseMode(ways[(at + (letter === 'e' ? 1 : ways.length - 1)) % ways.length]);
+      this.chooseMode(ways[(ways.indexOf(this.mode) + (letter === 'e' ? 1 : ways.length - 1)) % ways.length]);
       return;
     }
+    // SPACE is the rentals' FIGHT.
     if (this.mode === 'rental' && event.key === ' ' && !event.repeat) {
       event.preventDefault();
       this.startFight();
+      return;
+    }
+    if (!this.bold && this.pressedInARoom(event, letter, plain)) {
+      event.preventDefault();
       return;
     }
     if (this.overlay?.moveCursor(event.key)) {
@@ -400,12 +736,62 @@ export class DojoCounterScene extends Phaser.Scene implements ProvidesFeedbackCo
     }
   }
 
-  /** The cup's list of who goes, from its page's YOUR THREE. */
-  private pickCupTeam(): void {
+  /** A key in one of the painted rooms, if it is one of the room's own. */
+  private pressedInARoom({ key }: KeyboardEvent, letter: string, plain: boolean): boolean {
+    if (pressesTheRail(key)) {
+      return false;
+    }
+    if (key === 'Enter' || key === ' ') {
+      if (!plain) {
+        return true;
+      }
+      const focused = typeof document === 'undefined' ? null : document.activeElement;
+      if (this.picking) {
+        if (focused?.matches(MORE)) {
+          this.turnPage();
+        } else if (this.chosen !== undefined) {
+          this.toggle(this.chosen);
+        }
+      } else if (this.look === 'foe') {
+        if (this.time.now - this.openedAt >= SETTLED_MS) {
+          this.startFight();
+        }
+      } else {
+        this.does(this.look === 'mine' ? 'who' : 'look');
+      }
+      return true;
+    }
+    if (letter === 't' && plain && !this.picking) {
+      this.whoGoes();
+      return true;
+    }
+    if (letter === 'l' && plain && this.picking) {
+      this.goesFirst();
+      return true;
+    }
+    return false;
+  }
+
+  /** Off to choose who goes, for a bout or for the cup. */
+  private whoGoes(): void {
+    if (this.entries().length === 0 || (this.mode === 'class' && !this.choice)) {
+      audioManager.play('denied');
+      return;
+    }
     audioManager.play('select');
-    this.pickingCup = true;
-    this.find = '';
+    this.picking = true;
+    this.allChosen = false;
+    this.landing.clear();
+    this.chosen = this.team[0];
     this.render();
+  }
+
+  /** Back from choosing them, to whichever page it was for. */
+  private doneChoosing(): void {
+    this.picking = false;
+    this.allChosen = false;
+    this.look = 'foe';
+    this.render(this.mode === 'cup' ? ['[data-fight]:not([aria-disabled])', MINE] : []);
   }
 
   /** The rentals' page as the run stands. */
@@ -462,64 +848,93 @@ export class DojoCounterScene extends Phaser.Scene implements ProvidesFeedbackCo
     return dojoFoe(id, classOf(this.game_?.raidProgress.dojo));
   }
 
-  private chooseOpponent(id: string): void {
-    const regular = this.foe(id);
-    if (!regular) {
-      return;
-    }
-    // The head of the class fights only a run of three (`arena/classes.ts`).
-    const refusal = regular.belt ? headRefusal(this.game_?.raidProgress.dojo) : null;
-    if (refusal) {
-      audioManager.play('denied');
-      this.status = refusal;
-      this.render([`[data-opponent="${id}"]`]);
-      return;
-    }
-    audioManager.play('select');
-    this.opponent = id;
-    this.find = '';
-    recordAction(`Chose to fight ${regular.name}`);
-    this.status = `${regular.name} brings as many as you do, up to ${regular.team.length}. Choose up to three of yours.`;
-    this.render(['[data-fight]:not([aria-disabled])']);
-  }
-
-  /** ENTER on a row: onto the side, or off it. A row the clauses refuse says why. */
+  /** One press on somebody: into the next ring, or out of theirs and home. */
   private toggle(pokemonId: string): void {
-    const entry = this.entries().find((one) => one.id === pokemonId);
-    if (!entry) {
+    const entry = this.entries().find(({ id }) => id === pokemonId);
+    if (!entry || this.allChosen) {
       return;
     }
-    if (this.team.includes(pokemonId)) {
+    const from = this.overlay?.root.querySelector(`${one(pokemonId)} > .px-portrait`)?.getBoundingClientRect();
+    const going = this.team.includes(pokemonId);
+    if (!going) {
+      const refusal = this.team.length >= DOJO_TEAM_SIZE ? THREE_ARE_GOING : this.refusalFor(entry.pokemon);
+      if (refusal !== null) {
+        this.refuseOne(pokemonId, refusal);
+        return;
+      }
+      this.cameFrom.set(pokemonId, this.lawn.indexOf(pokemonId));
+      this.lawn = leavesLawn(this.lawn, pokemonId);
+      this.team = [...this.team, pokemonId];
+    } else {
+      const first = this.lawnPage * this.perPage;
+      this.lawn = comesHome(this.lawn, pokemonId, this.cameFrom.get(pokemonId), first, first + this.perPage);
       this.team = this.team.filter((id) => id !== pokemonId);
-      audioManager.play('cancel');
-      this.render([`[data-member="${pokemonId}"]`]);
-      return;
     }
-    const refusal = this.refusalFor(entry.pokemon);
-    if (refusal) {
-      audioManager.play('denied');
-      this.status = refusal;
-      this.render([`[data-member="${pokemonId}"]`]);
-      return;
+    this.remember();
+    this.chosen = pokemonId;
+    audioManager.play(going ? 'cancel' : 'select');
+    if (from) {
+      this.landing.add(pokemonId);
     }
-    this.team = [...this.team, pokemonId];
-    audioManager.play('select');
-    // With nobody left who could join, the next press is FIGHT: left on the
-    // row, ENTER took the one Pokémon off again and back on for ever (the
-    // overnight retest's key masher, 23 Nov 2026).
-    const full =
-      this.team.length >= DOJO_TEAM_SIZE ||
-      this.entries().every((other) => this.team.includes(other.id) || this.refusalFor(other.pokemon) !== null);
-    this.render(full ? ['[data-fight]:not([aria-disabled])', `[data-member="${pokemonId}"]`] : [`[data-member="${pokemonId}"]`]);
+    this.render([one(pokemonId)]);
+    this.hop(entry.pokemon, pokemonId, from);
+    // With nobody left who could join them there is nothing more to choose, and the next press is FIGHT.
+    if (!going && (this.team.length >= DOJO_TEAM_SIZE || this.entries().every(({ id, pokemon }) => this.team.includes(id) || this.refusalFor(pokemon) !== null))) {
+      this.allChosen = true;
+      this.time.delayedCall(ALL_THREE_MS, () => this.allChosen && this.doneChoosing());
+    }
   }
 
-  /** Why this Pokémon cannot join the side as it stands, by the mode's clauses; null when it can. */
+  /** Across the room from where they stood to where they stand now. */
+  private hop(pokemon: Pokemon, id: string, from: DOMRect | undefined): void {
+    const stood = this.overlay?.root.querySelector<HTMLElement>(one(id));
+    const to = stood?.querySelector('.px-portrait')?.getBoundingClientRect();
+    const land = (): void => {
+      this.landing.delete(id);
+      const there = this.overlay?.root.querySelector<HTMLElement>(one(id));
+      there?.classList.remove('is-landing');
+      there?.classList.add('is-landed');
+    };
+    if (from && to && this.stage.air) {
+      flyAcross(this.stage.air, pixelPortrait(pokemon.base.dexId, pokemon.name, pokemon.shiny), from, to, this.boards?.unit ?? 2, land);
+    } else {
+      land();
+    }
+  }
+
+  private refuseOne(id: string, why: string): void {
+    audioManager.play('denied');
+    this.chosen = id;
+    this.status = why;
+    this.showChosen();
+    playRefusal(this.overlay?.root.querySelector<HTMLElement>(`${one(id)} > .px-portrait`));
+  }
+
+  /** These are who is wanted from now on, in a cup as in a bout, and when the counter opens again. */
+  private remember(): void {
+    this.wanted = [...this.team];
+    lastDojoTeam = this.wanted;
+  }
+
+  /** One of the other two goes out first instead. */
+  private goesFirst(): void {
+    const id = this.chosen;
+    if (id === undefined || this.team.indexOf(id) < 1 || this.allChosen) {
+      return;
+    }
+    this.team = [id, ...this.team.filter((each) => each !== id)];
+    this.remember();
+    audioManager.play('select');
+    this.render([one(id)]);
+  }
+
+  /** Why this Pokémon cannot stand beside these, by the rules of the way that is open; null when it can. */
+  private refusalBeside(pokemon: Pokemon, side: readonly Pokemon[]): string | null {
+    return this.mode === 'cup' ? cupRefusal(pokemon, side, cupOfTheWeek(this.now)) : dojoRefusal(pokemon, side);
+  }
+
   private refusalFor(pokemon: Pokemon): string | null {
-    return (
-      (this.mode === 'cup'
-        ? cupRefusal(pokemon, this.chosenTeam(), cupOfTheWeek(this.now))
-        : dojoRefusal(pokemon, this.chosenTeam())) ?? null
-    );
+    return this.refusalBeside(pokemon, this.chosenTeam());
   }
 
   private startFight(): void {
@@ -527,27 +942,26 @@ export class DojoCounterScene extends Phaser.Scene implements ProvidesFeedbackCo
       this.startRunBout(this.mode);
       return;
     }
-    const opponent = this.opponent;
+    const foe = this.opponent ? this.foe(this.opponent) : undefined;
     const team = this.chosenTeam();
-    if (!opponent || team.length === 0) {
+    // The head of the class fights only a run of three (`arena/classes.ts`).
+    if (!foe || team.length === 0 || (foe.belt && headRefusal(this.game_?.raidProgress.dojo) !== null)) {
       audioManager.play('denied');
-      this.status = 'Bring at least one first.';
-      this.render();
+      playRefusal(this.overlay?.root.querySelector<HTMLElement>(`${FOES}.is-looked-at > .arena-figure`));
       return;
     }
     lastDojoTeam = [...this.team];
     recordAction(`Started a bout with ${team.map((pokemon) => pokemon.name).join(', ')}`);
-    this.fight?.({ opponent, team });
+    this.fight?.({ opponent: foe.id, team });
     this.fight = undefined;
     this.close(false);
   }
 
-  /** ESC or the back button: from the team back to the regulars, from a page back to the first, and from there out. */
+  /** ESC or the back button: from who goes to what it was for, from a red page to the mat, and from there out. */
   private back(): void {
-    if (this.pickingCup) {
+    if (this.picking) {
       audioManager.play('cancel');
-      this.pickingCup = false;
-      this.render(['[data-pick-team]']);
+      this.doneChoosing();
       return;
     }
     if (this.swapTake) {
@@ -556,23 +970,18 @@ export class DojoCounterScene extends Phaser.Scene implements ProvidesFeedbackCo
       this.render();
       return;
     }
-    if (this.opponent) {
-      audioManager.play('cancel');
-      this.opponent = null;
-      this.render([`[data-opponent]`]);
-      return;
-    }
-    if (this.mode !== null) {
+    if (this.mode !== 'class') {
       audioManager.play('cancel');
       const was = this.mode;
-      this.mode = null;
+      this.enterMode('class');
+      this.look = was;
       this.render([`[data-mode="${was}"]`]);
       return;
     }
     this.close(true);
   }
 
-  private chooseMode(mode: Exclude<CounterMode, null>): void {
+  private chooseMode(mode: CounterMode): void {
     audioManager.play('select');
     this.enterMode(mode);
     recordAction(`Chose ${mode} at the Battle Arena counter`);
@@ -689,6 +1098,7 @@ export class DojoCounterScene extends Phaser.Scene implements ProvidesFeedbackCo
   }
 
   private close(sound: boolean): void {
+    this.allChosen = false;
     this.drag?.forget();
     if (sound) {
       audioManager.play('menuClose');
@@ -701,3 +1111,11 @@ export class DojoCounterScene extends Phaser.Scene implements ProvidesFeedbackCo
     }
   }
 }
+
+/** A POKé BALL as one is shown beside a name. */
+const ballPicture = (): string =>
+  pictureOf('arena-ball', 7, 7, (put) => {
+    for (const { x, y, ink } of classBallPixels('poke-ball')) {
+      put(x, y, [1, 3, 5].map((at) => Number.parseInt(ink.slice(at, at + 2), 16)) as unknown as Rgb);
+    }
+  });

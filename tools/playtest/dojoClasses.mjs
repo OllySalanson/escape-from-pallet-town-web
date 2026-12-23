@@ -12,6 +12,7 @@
 // It runs in the explorer run (`?playtest`), whose boxes hold plenty to choose
 // from. Exit code 1 is anything not where it should be.
 import { mkdirSync } from 'node:fs';
+import { chooseSide } from './arenaSide.mjs';
 import { PIXEL_WINDOW, attachBrowser, launchBrowser } from './browser.mjs';
 import { GAME, sceneIs } from './deploy.mjs';
 
@@ -109,35 +110,38 @@ try {
     for (let guard = 0; guard < 20 && !(await page.evaluate(sceneIs('dojo-counter'))); guard += 1) await press('Space', 500);
     await until(sceneIs('dojo-counter'), 'the counter');
     await step(600);
-    // Since #477 the counter opens on HOW WILL YOU FIGHT?: the class's bouts are the first of its three.
-    if (await page.evaluate(`Boolean(document.querySelector('.dojo-counter [data-mode="class"]'))`)) {
-      await page.evaluate(`document.querySelector('.dojo-counter [data-mode="class"]').click()`);
-      await step(400);
-    }
   };
   const counter = () => page.evaluate(`${GAME}.scene.getScene('dojo-counter').counterState`);
+  /** With the moves up, the hardest one with any PP left: VENUSAUR's first is SLEEP POWDER, and pressed with none left it never ends. */
+  const ontoAnAttack = async () => {
+    const battle = await page.evaluate(`${GAME}.describe().scene?.battle ?? null`);
+    if (battle?.mode !== 'moves') return;
+    const hardest = battle.moves.reduce((best, move, at) => (move.pp > 0 && move.power > (battle.moves[best]?.power ?? -1) ? at : best), -1);
+    if (hardest < 0 || hardest === battle.cursor) return;
+    // Two across and two down.
+    if (hardest % 2 !== battle.cursor % 2) await press(hardest % 2 ? 'ArrowRight' : 'ArrowLeft');
+    if (hardest >> 1 !== battle.cursor >> 1) await press(hardest >> 1 ? 'ArrowDown' : 'ArrowUp');
+  };
   const fightWith = async (opponent, strongest) => {
     await page.evaluate(`document.querySelector('.dojo-counter [data-opponent=${JSON.stringify(opponent)}]').click()`);
     await step(400);
     const state = await counter();
     if (state.opponent !== opponent) return null;
     // Leave whoever was brought last time, and bring the three highest levels: copies at Lv 30 all the same.
-    await page.evaluate(`(() => { for (const row of document.querySelectorAll('.dojo-counter [data-member].is-selected')) row.click(); })()`);
-    await step(300);
-    for (let guard = 0; guard < 12 && (await counter()).team.length < 3; guard += 1) {
-      const rows = await page.evaluate(`[...document.querySelectorAll('.dojo-counter [data-member]:not(.is-selected):not([aria-disabled])')].map((r) => r.dataset.member)`);
-      const pick = rows.find((id) => strongest.includes(id)) ?? rows[0];
-      if (!pick) break;
-      await page.evaluate(`document.querySelector('.dojo-counter [data-member=${JSON.stringify(pick)}]').click()`);
-      await step(300);
-    }
-    await page.evaluate(`document.querySelector('.dojo-counter [data-fight]').click()`);
+    await chooseSide(page, step, { first: strongest });
+    await page.evaluate(`document.querySelector('.dojo-counter [data-hand="fight"]').click()`);
     await until(sceneIs('battle'), 'the bout');
     await step(1200);
     const bout = await page.evaluate(`(() => { const s = ${GAME}.scene.getScene('battle'); return { dojo: s.exhibition?.dojo, name: s.trainer?.name, theirs: s.trainer.party.map((p) => p.base.id) }; })()`);
     for (let guard = 0; guard < 900 && !(await page.evaluate(sceneIs('base'))); guard += 1) {
+      await ontoAnAttack();
       await page.tap('Space', 0);
       await step(300);
+    }
+    if (!(await page.evaluate(sceneIs('base')))) {
+      // A bout that has not ended says where it is, so a long one is told from a stuck one.
+      await shot('stuck-in-the-bout');
+      console.log(`  after 900 presses: ${JSON.stringify(await page.evaluate(`${GAME}.describe()`)).slice(0, 1500)}`);
     }
     await until(inRoom('battle-arena'), 'the dojo after the bout');
     await step(900);
@@ -176,8 +180,8 @@ try {
   for (let attempt = 0; attempt < 4 && !promoted; attempt += 1) {
     await talkAtCounter();
     if (attempt === 0) {
-      const head = await page.evaluate(`(() => { const r = document.querySelector('.dojo-counter [data-opponent="belt:hideki"]'); return r ? { lit: !r.hasAttribute('aria-disabled'), note: document.querySelector('.dojo-counter .px-heading')?.textContent ?? '' } : null; })()`);
-      expect(`the counter offers HIDEKI after a run of three (${JSON.stringify(head)})`, head?.lit === true);
+      const head = await page.evaluate(`(() => { const r = document.querySelector('.dojo-counter [data-opponent="belt:hideki"]'); return r ? { keen: r.classList.contains('is-keen'), out: r.classList.contains('is-looked-at'), fight: !document.querySelector('.dojo-counter [data-hand="fight"]')?.hasAttribute('aria-disabled') } : null; })()`);
+      expect(`the counter offers HIDEKI after a run of three (${JSON.stringify(head)})`, head?.keen === true && head.out && head.fight);
       await shot('02-hideki-will-see-you');
     }
     const bout = await fightWith('belt:hideki', strongest);
@@ -209,10 +213,12 @@ try {
   expect(`MIKE stands under the board now (${nowFigures.filter((id) => id.startsWith('belt:')).join(', ')})`, nowFigures.includes('belt:mike') && !nowFigures.includes('belt:hideki'));
   await shot('04-mike-under-the-board');
   await talkAtCounter();
-  const rows = await page.evaluate(`[...document.querySelectorAll('.dojo-counter [data-opponent^="bot:"] small')].map((s) => s.textContent)`);
+  const rows = await page.evaluate(`[...document.querySelectorAll('.dojo-counter [data-opponent^="bot:"]')].map((s) => s.getAttribute('aria-label'))`);
   expect(`GREAT BALL's regulars bring second stages (${rows[0]})`, rows.length === 6 && rows.every((line) => !/\bBULBASAUR\b|\bCHARMANDER\b|\bSQUIRTLE\b/.test(line)));
-  const mike = await page.evaluate(`document.querySelector('.dojo-counter [data-opponent="belt:mike"]')?.getAttribute('aria-disabled')`);
-  expect(`MIKE waits for a run of three (${mike})`, mike === 'true');
+  await page.evaluate(`document.querySelector('.dojo-counter [data-opponent="belt:mike"]').click()`);
+  await step(300);
+  const mike = await page.evaluate(`(() => { const foot = document.querySelector('.dojo-counter .kit-foot'); return { says: foot.innerText.replace(/\\s+/g, ' ').trim(), off: foot.querySelector('[data-hand="fight"]').getAttribute('aria-disabled') }; })()`);
+  expect(`MIKE waits for a run of three (${JSON.stringify(mike)})`, mike.off === 'true' && /Three in a row first/.test(mike.says));
   await shot('05-great-ball-counter');
   await page.tap('Escape', 0);
   await step(600);

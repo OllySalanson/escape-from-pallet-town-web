@@ -150,26 +150,17 @@ try {
   await until(sceneIs('dojo-counter'), 'the counter');
   await wait(400);
   // A regular with water on their side if today has one, so a Charmander's loss - and what beat it - is likely to be seen.
-  const opponent = await page.evaluate(`(() => { const rows = [...document.querySelectorAll('.dojo-counter [data-opponent]:not([aria-disabled])')];
-    const row = rows.find((each) => /SQUIRTLE|WARTORTLE|BLASTOISE|STARYU|STARMIE|POLIWAG|PSYDUCK|GOLDUCK|LAPRAS|GYARADOS/.test(each.textContent)) ?? rows[0];
+  const opponent = await page.evaluate(`(() => { const rows = [...document.querySelectorAll('.dojo-counter [data-opponent^="bot:"]')];
+    const row = rows.find((each) => /SQUIRTLE|WARTORTLE|BLASTOISE|STARYU|STARMIE|POLIWAG|PSYDUCK|GOLDUCK|LAPRAS|GYARADOS/.test(each.getAttribute('aria-label'))) ?? rows[0];
     row?.click(); return row?.dataset.opponent ?? null; })()`);
   await wait(400);
-  const status = await page.evaluate(`document.querySelector('.dojo-counter .px-help')?.textContent ?? ''`);
-  console.log(`  counter says: ${status.replace(/\s+/g, ' ').trim()}`);
-  expect(`the counter says the regular brings as many as you do (${opponent})`, /as many as you do/.test(status));
-  const counter = () => page.evaluate(`${GAME}.scene.getScene('dojo-counter').counterState`);
-  if ((await counter()).team.length === 0) {
-    await page.evaluate(`document.querySelector('.dojo-counter [data-member]:not([aria-disabled])')?.click()`);
-    await wait(300);
-  }
-  const bar = await page.evaluate(`document.querySelector('.dojo-counter .confirm-bar')?.textContent ?? ''`);
-  console.log(`  bar: ${bar.replace(/\s+/g, ' ').trim()}`);
-  expect(`the bar says one a side (${bar.replace(/\s+/g, ' ').trim()})`, /1 vs 1/i.test(bar));
-  const memberHelp = await page.evaluate(`document.querySelector('.dojo-counter [data-member].is-selected')?.dataset.help ?? ''`);
-  console.log(`  Charmander's row: ${memberHelp}`);
-  expect('its row says what else it knows at Lv 30', /knows .*EMBER/i.test(memberHelp));
+  const sides = await page.evaluate(`({ team: ${GAME}.scene.getScene('dojo-counter').counterState.team.length, theirs: document.querySelectorAll('.dojo-counter [data-theirs-stand] .arena-big').length })`);
+  expect(`one a side, with ${opponent}'s first stood across from yours (${JSON.stringify(sides)})`, sides.team === 1 && sides.theirs === 1);
+  const foot = await page.evaluate(`document.querySelector('.dojo-counter .kit-foot')?.innerText.replace(/\\s+/g, ' ').trim() ?? ''`);
+  console.log(`  the foot: ${foot}`);
+  expect('it says what level everybody fights at', /Lv 30/.test(foot));
   await shoot('fresh-counter-team');
-  await page.evaluate(`document.querySelector('.dojo-counter [data-fight]').click()`);
+  await page.evaluate(`document.querySelector('.dojo-counter [data-hand="fight"]').click()`);
   await until(sceneIs('battle'), 'the bout');
   await wait(1500);
   const moves = await page.evaluate(`${GAME}.scene.getScene('battle').party.pokemon[0].moves.map((m) => m.base.name.toUpperCase())`);

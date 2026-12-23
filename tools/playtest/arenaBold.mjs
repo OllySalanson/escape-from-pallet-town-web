@@ -5,6 +5,7 @@
 //
 //   node tools/playtest/arenaBold.mjs <test-mode build url> <out dir> [--window=WxH]
 import { mkdirSync } from 'node:fs';
+import { chooseSide } from './arenaSide.mjs';
 import { PIXEL_WINDOW, launchBrowser } from './browser.mjs';
 import { GAME, sceneIs } from './deploy.mjs';
 
@@ -106,18 +107,8 @@ try {
 
   await click('.dojo-counter [data-mode="cup"]');
   await shot('01-the-cup');
-  await click('.dojo-counter [data-pick-team]');
-  await page.evaluate(`(() => { for (const row of document.querySelectorAll('.dojo-counter [data-member].is-selected')) row.click(); })()`);
-  await step(300);
   // The Ground type first, so the side keeps the cup's rule.
-  await click('.dojo-counter [data-member="dugtrio-cup"]', 300);
-  for (let guard = 0; guard < 12; guard += 1) {
-    const team = await page.evaluate(`${GAME}.scene.getScene('dojo-counter').counterState.team.length`);
-    if (team >= 3) break;
-    if (!(await click('.dojo-counter [data-member]:not(.is-selected):not([aria-disabled])', 300))) break;
-  }
-  await shot('02-who-goes');
-  await press('Escape', 400);
+  await chooseSide(page, step, { first: ['dugtrio-cup'], shown: () => shot('02-who-goes') });
   await shot('03-the-cup-with-three');
 
   await press('KeyE', 400);
