@@ -254,7 +254,7 @@ export class PartnerFigure {
       .setAlpha(this.appearMs === null ? 1 : 0)
       .setVisible(place.out);
     this.glints = who.pokemon.shiny ? new ShinyGlints(scene) : null;
-    this.getOnOrOff(LEAP_MS);
+    this.getOnOrOff(0, true);
     this.draw();
   }
 
@@ -1009,15 +1009,15 @@ export class PartnerFigure {
   }
 
   /** Up on to the Bicycle as the player gets on it, and down as they get off: a leap, unless it came into the world riding. */
-  private getOnOrOff(deltaMs: number): void {
+  private getOnOrOff(deltaMs: number, atOnce = false): void {
     const facing = RIDES_ALONG && this.placeValue.out ? (this.host.riding?.() ?? null) : null;
     const { ride } = this;
     if (ride === null && facing === null) {
       return;
     }
     if (ride === null || (ride.facing === null) !== (facing === null)) {
-      const isSeen = this.sprite.visible && this.appearMs === null && !this.still;
-      this.ride = { facing, from: { x: this.sprite.x, y: this.sprite.y }, ms: isSeen ? Math.min(deltaMs, LEAP_MS - 1) : LEAP_MS };
+      const leaps = !atOnce && !this.still && this.sprite.visible && this.appearMs === null;
+      this.ride = { facing, from: { x: this.sprite.x, y: this.sprite.y }, ms: leaps ? Math.min(deltaMs, LEAP_MS - 1) : LEAP_MS * 2 };
       return;
     }
     const ms = ride.ms + deltaMs;
@@ -1026,7 +1026,13 @@ export class PartnerFigure {
       return;
     }
     this.ride = { facing, from: ride.from, ms };
-    if (facing !== null && ride.ms < LEAP_MS && ms >= LEAP_MS && this.wear === 'fine') {
+    if (facing === null || ride.ms >= LEAP_MS || ms < LEAP_MS) {
+      return;
+    }
+    if (!fitsTheBasket(FOLLOWER_ART[this.species].topPixelY)) {
+      audioManager.play('landThud');
+    }
+    if (this.wear === 'fine') {
       audioManager.play('partnerHappy');
       this.showBubble('happy');
     }

@@ -14461,6 +14461,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         ground: this.currentMap.terrain[this.currentTile.y]?.[this.currentTile.x],
         stoodMs: this.setOffAfterMs,
         hunted: this.hunterStepsAfter() !== null,
+        riding: this.riding,
         last: heard !== null,
       });
       this.setOffAfterMs = 0;
