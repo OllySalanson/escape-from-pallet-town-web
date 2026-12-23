@@ -2,7 +2,7 @@
 // of it in the picture before the player is let go (`whereToSeeIt` in
 // `src/game/base/harbourCloud.ts`)?
 //
-//   node tools/playtest/cameHome.mjs <pixels build url> <out dir> [--phone=portrait|small|desktop] [--missions=1,2,...] [--clip=2] [--before]
+//   node tools/playtest/cameHome.mjs <pixels build url> <out dir> [--phone=portrait|small|laptop] [--missions=1,2,...] [--clip=2] [--reward] [--before]
 //
 // For each mission a save with its thing home is come back to with CONTINUE.
 // OAK's walk and every box on it are played, the film of the piece coming home
@@ -11,6 +11,8 @@
 // how long, and keeps a picture of the harbour as the film ends (`-a`), with the
 // place a moment into its sparkle (`-b`), and given back (`-c`).
 // `--clip` keeps every frame of those missions as well, in a folder each.
+// `--reward` keeps the line that says what whoever wanted the thing gave for it
+// (`-paid`), which is said on OAK's walk before the piece comes home, and prints it.
 // Fails on a place that is never all in the picture, or a camera that does not
 // come back; `--before` is an older build, looked at and not judged.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -23,7 +25,7 @@ const args = process.argv.slice(2);
 const option = (name) => args.find((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3);
 const list = (name) => option(name)?.split(',').map(Number);
 const [url, out] = args.filter((arg) => !arg.startsWith('--'));
-const device = DEVICES[option('phone') ?? 'portrait'];
+const device = option('phone') === 'laptop' ? { ...DEVICES.desktop, height: 720 } : DEVICES[option('phone') ?? 'portrait'];
 if (!url || !out || !device) {
   console.error('usage: cameHome.mjs <pixels build url> <out dir> [--phone=portrait|small] [--missions=1,2,...] [--clip=2] [--before]');
   process.exit(2);
@@ -56,7 +58,7 @@ try {
   };
   const shoot = async (path) => {
     // A key takes a phone out of touch play; a touch puts it back, as the phone would show it.
-    await page.evaluate(`void window.dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'touch' }))`);
+    if (device.touch) await page.evaluate(`void window.dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'touch' }))`);
     const { data } = await page.send('Page.captureScreenshot', { format: 'png' });
     writeFileSync(path, Buffer.from(data, 'base64'));
   };
@@ -101,17 +103,27 @@ try {
     await until(`${sceneIs('base')} && ${BASE}.ready && !${BASE}.leaving && Boolean(${BASE}.cloud)`, 'the harbour');
     // OAK's walk and what is said on it, until the piece is coming home.
     const filmIsOn = `${GAME}.scene.getScenes(true).some((s) => s.scene.key === 'film' && s.describeForTest().film === 'homecoming')`;
+    const name = `${String(mission).padStart(2, '0')}-${thing}`;
+    let given = null;
     for (let guard = 0; guard < 900 && !(await page.evaluate(filmIsOn)); guard += 1) {
-      if (await page.evaluate(`${BASE}.dialogBox.visible`)) await press();
+      const box = await page.evaluate(`(() => { const box = ${BASE}.dialogBox; return box.visible ? { whole: box.isCurrentMessageComplete, text: box.textObject.text.replace(/\\s+/g, ' ').trim() } : null; })()`);
+      if (args.includes('--reward') && given === null && box?.text.startsWith('You received')) {
+        if (box.whole) {
+          given = box.text;
+          await step(600);
+          await shoot(join(out, `${name}-paid.png`));
+          console.log(`${name}: ${given}`);
+        } else await step(100);
+      } else if (box) await press();
       else await step(100);
     }
+    if (args.includes('--reward') && given === null) failures.push(`${name}: nobody said what they gave`);
     await until(`${GAME}.scene.getScene('film').describeForTest().skippable === true`, `the film of ${thing}`);
     await press('KeyQ');
     await until(`!${sceneIs('film')} && ${BASE}.scene.isActive()`, 'the harbour after it', 60);
 
     const [x, y, width, height] = STANDS[mission - 1].map((tiles) => tiles * TILE);
     const look = () => page.evaluate(`(() => { const b = ${BASE}; const v = b.cameras.main.worldView; const across = Math.min(${x + width}, v.right) - Math.max(${x}, v.x); const down = Math.min(${y + height}, v.bottom) - Math.max(${y}, v.y); const film = ${sceneIs('film')}; return { film, seen: film ? 0 : Math.max(0, across) * Math.max(0, down) / ${width * height}, view: [Math.round(v.x), Math.round(v.y)], away: Boolean(b.cloudLook), sparkles: Boolean(b.cloud?.sparkle), waking: Boolean(b.cloud?.waking), player: b.player.x > v.x && b.player.x + 16 < v.right && b.player.y > v.y && b.player.y + 16 < v.bottom }; })()`);
-    const name = `${String(mission).padStart(2, '0')}-${thing}`;
     const clip = clips.includes(mission) ? join(out, name) : null;
     if (clip) mkdirSync(clip, { recursive: true });
     await shoot(join(out, `${name}-a.png`));
