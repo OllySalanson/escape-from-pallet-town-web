@@ -12,6 +12,8 @@ import { deploy, GAME, sceneIs } from './deploy.mjs';
 import { DEVICES, emulateDevice } from './phone.mjs';
 
 export const FRAME_MS = 1000 / 60;
+/** How many tiles from where it is going a walk is still drawn a frame at a time. */
+const FAR_OFF = 12;
 export const KEY = { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight' };
 export const STEP = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 
@@ -186,14 +188,27 @@ export async function planetRaid({ url, out, mission, seed, level = 5, window: s
     /** Walks there, reading and fighting whatever stops it, and calls `each` with every look on the way. Returns the last look. */
     const walkTo = async (to, { keepOff = [], near = 0, each = async () => {} } = {}) => {
       let now = await look(to, keepOff);
+      let [stoodAt, stoodFor] = ['', 0];
       for (let guard = 0; guard < 4000 && !(now.away <= near); guard += 1) {
+        // A key held through a screen opening over the raid (the map, at a shrine) is spent, and has to be let go of and pressed again.
+        const tile = now.at ? `${now.at.x},${now.at.y}` : '';
+        stoodFor = tile && tile === stoodAt ? stoodFor + 1 : 0;
+        stoodAt = tile;
+        if (stoodFor === 20) {
+          stoodFor = 0;
+          await hold(null);
+          await frames(2);
+        }
         if (now.fight) await fight(false, false);
         // Somebody else's scene may have the lane to itself for a moment.
         if (now.stuck && !now.scene) throw new Error(`there is no way to ${to.x},${to.y}`);
         if (now.box) await readOn();
         else await hold(now.fight ? null : (now.way ?? null));
-        await frames(3);
+        // A long way off there is nothing to look at yet, and drawing it is what a walk costs: the same time in one frame.
+        if (now.away > near + FAR_OFF) await page.evaluate(`${GAME}.stepFrames(1, ${FRAME_MS * 3})`);
+        else await frames(3);
         now = await look(to, keepOff);
+        if (guard % 400 === 399 && now.at) console.log(`still on the way: at ${now.at.x},${now.at.y}, ${Math.round(now.away)} tiles off, going ${now.way ?? 'nowhere'}${now.box ? ', reading' : ''}${now.scene ? ', watching' : ''}`);
         await each(now);
       }
       await hold(null);

@@ -31,6 +31,7 @@ export function catSeat(thing: GridPosition, open: (tile: GridPosition) => boole
 export class PlanetCat {
   public readonly sprite: Phaser.GameObjects.Sprite;
   private at: GridPosition;
+  private looking: Direction = 'down';
   private way: readonly GridPosition[] = [];
   private stepMs = 0;
   private walkedMs = 0;
@@ -47,6 +48,10 @@ export class PlanetCat {
 
   public get tile(): GridPosition {
     return this.at;
+  }
+
+  public get facing(): Direction {
+    return this.looking;
   }
 
   public get walking(): boolean {
@@ -151,6 +156,7 @@ export class PlanetCat {
   }
 
   private draw(at: { readonly x: number; readonly y: number }, facing: Direction, pose: 0 | 1): void {
+    this.looking = facing;
     if (this.dressed) {
       this.sprite
         .setPosition(Math.round((at.x + 0.5) * TILE_SIZE) - PLANET_GRANNY_CELL / 2, Math.round((at.y + 1) * TILE_SIZE) - PLANET_GRANNY_CELL)
