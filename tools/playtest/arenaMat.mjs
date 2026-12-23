@@ -180,10 +180,13 @@ try {
     await roll(700);
     await page.tap('Enter', 30);
     await roll(600);
-    await page.tap('ArrowRight', 30);
-    await roll(240);
+    // Past MEWTWO, who may not go, to the next of them: across they come, and with three in it is back to the mat.
+    for (const wait of [200, 360]) {
+      await page.tap('ArrowRight', 30);
+      await roll(wait);
+    }
     await page.tap('Enter', 30);
-    await roll(1500);
+    await roll(2600);
     check(shots > 120, 'it was filmed', `${shots} pictures`);
   } else {
     await open();
