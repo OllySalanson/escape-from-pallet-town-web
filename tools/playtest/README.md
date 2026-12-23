@@ -1430,6 +1430,9 @@ same two players at the pit's edge (`samAndJo.mjs`).
 [--sam=portrait|small]` puts SAM in free roam and JO on THE BOLTHOLE KEY in one
 room, and fails unless SAM's pit opens on JO's light, with JO's name by it, and
 they come down side by side.
+`friendWords.mjs <pixels test-mode build url> <out dir> [--jo=portrait|small]`
+has SAM say OVER HERE! and JO answer with SAY and the big OK, and fails unless
+everything of SAM's on JO's phone is as big as the clock.
 
 `friendGoes.mjs <pixels test-mode build url> <out dir> [--jo=portrait|small]
 [--ends=home|lost]` puts JO's phone to sleep beside SAM and wakes it, and then ends
