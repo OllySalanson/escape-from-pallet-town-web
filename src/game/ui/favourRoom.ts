@@ -131,7 +131,7 @@ export function favourRoomMarkup(room: FavourRoom, entries: readonly FavourEntry
     some.map((entry, index) => person(entry, places[index], entry.errand.id === looked, touch, room.unit)).join('');
   return kitRoomScreen(
     room,
-    { touch, boards: [], foot: favourFoot(entries.find(({ errand }) => errand.id === looked)) },
+    { touch, boards: [], light: room.light, foot: favourFoot(entries.find(({ errand }) => errand.id === looked)) },
     `<div class="kit-people" style="--thought:${THOUGHT};--up:${THOUGHT_UP}">${stood(asking, room.asking)}${stood(helped, room.helped)}${peopleMarkup(people, room)}</div>`,
   );
 }

@@ -18,6 +18,8 @@ export interface RoomPlace {
   readonly partner?: string | null;
   /** Their partner's number in the Pokédex, for its cry. */
   readonly partnerDex?: number;
+  /** There is a lot of white behind it - a fight's plates and its menu - so it is put further into the dark. */
+  readonly crowded?: boolean;
 }
 
 /** A scene somebody is standing in, asked by a screen that can be opened anywhere. */

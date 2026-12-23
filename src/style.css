@@ -9789,6 +9789,9 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
 .menu-overlay.pixel-ui.is-kit.settings-room {
   background: rgb(16 12 18 / 66%);
 }
+.menu-overlay.pixel-ui.is-kit.settings-room.is-crowded {
+  background: rgb(16 12 18 / 88%);
+}
 .menu-overlay.pixel-ui.is-kit.settings-room:has(.kit-room.is-touch) {
   overflow: hidden;
   background: #100c12;
