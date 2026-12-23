@@ -10236,13 +10236,13 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   gap: calc(var(--u) * 3);
   height: calc(var(--u) * 10);
   margin: 0 calc(var(--u) * -3);
-  padding: 0 calc(var(--u) * 3);
+  padding: 0 calc(var(--u) * 2);
   line-height: calc(var(--u) * 10);
   counter-increment: place;
 }
 .pixel-ui .kit-room .console-sheet li::before {
   content: counter(place);
-  width: calc(var(--u) * 10);
+  width: calc(var(--u) * 8);
   text-align: right;
   color: #8a8272;
 }
