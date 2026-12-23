@@ -21,12 +21,14 @@ interface One {
 export class TheOtherTwo {
   private readonly two: One[];
   private readonly oaks: { readonly who: StarterSpeciesId; readonly to: Point } | null;
+  private readonly still: boolean;
   private ms = 0;
   private cheeredAt: number | null = null;
 
   /** `oaks` is the one nobody wants, and where OAK's hands are. */
-  public constructor(scene: Phaser.Scene, who: readonly StarterSpeciesId[], oaks: { readonly who: StarterSpeciesId; readonly to: Point } | null) {
+  public constructor(scene: Phaser.Scene, who: readonly StarterSpeciesId[], oaks: { readonly who: StarterSpeciesId; readonly to: Point } | null, still: boolean) {
     this.oaks = oaks;
+    this.still = still;
     this.two = who.filter(isFollowerSpecies).map((each) => {
       const tile = ballTile(each);
       return {
@@ -67,7 +69,7 @@ export class TheOtherTwo {
   private draw(): boolean {
     let anybody = false;
     for (const { picture, stands, goes } of this.two) {
-      const now = otherAt(this.ms, this.cheeredAt, goes?.atMs ?? null);
+      const now = otherAt(this.ms, this.cheeredAt, goes?.atMs ?? null, this.still);
       picture.setVisible(now !== null);
       if (!now) {
         continue;

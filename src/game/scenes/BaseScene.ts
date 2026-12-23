@@ -14719,11 +14719,9 @@ export class BaseScene extends Phaser.Scene {
   private sendOutPartner(starter: StarterSpeciesId, then: () => void): void {
     const due = this.partnerChosen;
     this.partnerChosen = null;
-    if (!this.still) {
-      const [left] = ballsLeftFor(starter);
-      const hands = { x: OAK_AT_THE_RAIL.x * TILE_SIZE + TILE_SIZE / 2, y: (OAK_AT_THE_RAIL.y + 1) * TILE_SIZE - 4 };
-      this.otherTwo = new TheOtherTwo(this, [rivalStarterFor(starter), left], { who: left, to: hands });
-    }
+    const [left] = ballsLeftFor(starter);
+    const hands = { x: OAK_AT_THE_RAIL.x * TILE_SIZE + TILE_SIZE / 2, y: (OAK_AT_THE_RAIL.y + 1) * TILE_SIZE - 4 };
+    this.otherTwo = new TheOtherTwo(this, [rivalStarterFor(starter), left], { who: left, to: hands }, this.still);
     const partner = partnerOf(this.savedGame.stash);
     if (due?.out && partner && this.partnerLeapsUp(starter, due)) {
       this.sendOut = { elapsedMs: 0, then };

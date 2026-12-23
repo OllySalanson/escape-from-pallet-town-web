@@ -24,4 +24,11 @@ describe('one of the two that were not chosen', () => {
     expect(going.at(-1)).toMatchObject({ lit: true });
     expect(otherAt(5000 + GOES_MS, 4000, 5000)).toBeNull();
   });
+
+  it('stands there and looks on for somebody who has asked for less motion, and is gone at once', () => {
+    for (const ms of [0, 400, 2100, 60000]) {
+      expect(otherAt(ms, 2000, null, true)).toEqual({ along: 0, lift: 0, lit: false, pose: 0 });
+    }
+    expect(otherAt(5000, 4000, 5000, true)).toBeNull();
+  });
 });

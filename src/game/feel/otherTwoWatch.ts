@@ -31,8 +31,11 @@ export interface OtherNow {
   readonly pose: 0 | 1;
 }
 
-/** One of them, `ms` after YES; `cheeredAt` is when the partner landed and `wentAt` when it was called over, if they have been. Null once it is in its ball. */
-export function otherAt(ms: number, cheeredAt: number | null, wentAt: number | null): OtherNow | null {
+/** One of them, `ms` after YES; `cheeredAt` is when the partner landed and `wentAt` when it was called over, if they have been. Null once it is in its ball. `still` is for somebody who has asked for less motion: it stands there and looks on, and is gone when it is called. */
+export function otherAt(ms: number, cheeredAt: number | null, wentAt: number | null, still = false): OtherNow | null {
+  if (still) {
+    return wentAt === null ? { along: 0, lift: 0, lit: false, pose: 0 } : null;
+  }
   if (wentAt !== null) {
     const share = (ms - wentAt) / GOES_MS;
     return share >= 1 ? null : { along: share, lift: Math.round(Math.sin(share * Math.PI) * GOES_HIGH), lit: ms - wentAt > GOES_MS - WHITE_AGAIN_MS, pose: 1 };
