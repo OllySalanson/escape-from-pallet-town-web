@@ -3,7 +3,7 @@ import type { PokemonBase } from '../pokemon/PokemonBase';
 import { EVOLUTIONS } from '../pokemon/evolution';
 import { getSpeciesById } from '../pokemon/species';
 import { outOnRaidLine } from '../run/raidInFlight';
-import type { Stash } from '../stash/Stash';
+import type { Stash, StashedPokemon } from '../stash/Stash';
 import { withArticle } from '../ui/article';
 
 /**
@@ -118,8 +118,6 @@ export function tradeRefusal(
   const deal = tradeDealFor(stored.pokemon.base.id, tradesMade);
   if (!deal) {
     const done = IN_GAME_TRADES.find((trade) => trade.wants === stored.pokemon.base.id);
-    // His own words, under HE SAYS: "He has no trade for a PIDGEY" was the card
-    // reporting him in the third person (the first-missions hunt, 6 Dec 2026).
     return done ? `I've had my ${stored.pokemon.base.name.toUpperCase()} from you already!` : `I've no trade for a ${stored.pokemon.base.name.toUpperCase()}.`;
   }
   if (deal.kind === 'swap' && stash.partnerId() === pokemonId) {
@@ -129,9 +127,9 @@ export function tradeRefusal(
 }
 
 /**
- * What he says on the lawn before the list opens: FireRed's own trade line
+ * What he says on the lawn before his mat is up: FireRed's own trade line
  * (`Trade_Text_LookingForMonWannaTradeForMon`) for the first trade he still
- * has, the list for the rest, and the trade and back.
+ * has, how many more there are, and the trade and back.
  */
 export function traderLines(tradesMade: readonly string[]): readonly string[] {
   const open = IN_GAME_TRADES.filter((trade) => !tradesMade.includes(trade.id));
@@ -141,7 +139,7 @@ export function traderLines(tradesMade: readonly string[]): readonly string[] {
     ...(first
       ? [
           `I'm looking for the POKéMON ${name(first.wants)}! Wanna trade one for my ${name(first.gives)}?`,
-          ...(open.length > 1 ? [`I'm after ${open.length - 1} more besides. My list says what for.`] : []),
+          ...(open.length > 1 ? [`I'm after ${open.length - 1} more besides.`] : []),
         ]
       : // Said as he says the rest ("I'm looking for", "I'm after"): "I have
         // made every trade I came here to make. Thanks, you are a pal!" was the
@@ -151,20 +149,55 @@ export function traderLines(tradesMade: readonly string[]): readonly string[] {
   ];
 }
 
-/** The row's help line: what the trade would do, before it is asked. */
-export function tradeHelp(name: string, deal: TradeDeal): string {
-  const was = name.toUpperCase();
-  return deal.kind === 'swap'
-    ? `Trade ${was} for his ${deal.gives.name.toUpperCase()}, ${deal.trade.nickname}, at ${was}'s level. ${was} stays with him.`
-    : `Trade ${was} over to his game and straight back: it evolves into ${deal.into.name.toUpperCase()} on the way.`;
+/** Somebody sat on THE TRADER's mat (`ui/tradingMat.ts`). */
+export interface MatSeat {
+  readonly id: string;
+  /**
+   * One of his nine, for a kind he is after; one of the four that evolve on the
+   * way to his game and back; or the one you gave him, which is his now and sits
+   * where the one you had for it sat.
+   */
+  readonly kind: 'swap' | 'and-back' | 'settled';
+  readonly sits: PokemonBase;
+  /** What he calls his. */
+  readonly nickname: string;
+  /** The kind it takes. */
+  readonly wants: PokemonBase;
+  /** Yours of that kind, the first he would be shown first. */
+  readonly yours: readonly StashedPokemon[];
 }
 
-/** The question a trade asks before it is made, because a trade of his is for good. */
-export function tradeQuestion(name: string, deal: TradeDeal): string {
-  const was = name.toUpperCase();
-  return deal.kind === 'swap'
-    ? `Trade ${was} for ${deal.trade.nickname} the ${deal.gives.name.toUpperCase()}? ${was} will not come back.`
-    : `Send ${was} over and back? It comes home ${withArticle(deal.into.name.toUpperCase())}.`;
+/** Yours of a kind, as they would be shown him: one that may go before your partner, a plain one before a rare one, and the highest of them first. */
+function shownHim(stash: Stash, speciesId: string, stays: (id: string) => boolean): readonly StashedPokemon[] {
+  const last = ({ id, pokemon }: StashedPokemon): number => (stays(id) ? 2 : 0) + (pokemon.shiny ? 1 : 0);
+  return stash
+    .listPokemon()
+    .filter(({ pokemon }) => pokemon.base.id === speciesId)
+    .sort((one, other) => last(one) - last(other) || other.pokemon.level - one.pokemon.level);
+}
+
+/**
+ * Everybody on his mat: his nine, always in the same nine places, and after them
+ * a place for each kind at home that only a trade evolves. What he wants is read
+ * off whoever is sat there, so his list is them.
+ */
+export function matSeats(stash: Stash, away: ReadonlySet<string>, tradesMade: readonly string[]): readonly MatSeat[] {
+  const stays = (id: string): boolean => tradeRefusal(stash, id, away, tradesMade) !== undefined;
+  const his = IN_GAME_TRADES.flatMap((trade): MatSeat[] => {
+    const [wants, gives] = [getSpeciesById(trade.wants), getSpeciesById(trade.gives)];
+    if (!wants || !gives) {
+      return [];
+    }
+    return tradesMade.includes(trade.id)
+      ? [{ id: trade.id, kind: 'settled', sits: wants, nickname: trade.nickname, wants, yours: [] }]
+      : [{ id: trade.id, kind: 'swap', sits: gives, nickname: trade.nickname, wants, yours: shownHim(stash, trade.wants, stays) }];
+  });
+  const overAndBack = EVOLUTIONS.filter(({ trigger }) => trigger.kind === 'trade').flatMap((rule): MatSeat[] => {
+    const [wants, into] = [getSpeciesById(rule.from), getSpeciesById(rule.to)];
+    const yours = shownHim(stash, rule.from, stays);
+    return wants && into && yours.length > 0 ? [{ id: `back:${rule.from}`, kind: 'and-back', sits: into, nickname: into.name, wants, yours }] : [];
+  });
+  return [...his, ...overAndBack];
 }
 
 /** The Pokémon a trade of his hands back, at the level of the one that went: FireRed's own rule. */
