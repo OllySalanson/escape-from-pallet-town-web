@@ -2,7 +2,7 @@
 
 Mission 5 sends you to THE ANGLERS' STAGE for the ANGLER's TACKLE BOX, which TEAM PLANET ran off with. They have stopped to use it.
 
-They used to be towed off as soon as they saw you, and the box was left on the boards. Now they never look round. They sit in a row with their feet over the edge and the box open behind MEOWTH, so you walk up behind them and take it.
+They used to be towed off as soon as they saw you, and the box was lying in the grass a little way away. Now they never look round. They sit in a row with their feet over the edge and the box open behind MEOWTH, so you walk up behind them and take it.
 
 **Then MEOWTH wants another lure.** Its paw comes back for one, pats about where the box was, and finds your head. It stops. All three turn round, and the float goes under.
 
@@ -29,7 +29,7 @@ A test-mode build of `main` and one of this change, walked with real keys a step
     VITE_EPTW_TEST_MODE=pixels npx vite build --base=/ --outDir <build>
     node tools/playtest/planetFishing.mjs <build url> <out> --seed=5 [--way=take|tap|poke|reload] [--phone=portrait|small]
     node tools/playtest/planetFishing.mjs <main's build url> <out> --seed=5 --before [--way=tap]
-    node tools/playtest/bayShadow.mjs <build url> <out> [--phone=portrait|small]
+    node tools/playtest/bayShadow.mjs <build url> <out> [--every=200] [--phone=portrait|small]
     npx vite-node tools/film/frames.mts -- homecoming --told='{"bank":4}' --loop=20 --size=400x240 --out=<dir>
 
 `--live` lets it run at real speed. The float and the boots are drawn by `scripts/draw-planet-fishing.mjs`; the rod, the paw, the shadow and the foam are drawn as it plays.
