@@ -39,11 +39,11 @@ export const PIKACHU_CAUGHT_MS = 1_720;
 /** And that is long enough, with hearts. */
 export const PIKACHU_HOME_MS = 2_700;
 /** A key ends it from here on, and not before: he has landed, and they have seen who it is. */
-export const PIKACHU_SEEN_MS = 850;
+export const PIKACHU_SEEN_MS = 820;
 /** With less motion asked for, how long they are stood there. */
 export const PIKACHU_STILL_MS = 1_400;
 /** And with a key pressed: they are stood there through all that follows, too. */
-export const PIKACHU_STILL_SEEN_MS = 180;
+export const PIKACHU_STILL_SEEN_MS = 140;
 
 /** The view on it: close enough for him to be the biggest thing in it, on every screen, with room for the three of them. */
 export const PIKACHU_ZOOM = 3;
