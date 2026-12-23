@@ -151,4 +151,11 @@ describe('the counter', () => {
     const entries = [entry('a', 'pidgey'), entry('b', 'pidgey'), entry('c', 'rattata'), entry('d', 'mew'), entry('e', 'oddish'), entry('f', 'abra')];
     expect(openingTeam(entries, ['a', 'b', 'd', 'c', 'e', 'f'])).toEqual(['a', 'c', 'e']);
   });
+
+  it('opens on the strongest who may go where nobody was brought last time, and never on an empty mat', () => {
+    const entry = (id: string, species: string, level: number, kept: number) => ({ id, pokemon: make(species, level), box: 'Box 1', kept });
+    const entries = [entry('a', 'pidgey', 5, 0), entry('b', 'mewtwo', 70, 1), entry('c', 'rattata', 9, 2), entry('d', 'oddish', 12, 3), entry('e', 'abra', 11, 4)];
+    expect(openingTeam(entries, [])).toEqual(['d', 'e', 'c']);
+    expect(openingTeam(entries, ['b'])).toEqual(['d', 'e', 'c']);
+  });
 });

@@ -5,14 +5,24 @@ vi.mock('../audio/AudioManager', () => ({
   audioManager: new Proxy({}, { get: () => vi.fn(() => Promise.resolve()) }),
 }));
 
+import { DOJO_CLASSES } from '../arena/classes';
+import { dojoRegularsToday } from '../arena/dojoCounter';
 import { CHARMANDER, PIDGEY, Pokemon } from '../pokemon';
 import { createStartingStash } from '../stash';
 import { DojoCounterScene } from './DojoCounterScene';
 
 interface Counter {
   toggle(pokemonId: string): void;
+  startFight(): void;
+  pressedInARoom(event: { key: string }, letter: string, plain: boolean): boolean;
+  goesFirst(): void;
+  entries(): readonly { id: string; pokemon: Pokemon }[];
   team: string[];
-  rendered: (readonly string[])[];
+  picking: boolean;
+  chosen: string | undefined;
+  opponent: string | null;
+  time: { now: number; delayedCall: ReturnType<typeof vi.fn> };
+  fight: ReturnType<typeof vi.fn>;
 }
 
 /** THE BATTLE ARENA's counter over a vault holding these, with nobody chosen yet. */
@@ -22,47 +32,96 @@ function counterWith(extra: number): Counter {
     stash.addPokemon(new Pokemon(PIDGEY, 5), `pidgey-${index + 1}`);
   }
   const scene = Object.create(DojoCounterScene.prototype) as DojoCounterScene;
-  const rendered: (readonly string[])[] = [];
   Object.assign(scene as object, {
-    game_: { stash },
+    game_: { stash, raidProgress: {} },
     team: [],
-    mode: null,
+    lawn: [],
+    lawnPage: 0,
+    mode: 'class',
+    look: 'foe',
+    picking: true,
+    allChosen: false,
+    openedAt: 0,
+    cameFrom: new Map(),
+    landing: new Set(),
+    stage: {},
     now: new Date(),
-    rendered,
-    render: (prefer: readonly string[] = []) => rendered.push(prefer),
+    render: vi.fn(),
+    close: vi.fn(),
+    fight: vi.fn(),
+    time: { now: 1000, delayedCall: vi.fn((_ms: number, then: () => void) => then()) },
   });
   return scene as unknown as Counter;
 }
 
 /**
  * The overnight retest's key masher (23 Nov 2026): with one Pokémon, SPACE put
- * it on the side and took it off again for ever, and the cursor never reached
- * FIGHT. With nobody left who could join, the cursor goes to FIGHT.
+ * it on the side and took it off again for ever, and nothing ever said it was
+ * done. With nobody left who could join, the mat comes back by itself, where
+ * the next press is FIGHT.
  */
-describe('choosing a side at the BATTLE ARENA', () => {
-  it('moves the cursor to FIGHT once nobody else could join', () => {
+describe('choosing who goes at the BATTLE ARENA', () => {
+  it('is back at the mat once nobody else could join', () => {
     const counter = counterWith(0);
-    const [only] = (counter as unknown as { entries(): readonly { id: string }[] }).entries();
+    const [only] = counter.entries();
     counter.toggle(only.id);
     expect(counter.team).toEqual([only.id]);
-    expect(counter.rendered.at(-1)?.[0]).toBe('[data-fight]:not([aria-disabled])');
+    expect(counter.picking).toBe(false);
   });
 
-  it('keeps the cursor on the row while somebody else could still join', () => {
+  it('stays while somebody else could still join, and lets the same one out again', () => {
     const counter = counterWith(1);
-    const [first] = (counter as unknown as { entries(): readonly { id: string }[] }).entries();
+    const [first] = counter.entries();
     counter.toggle(first.id);
-    expect(counter.rendered.at(-1)).toEqual([`[data-member="${first.id}"]`]);
+    expect(counter.picking).toBe(true);
+    counter.toggle(first.id);
+    expect(counter.team).toEqual([]);
   });
 
   it('counts a second of the same kind as somebody who could not join', () => {
     // One of each kind: two Pidgey and a Charmander make a side of two.
     const counter = counterWith(2);
-    const entries = (counter as unknown as { entries(): readonly { id: string; pokemon: Pokemon }[] }).entries();
-    const charmander = entries.find((entry) => entry.pokemon.base.id === 'charmander')!;
-    const pidgey = entries.find((entry) => entry.pokemon.base.id === 'pidgey')!;
-    counter.toggle(charmander.id);
-    counter.toggle(pidgey.id);
-    expect(counter.rendered.at(-1)?.[0]).toBe('[data-fight]:not([aria-disabled])');
+    const id = (kind: string): string => counter.entries().find(({ pokemon }) => pokemon.base.id === kind)!.id;
+    counter.toggle(id('charmander'));
+    expect(counter.picking).toBe(true);
+    counter.toggle(id('pidgey'));
+    expect(counter.team).toHaveLength(2);
+    expect(counter.picking).toBe(false);
+  });
+
+  it('sends another of them out first', () => {
+    const counter = counterWith(1);
+    counter.team = counter.entries().map(({ id }) => id);
+    const [first, second] = counter.team;
+    counter.chosen = second;
+    counter.goesFirst();
+    expect(counter.team).toEqual([second, first]);
+  });
+});
+
+describe('FIGHT at the BATTLE ARENA', () => {
+  const ready = (): Counter => {
+    const counter = counterWith(0);
+    counter.picking = false;
+    counter.team = counter.entries().map(({ id }) => id);
+    counter.opponent = dojoRegularsToday(new Date())[0].bot.id;
+    return counter;
+  };
+
+  it('is not pressed by whoever is still hurrying the RECEPTIONIST through her words', () => {
+    const counter = ready();
+    counter.time.now = 200;
+    counter.pressedInARoom({ key: 'Enter' }, 'enter', true);
+    expect(counter.fight).not.toHaveBeenCalled();
+    counter.time.now = 1000;
+    counter.pressedInARoom({ key: 'Enter' }, 'enter', true);
+    expect(counter.fight).toHaveBeenCalledTimes(1);
+  });
+
+  it('is nothing to a BLACK BELT before three in a row', () => {
+    const counter = ready();
+    counter.opponent = DOJO_CLASSES[0].head.id;
+    counter.startFight();
+    expect(counter.fight).not.toHaveBeenCalled();
   });
 });

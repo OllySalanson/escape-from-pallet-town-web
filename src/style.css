@@ -5587,22 +5587,6 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   box-shadow: inset 0 0 0 var(--u) var(--ink-soft);
 }
 
-/* --- THE BATTLE ARENA's counter ------------------------------------------ *
-   Who to bring, from every box, over the bar that starts the bout
-   (`arena/dojoCounterView.ts`). The list scrolls inside its own frame and
-   gives up room first, so FIGHT is always on screen. */
-:where(.pixel-ui) .dojo-team-layout {
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: minmax(0, 1fr) auto;
-  height: 100%;
-}
-:where(.pixel-ui) .dojo-team-layout > .px-window:not(.confirm-bar) {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto minmax(0, 1fr);
-  min-height: 0;
-}
-
 /* --- Teaching a move from a disc ----------------------------------------- *
    The disc across the top, everybody who could read it as cards across the
    width under it, and the bar that asks before anything is spent at the foot
@@ -6508,10 +6492,10 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   box-shadow: none;
 }
 /* A panel with little in it is as tall as what it holds, its help under it,
-   and the game shows undimmed below: FAVOURS, THE BATTLE ARENA's counter and
-   KNOCK stood a few lines at the top of a column of dimmed world, their help
-   at its foot (the cynic's menu teardown, 28 Nov 2026, row 16). Never taller
-   than the window: past it, the body scrolls as any panel's does. */
+   and the game shows undimmed below: FAVOURS and KNOCK stood a few lines at
+   the top of a column of dimmed world, their help at its foot (the cynic's
+   menu teardown, 28 Nov 2026, row 16). Never taller than the window: past it,
+   the body scrolls as any panel's does. */
 .menu-overlay.pixel-ui.side-panel.is-hugging[data-layout='side'] {
   bottom: auto;
   max-height: 100%;
@@ -7256,9 +7240,8 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
 /* --- THE BATTLE ARENA in Champion Red (`arena/arenaBoldView.ts`) -------------
    The cup of the week and the daily rentals in the boutique's Big and Bold
    look (Olly's pick of 26 Nov 2026, `docs/screens/arena-bold/`): a red
-   sunburst, ink, white and gold, slanted cards and stickers. The whole screen
-   (`data-whole` on the counter's panel), under the menus' own title strip and
-   keys line. One face, Orange Kid, drawn big and leaning for the names. */
+   sunburst, ink, white and gold, slanted cards and stickers. The whole screen,
+   under the menus' own title strip and keys line. One face, Orange Kid, drawn big and leaning for the names. */
 .menu-overlay.pixel-ui .px-body.bold-arena {
   --sun: var(--red);
   --sun-dark: #b82a0a;
@@ -9447,6 +9430,126 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   }
   .pixel-ui .kit-room .mat-big {
     transition: none;
+  }
+}
+
+/* --- THE BATTLE ARENA's counter (`ui/arenaMat.ts`, `scenes/DojoCounterScene.ts`):
+   the hall's own mat, everybody you can fight today along its wall, and whoever
+   is looked at a step out from them (23 Dec 2026). The big ones are TEAM's own,
+   and so are those stood in the room where who goes is chosen. */
+.pixel-ui .kit-room :is(.arena-one, .arena-board, .arena-yours),
+.pixel-ui .kit-room :is(.arena-one, .arena-board, .arena-yours):is(:focus, :hover) {
+  background: none;
+  box-shadow: none;
+  outline: none;
+}
+.pixel-ui .kit-room .arena-figure {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: calc(var(--u) * var(--wide));
+  height: calc(var(--u) * var(--tall));
+  margin-left: calc(var(--u) * var(--wide) / -2);
+  background-image: var(--sheet);
+  background-repeat: no-repeat;
+  background-size: calc(var(--u) * var(--across)) calc(var(--u) * var(--down));
+  background-position: calc(var(--u) * var(--wide) * var(--col) * -1) calc(var(--u) * var(--tall) * var(--row) * -1);
+  image-rendering: pixelated;
+  transition: translate 0.12s steps(3, end);
+  pointer-events: none;
+}
+/* Their shadow on the boards, which goes with them. */
+.pixel-ui .kit-room .arena-one::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--u) * 2);
+  width: calc(var(--u) * 14);
+  height: calc(var(--u) * 4);
+  margin-left: calc(var(--u) * -7);
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 4' shape-rendering='crispEdges'%3E%3Cpath fill='%23281810' fill-opacity='.4' d='M3 0h8v1h-8zM0 1h14v2h-14zM3 3h8v1h-8z'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
+  transition: translate 0.12s steps(3, end);
+}
+/* The BLACK BELT, once he will have you. */
+.pixel-ui .kit-room .arena-one.is-keen > .arena-figure {
+  animation: favour-hops 1.6s steps(1, end) infinite;
+}
+.pixel-ui .kit-room .arena-one.is-looked-at {
+  z-index: 1;
+}
+.pixel-ui .kit-room .arena-one.is-looked-at > .arena-figure,
+.pixel-ui .kit-room .arena-one.is-looked-at::before {
+  translate: 0 calc(var(--u) * 11);
+  animation: none;
+}
+/* Over somebody beaten since you last lost, and in the foot, the class board's own gold square. */
+.pixel-ui .kit-room .arena-won {
+  display: block;
+  width: calc(var(--u) * 7);
+  height: calc(var(--u) * 7);
+  background: #f8d030;
+  box-shadow:
+    inset 0 0 0 var(--u) var(--kit-ink),
+    inset calc(var(--u) * -2) calc(var(--u) * -2) 0 0 #b08818;
+}
+.pixel-ui .kit-room .arena-won.is-not-yet {
+  background: #4a5266;
+  box-shadow: inset 0 0 0 var(--u) var(--kit-ink);
+}
+.pixel-ui .kit-room .arena-one > .arena-won {
+  position: absolute;
+  left: calc(50% + var(--u) * 5);
+  bottom: calc(var(--u) * 17);
+  transition: translate 0.12s steps(3, end);
+  pointer-events: none;
+}
+.pixel-ui .kit-room .arena-one.is-looked-at > .arena-won {
+  translate: 0 calc(var(--u) * 11);
+}
+.pixel-ui .kit-room .arena-run {
+  display: flex;
+  flex: none;
+  gap: calc(var(--u) * 2);
+}
+.pixel-ui .kit-room .arena-theirs {
+  left: 0;
+  top: 0;
+  z-index: 2;
+}
+.pixel-ui .kit-room .arena-yours {
+  z-index: 3;
+}
+.pixel-ui .kit-room .arena-big {
+  position: absolute;
+  pointer-events: none;
+}
+.pixel-ui .kit-flying > .arena-ball {
+  position: absolute;
+  left: calc(var(--u) * -4);
+  top: calc(var(--u) * -4);
+  width: calc(var(--u) * 7);
+  height: calc(var(--u) * 7);
+  background: 0 0 / 100% 100% no-repeat;
+  image-rendering: pixelated;
+}
+/* The light on a board looked at, and on yours. */
+.pixel-ui .kit-room .arena-board.is-looked-at,
+.pixel-ui .kit-room .arena-yours.is-looked-at {
+  --corner: linear-gradient(var(--kit-gold), var(--kit-gold));
+  background:
+    var(--corner) 0 0 / calc(var(--u) * 6) calc(var(--u) * 2),
+    var(--corner) 0 0 / calc(var(--u) * 2) calc(var(--u) * 6),
+    var(--corner) 100% 0 / calc(var(--u) * 6) calc(var(--u) * 2),
+    var(--corner) 100% 0 / calc(var(--u) * 2) calc(var(--u) * 6),
+    var(--corner) 0 100% / calc(var(--u) * 6) calc(var(--u) * 2),
+    var(--corner) 0 100% / calc(var(--u) * 2) calc(var(--u) * 6),
+    var(--corner) 100% 100% / calc(var(--u) * 6) calc(var(--u) * 2),
+    var(--corner) 100% 100% / calc(var(--u) * 2) calc(var(--u) * 6);
+  background-repeat: no-repeat;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pixel-ui .kit-room .arena-one.is-keen > .arena-figure {
+    animation: none;
   }
 }
 
