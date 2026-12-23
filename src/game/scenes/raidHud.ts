@@ -218,6 +218,8 @@ export interface FriendChipFriend {
   readonly name: string;
   /** Still getting ready at base. */
   readonly atLab: boolean;
+  /** At base because they have been down and are home again. */
+  readonly home?: boolean;
   /** Fast asleep where they stand: their page has gone quiet (`raidRoom/friendGoing.ts`). */
   readonly asleep?: boolean;
   /** Which way to go for them - straight at them, or at the door between - once they are seen. */
@@ -333,7 +335,7 @@ function friendLine(friend: FriendChipFriend): string {
     return friend.heading === null ? `${friend.name} ASLEEP` : `${friend.name} ASLEEP ${friend.heading} ${friend.distance ?? ''}`.trimEnd();
   }
   if (friend.atLab) {
-    return `${friend.name} GETTING READY`;
+    return `${friend.name} ${friend.home ? 'IS HOME' : 'GETTING READY'}`;
   }
   if (friend.ping) {
     const { heading, distance, elsewhere } = friend.ping;

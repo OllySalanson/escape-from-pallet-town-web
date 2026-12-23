@@ -4113,8 +4113,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       ...rooms.goingOn(this.currentMap.id, this.time.now, this.reducedMotion).map(({ figure }) => figure),
     ];
     const here = [
-      ...rooms.friends().map(({ id, name, place }) => ({ id, name, atLab: place === 'lab', asleep: false })),
-      ...rooms.nodding().map((friend) => ({ ...friend, atLab: false })),
+      ...rooms.friends().map(({ id, name, place }) => ({ id, name, atLab: place === 'lab', home: rooms.isHome(id), asleep: false })),
+      ...rooms.nodding().map((friend) => ({ ...friend, atLab: false, home: false })),
     ];
     const areas = this.currentMap.areas;
     const pings = rooms.talk.pings(this.time.now);
@@ -4129,6 +4129,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         return {
           name: friend.name,
           atLab: friend.atLab,
+          home: friend.home,
           asleep: friend.asleep,
           fighting: rooms.hunters.fightOf(friend.id),
           ...(pings.has(friend.id)
