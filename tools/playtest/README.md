@@ -611,9 +611,11 @@ say a thing twice. Then lays the player's own things on the porter's beat, and n
 with real pointer paths, clicks and keys at a normal and a small window, failing
 if looking at a ball writes anything, a NOT NOW takes one, the door lets a new
 game out, the save holds another Pokemon than the one chosen, or a swap card
-changes shape on any painted frame (`docs/screens/starter-balls/`), if the
-ball's picture or the player stands under the question, or if the ball faced
-does not rise over the marker on the player's head and drop back when looked away from. A driver that
+changes shape on any painted frame (`docs/screens/starter-balls/`), if
+whoever is out of their ball or the player stands under the question, if the
+ball faced is not the one that is open, or if the other two are not out to watch
+once one is chosen. `feel/moments/pickYourPartner.mjs` films it at its own speed
+(`docs/screens/pick-your-partner/`). A driver that
 is testing something else takes its partner with
 `scene.getScene('base').takeStarterForDriver(id)`, straight out into the yard,
 with the harbour's cloud gone so every door is there to walk to.
@@ -622,7 +624,7 @@ with the harbour's cloud gone so every door is there to walk to.
 films a new game's YES at the rail on stepped 60fps frames (`frames/`, every
 third frame, and `clip.gif` and `strip.png` of them) and each line Oak and BLUE
 say after it (`lines/`), failing if the frame after YES is black, the camera
-moves, the partner is not out of its ball, the first box is not along the foot,
+moves, the partner has not leapt up, the first box is not along the foot,
 the pack is not put on with the first step, or the view comes back down by more
 than a few pixels a frame (`docs/screens/partner-send-out/`). `--before` only
 films, for a build from before the send-out.
