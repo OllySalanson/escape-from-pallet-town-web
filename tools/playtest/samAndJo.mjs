@@ -30,8 +30,8 @@ export const SEEN = `(() => { const w = ${W}; if (!w?.sys.isActive() || !w.curre
       partner: drawn.heel?.sprite.visible ? tileOf(drawn.heel.sprite, 8, 8) : null,
       inView: drawn.sprite.visible && drawn.sprite.x >= view.x && drawn.sprite.y >= view.y && drawn.sprite.x + 16 <= view.right && drawn.sprite.y + 16 <= view.bottom } : null }; })()`;
 
-/** SAM and JO in one room, both standing at the pit's edge. `phone` is JO's (`phone.mjs` DEVICES). */
-export async function samAndJoAtTheRim(browser, url, phone = 'portrait') {
+/** SAM and JO in one room, both standing at the pit's edge. `phone` is JO's (`phone.mjs` DEVICES), and SAM's too where they have one. */
+export async function samAndJoAtTheRim(browser, url, phone = 'portrait', samsPhone = null) {
   const player = async (name, starter, device) => {
     const tab = await browser.openPage('about:blank', { init: `${NOON}${ownSave(name)}${nameTab(name)}` });
     await emulateDevice(tab, device);
@@ -42,6 +42,29 @@ export async function samAndJoAtTheRim(browser, url, phone = 'portrait') {
     const wait = async (ms) => {
       await step(Math.max(1, Math.ceil(ms / 100)));
       await sleep(15);
+    };
+    /** A thumb on the glass, away from everything: a phone a driver has pressed keys on is a keyboard's until it is touched. */
+    const thumb = async () => {
+      await front();
+      await tab.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 6, y: 6 }] });
+      await tab.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      await step(2);
+    };
+    /**
+     * Locked in a pocket. A page told it is always looked at is one Chrome will
+     * not freeze, and says nothing of it: the count of its own timer is what
+     * shows it slept, which \`wake\` gives back.
+     */
+    const sleepNow = async () => {
+      await tab.evaluate('window.__ticks = 0; window.__ticking = setInterval(() => { window.__ticks += 1; }, 100); true');
+      await tab.send('Emulation.setFocusEmulationEnabled', { enabled: false });
+      await tab.freeze();
+    };
+    const wake = async () => {
+      await tab.thaw();
+      const ticks = await tab.evaluate('(() => { clearInterval(window.__ticking); return window.__ticks; })()');
+      await tab.send('Emulation.setFocusEmulationEnabled', { enabled: true });
+      return ticks;
     };
     const press = async (code) => {
       await tab.keyDown(code);
@@ -86,7 +109,7 @@ export async function samAndJoAtTheRim(browser, url, phone = 'portrait') {
     await sleep(500);
     await title();
     await intoTheBase();
-    return { name, tab, front, step, wait, press, until, title, starter };
+    return { name, tab, front, step, wait, press, until, title, starter, thumb, sleepNow, wake };
   };
   const toTheBoard = async (who) => {
     await who.front();
@@ -100,7 +123,7 @@ export async function samAndJoAtTheRim(browser, url, phone = 'portrait') {
     await openHallPanel(who.tab, 'rim', { press: who.press, until: who.until, wait: who.wait });
   };
 
-  const sam = await player('SAM', 'charmander', LAPTOP);
+  const sam = await player('SAM', 'charmander', samsPhone ? DEVICES[samsPhone] : LAPTOP);
   await toTheBoard(sam);
   await sam.until(`(() => { const b = document.querySelector('[data-room-map]'); if (!b) return false; b.click(); return true; })()`, 'a map to make a room on');
   const code = await sam.until(`document.querySelector('[data-room-code]')?.textContent.trim() || null`, 'the code');
