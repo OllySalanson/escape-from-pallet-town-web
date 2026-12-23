@@ -4,8 +4,7 @@
 //   node tools/playtest/titleShots.mjs <url of a test-mode build> <out dir> [--windows=400x256,1200x768] [--frames=3] [--at=1500,4000]
 //
 // The url should carry `?testmode=pixels` (or point at a `VITE_EPTW_TEST_MODE=pixels`
-// build), because Phaser's Canvas renderer draws no tints and the title's water
-// is a tint. `--frames=N` takes N pictures of the fresh title a beat apart, so
+// build), the renderer a player's own browser uses. `--frames=N` takes N pictures of the fresh title a beat apart, so
 // the motion on it can be judged rather than assumed, and `--at=ms,..` stops
 // the loop, winds the title's own clock back to nought and steps it to each of
 // those moments, so a shine or a chase can be photographed exactly where it is. One browser per

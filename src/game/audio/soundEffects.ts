@@ -1050,6 +1050,29 @@ export const SOUND_EFFECTS = {
       ...[0.34, 0.47, 0.63, 0.82, 1.04].map((at, bit) => noise(4600 + bit * 200, 0.03, 0.035 - bit * 0.004, at)),
     ],
   },
+  lanceLower: {
+    channel: 'hunter',
+    moment: "LANCE's dragon has seen that blow, and comes lower: one slow beat of its wings, a long way up",
+    tones: [held(sweep(noise(1300, 0.26, 0.06, 0.05), 380)), tri(147, 0.18, 0.05, 0.1), held(sweep(noise(700, 0.4, 0.035, 0.34), 260))],
+  },
+  lanceOver: {
+    channel: 'hunter',
+    moment: "LANCE's dragon is right over the field, and stays: two beats, and the second is nearer",
+    tones: [0, 0.4].flatMap((at, nearer) => [
+      held(sweep(noise(1500 + nearer * 400, 0.24, 0.07 + nearer * 0.02, at + 0.04), 420)), tri(130 - nearer * 20, 0.2, 0.05 + nearer * 0.02, at + 0.08),
+    ]),
+  },
+  lanceTurns: {
+    channel: 'hunter',
+    ducksMusic: true,
+    moment: 'The last blow: the dragon comes down over everything, the wind takes his cape, and LANCE turns round',
+    tones: [
+      held(sweep(noise(400, 0.3, 0.06), 2600)), held(sweep(noise(2600, 0.7, 0.07, 0.3), 320)), tri(98, 0.4, 0.06, 0.3),
+      // The cape, cracking in it.
+      ...[0.34, 0.46, 0.6].map((at, crack) => noise(3400 - crack * 400, 0.022, 0.04 - crack * 0.01, at)),
+      sweep(tri(392, 0.34, 0.05, 0.62), 587), sweep(sq(392, 0.3, 0.014, 0.62), 587),
+    ],
+  },
   lanceNear: {
     channel: 'hunter',
     ducksMusic: true,

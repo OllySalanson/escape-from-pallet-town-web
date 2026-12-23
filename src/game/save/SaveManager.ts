@@ -3744,6 +3744,11 @@ export function raidsDeployed(progress: RaidProgress): number {
   return Object.values(progress.raidRecord ?? {}).reduce((total, record) => total + record.deployed, 0);
 }
 
+/** Whether a ride has ever taken this save home from a raid. */
+export function riddenHome(progress: Pick<RaidProgress, 'raidRecord'> | undefined): boolean {
+  return Object.values(progress?.raidRecord ?? {}).some(({ extracted }) => extracted > 0);
+}
+
 /**
  * The rail's known Pokemon with `pokemonIds` added (`RaidProgress.benchKnown`).
  * A save from before it knew every Pokemon it held, so the first write starts

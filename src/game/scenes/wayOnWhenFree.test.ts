@@ -104,6 +104,14 @@ describe('the way mark while the player is free in the yard', () => {
     expect(ahead(way!.spot, way!.face)).toEqual(parcel.shore);
   });
 
+  // Sent off after him from THE BOLTHOLE's door with their feet their own (the judge of the first ten minutes, 22 Dec 2026).
+  it('stands there from the moment Oak sets off for it, and does not move as he gets there', () => {
+    const there = inTheYard(parcel, 2).scene.theWayOnWhenFree();
+    const { scene } = inTheYard(parcel, 2);
+    Object.assign(scene as object, { shoreKeeper: null, oakGoingHome: { mission: parcel } });
+    expect(scene.theWayOnWhenFree()).toEqual(there);
+  });
+
   // Both new players on phones, 22 Dec 2026: one raid lost, MISSION 3 given,
   // and the arrow gone - and MISSION 4's as well.
   it('once it is said, goes back to THE RAID ARENA door for each of the first six missions, however many raids were lost', () => {

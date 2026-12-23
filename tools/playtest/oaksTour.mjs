@@ -48,13 +48,10 @@
 // walks them to THE RAID ARENA and up its hall to the telescope, which swings
 // to the first gym by itself (`src/game/base/firstGym.ts`).
 //
-// --run, from --mission=3 on: ESC on the walk out. The two of them run, and
-// everything else is as it was: nobody is got round. Fails if they do not run it.
-//
 // --reload, from --mission=3 on: out in the yard with Oak on the short walk,
 // the page is reloaded and CONTINUE pressed, as a save taken mid-walk is come
 // back to. Oak is right beside the player, says his line again and walks them
-// on, ESC still theirs (Olly, 22 Dec 2026: "oak can go beside the player on
+// on (Olly, 22 Dec 2026: "oak can go beside the player on
 // continue"; after mission 9 the READER once stood at the cloud's edge with no
 // mark, and Oak's walk was gone).
 //
@@ -83,7 +80,7 @@
 // Every line said is printed, a picture is taken of each, and eight of them
 // are laid side by side as a strip. Fails on any line out of order.
 //
-//   node tools/playtest/oaksTour.mjs <test-mode build url> <out dir> --mission=1..14 [--told=N] [--run | --reload] [--names | --name=ASH] [--live] [--port=N [--tab=ID]] [--phone=portrait [--dpr=1] | --window=WxH] [--before]
+//   node tools/playtest/oaksTour.mjs <test-mode build url> <out dir> --mission=1..14 [--told=N] [--reload] [--names | --name=ASH] [--live] [--port=N [--tab=ID]] [--phone=portrait [--dpr=1] | --window=WxH] [--before]
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -108,7 +105,6 @@ if (tab && !port) throw new Error('--tab carries on in a tab of the browser on -
 const mission = Number(option('mission') ?? '1');
 // A build from before the tour went on: photograph what it does, and check nothing.
 const before = args.includes('--before');
-const run = args.includes('--run');
 // His four goodbyes, one further on at every mission from the third (`OAK_GOODBYES`).
 const oakIsOff = [
   /^OAK: "I'm off back to my lab\. Well done!"$/,
@@ -123,15 +119,15 @@ const live = args.includes('--live');
 if (live && typedName !== undefined) throw new Error('--name is never given on the live project (--live): it would stand the driven player in everybody\'s harbour');
 const names = args.includes('--names') || typedName !== undefined || live;
 // --told=N: the save has heard N lines of Oak's tale, as the missions before
-// this one's walks told it (a mission 1 tour hears four): the tale goes on from there.
+// this one's walks told it: the tale goes on from there.
 const toldBefore = Number(option('told') ?? '0');
 const LADDER = MISSION_LADDER;
 // From the fourth mission to the last but one nobody is walked: whoever it is waits at the rail (`src/game/base/railMeeting.ts`).
 if (!before && mission > 3 && mission < LADDER.length) {
   throw new Error(`mission ${mission} is met at the rail: wayHome.mjs --missions=${mission} --to-the-edge plays it, and --before here plays the walk of a build from before 22 Dec 2026`);
 }
-if (!base || !outDir || !(mission >= 1 && mission <= LADDER.length) || ((run || reloadMidWalk) && mission < 3) || (run && reloadMidWalk)) {
-  throw new Error('usage: oaksTour.mjs <test-mode build url> <out dir> --mission=1..14 [--told=N] [--run | --reload] [--names | --name=ASH] [--live] [--port=N] [--phone=portrait [--dpr=1]]');
+if (!base || !outDir || !(mission >= 1 && mission <= LADDER.length) || (reloadMidWalk && mission < 3)) {
+  throw new Error('usage: oaksTour.mjs <test-mode build url> <out dir> --mission=1..14 [--told=N] [--reload] [--names | --name=ASH] [--live] [--port=N] [--phone=portrait [--dpr=1]]');
 }
 mkdirSync(outDir, { recursive: true });
 const url = new URL(base);
@@ -332,7 +328,7 @@ try {
       stamp: Boolean(b.missionStamp), door: Boolean(b.boltholeDoor), oakWaits: Boolean(b.oakAtTheHouseDoor), naming: Boolean(b.namePrompt),
       keeper: b.shoreKeeper ? { id: b.shoreKeeper.mission.errand.id, at: b.shoreKeeper.mission.shore, shown: b.shoreKeeper.sprite.visible } : null,
       way: b.yardWayMark ? { x: b.yardWayMark.spot.x, y: b.yardWayMark.spot.y } : null,
-      spot: e?.spot ?? null, short: e?.short ?? null, tale: b.tale?.teller?.line ?? null,
+      spot: e?.spot ?? null, tale: b.tale?.teller?.line ?? null,
       offBeat: [...(b.offTheirBeat ?? [])],
       cheer: b.cheer?.describeForTest() ?? null,
       hallWalk: b.hallWalk ? { leg: b.hallWalk.leg, oak: b.hallWalk.oak.tile } : null,
@@ -628,13 +624,10 @@ try {
         const tray = await page.evaluate(`[...document.querySelectorAll('.tp-chip:not(.is-spare)')].map((c) => (c.classList.contains('is-inert') ? \`(\${c.textContent})\` : c.textContent))`);
         check(tray.length > 0 && tray.every((label) => label === 'LOOK' || label.startsWith('(')), `the pad offers only LOOK while Oak walks the player (${tray.join(', ')})`);
       }
-      if (run) {
-        await wait(1200);
-        await shot('run-named', true);
-        await press('Escape');
-        const ran = await page.evaluate(`(() => { const b = ${BASE}; return { running: b.escort?.running === true, oak: b.walkers.some((w) => !w.gone) }; })()`);
-        check(ran.running && ran.oak, `ESC has the two of them run, and Oak goes nowhere without them (${JSON.stringify(ran)})`);
-        continue;
+      // To JOY the first time at a walk, and every walk after it at a run (`escortPaceMs`).
+      if (!before) {
+        const pace = await page.evaluate(`${BASE}.walkers.find((w) => w.leads)?.stepMs ?? null`);
+        check(pace === null || pace === (mission === 1 ? 150 : 75), `Oak goes at a ${mission === 1 ? 'walk' : 'run'} (${pace}ms a tile)`);
       }
       // A save come back to mid-walk: reloaded, and CONTINUE on the title.
       if (reloadMidWalk && !reloaded) {
@@ -716,7 +709,7 @@ try {
   // ribbon comes down.
   const atTheLab = [];
   if (!before && mission === 2) {
-    await until(`${BASE}.walkers.length === 0 && !${BASE}.escort && !${BASE}.cloudLook`, "Oak at his lab's cloud");
+    await until(`${BASE}.walkers.length === 0 && !${BASE}.escort`, "Oak at his lab's cloud");
     await wait(600);
     await shot('oak-at-his-lab-with-the-parcel', true);
     const spot = await page.evaluate(`(() => { const b = ${BASE}; return ${BESIDE_THE_KEEPER}; })()`);
@@ -782,9 +775,8 @@ try {
     check(taleHeard.every((line, index) => index === 0 || ARENA_TALE.indexOf(line) === ARENA_TALE.indexOf(taleHeard[index - 1]) + 1), 'the tale was told in its order');
     check(taleHeard.length === 0 || ARENA_TALE.indexOf(taleHeard[0]) === taleFrom, 'the tale took up where the last walk left it');
     check(told === taleFrom + taleHeard.length, `the save has heard every line said and no other (${told})`);
-    // The first mission's four walks tell the why; every later walk of his goes on with it until it is told.
-    if (taleFrom < ARENA_TALE.length && !run) check(taleHeard.length >= (mission === 1 ? 4 : 1), `Oak told some of his tale on the way (${taleHeard.length} lines)`);
-    if (mission === 1) check(taleHeard.at(-1) === ARENA_TALE[3], `up the hall to the rail, he says why they jump (${JSON.stringify(taleHeard.at(-1))})`);
+    // The walk to JOY, and the longer runs after it: a short run has no time for a line.
+    if (mission === 1 && taleFrom === 0) check(taleHeard.length >= 2, `Oak told some of his tale on the way (${taleHeard.length} lines)`);
     check(stops.filter((stop) => stop.oak).length === 0, `walked straight to the floor arrow, never stopped short against Oak (${JSON.stringify(stops)})`);
     check(arrowsHidden.length === 0, `the floor arrow was never under a thought bubble (${JSON.stringify(arrowsHidden)})`);
     // Oak leads, a step ahead: ahead of them most of the way, and never more
@@ -804,7 +796,7 @@ try {
   if (reloadMidWalk) {
     check(reloaded?.liftedAfter === reloaded?.liftedBefore, `the reload lifted no cloud: the walk is still owed (${reloaded?.liftedBefore} then ${reloaded?.liftedAfter})`);
     const beside = reloaded?.oak ? Math.abs(reloaded.oak.tile.x - reloaded.tile.x) + Math.abs(reloaded.oak.tile.y - reloaded.tile.y) : Infinity;
-    check(beside <= 2 && reloaded.short === true, `back from the reload, Oak is beside them, and ESC still lets them go (${beside} steps off, short ${reloaded?.short})`);
+    check(beside <= 2, `back from the reload, Oak is beside them (${beside} steps off)`);
     check(/^OAK: /.test(reloaded?.line ?? ''), `and says where they are off to (${JSON.stringify(reloaded?.line)})`);
   }
   const progress = (await saved()).raidProgress;
