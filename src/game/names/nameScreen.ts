@@ -1,13 +1,12 @@
 /**
- * FireRed's YOUR NAME? screen, where a player chooses the name that is theirs
- * alone in Pallet Town (`names/nameService.ts`): in the hall as the crowd cheers
- * them home, and at CONTINUE for a player who has none yet - LATER is good for
- * three missions at both (`names/nameDue.ts`) - or whose name turned out to be
- * somebody else's. THE BOLTHOLE
- * never asks: it carries the name once there is one (`home/houseName.ts`).
+ * FireRed's YOUR NAME?, where a player chooses the name that is theirs alone in
+ * Pallet Town (`names/nameService.ts`): the few words said while it goes up over
+ * their own front door (`ui/NamePlateOverlay.ts`, `feel/nameGoesUp.ts`), and the
+ * page it is asked on where there is no door - at CONTINUE for a name that
+ * turned out to be somebody else's, and at the board for raiding with a friend.
  *
  * Phaser-free, so the words and the markup are tested without a browser; the
- * DOM half is `ui/PlayerNameOverlay.ts`.
+ * DOM halves are in `ui/`.
  */
 import { NAME_CHARACTERS_WORDS, PLAYER_NAME_MAX_LENGTH, type PlayerNameCheck } from '../console/playerName';
 import { escapeAttribute, pixelCommitBar, pixelScreen, pixelWindow } from '../ui/pixelUi';
@@ -17,7 +16,7 @@ import type { NameCheck, NameClaim } from './nameService';
 export const YOUR_NAME_TITLE = 'YOUR NAME?';
 
 /** Where the name is being asked. */
-export type NameScreenWhere = 'first-raid' | 'continue' | 'home' | 'friend';
+export type NameScreenWhere = 'continue' | 'friend';
 
 interface NameScreenWords {
   readonly place: string;
@@ -32,22 +31,6 @@ interface NameScreenWords {
 const SEEN_AND_YOURS = 'Everybody who plays sees it, and nobody else can have it.';
 
 const WORDS: Readonly<Record<NameScreenWhere, NameScreenWords>> = {
-  'first-raid': {
-    place: 'THE RAID ARENA',
-    lead: `The stands want a name to shout! ${SEEN_AND_YOURS}`,
-    bar: 'One name each',
-    hints: 'TYPE your name · ENTER OK · ESC later',
-    away: { label: 'Later', help: 'Play on without a name. You are asked again in a while.' },
-  },
-  // From the sign by THE BOLTHOLE's door, the one place in the yard a name is
-  // asked for (`BaseScene.readKnockSign`).
-  home: {
-    place: 'THE BOLTHOLE',
-    lead: `For your door. ${SEEN_AND_YOURS}`,
-    bar: 'One name each',
-    hints: 'TYPE your name · ENTER OK · ESC later',
-    away: { label: 'Later', help: 'Play on without a name; the sign asks again.' },
-  },
   // THE RAID ARENA's board for raiding with a friend, who has only a name to
   // know you by (`BaseScene.askAtTheFriendBoard`).
   friend: {
@@ -59,13 +42,10 @@ const WORDS: Readonly<Record<NameScreenWhere, NameScreenWords>> = {
   },
   continue: {
     place: 'PALLET TOWN',
-    // Asked of a new player at their first CONTINUE as much as of one from
-    // before names: "names have started again" meant nothing to the first
-    // (the cynic's row 23), and a name lost to somebody else has its own lead.
     lead: `Pick a name! ${SEEN_AND_YOURS}`,
     bar: 'One name each',
     hints: 'TYPE your name · ENTER OK · ESC later',
-    away: { label: 'Later', help: 'Play now without a name. You are asked again in a while.' },
+    away: { label: 'Later', help: 'Play now without a name. The plate on your own front door waits for one.' },
   },
 };
 
@@ -153,4 +133,29 @@ export function nameScreenMarkup(view: NameScreenView): string {
     tag: 'div',
   })}${bar}</main>`;
   return pixelScreen({ title: 'Your name', place: words.place, body, hints: words.hints });
+}
+
+/** Under YOUR NAME? on the plate, until there is something to say of what is typed. */
+export const PLATE_LINE = 'Everyone sees it.';
+
+/**
+ * The same, once there is. A name nobody else has needs nothing said of it: the
+ * letters are up, and stay as they are.
+ */
+export function plateLine(why: Extract<PlayerNameCheck, { ok: false }>['problem'] | Exclude<NameClaim, 'claimed'>): string {
+  return { empty: 'Type your name.', unkind: 'Not that one.', refused: 'Not that one.', taken: 'Taken!', offline: 'No answer yet.' }[why];
+}
+
+/**
+ * All there is over the harbour while a name goes up on the plate: two buttons
+ * a thumb can press, and a line to type in that is not seen, because it is seen
+ * on the plate. It lies over the plate, so a phone that brings what is being
+ * typed in into view brings the plate into view.
+ */
+export function namePlateMarkup(value: string): string {
+  return `<form class="naming-on-the-plate" data-name-form><input class="plate-line" data-name-field name="name" type="text" value="${escapeAttribute(
+    value,
+  )}" maxlength="${PLAYER_NAME_MAX_LENGTH}" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-label="Your name: ${escapeAttribute(
+    NAME_CHARACTERS_WORDS,
+  )}" /><div class="px-window plate-box" data-plate-box><div class="plate-asks"><strong>${YOUR_NAME_TITLE}</strong><span data-name-line aria-live="polite">${PLATE_LINE}</span></div><div class="plate-answers"><button type="button" class="px-window px-button" data-name-away>LATER</button><button type="submit" class="px-window px-button is-primary" data-name-ok>OK</button></div></div></form>`;
 }

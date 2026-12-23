@@ -457,8 +457,9 @@ export interface RaidProgress {
   readonly arenaTaleTold?: number;
   /**
    * How many missions were home when the player last said LATER to YOUR NAME?
-   * (`../names/nameDue`), so it is not asked again on every trip home. Absent
-   * on a save that has never said it, which may be asked.
+   * (`../names/nameDue`), after which it is only ever asked of somebody who
+   * presses the plate over their own door. Absent on a save that has never said
+   * it, which is asked once.
    */
   readonly nameLaterAt?: number;
   /**

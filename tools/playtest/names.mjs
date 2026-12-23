@@ -4,11 +4,12 @@
 //
 //   node tools/playtest/names.mjs <url> <out dir> [--window=1200x768] [--port=CDP port]
 //
-// NEW GAME asks nothing, and the first CONTINUE asks YOUR NAME? (the hall asks as a first
-// raid comes home, which needs a raid). "ash" is typed, the line under
-// it says it is taken, and OK is refused; MISTY is free and is kept. CONTINUE
-// does not ask again. A player with no name is asked at CONTINUE, and can put
-// it off. MAKE A MAP starts a map with one of the world's names, and REROLL
+// NEW GAME asks nothing, and CONTINUE asks nobody with no name (a new player is
+// asked at their own front door: `namePlate.mjs`). A device whose name, ASH,
+// turned out to be somebody else's is asked YOUR NAME? at CONTINUE: "ash" is
+// still said to be taken, and OK is refused; MISTY is free and is kept. CONTINUE
+// does not ask again, and LATER goes in without a name. MAKE A MAP starts a map
+// with one of the world's names, and REROLL
 // draws another. It fails loudly - a thrown error - when any of that does not
 // happen, and photographs the screens on the way.
 import { mkdirSync } from 'node:fs';
@@ -57,7 +58,7 @@ try {
   };
   const clearField = () => page.evaluate(`(() => { const f = document.querySelector('[data-name-field]'); f.value = ''; f.dispatchEvent(new Event('input')); f.focus(); })()`);
 
-  // NEW GAME: nobody is stopped to be asked. The first CONTINUE asks.
+  // NEW GAME: nobody is stopped to be asked, nor at the first CONTINUE.
   await page.waitFor(sceneIs('title'));
   // From nothing: a browser it attached to keeps the last run's save, and
   // SPACE on the title was CONTINUE rather than NEW GAME.
@@ -77,14 +78,23 @@ try {
   await page.send('Page.navigate', { url: address });
   await page.waitFor(sceneIs('title'));
   await press('Space');
-  await until('YOUR NAME? at the first CONTINUE', (s) => s.up);
+  await page.waitFor(sceneIs('base'), { what: 'CONTINUE with no name, into the harbour' });
+  if ((await page.evaluate(screen)).up) throw new Error('CONTINUE asked a player with no name');
+  console.log('CONTINUE with no name: not asked');
+
+  // A name that is somebody else's is given up at CONTINUE, and another asked for.
+  await page.evaluate(`localStorage.setItem('${NAME_KEY}', 'ASH')`);
+  await page.send('Page.navigate', { url: address });
+  await page.waitFor(sceneIs('title'));
+  await press('Space');
+  await until('YOUR NAME? for a name somebody else has', (s) => s.up);
   await sleep(450);
-  await page.evaluate(`document.querySelector('[data-name-field]').focus()`);
   // How many letters is said once, by the count under the line: the heading's
   // note and the help line said it as well (the cynic's row 17).
   const limits = await page.evaluate(`(document.querySelector('.player-name-menu')?.innerText.match(/up to|of 10 letters/gi) ?? []).length`);
   if (limits !== 1) throw new Error(`YOUR NAME? names its limit ${limits} times`);
-  await page.screenshot(`${out}/name-empty.png`);
+  await page.screenshot(`${out}/name-somebody-elses.png`);
+  await clearField();
   await type(page, 'ash');
   const taken = await until('ASH said to be taken', (s) => s.count?.includes('taken'));
   if (taken.value !== 'ASH') throw new Error(`the line holds "${taken.value}"`);
@@ -100,7 +110,7 @@ try {
   await press('Enter');
   await page.waitFor(sceneIs('base'), { what: 'the harbour after the name' });
   if ((await page.evaluate(`localStorage.getItem('${NAME_KEY}')`)) !== 'MISTY') throw new Error('MISTY was not kept');
-  console.log('NEW GAME asked nothing; the first CONTINUE: named MISTY, then the harbour');
+  console.log('NEW GAME asked nothing; CONTINUE under ASH: named MISTY, then the harbour');
 
   // CONTINUE with a name: straight in.
   await page.send('Page.navigate', { url: address });
@@ -110,25 +120,20 @@ try {
   if ((await page.evaluate(screen)).up) throw new Error('CONTINUE asked a named player their name');
   console.log('CONTINUE with a name: not asked');
 
-  // CONTINUE with no name: asked once, and LATER puts it off.
-  await page.evaluate(`localStorage.removeItem('${NAME_KEY}')`);
+  // And LATER goes in without one.
+  await page.evaluate(`localStorage.setItem('${NAME_KEY}', 'ASH')`);
   await page.send('Page.navigate', { url: address });
   await page.waitFor(sceneIs('title'));
   await press('Space');
-  await until('YOUR NAME? at CONTINUE', (s) => s.up);
+  await until('YOUR NAME? for ASH again', (s) => s.up);
   await sleep(450);
   await page.screenshot(`${out}/name-continue.png`);
-  // The title's buttons are hidden under it, and it asks as a first ask would
-  // (the cynic's row 23: a strip of NEW GAME showed under the panel, and
-  // "Names have started again" meant nothing to a new player).
+  // The title's buttons are hidden under it (the cynic's row 23: a strip of NEW GAME showed under the panel).
   const under = await page.evaluate(`${GAME}.scene.getScene('title').menuBuilt.filter((object) => object.visible).length`);
   if (under > 0) throw new Error(`${under} of the title's buttons and words show under YOUR NAME?`);
-  if (/started again/i.test(await page.evaluate(`document.querySelector('.player-name-menu')?.innerText ?? ''`))) {
-    throw new Error('YOUR NAME? says names have started again');
-  }
   await press('Escape');
   await page.waitFor(sceneIs('base'), { what: 'LATER into the harbour' });
-  console.log('CONTINUE with no name: asked, and LATER went in without one');
+  console.log('LATER went in without a name');
 
   // MAKE A MAP: a world name, and REROLL.
   await page.send('Page.navigate', { url: address });

@@ -287,9 +287,11 @@ import { bossFilmOwed, missionsDone, posterOn, postersAreUp, type WantedPoster }
 import { WantedPostersView } from '../base/wantedPostersView';
 import { MISSION_STAMP_SHAKE_MS, MISSION_STAMP_SHAKE_PX, MissionStamp, STAMP_LEAST_MS, STAMP_WIND_UP_MS, type StampedMission } from '../base/missionStamp';
 import { BoltholeDoor } from '../base/boltholeDoor';
+import { NamePlate, plateOver } from '../base/namePlate';
+import { plateOnStage, plateView } from '../base/plateView';
 import { blueReadsTheRaid, oakSeesTheChase, pitPlaysTheRaidBack } from '../base/replayReading';
 import { MEET_HOP_MS, besideYouAtTheRail, whoMeetsYouAtTheRail } from '../base/railMeeting';
-import { closestZoom, closeUpFrame, closeUpView, type CloseUp } from '../base/closeUp';
+import { closestZoom, closeUpFrame, closeUpView, COMES_IN_MS, type CloseUp, type CloseView } from '../base/closeUp';
 import { JOY_STEP_MS, OAK_WANTS_A_PIDGEY, joysWords, outOfTheCloseUp, type PidgeyFlight } from '../base/pidgeyFindsJoy';
 import { PidgeyFindsJoyView } from '../base/pidgeyFindsJoyView';
 import { PIDGEY_DEX, PIDGEY_MISSION, isPidgeyRaid, pidgeyStep } from '../hub/pidgeyMission';
@@ -550,7 +552,8 @@ import { STORAGE_CHEST_SHEET } from '../home/furniture';
 import { DecorateMode, type DecorateHost } from '../base/decorateMode';
 import { givenUpPlayerName, loadPlayerName } from '../console/playerName';
 import { houseTitle } from '../home/houseName';
-import { openNameScreen } from '../ui/PlayerNameOverlay';
+import { openNamePlate } from '../ui/NamePlateOverlay';
+import { openNameScreen, type NameScreenEnd } from '../ui/PlayerNameOverlay';
 import { nameMayBeAsked } from '../names/nameDue';
 import { nameService } from '../names/nameService';
 import { harbour, harbourHouses, type HarbourWhere } from '../harbour/harbour';
@@ -1173,7 +1176,7 @@ export class BaseScene extends Phaser.Scene {
   private chestImage: Phaser.GameObjects.Image | null = null;
   /** Decorating THE BOLTHOLE, while it is being decorated (`base/decorateMode.ts`). */
   private decor: DecorateMode | null = null;
-  /** YOUR NAME?, while it asks (`askTheNameOnceHome`): nobody walks about until it has an answer. */
+  /** YOUR NAME?, while it asks (`askOnThePlate`): nobody walks about until it has an answer. */
   private namePrompt: MenuOverlay | null = null;
   /** Everybody else in the shared harbour, drawn where they walk (`harbour/`). */
   private harbourFigures: HarbourFigures | null = null;
@@ -1496,8 +1499,6 @@ export class BaseScene extends Phaser.Scene {
   /** Oak's tale of THE RAID ARENA on the walk he is walking the player on (`tellTheTale`): which walk, the tale on it, and the bubble it is said in. */
   private tale: { readonly walk: readonly GridPosition[]; readonly teller: WalkingTale; bubble: SpeechBubble | null } | null = null;
   private wayMarkMs = 0;
-  /** The name a new game was not stopped for, asked each time a raid comes home until there is one. */
-  private nameDue = false;
   /** The ball the question in the box is about. */
   private askedBall: StarterSpeciesId | null = null;
   /**
@@ -1644,6 +1645,10 @@ export class BaseScene extends Phaser.Scene {
   private missionStamp: MissionStamp | null = null;
   /** THE BOLTHOLE's door, opened with its key at the end of Oak's second tour, while it stands open. */
   private boltholeDoor: BoltholeDoor | null = null;
+  /** The plate over their own front door, out in the yard, and the view in close on it while their name goes up. */
+  private namePlate?: NamePlate;
+  private houseLabel?: WorldLabel;
+  private plateLook?: PlateLook;
   /** The yard's other doors standing open (`feel/doorOpens.ts`), once somebody has been at one. */
   private openingDoors: OpeningDoors | undefined;
   /** The "!" over each person about the harbour with a favour to ask, by their id: it walks their beat with them. */
@@ -2192,6 +2197,9 @@ export class BaseScene extends Phaser.Scene {
     this.offTheirBeat = new Set();
     this.missionStamp = null;
     this.boltholeDoor = null;
+    this.namePlate = undefined;
+    this.houseLabel = undefined;
+    this.plateLook = undefined;
     this.openingDoors = undefined;
     this.walkPlan = null;
     // Its picture went with the scene before.
@@ -2201,7 +2209,6 @@ export class BaseScene extends Phaser.Scene {
     this.pointedBall = null;
     this.railBalls = new Map();
     this.askedBall = null;
-    this.nameDue = false;
     this.starterPreview = null;
 
     const room = data.room === undefined ? undefined : roomNamed(data.room);
@@ -2345,6 +2352,7 @@ export class BaseScene extends Phaser.Scene {
         .setOrigin(0, 0)
         .setDepth(detail.depth + 0.0005);
     }
+    this.hangTheNamePlate();
     this.night = null;
     if (this.tilemap && !this.place.room) {
       const beacon = this.fixtures.find((fixture) => fixture.upgradeId === 'beacon')?.props[0];
@@ -2584,18 +2592,6 @@ export class BaseScene extends Phaser.Scene {
     this.pidgeyBeat = this.whatThePidgeyIsFor(data);
     this.escortDue = this.arena !== null && !this.railMeeting && !this.visit && !this.choosing && data.chose === undefined ? this.oakTakesYouTo(data) : null;
     if (this.arena && data.arrival === 'raid') {
-      // Asked as the stands cheer somebody home, since it is they who want a name
-      // to shout, and never of somebody they have just groaned for. LATER puts it
-      // off for three missions, so nobody stays nameless - and off every knock
-      // list - by pressing it once, and nobody is asked on every trip home either.
-      this.nameDue =
-        nameService() !== null &&
-        !isPlaytestRun() &&
-        houseName() === null &&
-        data.raidMood !== 'groan' &&
-        this.pidgeyBeat === undefined &&
-        raidsDeployed(this.savedGame.raidProgress) >= 1 &&
-        nameMayBeAsked(this.savedGame.raidProgress);
       this.crowdHeardFrom(data.raidMood);
       if (data.closeCall) {
         this.hallSign ??= new PlaceNameSign(this, undefined, () => this.portal?.rimOnScreen() ?? null);
@@ -2857,6 +2853,8 @@ export class BaseScene extends Phaser.Scene {
     if (this.boltholeDoor?.gone) {
       this.boltholeDoor = null;
     }
+    this.namePlate?.update(deltaMs);
+    this.lookAtThePlate(deltaMs);
     this.updateWalking(deltaMs);
     this.tendDoors(deltaMs);
     this.tellTheTale(deltaMs);
@@ -2893,7 +2891,6 @@ export class BaseScene extends Phaser.Scene {
     this.listenToTheSea(deltaMs);
     this.noticePlace(deltaMs);
     this.watchThePit(deltaMs);
-    this.askTheNameOnceHome();
     if (!this.still) {
       this.boats?.update(deltaMs);
       this.rowingBoats?.update(deltaMs);
@@ -2975,7 +2972,7 @@ export class BaseScene extends Phaser.Scene {
     this.placeSign?.giveWayTo(phrases);
     this.hallSign?.giveWayTo(phrases);
 
-    if (this.leaving || this.resting || this.namePrompt || this.knockScreen || this.favoursScreen || this.arenaPanel) {
+    if (this.leaving || this.resting || this.namePrompt || this.plateLook || this.knockScreen || this.favoursScreen || this.arenaPanel) {
       this.closePhrases();
       return;
     }
@@ -3096,7 +3093,7 @@ export class BaseScene extends Phaser.Scene {
 
     // The crowd has the view and somebody is waiting to speak: a press is done with
     // the crowd and nothing more, and it is their turn (`somebodyIsDue`).
-    if (this.somebodyIsDue && (this.crowdLookMs > 0 || this.nameDue)) {
+    if (this.somebodyIsDue && this.crowdLookMs > 0) {
       if (this.anyKeyPressed()) {
         this.crowdLookMs = 0;
       }
@@ -3104,14 +3101,14 @@ export class BaseScene extends Phaser.Scene {
     }
 
     // Home from the first raid, or with the partner fainted, Oak takes the player to Joy, and they are taken.
-    if (this.escortDue && !this.leaving && this.crowdLookMs <= 0 && !this.nameDue) {
+    if (this.escortDue && !this.leaving && this.crowdLookMs <= 0) {
       const to = this.escortDue;
       this.escortDue = null;
       this.oakTakesYouToJoy(to);
       return;
     }
     // Home with somebody's thing, or back from BROCK's, and they are at the rail to be spoken to.
-    if (this.railMeeting && !this.leaving && this.crowdLookMs <= 0 && !this.nameDue) {
+    if (this.railMeeting && !this.leaving && this.crowdLookMs <= 0) {
       const about = this.railMeeting;
       this.railMeeting = undefined;
       this.metAtTheRail(about);
@@ -4698,6 +4695,7 @@ export class BaseScene extends Phaser.Scene {
         this.sendOut ||
         this.cloudLook ||
         this.cheer ||
+        this.plateLook ||
         this.bookcase ||
         this.leaving ||
         this.resting,
@@ -7610,7 +7608,15 @@ export class BaseScene extends Phaser.Scene {
     this.standWhatCameHome();
     this.boltholeDoor?.destroy();
     this.boltholeDoor = new BoltholeDoor(this, doorway, this.still);
-    escort.pause = { leftMs: this.still ? 0 : KEY_TURN_MS, then: () => this.oakGivesHisOwn(escort, oak) };
+    // And the plate over it is bare: their name goes up on it before he sends them in.
+    escort.pause = {
+      leftMs: this.still ? 0 : KEY_TURN_MS,
+      then: () => {
+        if (!this.nameIsDueAtTheDoor() || !this.askOnThePlate(() => this.oakGivesHisOwn(escort, oak))) {
+          this.oakGivesHisOwn(escort, oak);
+        }
+      },
+    };
   }
 
   /**
@@ -8350,7 +8356,8 @@ export class BaseScene extends Phaser.Scene {
       !this.leaving &&
       !this.dialogBox.visible &&
       !this.boxQuestion &&
-      !this.phrasePicker
+      !this.phrasePicker &&
+      !this.plateLook
     );
   }
 
@@ -8449,6 +8456,7 @@ export class BaseScene extends Phaser.Scene {
   private yardAnswersAPointer(tile: GridPosition): boolean {
     return (
       doorAt(tile) !== undefined ||
+      this.barePlateAt(tile) ||
       this.harbourLife?.at(tile) !== undefined ||
       this.otherPlayerAt(tile) ||
       sameTile(tile, DAY_CARE_KEEPER.position) ||
@@ -8464,6 +8472,22 @@ export class BaseScene extends Phaser.Scene {
   }
 
   private pointInYard(clicked: GridPosition, byTouch = false): void {
+    // Their bare plate is pressed to put a name on it, and the door under it to go in.
+    const house = this.namePlate?.doorway;
+    if (house && this.plateIsBare() && (this.barePlateAt(clicked) || sameTile(clicked, house))) {
+      const door = doorAt(clicked);
+      this.walkThen([{ x: house.x, y: house.y + 1 }], null, () => {
+        if (!this.onTheirDoorstep()) {
+          return;
+        }
+        if (door) {
+          this.enterRoom(door);
+        } else {
+          this.askOnThePlate(() => this.showMoment());
+        }
+      });
+      return;
+    }
     if (!this.yardAnswersAPointer(clicked)) {
       if (byTouch) {
         this.walkToGround(clicked);
@@ -9456,7 +9480,7 @@ export class BaseScene extends Phaser.Scene {
         [...(this.harbourLife?.standing('person') ?? []), ...(this.harbourLife?.standing('pokemon') ?? [])].some(
           (tile) => sameTile(tile, above),
         ));
-    this.playerHeadMark.setVisible(!covered && !this.cameBack?.hasYouDown && !this.pidgeyOut && this.startled === undefined && this.runnerWayMarks?.overThePlayer !== true && !this.headMarkOnAThought());
+    this.playerHeadMark.setVisible(!covered && !this.cameBack?.hasYouDown && !this.pidgeyOut && !this.plateLook && this.startled === undefined && this.runnerWayMarks?.overThePlayer !== true && !this.headMarkOnAThought());
   }
 
   /** Where the player's head mark is drawn, in the world. A Graphics has no bounds of its own: the chevron's are its painted rectangles. */
@@ -10339,23 +10363,25 @@ export class BaseScene extends Phaser.Scene {
        * (`labelPlacement.ts`), so the door being walked to takes the seat over
        * its own roof; `doorCaptions.test.ts` holds both.
        */
-      this.worldLabels.push(
-        new WorldLabel(this, {
-          subject: tileRect(doorFace(door)),
-          // Two lines, and no more. The name says what the building is and
-          // the second line says what is waiting inside today, which is the
-          // whole of what the lobby's four cards carried
-          // (`base/doorStatus.ts`). A third line saying what the building is
-          // *for* was tried and thrown away: the yard is four rows deep, two
-          // of these speak at once from the middle of it, and at three lines
-          // each there was no base left to look at. What each keeper does is
-          // said once, on the harbour's own board by the jetty.
-          text: [isHouseDoor(door) ? houseTitle(houseName()) : door.name, doorStatusLine(door, this.savedGame)].filter(Boolean).join('\n'),
-          tone: DOOR_TONE,
-          depth: atRow(CAPTION_BAND, door.tiles[0].y),
-          speech: { voice: 'name', tiles: door.tiles },
-        }),
-      );
+      const label = new WorldLabel(this, {
+        subject: tileRect(doorFace(door)),
+        // Two lines, and no more. The name says what the building is and
+        // the second line says what is waiting inside today, which is the
+        // whole of what the lobby's four cards carried
+        // (`base/doorStatus.ts`). A third line saying what the building is
+        // *for* was tried and thrown away: the yard is four rows deep, two
+        // of these speak at once from the middle of it, and at three lines
+        // each there was no base left to look at. What each keeper does is
+        // said once, on the harbour's own board by the jetty.
+        text: this.doorWords(door),
+        tone: DOOR_TONE,
+        depth: atRow(CAPTION_BAND, door.tiles[0].y),
+        speech: { voice: 'name', tiles: door.tiles },
+      });
+      this.worldLabels.push(label);
+      if (isHouseDoor(door)) {
+        this.houseLabel = label;
+      }
     }
     if (!this.underCloud(DAY_CARE_KEEPER.position)) this.worldLabels.push(
       new WorldLabel(this, {
@@ -10522,6 +10548,9 @@ export class BaseScene extends Phaser.Scene {
       }
       if (!partner && this.posterAt(facing)) {
         return '[SPACE] WANTED!';
+      }
+      if (!partner && this.onTheirDoorstep() && this.facing === 'up' && this.plateIsBare()) {
+        return '[SPACE] YOUR NAME';
       }
       // A landmark faced says its name, as a keeper does: THE DIG's sign was
       // walked round by AI playtesters pressing SPACE everywhere but at it,
@@ -10899,6 +10928,9 @@ export class BaseScene extends Phaser.Scene {
       if (!this.cloudLook.back && !camera.panEffect.isRunning) {
         camera.centerOn(this.cloudLook.to.x, this.cloudLook.to.y);
       }
+    } else if (this.plateLook) {
+      // In close on the plate: this is only where it steps back to.
+      this.plateLook.own = { zoom, middle: { x: this.player.x - FOLLOW_TILE.x, y: this.player.y - FOLLOW_TILE.y } };
     } else if (!this.place.room?.pit) {
       camera.startFollow(this.player, true);
       camera.setFollowOffset(FOLLOW_TILE.x, FOLLOW_TILE.y);
@@ -10910,8 +10942,8 @@ export class BaseScene extends Phaser.Scene {
       return;
     }
     // Decorating is looking at the room itself: no caption over it. Nor over the
-    // hall with a panel up: the panel is saying it.
-    if (this.decor || this.arenaPanel || this.telescope) {
+    // hall with a panel up: the panel is saying it. Nor over their own door as their name goes up on it.
+    if (this.decor || this.arenaPanel || this.telescope || this.plateLook) {
       this.worldLabels.forEach((label) => label.hide());
       this.lookAnswer?.clear();
       // Decorating, the partner is read through, as the player is.
@@ -11771,6 +11803,13 @@ export class BaseScene extends Phaser.Scene {
     const door = doorAt(this.currentTile);
     if (door) {
       this.enterRoom(door);
+      return;
+    }
+    // A game from before there was a plate, up to its own front door for the first time since.
+    if (this.onTheirDoorstep() && !this.oakAtTheHouseDoor && this.nameIsDueAtTheDoor()) {
+      this.facing = 'up';
+      this.player.setFrame(getIdleFrame(this.facing));
+      this.askOnThePlate(() => this.showMoment());
       return;
     }
     // Off THE BOLTHOLE's doorstep without going in, Oak's own want still to say: "Wait!"
@@ -12736,6 +12775,9 @@ export class BaseScene extends Phaser.Scene {
       return;
     }
     const door = doorAt(target);
+    if (door && isHouseDoor(door) && this.plateIsBare() && this.askOnThePlate(() => this.showMoment())) {
+      return;
+    }
     if (door) {
       this.enterRoom(door);
       return;
@@ -13731,42 +13773,143 @@ export class BaseScene extends Phaser.Scene {
     );
   }
 
+  /** The plate over THE BOLTHOLE's door, out in the yard: their name, or bare for want of one (`base/namePlate.ts`). */
+  private hangTheNamePlate(): void {
+    const doorway = this.place.room ? undefined : doorNamed(HOUSE_DOOR_ID)?.tiles[0];
+    if (doorway) {
+      this.namePlate = new NamePlate(this, doorway, houseName(), { lit: lightsAreOn(new Date()), still: this.still });
+    }
+  }
+
+  /** A plate of their own with nobody's name on it: the house is home, and they have not said what they are called. */
+  private plateIsBare(): boolean {
+    return this.namePlate?.bare === true && !this.visit && !isPlaytestRun() && nameService() !== null && !this.underCloud(this.namePlate.doorway);
+  }
+
+  /** What a building's caption says: whose it is, and what is waiting inside today. */
+  private doorWords(door: BaseDoor): string {
+    return [isHouseDoor(door) ? houseTitle(houseName()) : door.name, doorStatusLine(door, this.savedGame)].filter(Boolean).join('\n');
+  }
+
+  /** The row of the house their bare plate is on, for a finger. */
+  private barePlateAt(tile: GridPosition): boolean {
+    const door = this.namePlate?.doorway;
+    return door !== undefined && tile.y === door.y - 1 && tile.x >= door.x - 1 && tile.x <= door.x + 3 && this.plateIsBare();
+  }
+
+  private onTheirDoorstep(): boolean {
+    const door = this.namePlate?.doorway;
+    return door !== undefined && sameTile(this.currentTile, { x: door.x, y: door.y + 1 });
+  }
+
   /**
-   * Home from a raid, somebody now knows what the stands are for: the name a new
-   * game was not stopped for is asked here, once the hall has finished with
-   * them (`hub/firstRaid.ts`), and their partner has: the form stood over its
-   * heart, and over a question of Oak's still waiting for its answer (22 Dec
-   * 2026). LATER is good for three missions (`names/nameDue.ts`). The hall has finished only
-   * once BLUE has read the replay and gone back over the fence: his climb out
-   * and his look down at the pit say nothing, and in that quiet YOUR NAME? came
-   * up over him, so "MILLBROOK. Predictable." answered the name screen (the
-   * first-hour real-speed pass, 9 Dec 2026).
+   * Whether the name is asked for at the door without their asking: once, ever
+   * (`names/nameDue.ts`) - as the key turns in it, or for a game from before
+   * there was a plate, the first time they come up to it.
    */
-  private askTheNameOnceHome(): void {
-    if (
-      !this.nameDue ||
-      this.homecomingHeld ||
-      this.crowdLookMs > 0 ||
-      this.dialogBox.visible ||
-      this.boxQuestion ||
-      this.partner?.greets ||
-      this.rivalAtTheRail ||
-      this.namePrompt ||
-      this.arenaPanel
-    ) {
+  private nameIsDueAtTheDoor(): boolean {
+    return this.plateIsBare() && nameMayBeAsked(this.savedGame.raidProgress);
+  }
+
+  /**
+   * YOUR NAME?, on the plate over their own front door: the view goes in close,
+   * and what they type is nailed up a letter at a time (`feel/nameGoesUp.ts`),
+   * the partner hopping at each. It was a brown form over JOY getting her bag
+   * back (the judge of the first ten minutes, 22 Dec 2026). `then` is what comes
+   * next, once the view is back. Says whether it could be asked.
+   */
+  private askOnThePlate(then: () => void): boolean {
+    const plate = this.namePlate;
+    if (!plate || this.namePrompt || this.plateLook) {
+      return false;
+    }
+    this.walkPlan = null;
+    this.standStill();
+    this.stepCarryMs = null;
+    this.showHint('');
+    const camera = this.cameras.main;
+    const look: PlateLook = { close: null, on: null, zoom: camera.zoom, own: { zoom: camera.zoom, middle: { x: camera.midPoint.x, y: camera.midPoint.y } }, then };
+    this.plateLook = look;
+    camera.stopFollow();
+    const old = givenUpPlayerName() ?? '';
+    plate.name.asking = true;
+    plate.name.type(old);
+    this.namePrompt = openNamePlate(
+      this,
+      {
+        service: nameService(),
+        value: old,
+        seenIn: (clear) => {
+          const board = plateOver(plate.doorway);
+          const view = plateView(board, this.scale, clear);
+          look.on = view.middle;
+          look.zoom = view.zoom;
+          return plateOnStage(board, this.scale, view);
+        },
+        typed: (name) => {
+          const more = plate.name.type(name);
+          if (more !== 0) {
+            audioManager.play(more > 0 ? 'nameLetter' : 'nameLetterOff');
+          }
+          if (more > 0) {
+            this.partner?.hop(true);
+          }
+        },
+        refused: () => {
+          plate.name.refuse();
+          audioManager.play('denied');
+        },
+      },
+      (end) => this.nameIsUp(plate, look, end),
+    );
+    return true;
+  }
+
+  /** Theirs: the light runs along it, the partner jumps for joy, and only then does the view step back. LATER takes down what was typed. */
+  private nameIsUp(plate: NamePlate, look: PlateLook, end: NameScreenEnd): void {
+    this.nameScreenEnded();
+    plate.name.asking = false;
+    if (typeof end === 'object') {
+      plate.name.type(end.name);
+      plate.name.shine();
+      audioManager.play('nameUp');
+      this.partner?.hop(true);
+      this.takeTheName(end.name);
+      this.houseLabel?.setText(this.doorWords(doorNamed(HOUSE_DOOR_ID)!), DOOR_TONE);
+      look.staysMs = this.still ? 0 : NAME_UP_MS;
+    } else {
+      plate.name.type('');
+      this.nameAskedLater();
+      look.staysMs = 0;
+    }
+  }
+
+  /** A frame of the view in close on the plate, and back to following them after it (`base/plateView.ts`). */
+  private lookAtThePlate(deltaMs: number): void {
+    const look = this.plateLook;
+    if (!look) {
       return;
     }
-    this.nameDue = false;
-    this.standStill();
-    this.namePrompt = openNameScreen(this, { where: 'first-raid', service: nameService(), takenName: givenUpPlayerName() }, (end) => {
-      this.nameScreenEnded();
-      if (typeof end === 'object') {
-        this.takeTheName(end.name);
-      } else {
-        this.nameAskedLater();
+    if (look.staysMs !== undefined) {
+      look.staysMs -= deltaMs;
+      if (look.staysMs <= 0) {
+        look.on = null;
       }
-      this.showMoment();
-    });
+    }
+    look.close = closeUpFrame(look.close, look.on, this.still ? COMES_IN_MS : deltaMs);
+    if (!look.close) {
+      if (look.on || look.staysMs !== undefined) {
+        this.plateLook = undefined;
+        this.configureCamera();
+        look.then();
+      }
+      return;
+    }
+    const camera = this.cameras.main;
+    const { zoom, middle } = closeUpView(look.close, look.own.middle, look.zoom, look.own.zoom);
+    camera.setZoom(zoom);
+    camera.setScroll(middle.x - camera.width / 2, middle.y - camera.height / 2);
+    this.screenCamera.fit(zoom);
   }
 
   /** LATER, written down in storage and in this scene's copy of the game (`names/nameDue.ts`). */
@@ -14077,17 +14220,9 @@ export class BaseScene extends Phaser.Scene {
       // harbour critic tour, 26 Nov 2026).
       this.say([...own, 'Nobody answers a knock from a stranger.'], [sign], () =>
         this.askInBox('Put your name on your door?', (yes) => {
-          if (!yes || this.namePrompt) {
-            return;
+          if (yes) {
+            this.askOnThePlate(() => this.showMoment());
           }
-          this.standStill();
-          this.namePrompt = openNameScreen(this, { where: 'home', service: nameService(), takenName: givenUpPlayerName() }, (end) => {
-            this.nameScreenEnded();
-            if (typeof end === 'object') {
-              this.takeTheName(end.name);
-            }
-            this.showMoment();
-          });
         }),
       );
       return;
@@ -16556,6 +16691,22 @@ interface DoorEscort {
   /** Whether Oak waits outside while she heals the partner, his walk not over (`oakMeetsYouAtTheDoor`). */
   readonly waits?: boolean;
 }
+
+/** The view in close on the plate over the player's own door, and back (`BaseScene.lookAtThePlate`). */
+interface PlateLook {
+  close: CloseUp | null;
+  /** The middle of the view it is on its way to, and how close: null, and it steps back. */
+  on: { readonly x: number; readonly y: number } | null;
+  zoom: number;
+  /** The yard's own view, which it came from. */
+  own: CloseView;
+  /** How long it stays now that it has been answered. */
+  staysMs?: number;
+  readonly then: () => void;
+}
+
+/** How long a name just put up is looked at, before OAK sends them in. */
+const NAME_UP_MS = 1100;
 
 /** Oak walking the player to Joy, and what follows it (`BaseScene.walkToJoy`, `base/oakEscort.ts`). */
 interface Escort {

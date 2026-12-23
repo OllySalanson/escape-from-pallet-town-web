@@ -5934,6 +5934,10 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   overflow: hidden;
   background: none;
 }
+/* The harbour's box runs past the menus' room on a phone, as far as the picture does. */
+.menu-overlay.pixel-ui.naming-over-the-door {
+  overflow: visible;
+}
 :where(.pixel-ui) .naming-in-the-box {
   position: absolute;
   box-sizing: border-box;
@@ -5954,8 +5958,91 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   display: grid;
   gap: calc(var(--u) * 4);
 }
-/* The player naming themselves at THE BOLTHOLE's door has no Pokemon beside
-   the line, so the line has the window to itself. */
+/* The player's own name goes up on the plate over their front door, drawn by
+   the harbour (`ui/NamePlateOverlay.ts`): the line it is typed in lies over the
+   plate unseen, and this is the box two buttons stand in, each a thumb's worth
+   (`--thumb`) on the smallest phone. */
+:where(.pixel-ui) .naming-on-the-plate {
+  position: absolute;
+}
+.pixel-ui .plate-line {
+  position: absolute;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  outline: none;
+  appearance: none;
+  background: none;
+  color: transparent;
+  caret-color: transparent;
+  font-size: inherit;
+  text-align: center;
+  cursor: text;
+}
+.pixel-ui .plate-line::selection {
+  background: none;
+  color: transparent;
+}
+:where(.pixel-ui) .plate-box {
+  position: absolute;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: calc(var(--u) * 4);
+  font-size: calc(var(--u) * 12.5);
+  line-height: calc(var(--u) * 13);
+}
+.pixel-ui .px-window.plate-box {
+  padding: calc(var(--u) * 4) calc(var(--u) * 5);
+}
+:where(.pixel-ui) .plate-asks {
+  min-width: 0;
+  display: grid;
+  gap: calc(var(--u) * 1);
+}
+:where(.pixel-ui) .plate-asks > strong {
+  font-weight: normal;
+}
+:where(.pixel-ui) .plate-asks > span {
+  color: var(--ink-soft);
+}
+:where(.pixel-ui) .plate-answers {
+  display: flex;
+  gap: calc(var(--u) * 4);
+}
+.pixel-ui .plate-answers > .px-button {
+  min-width: max(var(--thumb), calc(var(--u) * 30));
+  min-height: max(var(--thumb), calc(var(--u) * 20));
+  /* No room kept for a cursor, and its letters in the middle: a capital has three pixels of nothing over it. */
+  padding: 0 calc(var(--u) * 6) calc(var(--u) * 3) calc(var(--u) * 7);
+  text-align: center;
+}
+/* A phone on its side with its keyboard up has room for the plate and nothing
+   under it: LATER one side of it and OK the other, and only a no is said. */
+.pixel-ui .plate-box.is-beside {
+  display: block;
+  padding: 0 calc(var(--u) * 4);
+}
+:where(.pixel-ui) .plate-box.is-beside .plate-answers {
+  justify-content: space-between;
+}
+:where(.pixel-ui) .plate-box.is-beside :is(strong, .plate-asks > span) {
+  display: none;
+}
+:where(.pixel-ui) .plate-box.is-beside.is-told .plate-asks > span {
+  position: absolute;
+  top: calc(100% - var(--u) * 6);
+  left: 50%;
+  display: block;
+  padding: calc(var(--u) * 1) calc(var(--u) * 4);
+  background: var(--paper);
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+/* The player naming themselves has no Pokemon beside the line, so the line has
+   the window to itself. */
 :where(.pixel-ui) .naming-body.is-single {
   grid-template-columns: minmax(0, 1fr);
 }

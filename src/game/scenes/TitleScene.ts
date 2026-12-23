@@ -42,9 +42,8 @@ import {
 } from '../ui/titleScenery';
 import { raidHeartbeat } from '../run/raidInFlight';
 import { forgetPlaytestRequest, isPlaytestRequest, setActiveSaveSlot } from '../dev/playtestMode';
-import { giveUpPlayerName, givenUpPlayerName, loadPlayerName } from '../console/playerName';
+import { giveUpPlayerName, loadPlayerName } from '../console/playerName';
 import { missionsDone } from '../base/wantedPosters';
-import { nameMayBeAsked } from '../names/nameDue';
 import { nameService, type NameService } from '../names/nameService';
 import type { MenuOverlay } from '../ui/MenuOverlay';
 import { openNameScreen } from '../ui/PlayerNameOverlay';
@@ -1187,22 +1186,15 @@ export class TitleScene extends Phaser.Scene {
       return;
     }
     // A name is one each in Pallet Town (`names/`), and a new game is not asked
-    // for one on its way in: the hall asks as a raid comes home, and CONTINUE
-    // asks anybody who still has none, unless they have said LATER lately
-    // (`names/nameDue.ts`). THE BOLTHOLE never asks; it carries the
-    // name once there is one (`home/houseName.ts`). Where there is nothing to
-    // check names against - a test that did not ask for one - nobody is asked
+    // for one on its way in, nor anybody at CONTINUE: it goes up on the plate
+    // over their own front door (`feel/nameGoesUp.ts`), and until then they play
+    // without. Only a name that turns out to be somebody else's is asked about
     // here.
     const service = nameService();
     if (service && (mode === 'continue' || mode === 'give-up' || mode === 'new')) {
       const name = loadPlayerName();
       if (name !== null) {
         this.keepName(service, name, mode);
-        return;
-      }
-      const progress = mode === 'continue' ? this.saveManager.load()?.raidProgress : undefined;
-      if (progress && nameMayBeAsked(progress)) {
-        this.askName(service, 'continue');
         return;
       }
     }
@@ -1216,7 +1208,7 @@ export class TitleScene extends Phaser.Scene {
    * bot check that has to ask holds every key and once held a player mid-walk
    * for two minutes (the harbour bug hunt of 10 Nov 2026). A name somebody else
    * has is given up and asked again here, on CONTINUE; a new game, or a raid
-   * given up, goes on nameless, to be asked as its raid comes home. No answer is no harm: the
+   * given up, goes on nameless, to put one up over their own door. No answer is no harm: the
    * game starts, the harbour watches, and the next CONTINUE asks again.
    */
   private keepName(service: NameService, name: string, mode: 'continue' | 'give-up' | 'new'): void {
@@ -1249,11 +1241,11 @@ export class TitleScene extends Phaser.Scene {
     );
   }
 
-  /** YOUR NAME? over the title (`ui/PlayerNameOverlay.ts`), then the game, named or put off till later. */
+  /** YOUR NAME? over the title for a name that is somebody else's (`ui/PlayerNameOverlay.ts`), then the game, named or put off till later. */
   private askName(
     service: NameService,
     mode: 'continue' | 'new',
-    takenName: string | null = givenUpPlayerName(),
+    takenName: string,
   ): void {
     void audioManager.playWaking('confirm');
     this.naming = openNameScreen(this, { where: 'continue', service, takenName }, (end) => {

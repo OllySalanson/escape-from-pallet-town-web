@@ -159,8 +159,8 @@ is a 1920x1080 laptop at Windows' 125%, and `--window=1093x490 --dpr=1.25` a 136
 `--live` plays the same walk on a plain build (`npx vite build --base=/`, served by
 `vite preview`) at real speed, nothing paused or stepped, so its seconds are roughly
 the wall clock's: the one real-speed pass of the first hour. A plain build has a
-names service, so the first raid home asks YOUR NAME?, which test mode never does;
-`--home` pictures it and answers LATER, which sends nothing. A plain build is the
+names service, so the first time the key turns in THE BOLTHOLE's door asks YOUR NAME?,
+which test mode never does; `--home` pictures it and answers LATER, which sends nothing. A plain build is the
 live project, wherever it is served (`harbourMode` is `live` for any production
 build): its harbour channel and names service are the ones players use. A nameless
 save only watches the harbour, sending no place and no steps (`HarbourLink.join`),
@@ -859,10 +859,10 @@ are laid out as `strip.png`, and it fails on a line out of order; `--before`
 only photographs (`docs/screens/guided-ladder/oaks-tour/`,
 `docs/screens/guided-ladder/short-tour/`). `--names` plays it over the local
 harbour stand-in (`?harbour=local`), which gives test mode the names service a
-plain build has, so the nameless save is asked YOUR NAME? as the raid comes home:
-it is pictured, answered LATER (or with `--name=ASH`, kept on the stand-in only),
-and must come once the hall has finished, BLUE's reading of the replay included,
-with Oak's first line straight after it. Out of Joy's Center and THE BOLTHOLE
+plain build has, so on `--mission=2` the nameless save is asked YOUR NAME? on the plate
+over its own front door, between the key turning and Oak sending them in, and on any
+other mission never: it is pictured, and answered LATER (or with `--name=SAM`, kept
+on the stand-in only). Out of Joy's Center and THE BOLTHOLE
 the player walks out by keys, as a player does, never lifted out of the room.
 `--live` plays the same homecoming at real speed on a plain build, as
 `firstRaid.mjs --live` does: the live project's names service asks, so the name
@@ -1096,10 +1096,16 @@ tab forgets where it stands until it steps. Keep a tab in front for a second
 after walking it, and step it once before asking what the other tab sees
 (playtest 49).
 `names.mjs <url> <dir>` plays names one each over the local stand-in with ASH
-taken: NEW GAME asks YOUR NAME?, *ash* is said to be taken and refused, MISTY
-is free and kept, CONTINUE does not ask again, CONTINUE with no name asks and
-LATER goes in without one, and a new map in MAKE A MAP is named in the world's
+taken: neither NEW GAME nor CONTINUE asks somebody with no name; a device under ASH is
+asked for another at CONTINUE, *ash* is said to be taken and refused, MISTY is free and
+kept, CONTINUE does not ask again, LATER goes in without one, and a new map in MAKE A MAP is named in the world's
 words and REROLL draws another - `docs/screens/player-names/`.
+`namePlate.mjs <test-mode build url> <dir> [--window= | --device=portrait|small|landscape] [--film]`
+puts a name up on the plate over the player's own front door: asked the first time a
+nameless game walks up to it, ASH refused, MISTY up and there another day, LATER once and
+never asked again, and SPACE or a finger on the plate asking for it. On a phone it stands
+in for the phone's own keyboard and fails if the plate or a button is under it
+(`docs/screens/name-plate/`).
 `houseName.mjs <url> <dir> [--look]` plays THE BOLTHOLE's name as a new player
 (THE BOLTHOLE, nothing asked at the door) and as a save already named MISTY
 (MISTY’S BOLTHOLE from the first look) - `docs/screens/house-name/`.
