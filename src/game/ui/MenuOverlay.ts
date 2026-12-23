@@ -1098,12 +1098,9 @@ export function moreLabel(entries: readonly { readonly bottom: number }[], fold:
  * maker's side column is a window of checks over the chosen thing's panel, and
  * the fold went through a check's last line and through the panel's heading
  * (playtest 45). The drop-in's facts (Wild, Fights, Doors...) are a `dt` and a
- * `dd` each, and at the smallest stage the fold went through `Doors 5 held`. HELP's key
- * lines are list items (`.cs-key`), and at 1920x1080 the fold went through
- * the last of two cards' lines, their top halves drawn over the strip.
- */
+ * `dd` each, and at the smallest stage the fold went through `Doors 5 held`. */
 export const SCROLL_ROWS =
-  'button, .px-row, .px-item-tile, .px-subheading, .px-empty, p, .cs-key, .dropin-facts > div, .shop-detail-body :is(.px-label, .px-wrap, .shop-price-list > div), .maker-side :is(.px-heading, .maker-check .px-wrap, .maker-check .px-note, .maker-field > span, .px-field)';
+  'button, .px-row, .px-item-tile, .px-subheading, .px-empty, p, .dropin-facts > div, .shop-detail-body :is(.px-label, .px-wrap, .shop-price-list > div), .maker-side :is(.px-heading, .maker-check .px-wrap, .maker-check .px-note, .maker-field > span, .px-field)';
 
 /**
  * The lines a run of wrapped copy is set in, top to bottom. A `.px-wrap`

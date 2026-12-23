@@ -503,6 +503,20 @@ every state. It fails on anybody who cannot be reached, is off the glass, under
 somebody else or smaller than a fingertip, and on a word or a picture over its frame.
 `--moves` films them coming up round the player (`docs/screens/favours-round-you/`).
 
+`helpRoom.mjs <url> <dir> [--window=1280x720] [--moves] [--before]` plays HELP
+(`ui/HelpRoomPage.ts`): every key the yard answers is pressed for real, and it fails when
+the partner is not stood on that key with what sat on it over their head, when the foot has
+not the bar's word for it, when a walking key does not walk, or when a letter is off the
+middle of its key; then over the title, on a raid and in a fight. `--moves` films a tune
+(`docs/screens/help-keyboard/`).
+
+`settingsRoom.mjs <url> <dir> [--window=1280x720 | --device=portrait|small|landscape] [--moves] [--before]`
+plays SETTINGS (`ui/SettingsRoomPage.ts`) in the harbour, over the title and on a raid:
+each thing in it is reached by the arrows or a finger and pressed once, and it fails
+when the sound is not then off, the names are not on, the letter box is not FEEDBACK,
+or anything is off the glass, over another or smaller than a fingertip. `--moves` films
+the radio and the names going off and on (`docs/screens/settings-room/`).
+
 `treasureHunt.mjs <cdp port> <url> <dir> [--save-out=path.json]` plays THE
 TREASURE MAP's harbour half (`src/game/treasure/`): the bottle on THE BEACH,
 MARLOW opening the library's end bookcase, THE CHART ROOM and every piece pinned
@@ -685,12 +699,13 @@ the prize a first raid lays past Joy's bag, walks out, and goes down again: what
 the second raid's pack holds of it (`OPENING_STAKE` in `world/raidStake.ts`,
 `docs/screens/first-prize-potion/`).
 
-`quietSeconds.mjs <plain build url> <dir> [--phone=portrait|small] [--mash] [--step]`
+`quietSeconds.mjs <plain build url> <dir> [--phone=portrait|small] [--mash] [--look|--step]`
 plays a new save's first raid at its own speed as far as JOY's bag and the hunter
-it brings, and times the moments nothing new comes on to the screen: feet down to
-Oak, the bag held up, the last box to the hunter, and every word the street calls
-out with one after them. `--mash` taps OK as fast as a thumb goes, and `--step`
-takes a step as they land (`docs/screens/quiet-seconds/`).
+it brings, and times the moments nothing new comes on to the screen: the bag held
+up, the last box to the hunter, and every word the street calls out with one after
+them. `--mash` taps OK as fast as a thumb goes. `--look` is only MISSION 1's
+landing, feet down to Oak, and `--step` takes a step as they land
+(`docs/screens/quiet-seconds/`).
 
 `catchKeptSafe.mjs <test-mode build url> <dir> <name> [--phone=portrait|small] [--before]`
 catches a PIDGEY on a new save's first raid, loses the raid, and reads who came
@@ -1392,11 +1407,19 @@ The friend drivers (`friendRaid`, `friendHunter`, `friendTalk`, `friendBoss`,
 `friendLoot.mjs --keep-going` says each fault and plays on, to photograph an old
 build, and `friendFollowers.mjs` always does: each friend's lead walking at
 their heel on the other's screen, and gone once their party faints
-(`docs/screens/raid-friend-followers/`). On a loaded machine the stand-in
+(`docs/screens/raid-friend-followers/`). `friendLanding.mjs <pixels test-mode
+build url> <dir> [--jo=portrait|small] [--apart] [--film]` is SAM on a laptop
+and JO on a phone, a save each in one browser, going over the edge together (or
+JO after SAM): it fails unless they come down side by side and each sees the
+other at once, and `--film` keeps every frame of both screens. On a loaded machine the stand-in
 forgets a tab it has not heard from for four seconds while the watchdog pauses
 the browser for ten, so a friend can blink out between a read and a picture:
 give the drivers `EPTW_WAIT_MS=60000`, which `friendTabs.mjs`'s own waits now
 honour too.
+
+`friendOk.mjs <pixels test-mode build url> <out dir> [--jo=portrait|small]` presses
+OK in a raid room somebody has only just got into, on a phone and on a laptop, and
+fails if it takes them out again (`docs/screens/lets-go/`).
 
 `firstHour.mjs <url> [out dir]` prints the first lines a new player meets: where
 the starter screen's cursor starts (a card, never CONFIRM), and two trainer

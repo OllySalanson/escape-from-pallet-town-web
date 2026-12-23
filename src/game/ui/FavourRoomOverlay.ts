@@ -1,43 +1,23 @@
 import type Phaser from 'phaser';
 import { audioManager } from '../audio/AudioManager';
-import { favourRoom, nextOne, paintFavourRoom, THOUGHT, type FavourRoom } from '../base/favourRoomArt';
-import { floorboards, paintBubble, paintShine, shineAcross } from '../base/learnRoomArt';
-import type { GroundTile, Rgb } from '../base/packDownArt';
-import { PARTNER_FRAME, partnerFrame } from '../base/partner';
+import { favourRoom, paintFavourRoom, THOUGHT, type FavourRoom } from '../base/favourRoomArt';
+import { paintBubble, paintShine, shineAcross } from '../base/learnRoomArt';
+import { floorboards, type GroundTile, type Rgb } from '../base/roomGround';
+import { nextOne } from '../base/roomMeasures';
 import type { FavourEntry, FavourStanding } from '../hub/favourList';
 import { touchPlay } from '../input/touchPlay';
-import { CHARACTER_FRAME_HEIGHT, CHARACTER_FRAME_WIDTH, getIdleFrame } from '../playerFrames';
-import { favourFoot, favourRoomMarkup, favourSelector, isAsking, turnedTo, type FavourRoomPeople, type FigureSheet } from './favourRoom';
+import { favourFoot, favourRoomMarkup, favourSelector, isAsking } from './favourRoom';
 import { KitRoomStage, LOOK_MS } from './kitRoomStage';
 import { MenuOverlay } from './MenuOverlay';
 import { screensMove } from './menuMotion';
 import { isOverlayDismissKey } from './overlayKeyboard';
 import { prefersReducedMotion } from './reducedMotion';
+import { peopleOf, pictureOf, turnedTo, turnFigure, type RoomPeople, type RoomPlace } from './roomFigures';
 
 const EVERYBODY = '[data-favour]';
 /** They come in from this far off, in game pixels, and are all there before a hand has moved to the next key. */
 const COME_IN = { from: 20, ms: 240, apart: 22, most: 200 } as const;
 const HOP: readonly number[] = [0, -3, -5, -6, -5, -3, 0, -2, -3, -2, 0];
-
-const pictures = new Map<string, string>();
-
-/** Painted once a pixel at a time, as something the page can show. */
-function pictureOf(key: string, width: number, height: number, paint: (put: (x: number, y: number, ink: Rgb) => void) => void): string {
-  let picture = pictures.get(key);
-  if (picture === undefined) {
-    const canvas = Object.assign(document.createElement('canvas'), { width, height });
-    const context = canvas.getContext('2d');
-    paint((x, y, [r, g, b]) => {
-      if (context) {
-        context.fillStyle = `rgb(${r} ${g} ${b})`;
-        context.fillRect(x, y, 1, 1);
-      }
-    });
-    picture = canvas.toDataURL();
-    pictures.set(key, picture);
-  }
-  return picture;
-}
 
 /** A thing they miss is the blue of a thought, and one you have for them is gold. */
 const MISSED: Rgb = [120, 152, 208];
@@ -51,26 +31,6 @@ const shine = (): string => {
   return pictureOf('shine', across * 2, across, (put) => paintShine(put, THOUGHT));
 };
 
-/** A sheet the game has already, as the page can show it: the player in the clothes they have on, and whoever is at their heel. */
-function sheetOf(textures: Phaser.Textures.TextureManager | undefined, key: string, width: number, height: number, frame: FigureSheet['frame'] | null): FigureSheet | undefined {
-  if (typeof document === 'undefined' || !textures?.exists?.(key)) {
-    return undefined;
-  }
-  const image = textures.get(key).getSourceImage() as HTMLImageElement | HTMLCanvasElement;
-  const canvas = Object.assign(document.createElement('canvas'), { width: image.width, height: image.height });
-  canvas.getContext('2d')?.drawImage(image, 0, 0);
-  const columns = Math.floor(image.width / width);
-  return { url: canvas.toDataURL(), columns, width, height, sheetHeight: image.height, frame: frame ?? ((facing) => getIdleFrame(facing, columns)) };
-}
-
-export interface FavourRoomPlace {
-  /** The ground they are all on; a room's boards where it cannot be read. */
-  readonly ground?: GroundTile;
-  /** The player's own sheet, in what they have on, and whoever is at their heel. */
-  readonly player: string;
-  readonly partner?: string | null;
-}
-
 /**
  * Everybody who has asked you for something comes up round you where you stand
  * (`ui/favourRoom.ts` is what is drawn): opened with O anywhere at base, put
@@ -78,7 +38,7 @@ export interface FavourRoomPlace {
  * hands one over - that is done face to face. Calls back once, when it is put
  * away.
  */
-export function openFavourRoom(scene: Phaser.Scene, entries: readonly FavourEntry[], onClose: () => void, place: FavourRoomPlace): MenuOverlay {
+export function openFavourRoom(scene: Phaser.Scene, entries: readonly FavourEntry[], onClose: () => void, place: RoomPlace): MenuOverlay {
   return new FavourRoomPage(scene, entries, onClose, place).overlay;
 }
 
@@ -89,21 +49,19 @@ class FavourRoomPage {
   private readonly entries: readonly FavourEntry[];
   private readonly onClose: () => void;
   private readonly ground: GroundTile;
-  private readonly people: FavourRoomPeople;
+  private readonly people: RoomPeople;
   private readonly stage = new KitRoomStage();
   private room: FavourRoom | undefined;
   private roomFor = '';
   private looked: string | undefined;
   private closed = false;
 
-  public constructor(scene: Phaser.Scene, entries: readonly FavourEntry[], onClose: () => void, { ground, player, partner }: FavourRoomPlace) {
+  public constructor(scene: Phaser.Scene, entries: readonly FavourEntry[], onClose: () => void, place: RoomPlace) {
     this.scene = scene;
     this.entries = [...entries].sort((a, b) => Number(isAsking(b.standing)) - Number(isAsking(a.standing)));
     this.onClose = onClose;
-    this.ground = ground ?? floorboards();
-    const you = sheetOf(scene.textures, player, CHARACTER_FRAME_WIDTH, CHARACTER_FRAME_HEIGHT, null);
-    const heel = partner ? sheetOf(scene.textures, partner, PARTNER_FRAME, PARTNER_FRAME, (facing) => partnerFrame(facing, 0)) : undefined;
-    this.people = { you: you ?? { url: '', columns: 1, width: 16, height: 32, sheetHeight: 32, frame: () => 0 }, partner: heel };
+    this.ground = place.ground ?? floorboards();
+    this.people = peopleOf(scene.textures, place);
     this.looked = this.entries[0]?.errand.id;
     this.overlay = new MenuOverlay(scene, 'favour-room pixel-ui', (event) => this.key(event));
     const { overlay } = this;
@@ -178,14 +136,8 @@ class FavourRoomPage {
     const at = this.feetOf(this.looked);
     const { room, people } = this;
     if (room && at) {
-      for (const [name, sheet, from] of [['.favour-you', people.you, room.you], ['.favour-partner', people.partner, room.partner]] as const) {
-        const figure = root.querySelector<HTMLElement>(name);
-        if (figure && sheet) {
-          const frame = sheet.frame(turnedTo(from, at));
-          figure.style.setProperty('--col', String(frame % sheet.columns));
-          figure.style.setProperty('--row', String(Math.floor(frame / sheet.columns)));
-        }
-      }
+      turnFigure(root, 'kit-you', people.you, turnedTo(room.you, at));
+      turnFigure(root, 'kit-partner', people.partner, turnedTo(room.partner, at));
     }
   }
 
@@ -263,7 +215,7 @@ class FavourRoomPage {
     const unit = this.room?.unit ?? 2;
     if (this.moves()) {
       this.overlay.root
-        .querySelector<HTMLElement>(`${favourSelector(id)} > .favour-figure`)
+        .querySelector<HTMLElement>(`${favourSelector(id)} > .kit-figure`)
         ?.animate(HOP.map((y) => ({ translate: `0 ${y * unit}px`, easing: 'steps(1, end)' })), { duration: 330 });
     }
   }
@@ -291,7 +243,7 @@ class FavourRoomPage {
         return { translate: `${Math.round((across / far) * left) * room.unit}px ${(Math.round((down / far) * left) + bob) * room.unit}px`, opacity: at === 0 ? 0 : 1, easing: 'steps(1, end)' };
       });
       const delay = index * apart;
-      button.querySelector<HTMLElement>('.favour-figure')?.animate(steps, { duration: COME_IN.ms, delay, fill: 'backwards' });
+      button.querySelector<HTMLElement>('.kit-figure')?.animate(steps, { duration: COME_IN.ms, delay, fill: 'backwards' });
       if (isAsking(standing)) {
         button.querySelector<HTMLElement>('.favour-thought, .favour-mark')?.animate(
           [{ scale: 0, opacity: 0 }, { scale: 0.5, opacity: 1 }, { scale: 1.2, opacity: 1 }, { scale: 1, opacity: 1 }].map((step) => ({ ...step, easing: 'steps(1, end)' })),

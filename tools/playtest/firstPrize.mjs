@@ -160,6 +160,13 @@ try {
   await shot('home');
   console.log('at base:', JSON.stringify(await bank()));
 
+  // Off the card and home, as a player goes: a page closed on it comes back to it (`run/resultKept.ts`).
+  for (let i = 0; i < 40 && !(await page.evaluate(sceneIs('base'))); i += 1) {
+    await press('Space');
+    await wait(500);
+  }
+  await until(sceneIs('base'), 'the hall');
+
   // On again: the second raid, with whatever packed itself.
   await page.evaluate(`(() => { const s = JSON.parse(localStorage.getItem('${SAVE_KEY}')); const p = s.raidProgress;
     p.errands = p.errands.map((each) => each.id === 'medicine-bag' ? { ...each, status: 'completed' } : each); p.cloudEarned = 1; p.cloudLifted = 1;

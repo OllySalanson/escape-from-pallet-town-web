@@ -1,7 +1,6 @@
 import { CHARACTER_FRAME_HEIGHT, CHARACTER_FRAME_WIDTH, getIdleFrame } from '../playerFrames';
-import type { Direction } from '../movement/gridMovement';
-import { FINGERTIP } from '../base/bagRoomArt';
-import { THOUGHT, THOUGHT_UP, type Feet, type FavourRoom } from '../base/favourRoomArt';
+import { THOUGHT, THOUGHT_UP, type FavourRoom } from '../base/favourRoomArt';
+import { FINGERTIP, type Feet } from '../base/roomMeasures';
 import { missionTitle } from '../base/bankMissions';
 import { errandPlace, errandThing } from '../hub/errands';
 import { favourGiverWhere, saysWhose, type FavourEntry, type FavourStanding } from '../hub/favourList';
@@ -15,6 +14,7 @@ import { iconMarkup, itemIcon, WORLD_ICONS } from './icons';
 import { kitHouse, kitRoomScreen } from './kitRoomView';
 import { missionRibbonMarkup } from './missionRibbon';
 import { escapeAttribute, pixelFootprint, pixelPin } from './pixelUi';
+import { figureStyle, peopleMarkup, type FigureSheet, type RoomPeople } from './roomFigures';
 
 /**
  * FAVOURS, as it is said and laid out (Olly, 22 Dec 2026): everybody who has
@@ -30,22 +30,6 @@ import { escapeAttribute, pixelFootprint, pixelPin } from './pixelUi';
 
 /** Whoever still wants something of you, or has it to be given. The rest have had it. */
 export const isAsking = (standing: FavourStanding): boolean => standing !== 'done';
-
-/** A figure off its sheet: which frame of it, and how big the sheet and the frame are, in the sheet's own pixels. */
-export interface FigureSheet {
-  readonly url: string;
-  readonly columns: number;
-  readonly width: number;
-  readonly height: number;
-  readonly sheetHeight: number;
-  /** The frame it stands in, facing a way. */
-  readonly frame: (facing: Direction) => number;
-}
-
-export function figureStyle(sheet: FigureSheet, facing: Direction): string {
-  const frame = sheet.frame(facing);
-  return `--sheet:url('${sheet.url}');--wide:${sheet.width};--tall:${sheet.height};--across:${sheet.columns * sheet.width};--down:${sheet.sheetHeight};--col:${frame % sheet.columns};--row:${Math.floor(frame / sheet.columns)}`;
-}
 
 const castSheet = (entry: FavourEntry): FigureSheet => ({
   url: publicAssetUrl(characterDesignAssetPath(entry.errand.speaker)),
@@ -137,31 +121,17 @@ function person(entry: FavourEntry, at: Feet, looked: boolean, touch: boolean, u
   const classes = ['favour-one', `is-${standing}`, looked ? 'is-looked-at' : ''].filter(Boolean).join(' ');
   // Whoever is nearer us stands in front, and whoever is looked at has their thought over everybody.
   const style = `--x:${at.x};--y:${at.y};--tip:${touch ? Math.ceil(FINGERTIP / unit - 0.01) : 22};--z:${Math.round(at.y)}`;
-  return `<button type="button" class="${classes}" data-favour="${errand.id}" aria-label="${escapeAttribute(spokenFavour(entry))}" style="${style}"><i class="favour-figure" style="${figureStyle(castSheet(entry), 'down')}"></i>${over(entry)}</button>`;
-}
-
-export interface FavourRoomPeople {
-  readonly you: FigureSheet;
-  /** Whoever is at your heel, unless they are in their ball. */
-  readonly partner?: FigureSheet;
+  return `<button type="button" class="${classes}" data-favour="${errand.id}" aria-label="${escapeAttribute(spokenFavour(entry))}" style="${style}"><i class="kit-figure" style="${figureStyle(castSheet(entry), 'down')}"></i>${over(entry)}</button>`;
 }
 
 /** The whole of it: everybody who is waiting, everybody who is not, you in front of them, and the foot. */
-export function favourRoomMarkup(room: FavourRoom, entries: readonly FavourEntry[], looked: string | undefined, { you, partner }: FavourRoomPeople, touch: boolean): string {
+export function favourRoomMarkup(room: FavourRoom, entries: readonly FavourEntry[], looked: string | undefined, people: RoomPeople, touch: boolean): string {
   const [asking, helped] = [entries.filter(({ standing }) => isAsking(standing)), entries.filter(({ standing }) => !isAsking(standing))];
   const stood = (some: readonly FavourEntry[], places: readonly Feet[]): string =>
     some.map((entry, index) => person(entry, places[index], entry.errand.id === looked, touch, room.unit)).join('');
-  const figure = (sheet: FigureSheet, name: string, at: Feet): string =>
-    `<i class="favour-figure ${name}" style="${figureStyle(sheet, 'up')};--x:${at.x};--y:${at.y};--z:${Math.round(at.y)}"></i>`;
   return kitRoomScreen(
     room,
-    { touch, boards: [], foot: favourFoot(entries.find(({ errand }) => errand.id === looked)) },
-    `<div class="favour-people" style="--thought:${THOUGHT};--up:${THOUGHT_UP}">${stood(asking, room.asking)}${stood(helped, room.helped)}${figure(you, 'favour-you', partner ? room.you : { ...room.you, x: room.width / 2 })}${partner ? figure(partner, 'favour-partner', room.partner) : ''}</div>`,
+    { touch, boards: [], light: room.light, foot: favourFoot(entries.find(({ errand }) => errand.id === looked)) },
+    `<div class="kit-people" style="--thought:${THOUGHT};--up:${THOUGHT_UP}">${stood(asking, room.asking)}${stood(helped, room.helped)}${peopleMarkup(people, room)}</div>`,
   );
-}
-
-/** Which way somebody in the middle turns to look at one of them. */
-export function turnedTo(from: Feet, to: Feet): Direction {
-  const [across, up] = [to.x - from.x, from.y - to.y];
-  return Math.abs(across) <= Math.max(16, up) ? 'up' : across < 0 ? 'left' : 'right';
 }

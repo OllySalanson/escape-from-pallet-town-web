@@ -4,7 +4,8 @@ import { favourRoom, type FavourRoomAsk } from '../base/favourRoomArt';
 import { ERRANDS, errandPlace, errandThing, type Errand } from '../hub/errands';
 import type { FavourEntry, FavourStanding } from '../hub/favourList';
 import { itemNameFor } from '../items';
-import { favourFoot, favourRoomMarkup, figureStyle, isAsking, spokenFavour, turnedTo, type FigureSheet } from './favourRoom';
+import { favourFoot, favourRoomMarkup, isAsking, spokenFavour } from './favourRoom';
+import { figureStyle, turnedTo, type FigureSheet } from './roomFigures';
 import { fireRedCaps } from './fireRedCaps';
 import { itemIcon } from './icons';
 
@@ -126,8 +127,8 @@ describe('who comes up round you', () => {
     const { width } = favourRoom(LAPTOP);
     const alone = favourRoomMarkup(favourRoom(LAPTOP), [], undefined, { you: SHEET }, false);
     expect(alone).toContain(`--x:${width / 2};`);
-    expect(alone).not.toContain('favour-partner');
-    expect(markup).toContain('favour-partner');
+    expect(alone).not.toContain('kit-partner');
+    expect(markup).toContain('kit-partner');
     // No red sign over it, and one X.
     expect(markup).not.toContain('kit-sign');
     expect(markup.match(/data-close/g)).toHaveLength(1);

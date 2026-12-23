@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { audioManager } from '../audio/AudioManager';
-import { packDown, paintPackDown, paintPutDown, type GroundTile, type PackDown } from '../base/packDownArt';
+import { packDown, paintPackDown, paintPutDown, type PackDown } from '../base/packDownArt';
+import type { GroundTile } from '../base/roomGround';
 import { touchPlay } from '../input/touchPlay';
 import { PACK_TURN_KEY } from '../input/keyBindings';
 import {

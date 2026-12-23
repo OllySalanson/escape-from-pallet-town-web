@@ -7,6 +7,7 @@ import type { Direction, GridPosition } from '../movement/gridMovement';
 import { HarbourLink, type HarbourWire, type NamedFigure } from '../harbour/harbourLink';
 import { LOCAL_NAME_KEY, localIdentity, pageHarbourMode } from '../harbour/harbour';
 import { loadPlayerName } from '../console/playerName';
+import { FriendLandings } from './friendLanding';
 import { HunterBoard, encodeHunterSignal, readHunterSignal, type HunterSignal } from './groupHunter';
 import { mapPlace, type RaidPlace } from './raidProtocol';
 import { LootLedger, encodeTook, gameLootId, readTook, roomLootKey } from './roomLoot';
@@ -111,6 +112,8 @@ export class FriendRoom {
    * fight, what it left of the hunter. Kept here because the world is not.
    */
   public fighting: 'wild' | 'hunter' | null = null;
+  /** Who has come down into this raid, and when (`friendLanding.ts`). */
+  public readonly landings = new FriendLandings();
   /** Who holds which piece of the room's loot (`roomLoot.ts`). */
   public readonly loot = new LootLedger();
   /**
@@ -181,6 +184,7 @@ export class FriendRoom {
     this.lastNews = null;
     this.hunters.clear();
     this.fighting = null;
+    this.landings.clear();
     this.loot.clear();
     this.takenHeard = false;
     this.askingTaken = false;

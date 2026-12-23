@@ -3,11 +3,13 @@ import { SAVE_KEY } from '../../deploy.mjs';
 // A new player with their partner just chosen, who turns their back on the pit and
 // heads for THE RAID ARENA's great doors, out along the street and up to JOY, whose
 // MEDICINE BAG nobody has told them about (Olly, 22 Dec 2026). Films 16 seconds of
-// trying, and fails unless they are walked back to the pit.
+// trying, and fails unless they are walked back to the pit by OAK saying what comes
+// first (`whatComesFirst`): the PIDGEY here, and in `outBeforeHerBag.mjs` JOY's bag.
 const LONG_MS = 16_000;
 const READ_MS = 900;
 
-export default async ({ page, GAME, press, until, wait, sceneIs, film }) => {
+/** Heads out on a save this far on; `first` is what OAK is to say comes before it. */
+export const headsOut = (progress, first) => async ({ page, GAME, press, until, wait, sceneIs, film }) => {
   const base = (expression) => page.evaluate(`(() => { const b = ${GAME}.scene.getScene('base'); return ${expression}; })()`);
   await page.waitFor(sceneIs('title'), { timeoutMs: 90_000, what: 'the title' });
   await press('Space', 600);
@@ -15,7 +17,7 @@ export default async ({ page, GAME, press, until, wait, sceneIs, film }) => {
   await until(`${sceneIs('base')} && localStorage.getItem('${SAVE_KEY}') !== null`, 'the harbour');
   await page.evaluate(`(() => {
     const save = JSON.parse(localStorage.getItem('${SAVE_KEY}'));
-    Object.assign(save.raidProgress, { cloudEarned: 0, cloudLifted: 0, errands: [] });
+    Object.assign(save.raidProgress, ${JSON.stringify({ cloudEarned: 0, cloudLifted: 0, errands: [], ...progress })});
     localStorage.setItem('${SAVE_KEY}', JSON.stringify(save));
     return 1;
   })()`);
@@ -59,5 +61,9 @@ export default async ({ page, GAME, press, until, wait, sceneIs, film }) => {
   }
   console.log(`they are ${JSON.stringify(await base('({ room: b.place.room?.room.id ?? null, at: b.currentTile, gateOpen: b.railGate ? Number(b.railGate.swing.toFixed(2)) : null })'))}`);
   console.log(out ? 'FAIL: let out before there was anything out there for them' : fetched ? 'PASS: walked back to the pit' : 'FAIL: neither let out nor walked back');
-  if (out || !fetched) process.exitCode = 1;
+  const told = said.some((line) => line.includes(`${first} first!`));
+  console.log(told ? `PASS: told that ${first} comes first` : `FAIL: nobody said that ${first} comes first`);
+  if (out || !fetched || !told) process.exitCode = 1;
 };
+
+export default headsOut({}, 'The PIDGEY');

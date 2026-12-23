@@ -22,6 +22,8 @@ import {
   ARRIVAL_CLOUD_MS,
   ARRIVAL_FALL_HEIGHT,
   ARRIVAL_MS,
+  DUST_DARK_INK,
+  DUST_LIGHT_INK,
   TOUCH_DOWN_MS,
   arrivalPose,
   cleanLandingLine,
@@ -466,6 +468,8 @@ import {
   overTheTrees,
 } from '../world/depths';
 import { hiddenInArea, placedAreaAt, type PlacedArea } from '../world/mapAreas';
+import { isSeat, justLandedAt, seatAmongFriends } from '../raidRoom/friendLanding';
+import { FriendLandingView } from '../raidRoom/friendLandingView';
 import { friendRoom } from '../raidRoom/friendRoom';
 import { hunterKeeper, hunterLife, nearestQuarry, type SharedHunter } from '../raidRoom/groupHunter';
 import { ROOM_PHRASES, TALK_LIST_OPEN_MS } from '../raidRoom/roomTalk';
@@ -481,6 +485,8 @@ import { FAR_AIR } from '../feel/farAir';
 import { FIRST_SIGHT } from '../feel/firstSight';
 import { FarAir } from '../ui/FarAir';
 import { WAY_OPENS } from '../feel/wayOpens';
+import { SNORLAX_SLEEPS } from '../feel/snorlaxSleeps';
+import { SnorlaxSleeps, type Bystander } from '../ui/SnorlaxSleeps';
 import { WaysOpening } from '../world/wayOpening';
 import { HandedOver } from '../ui/HandedOver';
 import { TalkingFigure } from '../ui/TalkingFigure';
@@ -494,6 +500,8 @@ import { HEEL_PUFFS, LOOSE_GROUND, RUNNING_STEPS, RUN_LAPSES_MS } from '../feel/
 import { Flocks } from '../ui/Flocks';
 import { HeelPuffs } from '../ui/HeelPuffs';
 import { groundTileRound } from '../ui/groundTile';
+import type { GroundTile } from '../base/roomGround';
+import type { RoomPlace } from '../ui/roomFigures';
 import { LAST_STEP, LastStep } from '../feel/lastStep';
 import { comesDown, THE_CAST } from '../feel/theCast';
 import { WADING } from '../feel/wading';
@@ -819,6 +827,8 @@ import { withArticle } from '../ui/article';
 import { topRightCornerReserved } from '../display/cornerReserve';
 
 const CAMERA_ZOOM = 1;
+/** Nobody further than this from SNORLAX goes up in the air as he comes down, in tiles. */
+const THROWN_WITHIN = 14;
 /** Layer chunks of ground near the camera made a frame, beyond what is on screen (`streamGround`). */
 const GROUND_MADE_A_FRAME = 1;
 /** How long after the world is built THE MAP's picture of it starts being painted: past the jump in's own work. */
@@ -1292,7 +1302,6 @@ const SEEN_BY: ReadonlySet<HunterMode> = new Set(['alerted', 'chase', 'search', 
 const ARRIVAL_CLOUD_DEPTH = 100000;
 /** The wipe into a fight goes over everything the raid draws, the cloud of a landing included. */
 const BATTLE_WIPE_DEPTH = ARRIVAL_CLOUD_DEPTH + 10;
-const DUST_LIGHT_INK = 0xb8a880;
 /** The ground taking the landing: how long it shakes, how hard, and how many dashes make the ring. */
 const LANDING_SHAKE_MS = 170;
 const LANDING_SHAKE_PX = 4;
@@ -1300,7 +1309,6 @@ const LANDING_SHAKE_PX = 4;
 const STAMP_SHAKE_MS = 90;
 const STAMP_SHAKE_PX = 1;
 const SHOCK_DASHES = 30;
-const DUST_DARK_INK = 0x806848;
 
 const OPPOSITE_DIRECTION: Record<Direction, Direction> = {
   up: 'down',
@@ -1379,6 +1387,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     readonly ring: Phaser.GameObjects.Graphics;
     /** Told to somebody who has never stuck one what the ring is for. */
     readonly ringHint: Phaser.GameObjects.Text | null;
+    /** How far under their feet it stands. */
+    readonly ringHintDrop: number;
     /** When the key was pressed, for the one press a landing gets. */
     pressedAtMs: number | null;
     /** The screen touched, which is that press: a finger goes to the ring or its `[OK]`, and either is the whole of what there is to do. */
@@ -1617,6 +1627,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   private openingDoors: OpeningDoors | undefined;
   /** What shut a road won this raid, standing until it has been seen to go (`feel/wayOpens.ts`). */
   private waysOpening: WaysOpening | undefined;
+  /** SNORLAX, asleep across his glade until the flute is played to him (`feel/snorlaxSleeps.ts`). */
+  private snorlax: SnorlaxSleeps | undefined;
   /** The step up into a doorway, while the screen goes dark (`stepIntoTheDark`). */
   private doorStep: Phaser.Tweens.Tween | undefined;
   /** When this raid was last written down (`run/raidResume.ts`), by the page's clock. */
@@ -2136,6 +2148,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   private pressedBeforeMs = 0;
   /** The other player in a raid room, drawn where they walk (`raidRoom/`). */
   private friendFigures: HarbourFigures | null = null;
+  /** The shadow and the dust of a friend coming down beside this player (`raidRoom/friendLanding.ts`). */
+  private friendLandingView: FriendLandingView | null = null;
   /** This raid's part in the room's one hunter last frame (`huntRole`). */
   private huntRoleWas: HuntRole = 'solo';
   /** The "!" over each hunter of the pack that has just seen the player, and when it went up. */
@@ -2221,6 +2235,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.battleWipe = undefined;
     this.openingDoors = undefined;
     this.waysOpening = undefined;
+    this.snorlax = undefined;
     this.doorStep = undefined;
     this.tappedWalk = null;
     // Its picture went with the last raid's scene.
@@ -2400,6 +2415,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.wantedMedicineAtMs = undefined;
     // And the friend's, for the same reason.
     this.friendFigures = null;
+    this.friendLandingView = null;
     // The room's hunter is read afresh after every rebuild: the last word heard
     // is taken again, and nothing said before is assumed still said.
     this.huntRoleWas = 'solo';
@@ -2592,6 +2608,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.liftBeatenWatches();
     this.standWonDoors();
     this.resumeHunterProximity();
+    if (!data.returnLocation) {
+      this.landBesideFriends();
+    }
     this.createPlayer();
     this.joinFriendRoom();
     // Back on the Bicycle after a fight, if it is still in the pack.
@@ -2930,6 +2949,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     }
     if (this.arrival) {
       this.advanceArrival(this.arrival.dive ? (this.arrival.dive.frameMs() ?? TOUCH_DOWN_MS + ARRIVAL_MS) : deltaMs);
+      // A friend is there from the moment this player's feet are on the ground.
+      if (!this.arrival || this.arrival.landed) {
+        this.drawFriends(deltaMs);
+      }
       return;
     }
     if (this.moment) {
@@ -2972,6 +2995,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.tendBadgeWon(deltaMs);
     this.tendDoors(deltaMs);
     this.tendWaysOpening(deltaMs);
+    this.snorlax?.update(deltaMs, !this.dialogBox.visible, this.currentTile);
     this.drawOnAirBeam();
     this.tendFigureGlints(deltaMs);
     this.hiddenGlints?.update(deltaMs);
@@ -3023,11 +3047,13 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     const dust = this.add.graphics().setDepth(atRow(FIGURE_BAND, this.currentTile.y) + 0.0005);
     const ground = { x: this.player.x + TILE_SIZE / 2, y: this.player.y + this.player.height - 2 };
     const ring = this.add.graphics().setDepth(ARRIVAL_CLOUD_DEPTH + 1);
+    // Over their head, or under their feet where a friend beside them has a name over theirs.
+    const ringHintDrop = this.friendFigures ? 10 : -42;
     const ringHint = !ringNamesItsKey(held ? raidsDeployed(held) : 0, held?.landings?.best ?? 0)
       ? null
       : this.add
-          .text(ground.x, ground.y - 42, '[SPACE]', { fontFamily: GAME_FONT, fontSize: CHIP_FONT_SIZE, color: '#f8f7dd', backgroundColor: '#221d1e', padding: { x: 3, y: 1 } })
-          .setOrigin(0.5, 1)
+          .text(ground.x, ground.y + ringHintDrop, '[SPACE]', { fontFamily: GAME_FONT, fontSize: CHIP_FONT_SIZE, color: '#f8f7dd', backgroundColor: '#221d1e', padding: { x: 3, y: 1 } })
+          .setOrigin(0.5, ringHintDrop > 0 ? 0 : 1)
           .setDepth(ARRIVAL_CLOUD_DEPTH + 1)
           .setVisible(false);
     // Nothing is seated until the raid is the player's, and a caption never seated
@@ -3042,6 +3068,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       dust,
       ring,
       ringHint,
+      ringHintDrop,
       pressedAtMs: null,
       tapped: false,
       landed: false,
@@ -3606,7 +3633,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     const down = arrival.elapsedMs >= TOUCH_DOWN_MS;
     const off = down ? { x: 0, y: 0 } : arrival.dive.draw(arrival.elapsedMs);
     arrival.ring.setPosition(off.x, off.y);
-    arrival.ringHint?.setPosition(arrival.ground.x + off.x, arrival.ground.y - 42 + off.y);
+    arrival.ringHint?.setPosition(arrival.ground.x + off.x, arrival.ground.y + arrival.ringHintDrop + off.y);
     if (down) {
       arrival.dive.destroy();
       arrival.dive = null;
@@ -3657,6 +3684,23 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     });
   }
 
+  /** Two friends who jump together come down side by side, and never on one tile (`raidRoom/friendLanding.ts`). */
+  private landBesideFriends(): void {
+    const rooms = friendRoom();
+    const room = rooms?.room;
+    if (!this.runSession?.plan || !rooms || room?.mapId !== this.currentMap.id) {
+      return;
+    }
+    this.currentTile = seatAmongFriends({
+      at: this.currentTile,
+      me: room.me,
+      others: rooms.friends().map(({ id }) => id),
+      standing: rooms.figuresOn(this.currentMap.id).map(({ tile }) => tile),
+      open: (tile) => this.partnerCanStand(tile),
+      clear: (tile) => this.boulderMayRest(tile) && this.seenStandingOn(tile),
+    });
+  }
+
   /**
    * The raid room this raid is in, if any: this raid's map is the room's, and
    * the player is said to be standing on it. Asked on every rebuild - the
@@ -3680,7 +3724,14 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     );
     // A friend's follower arrives beside them on first sight, on ground this
     // player's own could stand on, rather than waiting for their first step.
-    this.friendFigures = new HarbourFigures(this, () => RAID_NAME_PLATE_DEPTH, (tile) => this.partnerCanStand(tile));
+    this.friendFigures = new HarbourFigures(
+      this,
+      () => RAID_NAME_PLATE_DEPTH,
+      (tile) => this.partnerCanStandAmongFriends(tile) && !(tile.x === this.currentTile.x && tile.y === this.currentTile.y),
+      null,
+      true,
+    );
+    this.friendLandingView = new FriendLandingView(this);
     // Anything the others took before this player dropped in, or while they
     // were in a fight, is already gone.
     rooms.askWhatWasTaken();
@@ -3938,12 +3989,27 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     );
   }
 
+  /** The room's part in this frame: the friends drawn, and everything a room shares seen to. */
+  private updateFriend(deltaMs: number): void {
+    const rooms = friendRoom();
+    if (!this.friendFigures || !rooms?.room) {
+      return;
+    }
+    this.drawFriends(deltaMs);
+    this.settleRoomLoot();
+    this.talkInTheRoom(deltaMs);
+    this.drawPings();
+    this.openRoomDoors();
+    this.surveyWithFriends(rooms.figuresOn(this.currentMap.id));
+  }
+
   /**
    * Tells the room where the player stands - a step, a door or a warp are all
-   * only a new tile - and draws the friend where they walk. Off the raid clock
-   * and before nothing: the friend is the world going on around the player.
+   * only a new tile - and draws the friend where they walk, coming down out of
+   * the sky if they have just come. Off the raid clock and before nothing: the
+   * friend is the world going on around the player.
    */
-  private updateFriend(deltaMs: number): void {
+  private drawFriends(deltaMs: number): void {
     const rooms = friendRoom();
     if (!this.friendFigures || !rooms?.room) {
       return;
@@ -3951,22 +4017,40 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.carryFollowerToRoom();
     rooms.moved(this.currentTile, this.facing);
     rooms.tick(this.time.now, deltaMs);
-    // What somebody is saying rides on their name plate while it is said. Two
-    // friends dropping in by the same door land on one tile, and a friend's
-    // bare name over the head they share reads as this player's own, so it is
-    // left off until one of them walks away; a plate saying something is kept.
-    this.friendFigures.update(
-      rooms.figuresOn(this.currentMap.id).map((figure) => {
-        const said = rooms.talk.saying(figure.id, this.time.now);
-        return said ? { ...figure, name: `${figure.name}: ${said}`, speaking: true } : figure;
-      }),
-      this.player,
-    );
-    this.settleRoomLoot();
-    this.talkInTheRoom(deltaMs);
-    this.drawPings();
-    this.openRoomDoors();
-    this.surveyWithFriends(rooms.figuresOn(this.currentMap.id));
+    // What somebody is saying rides on their name plate while it is said. A
+    // friend walked on to this player's own tile has their bare name left off,
+    // which over the head they share reads as this player's own; a plate saying
+    // something is kept.
+    const now = this.time.now;
+    const figures = rooms.figuresOn(this.currentMap.id);
+    const landings = insertionsOn(this.currentMap.id).map(({ position }) => position);
+    const landed = rooms.landings.see(figures.map(({ id }) => id), now, (id) => {
+      const figure = figures.find((each) => each.id === id);
+      return figure !== undefined && !this.reducedMotion && justLandedAt(figure.tile, landings);
+    });
+    if (landed.length > 0) {
+      audioManager.play('landThud');
+    }
+    const drawn = figures.map((figure) => {
+      const said = rooms.talk.saying(figure.id, now);
+      const pose = rooms.landings.poseOf(figure.id, figure.tile, this.currentTile, now);
+      return {
+        ...figure,
+        ...(said ? { name: `${figure.name}: ${said}`, speaking: true } : {}),
+        ...(pose
+          ? {
+              lift: pose.lift,
+              heelLift: pose.heelLift,
+              waving: pose.waving,
+              // Off already, they look where they are going.
+              facing: figure.toward ? figure.facing : (pose.facing ?? figure.facing),
+              sinceLanding: pose.sinceLanding,
+            }
+          : {}),
+      };
+    });
+    this.friendFigures.update(drawn, this.player);
+    this.friendLandingView?.draw(drawn);
   }
 
   /**
@@ -5689,6 +5773,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
           this.otherColours(entity),
           this.standsShiny(entity),
         );
+        this.laySnorlaxDown(entity);
         if (this.isAloft(entity)) {
           this.npcSprites.get(entity.id)?.setVisible(false);
           this.birdsAloft = [...(this.birdsAloft ?? []), entity];
@@ -5803,6 +5888,90 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         (this.waysOpening ??= new WaysOpening(this, this.currentMap.tileset)).stand(gate);
       }
     }
+  }
+
+  /** Whether this is SNORLAX in his glade: asleep with a flute in the pack or without one, as only playing it wakes him. */
+  private isSnorlaxAsleep(entity: WorldEntity): boolean {
+    return SNORLAX_SLEEPS && entity.pokemon === 'snorlax' && (this.isAsleep(entity) || this.openSecret(entity.secret)?.reward?.kind === 'meet');
+  }
+
+  private laySnorlaxDown(entity: WorldEntity): void {
+    const figure = this.npcSprites.get(entity.id);
+    if (figure && this.isSnorlaxAsleep(entity)) {
+      this.snorlax?.destroy();
+      this.snorlax = new SnorlaxSleeps(this, figure, entity.position, this.reducedMotion);
+    }
+  }
+
+  /** The flute has been played to him: he cries as he comes down on his feet, and whoever is at heel knows about it. */
+  private playToSnorlax({ position }: WorldEntity, cry: number | undefined): void {
+    let hasCried = false;
+    this.snorlax?.wakes({
+      facing: OPPOSITE_DIRECTION[this.facing],
+      from: { x: this.player.x + TILE_SIZE / 2, y: this.player.y + this.headDrop() },
+      crowns: this.crownsRound(position),
+      bystanders: this.everybodyRound(position),
+      stomped: ({ shakes }) => {
+        audioManager.play('landThud');
+        if (!this.reducedMotion) {
+          this.cameras.main.shake(220, shakes);
+        }
+        if (hasCried) {
+          return;
+        }
+        hasCried = true;
+        if (cry !== undefined) {
+          audioManager.play('cry', { species: cry });
+        }
+        this.partner?.showBubble('exclaim');
+      },
+    });
+  }
+
+  /** Everybody near enough to a tile to be thrown in the air from it, the player and whoever is at heel among them. */
+  private everybodyRound({ x, y }: GridPosition): readonly Bystander[] {
+    const { player, partner } = this;
+    const camera = this.cameras.main;
+    const away = (sprite: Phaser.GameObjects.Sprite): number => Math.hypot(sprite.x / TILE_SIZE - x - 0.5, sprite.y / TILE_SIZE - y - 1);
+    // Put where they were by whatever moves them, and lifted from there.
+    const lifts = (sprite: { y: number }): ((pixels: number) => void) => {
+      let [rest, put] = [sprite.y, Number.NaN];
+      return (pixels) => {
+        rest = sprite.y === put ? rest : sprite.y;
+        put = rest - pixels;
+        sprite.y = put;
+      };
+    };
+    const him = this.currentMap.entities.find((entity) => entity.position.x === x && entity.position.y === y)?.id;
+    const others = [...this.npcSprites].flatMap(([id, sprite]) => (id === him || away(sprite) > THROWN_WITHIN ? [] : [{ tiles: away(sprite), lift: lifts(sprite) }]));
+    const [liftPlayer, follows] = [lifts(player), camera.followOffset.y];
+    return [
+      ...others,
+      ...(partner ? [{ tiles: 1.5, lift: (pixels: number) => partner.setDropHeight(pixels) }] : []),
+      {
+        tiles: 1,
+        lift: (pixels) => {
+          liftPlayer(pixels);
+          // The view is on the ground, and stays there.
+          camera.setFollowOffset(camera.followOffset.x, follows - pixels);
+        },
+      },
+    ];
+  }
+
+  /** The feet of the trees round a tile, for what falls out of them: each the last of its crown down that column. */
+  private crownsRound({ x, y }: GridPosition): readonly GridPosition[] {
+    const canopy = this.currentMap.layers.canopy.tiles;
+    const isCrown = (column: number, row: number): boolean => (canopy[row]?.[column] ?? -1) >= 0;
+    const crowns: GridPosition[] = [];
+    for (let row = y - 6; row <= y + 5; row += 1) {
+      for (let column = x - 7; column <= x + 7; column += 1) {
+        if (isCrown(column, row) && !isCrown(column, row + 1)) {
+          crowns.push({ x: column, y: row });
+        }
+      }
+    }
+    return crowns;
   }
 
   private tendWaysOpening(deltaMs: number): void {
@@ -9269,15 +9438,22 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     if (!this.player || !this.playerHeadMark) {
       return;
     }
-    const figures: Phaser.GameObjects.Sprite[] = [];
+    const figures: { readonly x: number; readonly y: number }[] = [];
     for (const id of this.npcAppearances.keys()) {
       const sprite = this.npcSprites.get(id);
       if (sprite?.visible) {
         figures.push(sprite);
       }
     }
+    // A Pokemon stood there has a face too, and its icon hangs from its feet rather than from its head.
+    this.pokemonSoles?.forEach((sole, id) => {
+      const sprite = this.npcSprites.get(id);
+      if (sprite?.visible) {
+        figures.push({ x: sprite.x - TILE_SIZE / 2, y: sprite.y - sole - TILE_SIZE + PLAYER_SPRITE_Y_OFFSET });
+      }
+    });
     // And to what is held up over their head, which it was drawn over the foot of.
-    this.playerHeadMark.setAlpha(this.heldUp || this.badgeWon || headMarkCoversSomebody(this.player, figures, TILE_SIZE) ? 0 : 1);
+    this.playerHeadMark.setAlpha(this.snorlax?.isWaking || this.heldUp || this.badgeWon || headMarkCoversSomebody(this.player, figures, TILE_SIZE) ? 0 : 1);
   }
 
   // -- the partner -----------------------------------------------------------
@@ -9304,8 +9480,27 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // onto the tile of the trainer just beaten in front of them, and landing
     // it comes to their side too, never onto the row above a player who fell
     // in facing down, where it sat on their head (`arrivalPlace`'s `besideFirst`).
-    const place = arrivalPlace(this.currentTile, this.facing, (tile) => this.partnerCanStand(tile), true);
+    // Never on a friend either, who comes down at the player's other side.
+    const place = arrivalPlace(
+      this.currentTile,
+      this.facing,
+      (tile) => this.partnerCanStandAmongFriends(tile),
+      true,
+    );
     this.partner = new PartnerFigure(this, this.partnerHost(), who, place, { fadeIn });
+  }
+
+  /** Where a follower may arrive in a room: never on a friend, nor on the square one is about to come down on. */
+  private partnerCanStandAmongFriends(tile: GridPosition): boolean {
+    const rooms = friendRoom();
+    if (rooms?.room?.mapId !== this.currentMap.id) {
+      return this.partnerCanStand(tile);
+    }
+    return (
+      this.partnerCanStand(tile) &&
+      !rooms.figuresOn(this.currentMap.id).some((friend) => friend.tile.x === tile.x && friend.tile.y === tile.y) &&
+      !isSeat(tile, insertionsOn(this.currentMap.id).map(({ position }) => position))
+    );
   }
 
   /** The player, as the partner reads them (`PartnerHost`). */
@@ -9315,6 +9510,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       playerStepping: () => this.targetTile !== null,
       stepProgress: () => this.stepProgress,
       player: this.player,
+      riding: () => (this.riding ? this.facing : null),
       playerHeadMark: this.playerHeadMark,
       reading: () => this.dialogBox.visible,
       standingAbout: () => this.targetTile === null && !this.isWarping,
@@ -9386,7 +9582,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     if (!partner) {
       return;
     }
-    if (partner.place.out && !partner.tucking && this.isBlocked(partner.place.tile)) {
+    if (partner.place.out && !partner.tucking && !partner.isRiding && this.isBlocked(partner.place.tile)) {
       partner.tuckIn();
     }
     // Hurt, it trails a step behind that: out from under anybody coming through there.
@@ -10853,6 +11049,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // key still held when the box closes must not also walk a tile.
     this.spentPresses.spendHeld(this.directionKeys);
 
+    this.snorlax?.straightUp();
     if (this.dialogBox.isCurrentMessageComplete) {
       audioManager.play('textAdvance');
       this.dialogBox.advance();
@@ -11482,6 +11679,11 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       if (!tapped && !isFishingWater(this.currentMap, targetTile) && this.goToWhatIsBeside()) {
         return;
       }
+      // Nothing at all is there, and nobody is after them: it is their partner who answers.
+      if (!tapped && !isFishingWater(this.currentMap, targetTile) && this.raidEnding === 0 && this.hunterStepsAfter() === null) {
+        this.partner?.showOff();
+        return;
+      }
       this.tryFishAt(targetTile);
       return;
     }
@@ -11514,6 +11716,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // A sleeper says nothing and is not woken by being spoken to: only what
     // its secret waits for wakes it (`Secret.shutLines`).
     if (entity?.pokemon && this.isAsleep(entity)) {
+      if (this.isSnorlaxAsleep(entity)) {
+        this.snorlax?.prodded();
+      }
       this.dialogBox.showMessages([...(secretById(entity.secret!)?.shutLines ?? [])]);
       return;
     }
@@ -11524,7 +11729,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     if (sound) {
       audioManager.play(sound);
     }
-    if (cryOf !== undefined) {
+    // SNORLAX has to be woken before there is a cry to hear.
+    if (entity && wakes && this.snorlax && this.isSnorlaxAsleep(entity)) {
+      this.playToSnorlax(entity, cryOf);
+    } else if (cryOf !== undefined) {
       audioManager.play('cry', { species: cryOf });
     }
 
@@ -12754,7 +12962,6 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // The clock is on the bag's own screen while it stands still.
     this.raidHud?.standAside();
     this.scene.pause();
-    const { layers, tileset } = this.currentMap;
     const session = this.runSession;
     this.scene.launch('bag', {
       at,
@@ -12770,11 +12977,27 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       bike: { riding: this.riding, toggle: () => this.toggleBike() },
       repel: { spray: (item: ItemDefinition) => this.sprayRepel(item) },
       finds: this.findsUnderThePack(),
-      ground: groundTileRound(this.textures, tileset.sources, { ground: layers.ground.tiles, overlay: layers.overlay.tiles }, this.currentTile, (x, y) => this.collisionData[y]?.[x] === false),
+      ground: this.groundUnderfoot(),
       ...(session?.secureSlot.partner ? { partner: session.secureSlot.partner } : {}),
       ...(session?.packItemId === undefined ? {} : { packItemId: session.packItemId }),
       ...(session && !this.outForAPidgey() ? { clock: formatRaidClock(Math.max(0, session.manager.remainingMs())) } : {}),
     } satisfies BagSceneData);
+  }
+
+  /** The ground the player is on, as the map draws it. */
+  private groundUnderfoot(): GroundTile | undefined {
+    const { layers, tileset } = this.currentMap;
+    return groundTileRound(this.textures, tileset.sources, { ground: layers.ground.tiles, overlay: layers.overlay.tiles }, this.currentTile, (x, y) => this.collisionData[y]?.[x] === false);
+  }
+
+  /** What a screen that can be opened anywhere stands on, and who with (`ui/roomFigures.ts`). */
+  public hereWithYou(): RoomPlace {
+    return {
+      ground: this.groundUnderfoot(),
+      player: this.walkingTexture(),
+      partner: this.partner?.figureTexture,
+      partnerIs: this.partner ? getSpeciesById(this.partner.species) : undefined,
+    };
   }
 
   /**
@@ -14574,6 +14797,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         ground: this.currentMap.terrain[this.currentTile.y]?.[this.currentTile.x],
         stoodMs: this.setOffAfterMs,
         hunted: this.hunterStepsAfter() !== null,
+        riding: this.riding,
         last: heard !== null,
       });
       this.setOffAfterMs = 0;
@@ -14828,7 +15052,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
 
   private showIdlePose(): void {
     this.player.stop();
-    this.player.setFrame(this.playerIdleFrame(this.facing));
+    // Turned to watch their partner's trick while it lasts, and still facing the way they face.
+    this.player.setFrame(this.playerIdleFrame(this.partner?.watchedFrom ?? this.facing));
   }
 
   // -- the Bicycle -----------------------------------------------------------
@@ -15358,6 +15583,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.openingDoors = undefined;
     this.waysOpening?.destroy();
     this.waysOpening = undefined;
+    this.snorlax?.destroy();
+    this.snorlax = undefined;
     this.reactions?.clear();
     this.chunkStream.clear();
     this.chunkAnchor = null;

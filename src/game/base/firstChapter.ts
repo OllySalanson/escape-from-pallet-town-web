@@ -1,4 +1,5 @@
-import { errandRecord, hasAsked } from '../hub/errands';
+import { errandRecord, errandThingSaid, hasAsked } from '../hub/errands';
+import { pidgeyStep, type PidgeyProgress } from '../hub/pidgeyMission';
 import type { RaidProgress } from '../save/SaveManager';
 import { keeperAtTheShore, type BankMission } from './bankMissions';
 import { cloudBanksEarned, cloudBanksLifted } from './harbourCloud';
@@ -57,6 +58,23 @@ export function whoHasYetToAsk(progress: Pick<RaidProgress, 'cloudEarned' | 'clo
   const keeper = keeperAtTheShore(progress);
   const record = keeper && errandRecord(progress.errands, keeper.errand.id);
   return keeper && record && !hasAsked(keeper.errand, record) ? keeper : null;
+}
+
+/**
+ * The one thing that comes before going out, as Oak calls it to whoever heads for
+ * the great doors: the PIDGEY, and then the bag, in the words the raid's own corner
+ * and JOY have for them. Null between the two, with JOY on her way in and nothing
+ * asked for yet. "Not that way! The pit's over here!" said which way and never what
+ * for, to a player off to find a friend, twice (two friends on their first night,
+ * 23 Dec 2026).
+ */
+export function whatComesFirst(progress: PidgeyProgress): string | null {
+  if (pidgeyStep(progress) === 'catch') {
+    return 'The PIDGEY';
+  }
+  const keeper = keeperAtTheShore(progress);
+  const record = keeper && errandRecord(progress.errands, keeper.errand.id);
+  return keeper && record && hasAsked(keeper.errand, record) ? errandThingSaid(keeper.errand) : null;
 }
 
 /** Whoever has to be seen before the next raid, or null with the way into the pit open. */

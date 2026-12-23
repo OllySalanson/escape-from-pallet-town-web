@@ -1,5 +1,6 @@
 import type Phaser from 'phaser';
-import { GROUND_TILE, groundRoundHere, type GroundTile } from '../base/packDownArt';
+import { groundRoundHere } from '../base/packDownArt';
+import { GROUND_TILE, type GroundTile } from '../base/roomGround';
 import type { TileSource } from '../world/tileset/catalogue';
 
 type Rows = readonly (readonly number[])[];
