@@ -301,13 +301,15 @@ describe('raiding with a friend', () => {
   describe('which way in everybody is going by (two friends on their first night, 23 Dec 2026)', () => {
     it('is said when it changes, and again to whoever comes', async () => {
       const { room, wire } = await inRoom();
+      // With nobody there to hear it, it is said when somebody comes.
       room.aimFor('mill-square', false);
-      room.aimFor('mill-square', false);
-      expect(wire.signals).toEqual([{ k: 'l', u: ME, i: 'mill-square', h: 'host' }]);
+      expect(wire.signals).toEqual([]);
       wire.present([[ME, 'lab'], [ASH, 'lab']]);
       await settle();
       room.tick(1_000, 16);
-      expect(wire.signals).toHaveLength(2);
+      expect(wire.signals).toEqual([{ k: 'l', u: ME, i: 'mill-square', h: 'host' }]);
+      room.aimFor('mill-square', false);
+      expect(wire.signals).toHaveLength(1);
       room.aimFor('the-crossing', true);
       expect(wire.signals.at(-1)).toEqual({ k: 'l', u: ME, i: 'the-crossing', h: 'sent' });
     });
