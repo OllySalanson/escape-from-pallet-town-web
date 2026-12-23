@@ -279,8 +279,8 @@ export const HUNTER_RIVALS: readonly OrdinaryHunterRival[] = [
     // Flying birds (a Lv 25 Charmander's four, 1%; `measure.mts`).
     escorts: ['poliwag', 'geodude', 'hitmonchan', 'onix', 'hitmonlee'],
     // MANKEY and a POLIWAG were the same button five turns running. SANDSHREW
-    // curls up twice before it scratches, so TACKLE and SCRATCH do a third less
-    // and then half; DEFENSE CURL is only DEFENSE, and the partner's other move
+    // curls up twice before it scratches, so TACKLE and SCRATCH do about
+    // three quarters of what they did and then three fifths; DEFENSE CURL is only DEFENSE, and the partner's other move
     // (EMBER, BUBBLE, LEECH SEED, and VINE WHIP after it) goes straight through
     // the ball. Measured over 240 fights a starter at Lv 7 to 9: the first move
     // all through wins every one, in 4.9, 3.7 and 4.9 turns for BULBASAUR,

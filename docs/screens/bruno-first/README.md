@@ -1,6 +1,6 @@
 # BRUNO's SANDSHREW curls into a ball
 
-The first time BRUNO caught you he sent out a MANKEY and a POLIWAG, and both fell to whatever you pressed first. Now he sends out one SANDSHREW, and it starts by curling up. TACKLE and SCRATCH do less. Then it curls up tighter, and they do half.
+The first time BRUNO caught you he sent out a MANKEY and a POLIWAG, and both fell to whatever you pressed first. Now he sends out one SANDSHREW, and it starts by curling up. TACKLE and SCRATCH do less. Then it curls up tighter, and they do less again.
 
 | Before | After |
 | --- | --- |

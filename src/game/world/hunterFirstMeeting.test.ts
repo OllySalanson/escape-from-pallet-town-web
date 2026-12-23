@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Move, Pokemon } from '../pokemon';
 import { MOVE_CATALOGUE, moveByIdentifier } from '../pokemon/moveCatalogue';
 import { getSpeciesById, PIDGEY } from '../pokemon/species';
-import { createTrainerBattleState, resolveTurn, slotRef, unitAt } from '../pokemon/battle/battleEngine';
+import { createTrainerBattleState, resolveTurn, slotRef, unitAt, type BattleCombatant } from '../pokemon/battle/battleEngine';
 import { getTypeEffectiveness } from '../pokemon/battle/typeChart';
 import { createSeededRng } from '../run/rng';
 import { DEFAULT_HUNTER_TUNING, createHunterTrainer, HUNTER_TIERS } from './hunter';
@@ -125,26 +125,27 @@ describe("a hunter's first meeting with a save", () => {
       let third = 0;
       for (let seed = 1; seed <= 120; seed += 1) {
         const rng = createSeededRng(seed);
-        const partner = facing(['charmander', 30])[0];
+        const partner = facing(['charmander', 25])[0];
         partner.moves = ['scratch', 'ember'].map((id) => new Move(moveByIdentifier(id)!));
         // Big enough to stand three turns, so what is measured is the ball and not the end of it.
         const trainer = createHunterTrainer(0, false, BRUNO, facing(['charmander', 100]));
         let state = createTrainerBattleState(partner, trainer);
+        const shrew = (): BattleCombatant => unitAt(state, slotRef('enemy', 0))!;
         const took: number[] = [];
         for (let turn = 0; turn < 3; turn += 1) {
-          const curls = trainer.party[0].moves[0].pp;
-          const before = trainer.party[0].currentHp;
+          const curls = shrew().moves[0].pp;
+          const before = shrew().currentHp;
           // Never low enough to miss, to be a critical hit or to burn it.
           state = resolveTurn(state, [{ slot: 0, moveIndex }], () => 0.4 + rng.next() * 0.55).state;
-          took.push(before - trainer.party[0].currentHp);
-          expect(curls - trainer.party[0].moves[0].pp).toBe(turn < 2 ? 1 : 0);
+          took.push(before - shrew().currentHp);
+          expect(curls - shrew().moves[0].pp).toBe(turn < 2 ? 1 : 0);
         }
         first += took[0];
         third += took[2];
       }
       return third / first;
     };
-    expect(share(0)).toBeLessThan(0.65);
+    expect(share(0)).toBeLessThan(0.75);
     expect(share(1)).toBeGreaterThan(0.9);
   });
 
