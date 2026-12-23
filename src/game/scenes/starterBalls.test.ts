@@ -249,7 +249,7 @@ describe('the three balls Oak brings to THE RAID ARENA’s rail', () => {
   });
 
   it('are said over in boxes that hold, whatever the player is called', () => {
-    for (const line of [...oakOpeningLines(), OAK_GO_ON, OAK_DONT_GO, oakNotYet(null), oakNotYet("JOY's MEDICINE BAG"), receivedLine('ABCDEFGHIJ', getStarterSpecies('charmander'))]) {
+    for (const line of [...oakOpeningLines('ABCDEFGHIJ'), OAK_GO_ON, OAK_DONT_GO, oakNotYet(null), oakNotYet("JOY's MEDICINE BAG"), oakNotYet("JOY's MEDICINE BAG", 'ABCDEFGHIJ'), receivedLine('ABCDEFGHIJ', getStarterSpecies('charmander'))]) {
       expect(line.length).toBeLessThanOrEqual(68);
     }
   });

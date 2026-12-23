@@ -247,6 +247,12 @@ export function missionTitle(errand: Pick<Errand, 'id'>): MissionTitle | undefin
   return { number: index + FIRST_BANK_MISSION, title: (keepers ? said.replace(/^the /, '') : said).toUpperCase() };
 }
 
+/** A mission by its number, MISSION 1's PIDGEY with the rest, or undefined for a number that is not one. */
+export function missionNumbered(number: number): MissionTitle | undefined {
+  const errand = BANK_MISSIONS[number - FIRST_BANK_MISSION]?.errand;
+  return number === PIDGEY_MISSION.number ? PIDGEY_MISSION : errand && missionTitle(errand);
+}
+
 const OPPOSITE: Readonly<Record<Direction, Direction>> = { up: 'down', down: 'up', left: 'right', right: 'left' };
 const ACROSS: Readonly<Record<Direction, readonly [Direction, Direction]>> = {
   up: ['left', 'right'],
