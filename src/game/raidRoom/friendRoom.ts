@@ -811,6 +811,11 @@ export class FriendRoom {
         this.looking = false;
         // Somebody new: they are told every boss this player beat this raid.
         this.tellWins();
+        // And which block this player is on.
+        const block = this.blocks.of(this.held!.me);
+        if (block !== undefined) {
+          this.hop(block, true);
+        }
       }
     }
     for (const id of this.known.keys()) {
@@ -823,11 +828,6 @@ export class FriendRoom {
           this.goings.went(id, 'quiet', nowMs);
         } else if (nowMs - since >= QUIET_FOR_MS) {
           this.wentAs(id, 'asleep', nowMs);
-        }
-        // And which block this player is on.
-        const block = this.blocks.of(this.held!.me);
-        if (block !== undefined) {
-          this.hop(block, true);
         }
       }
     }
