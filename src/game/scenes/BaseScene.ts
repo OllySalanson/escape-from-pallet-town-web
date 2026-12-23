@@ -83,7 +83,7 @@ import { HAT_WORN, SUN_HAT } from '../feel/hatWorn';
 import { CAME_BACK, headGoes } from '../feel/cameBack';
 import { comesOutAt, HELD_HIGHER, heldUp, looksAt, NEW_FRIEND, turnsTo } from '../feel/newFriend';
 import { FRIEND_MIDDLE_Y, NewFriend } from '../ui/NewFriend';
-import { handsOut, looksBetween, standsBeside } from '../feel/tradedAcross';
+import { handsOut, looksBetween, standsBeside, TRADED_ACROSS } from '../feel/tradedAcross';
 import { sendForColours, TradedAcross, walkingPicture, type Trader } from '../ui/TradedAcross';
 import { HandedOver, type Stack } from '../ui/HandedOver';
 import { JoysBall } from '../ui/JoysBall';
@@ -248,6 +248,7 @@ import {
   porterLines,
   type HarbourFigure,
   type HarbourPerson,
+  TRADER_POSITION,
 } from '../base/harbourLife';
 import { HARBOUR_PLACES, harbourPlaceAt } from '../base/harbourPlaces';
 import { PlaceNameSign } from '../base/placeNameSign';
@@ -286,6 +287,7 @@ import {
   isUnderCloud,
   type FigureAtTheCloud,
   whereToSeeIt,
+  type TileRect,
 } from '../base/harbourCloud';
 import { HarbourCloudView, type StandingInTheSpill } from '../base/harbourCloudView';
 import { paintCloudLying, standingArt } from '../base/harbourCloudPaint';
