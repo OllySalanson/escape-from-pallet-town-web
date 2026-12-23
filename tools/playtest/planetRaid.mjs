@@ -12,6 +12,8 @@ import { deploy, GAME, sceneIs } from './deploy.mjs';
 import { DEVICES, emulateDevice } from './phone.mjs';
 
 export const FRAME_MS = 1000 / 60;
+/** How many tiles from where it is going a walk is still drawn a frame at a time. */
+const FAR_OFF = 12;
 export const KEY = { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight' };
 export const STEP = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 
@@ -192,7 +194,9 @@ export async function planetRaid({ url, out, mission, seed, level = 5, window: s
         if (now.stuck && !now.scene) throw new Error(`there is no way to ${to.x},${to.y}`);
         if (now.box) await readOn();
         else await hold(now.fight ? null : (now.way ?? null));
-        await frames(3);
+        // A long way off there is nothing to look at yet, and drawing it is what a walk costs: the same time in one frame.
+        if (now.away > near + FAR_OFF) await page.evaluate(`${GAME}.stepFrames(1, ${FRAME_MS * 3})`);
+        else await frames(3);
         now = await look(to, keepOff);
         await each(now);
       }

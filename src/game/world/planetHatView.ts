@@ -126,7 +126,7 @@ export class PlanetHatView {
         audioManager.play('flee');
       }
       if (run.running && Math.floor(before / PATTER_MS) !== Math.floor(run.sinceMs / PATTER_MS)) {
-        audioManager.play('ledgeHop', { volume: 0.35 });
+        audioManager.play('ledgeHop', { loudness: 0.35 });
       }
       if (run.ended) {
         this.comesOff(run, run.ended);
