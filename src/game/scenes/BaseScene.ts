@@ -475,8 +475,8 @@ import { SeaTelescopeView } from '../base/seaTelescopeView';
 import { landingJumpedFrom, landingToOpenOn, type LastLanding } from '../base/edgeShown';
 import { everyGymBeatenDue, everyGymBeatenLines, valeBadges } from '../base/everyGymBeaten';
 import { CheerView, everyGymBeatenShow, harbourAwakeShow, type CheerShow } from '../base/cheerView';
-import { endingDue, endingSeen, harbourAwakeDue, OAK_AT_THE_END } from '../base/harbourAwake';
-import { PIKACHU_ZOOM, stepsBack, wayToThem } from '../base/pikachuHome';
+import { endingDue, endingSeen, harbourAwakeDue, OAK_AT_THE_END, THINGS_UP } from '../base/harbourAwake';
+import { PIKACHU_ZOOM, heldClearOfHim, stepsBack, wayToThem } from '../base/pikachuHome';
 import { PikachuHomeView } from '../base/pikachuHomeView';
 import { firstGymDue, GYM_TELESCOPE, gymOnTheGlass, OAK_TO_THE_TELESCOPE, OAK_WAITS_IN_THE_HALL } from '../base/firstGym';
 import { vaultOf } from '../hub/nextStep';
@@ -4005,10 +4005,11 @@ export class BaseScene extends Phaser.Scene {
   private startCheer(show: CheerShow, words: CheerWords): void {
     this.standStill();
     this.cheerWords = words;
+    const higher = this.pikachuHome ? heldClearOfHim(this.player.y + 3 - THINGS_UP, this.player.y + (TILE_SIZE - this.cameras.main.height / this.cameras.main.zoom) / 2) : 0;
     this.cheer = new CheerView(
       this,
       show,
-      () => ({ x: this.player.x + this.player.displayWidth / 2, y: this.player.y + 3 }),
+      () => ({ x: this.player.x + this.player.displayWidth / 2, y: this.player.y + 3 - higher }),
       this.still,
     );
   }

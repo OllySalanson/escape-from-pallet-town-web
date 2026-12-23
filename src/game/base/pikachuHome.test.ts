@@ -12,6 +12,7 @@ import {
   PIKACHU_SEEN_MS,
   RUNS_MS,
   girlHops,
+  heldClearOfHim,
   inFromTheEdge,
   stepsBack,
   pikachuAt,
@@ -122,6 +123,13 @@ describe('PIKACHU comes home, on your head (Olly, 23 Dec 2026)', () => {
     expect(stepsBack(him, you, shut('21,19'))).toEqual([him, { x: 22, y: 20 }, { x: 22, y: 19 }]);
     expect(stepsBack(him, you, shut('22,19'))).toEqual([him, { x: 21, y: 19 }]);
     expect(stepsBack(him, you, shut('21,19', '22,20'))).toBeNull();
+  });
+
+  it('has everything else the player brought home held clear of his ears, where the window has room', () => {
+    expect(heldClearOfHim(200, 100)).toBe(16);
+    expect(heldClearOfHim(110, 100)).toBe(8);
+    expect(heldClearOfHim(101, 100)).toBe(0);
+    expect(heldClearOfHim(90, 100)).toBe(0);
   });
 
   it('puts her own hat on her, over every step of her walk', () => {

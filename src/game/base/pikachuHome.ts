@@ -65,6 +65,11 @@ export interface Stood extends Point {
 const clamp = (value: number): number => Math.min(1, Math.max(0, value));
 const hop = (ms: number): number => Math.round(Math.sin((Math.PI * (((ms % HOP_MS) + HOP_MS) % HOP_MS)) / HOP_MS) * HOP_PX);
 
+/** From the lower row of the things to the tips of his ears, with him hopping on her head. */
+const EARS_UP = 16;
+/** How much higher everything the player brought home is held up with him there: clear of his ears, and never off the top of a small window. `top` is the top of it all and `viewTop` of the view. */
+export const heldClearOfHim = (top: number, viewTop: number): number => Math.max(0, Math.min(EARS_UP, Math.floor(top - viewTop) - 2));
+
 /** Whether the player has their "!" up: until it is landed on. */
 export const seesHimComing = (ms: number): boolean => ms >= SEEN_COMING_MS && ms < PIKACHU_LANDS_MS;
 

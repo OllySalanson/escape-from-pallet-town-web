@@ -44,6 +44,9 @@ export interface PikachuHomeOptions {
   readonly still: boolean;
 }
 
+/** How long the heart is up after it has all been seen, for somebody still looking. */
+const HEART_STAYS_MS = 900;
+
 /** PIKACHU out of the sky, onto the player's head and onto hers (`pikachuHome.ts`), and the pair of them stood there after. */
 export class PikachuHomeView {
   private readonly options: PikachuHomeOptions;
@@ -55,6 +58,7 @@ export class PikachuHomeView {
   /** Her way in, from just out of the close view: further off she would be seen stood waiting for her turn. */
   private readonly comes: readonly GridPosition[];
   private ms = 0;
+  private inFront = false;
   /** Since they set off to play, back the way she came. */
   private wentMs: number | undefined;
 
@@ -87,9 +91,10 @@ export class PikachuHomeView {
     return seen >= (still ? PIKACHU_STILL_MS : PIKACHU_HOME_MS) || (cut && seen >= (still ? PIKACHU_STILL_MS / 2 : PIKACHU_SEEN_MS));
   }
 
-  /** On her head, wherever it had got to: how they are stood when TEAM PLANET's film is over. */
+  /** On her head, wherever it had got to, and nothing over him: how they are stood when TEAM PLANET's film is over, with everything else the player brought home going up behind him. */
   public together(): void {
-    this.ms = Math.max(this.ms, PIKACHU_HOME_MS);
+    this.ms = Math.max(this.ms, PIKACHU_HOME_MS + HEART_STAYS_MS);
+    this.inFront = true;
     this.draw();
   }
 
@@ -146,9 +151,9 @@ export class PikachuHomeView {
     const beside = way[way.length - 1];
     const hers = { x: (beside.x + 0.5) * TILE_SIZE, y: (beside.y - 1) * TILE_SIZE + GIRLS_HAT_TOP + 4 };
     const { x, y, facing, step } = pikachuAt(ms, head, hers);
-    this.pikachu.setPosition(x, y).setFrame(partnerFrame(facing, step === 0 ? 0 : 1)).setDepth(atRow(FIGURE_BAND, Math.max(you.y, beside.y)) + 0.002);
+    this.pikachu.setPosition(x, y).setFrame(partnerFrame(facing, step === 0 ? 0 : 1)).setDepth(this.inFront ? CHEER_DEPTH + 0.002 : atRow(FIGURE_BAND, Math.max(you.y, beside.y)) + 0.002);
     this.start.setVisible(seesHimComing(ms)).setPosition(head.x - 5, head.y - 17);
-    this.heart.setVisible(ms >= PIKACHU_CAUGHT_MS + 120 && ms < PIKACHU_HOME_MS + 900).setPosition(hers.x - 5, hers.y - 38);
+    this.heart.setVisible(ms >= PIKACHU_CAUGHT_MS + 120 && ms < PIKACHU_HOME_MS + HEART_STAYS_MS).setPosition(hers.x - 5, hers.y - 38);
     this.drawGold(ms, { x, y });
   }
 

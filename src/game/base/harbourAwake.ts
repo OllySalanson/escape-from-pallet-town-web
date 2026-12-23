@@ -71,6 +71,8 @@ export const THING_SIZE = 16;
 export const THING_GAP = 2;
 /** How many things stand in a row. */
 export const THINGS_PER_ROW = 7;
+/** From the top of the player's head to the top of the higher row. */
+export const THINGS_UP = BADGE_REST_HEIGHT + THING_SIZE * 2 + THING_GAP;
 /** How long after one thing the next starts to rise: fourteen at the badges' pace took four seconds. */
 export const THING_STAGGER_MS = 140;
 /** When Oak speaks, if no key has cut to him first: after the last thing is up and the fireworks have burst. */
