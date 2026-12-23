@@ -81,7 +81,7 @@ export class ControlsScene extends Phaser.Scene {
     }
     const page = new SettingsRoomPage(this, data.place ?? {}, { read: howItIsSet, change: (thing) => this.change(thing), close: () => this.close() });
     this.settings = page;
-    // N and ALT ENTER work under it, and so do a phone's own two buttons.
+    // ALT ENTER works under it, and so do a phone's own two buttons.
     forget.push(audioManager.onMuteChange(() => page.refresh()), onFullScreenChange(document, () => page.refresh()));
   }
 

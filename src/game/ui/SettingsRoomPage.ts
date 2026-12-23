@@ -3,6 +3,7 @@ import { audioManager } from '../audio/AudioManager';
 import { floorboards, type GroundTile } from '../base/roomGround';
 import { nextOne } from '../base/roomMeasures';
 import { BEAT_MS, paintSettingsRoom, paintThing, PICTURES, SETTLED, settingsRoom, type SettingsRoom, type SettingsThing } from '../base/settingsRoomArt';
+import { MUTE_KEY } from '../input/keyBindings';
 import { touchPlay } from '../input/touchPlay';
 import { KitRoomStage, LOOK_MS } from './kitRoomStage';
 import { MenuOverlay } from './MenuOverlay';
@@ -212,6 +213,11 @@ export class SettingsRoomPage {
       event.preventDefault();
       if (!event.repeat) {
         this.desk.change(this.looked);
+      }
+    } else if (event.key.toUpperCase() === MUTE_KEY) {
+      // The game under it is paused and hears no key.
+      if (!event.repeat) {
+        this.desk.change('sound');
       }
     } else if (event.key.startsWith('Arrow')) {
       event.preventDefault();
