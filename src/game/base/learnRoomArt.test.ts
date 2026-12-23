@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { PokemonType } from '../pokemon/PokemonType';
 import { FINGERTIP, type Box } from './bagRoomArt';
-import { BUBBLE, floorboards, learnRoom, NAMED, paintBubble, paintLearnRoom, paintShine, SHINES, TYPE_INK, type LearnRoomAsk } from './learnRoomArt';
-import { GROUND_TILE } from './packDownArt';
+import { BUBBLE, learnRoom, NAMED, paintBubble, paintLearnRoom, paintShine, SHINES, TYPE_INK, type LearnRoomAsk } from './learnRoomArt';
+import { floorboards, GROUND_TILE } from './roomGround';
 import { UNDERFOOT } from './teamRoomArt';
 
 const LAPTOP: LearnRoomAsk = { width: 1280, height: 720, ratio: 1, world: 3, touch: false, head: 40 };

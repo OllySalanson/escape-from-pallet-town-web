@@ -74,13 +74,15 @@ try {
     await press();
     await sleep(3500);
   };
-  /** Presses a row of SETTINGS until it reads as asked, and says how it reads. */
+  /** Presses one of the things in SETTINGS until the foot reads as asked, and says how it reads. */
   const inSettings = async (row, wanted) => {
     if (phone) await touchTap(page, ...(await centreOf(page, '.touch-pad [data-action=settings]')));
     else await page.evaluate(`[...document.querySelectorAll('.controls-bar:not([hidden]) .cb-settings, .stage-frame-settings:not([hidden])')].find((each) => each.getBoundingClientRect().width > 0).click()`);
-    await page.waitFor(`document.querySelector('#screens .cs-setting') !== null`, { what: 'SETTINGS', timeoutMs: 20_000 });
+    await page.waitFor(`document.querySelector('.settings-room .set-thing') !== null`, { what: 'SETTINGS', timeoutMs: 20_000 });
     await sleep(400);
-    const says = () => page.evaluate(`(() => { const row = document.querySelector('${row}'); return [row.innerText, row.querySelector('[aria-label]')?.getAttribute('aria-label') ?? ''].join(' ').replace(/\\s+/g, ' ').trim(); })()`);
+    await page.evaluate(`document.querySelector('${row}').focus()`);
+    await sleep(200);
+    const says = () => page.evaluate(`(() => { const foot = document.querySelector('.set-foot'); const lit = foot.querySelectorAll('.set-level > .is-lit').length; return (foot.innerText + (lit ? ' ' + lit + ' of 5' : '')).replace(/\\s+/g, ' ').trim(); })()`);
     for (let press = 0; press < 7 && !wanted.test(await says()); press += 1) {
       if (phone) await touchTap(page, ...(await centreOf(page, row)));
       else await page.evaluate(`document.querySelector('${row}').click()`);
@@ -148,7 +150,7 @@ try {
   const back = await loudest(8);
   check('back when the page is', back > SILENCE_DB, `${back}dB`);
 
-  for (const [name, row, on] of [['Sound', '[data-sound]', /ON/], ['Music', '[data-music]', /[345] of/]]) {
+  for (const [name, row, on] of [['Sound', '[data-thing="sound"]', /ON/], ['Music', '[data-thing="music"]', /[345] of/]]) {
     const says = await inSettings(row, /OFF/i);
     await sleep(1200);
     const quiet = await loudest(3);

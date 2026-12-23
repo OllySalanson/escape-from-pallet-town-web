@@ -28,7 +28,7 @@ export default async ({ page, deploy, world, battle, wait, film, press, fight, G
     await wait(200);
     await page.evaluate(`(() => { ${GAME}.scene.run('controls', { view: 'settings', onClose: () => undefined }); return 1; })()`);
     await wait(400);
-    console.log(`SETTINGS on ${where} has the switch:`, await page.evaluate(`Boolean(document.querySelector('[data-rumble]'))`));
+    console.log(`SETTINGS on ${where} has the switch:`, await page.evaluate(`Boolean(document.querySelector('[data-thing=rumble]'))`));
     await film(30);
   };
   const windowOf = async (width, height, phone) => {
@@ -37,10 +37,10 @@ export default async ({ page, deploy, world, battle, wait, film, press, fight, G
     await wait(400);
   };
   await settings('this phone');
-  await page.evaluate(`document.querySelector('[data-rumble]')?.click()`);
+  await page.evaluate(`document.querySelector('[data-thing=rumble]')?.click()`);
   await film(30);
   await said('turned off');
-  await page.evaluate(`document.querySelector('[data-rumble]')?.click()`);
+  await page.evaluate(`document.querySelector('[data-thing=rumble]')?.click()`);
   await said('turned on again');
   const buzzer = (given) => page.evaluate(`(() => { window.__vibrate ??= navigator.vibrate; Object.defineProperty(navigator, 'vibrate', { configurable: true, value: ${given ? 'window.__vibrate' : 'undefined'} }); return 1; })()`);
   await buzzer(false);

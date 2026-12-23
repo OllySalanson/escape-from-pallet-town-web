@@ -1,6 +1,7 @@
 import type { GridSize } from '../items';
-import { dithered, scatter } from './arenaHall';
+import { dithered } from './arenaHall';
 import { BAG, clothOf, FINGERTIP, paintPack, SAID, type Box } from './bagRoomArt';
+import { paintLitGround, putInto, type GroundTile, type Rgb } from './roomGround';
 import { UNDERFOOT, type Stand } from './teamRoomArt';
 
 /**
@@ -236,18 +237,7 @@ export function packDown(ask: PackDownAsk): PackDown {
 
 /* --- Painting it ------------------------------------------------------------ */
 
-export type Rgb = readonly [number, number, number];
-
-/** A tile of the map, sixteen pixels square, four bytes a pixel. */
-export type GroundTile = Uint8ClampedArray;
-export const GROUND_TILE = 16;
-
-/** Grass, for where the ground cannot be read. */
-const PLAIN: Rgb = [112, 200, 120];
 const GOLD: readonly Rgb[] = [[176, 120, 40], [248, 200, 64], [248, 232, 152]];
-/** How bright the ground is from the dark at the edge to the middle of the light. */
-const LIGHT = [0.3, 0.44, 0.6, 0.76, 0.9, 1, 1.06] as const;
-
 /** The ground there is most of round the player: the tile under them may be a doorstep or a flower. `stands` is where somebody could be. */
 export function groundRoundHere(
   tiles: readonly (readonly number[])[],
@@ -269,54 +259,9 @@ export function groundRoundHere(
   return [...seen].reduce((most, one) => (one[1] > most[1] ? one : most), [-1, 0])[0];
 }
 
-/** A pool of light on the ground, and the picture it is in: all of `PackDown` that the ground itself is painted from. */
-export type LitGround = Pick<PackDown, 'width' | 'height' | 'light' | 'whole'>;
-
-/** How far out of the light a point is: 0 in the middle of it, 1 where it is gone. It is fuller than a ring, as they stand along the sides of it. */
-function outOfTheLight({ width, height, light, whole }: LitGround, x: number, y: number): number {
-  const across = Math.abs(x + 0.5 - (light.x + light.width / 2)) / (whole ? width * 0.8 : light.width / 2 + 12);
-  const down = Math.abs(y + 0.5 - (light.y + light.height / 2)) / (whole ? height * 0.72 : light.height / 2 + 22);
-  return Math.cbrt(across ** 3 + down ** 3);
-}
-
-export type Put = (x: number, y: number, ink: Rgb) => void;
-
-export const putInto =
-  (into: Uint8ClampedArray, { width, height }: { readonly width: number; readonly height: number }): Put =>
-  (x, y, [r, g, b]) => {
-    if (x < 0 || y < 0 || x >= width || y >= height) {
-      return;
-    }
-    const at = (y * width + x) * 4;
-    into[at] = r;
-    into[at + 1] = g;
-    into[at + 2] = b;
-    into[at + 3] = 255;
-  };
-
 /** The bag alone, over the ground it has been put down on: a picture of its own, so it can be seen to land. */
 export function paintPutDown(into: Uint8ClampedArray, room: PackDown, pack: string | undefined): void {
   paintPack({ ...room, rail: null }, clothOf(pack), putInto(into, room));
-}
-
-/** The ground somebody is on with a light on it, made of the very tile under them. What is left clear is whatever was there before. */
-export function paintLitGround(into: Uint8ClampedArray, lit: LitGround, tile?: GroundTile): void {
-  const { width, height, whole } = lit;
-  const put = putInto(into, lit);
-  for (let y = 0; y < height; y += 1) {
-    for (let x = 0; x < width; x += 1) {
-      const out = outOfTheLight(lit, x, y);
-      // Its edge breaks up, as the light in the hall does, rather than being cut round.
-      if (!whole && (out >= 1 || (out > 0.8 && !dithered((1 - out) / 0.2, x, y)))) {
-        continue;
-      }
-      const from = ((y % GROUND_TILE) * GROUND_TILE + (x % GROUND_TILE)) * 4;
-      const ink: Rgb = tile && tile[from + 3] > 0 ? [tile[from], tile[from + 1], tile[from + 2]] : PLAIN;
-      const level = Math.max(0, Math.min(LIGHT.length - 1.001, (1 - out * 0.86) * (LIGHT.length - 1) + 0.6 + (scatter(x >> 1, y >> 1) - 0.5) * 0.3));
-      const by = LIGHT[Math.floor(level) + (dithered(level - Math.floor(level), x, y) ? 1 : 0)];
-      put(x, y, [Math.min(255, ink[0] * by), Math.min(255, ink[1] * by), Math.min(255, ink[2] * by)]);
-    }
-  }
 }
 
 /** Paints the ground, the shade the bag lies in and the ring whoever goes first stands in, four bytes a pixel. What is left clear is the raid. */

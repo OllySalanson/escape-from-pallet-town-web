@@ -591,6 +591,7 @@ import { CameBack } from '../ui/CameBack';
 import { openFossilMoment } from '../ui/FossilMoment';
 import { openFavourRoom } from '../ui/FavourRoomOverlay';
 import { groundTileRound } from '../ui/groundTile';
+import type { RoomPlace } from '../ui/roomFigures';
 import {
   PLAYTEST_BOARD_NAME,
   PLAYTEST_BOARD_NOTE,
@@ -13220,7 +13221,6 @@ export class BaseScene extends Phaser.Scene {
       raidsDeployed(game.raidProgress),
       (tile) => !isUnderCloud(tile, lifted),
     );
-    const { sources, layers } = this.place;
     this.favoursScreen = openFavourRoom(
       this,
       entries,
@@ -13233,12 +13233,19 @@ export class BaseScene extends Phaser.Scene {
         audioManager.play('menuClose');
         this.showMoment();
       },
-      {
-        ground: groundTileRound(this.textures, sources, { ground: layers.ground.tiles, overlay: layers.overlay.tiles }, this.currentTile, (x, y) => this.collision[y]?.[x] === false),
-        player: this.playerTexture,
-        partner: this.partner?.figureTexture,
-      },
+      this.hereWithYou(),
     );
+  }
+
+  /** The ground the player is on, what they have on and who is at their heel, for a screen that is stood there (`ui/roomFigures.ts`). */
+  public hereWithYou(): RoomPlace {
+    const { sources, layers } = this.place;
+    return {
+      ground: groundTileRound(this.textures, sources, { ground: layers.ground.tiles, overlay: layers.overlay.tiles }, this.currentTile, (x, y) => this.collision[y]?.[x] === false),
+      player: this.playerTexture,
+      partner: this.partner?.figureTexture,
+      partnerDex: this.partner ? getSpeciesById(this.partner.species)?.dexId : undefined,
+    };
   }
 
   /**

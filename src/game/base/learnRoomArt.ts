@@ -1,7 +1,7 @@
 import { PokemonType } from '../pokemon/PokemonType';
 import { dithered } from './arenaHall';
 import { FINGERTIP, SAID, type Box } from './bagRoomArt';
-import { GROUND_TILE, paintLitGround, putInto, type GroundTile, type Put, type Rgb } from './packDownArt';
+import { mixed, paintLitGround, putInto, type GroundTile, type Put, type Rgb } from './roomGround';
 import { UNDERFOOT, type Stand } from './teamRoomArt';
 
 /**
@@ -181,7 +181,6 @@ export const TYPE_INK: Readonly<Record<PokemonType, Rgb>> = {
   [PokemonType.Steel]: [184, 184, 208],
 };
 
-const mixed = (one: Rgb, other: Rgb, share: number): Rgb => [0, 1, 2].map((at) => Math.round(one[at] + (other[at] - one[at]) * share)) as unknown as Rgb;
 
 /** The ground, and what trails up from them to each thought: four bytes a pixel. */
 export function paintLearnRoom(into: Uint8ClampedArray, room: LearnRoom, tile?: GroundTile): void {
@@ -256,21 +255,4 @@ export function paintShine(put: Put, bubble = BUBBLE): void {
       }
     }
   }
-}
-
-/** Boards, for a room at base, whose own floor is not to hand under a screen. */
-export function floorboards(): GroundTile {
-  const tile = new Uint8ClampedArray(GROUND_TILE * GROUND_TILE * 4);
-  const boards: readonly Rgb[] = [[168, 116, 72], [152, 104, 64]];
-  for (let y = 0; y < GROUND_TILE; y += 1) {
-    for (let x = 0; x < GROUND_TILE; x += 1) {
-      const board = y >> 3;
-      const along = (x + board * 7) % GROUND_TILE;
-      // Long boards with no joints in them: a joint every sixteen pixels is a wall of bricks.
-      const grain = (y % 8 === 2 && along > 3 && along < 12) || (y % 8 === 5 && (along < 5 || along > 13));
-      const ink = y % 8 === 7 ? [116, 76, 50] : y % 8 === 0 ? mixed(boards[board], WHITE, 0.14) : grain ? mixed(boards[board], INK, 0.1) : boards[board];
-      tile.set([...ink, 255], (y * GROUND_TILE + x) * 4);
-    }
-  }
-  return tile;
 }

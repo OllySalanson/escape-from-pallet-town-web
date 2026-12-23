@@ -23,7 +23,7 @@ const UNTOUCHED = 'script, style, textarea, input, [contenteditable="true"]';
  * own, and the letters on THE HARBOUR BOUTIQUE's pager, which are arrows to a
  * thumb (`pagerButton`). HELP's caps are the keyboard's list, and stay.
  */
-export const KEYCAPS = '.px-keycap, .cs-setting-keys .cs-cap, .bq-step-key';
+export const KEYCAPS = '.px-keycap, .bq-step-key';
 
 /**
  * A screen's keys named in a sentence by their tray words: "X drops one
