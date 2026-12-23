@@ -16308,7 +16308,7 @@ export class BaseScene extends Phaser.Scene {
 
   /**
    * THE BATTLE ARENA's counter (`scenes/DojoCounterScene.ts`): who to fight and
-   * who to bring, over the paused room. Choosing FIGHT comes back here, and the
+   * who to bring, up over the paused room. Choosing FIGHT comes back here, and the
    * bout starts on copies (`arena/boutRules.ts`), writing nothing.
    */
   private openDojoCounter(mode?: DojoRunMode): void {
@@ -16342,10 +16342,6 @@ export class BaseScene extends Phaser.Scene {
       ...(mode ? { mode } : {}),
       fight: (choice: DojoChoice) => {
         chosen = choice;
-      },
-      view: {
-        covers: (gamePixels) => this.coverTheView(gamePixels),
-        frame: (deltaMs) => this.panelLean.settle(deltaMs),
       },
     } satisfies DojoCounterSceneData);
   }

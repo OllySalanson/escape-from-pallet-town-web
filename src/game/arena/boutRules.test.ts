@@ -12,7 +12,7 @@ import {
   dojoRegularsToday,
   dojoTrainer,
 } from './dojoCounter';
-import { openingTeam } from './dojoCounterView';
+import { openingTeam } from './openingSide';
 
 const make = (id: string, level: number): Pokemon => new Pokemon(SPECIES_BY_ID[id], level);
 

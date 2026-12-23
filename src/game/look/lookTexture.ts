@@ -247,7 +247,7 @@ function registerWalk(
 /** A loaded sheet's pixels, read once: a canvas read is the one dear thing here, and sheets do not change. */
 const sheetCache = new Map<string, Pixels>();
 
-function sheetPixels(textures: Phaser.Textures.TextureManager, key: string): Pixels | null {
+export function sheetPixels(textures: Phaser.Textures.TextureManager, key: string): Pixels | null {
   const held = sheetCache.get(key);
   if (held) {
     return held;
