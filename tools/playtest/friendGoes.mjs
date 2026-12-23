@@ -148,6 +148,12 @@ try {
   check(ends === 'home' ? waved : up > 60, ends === 'home' ? 'JO waves as they go' : `JO is lifted up out of the valley (${up}px)`);
   check((await seen()).friend === null, 'and is gone');
   await picture(`7-${ends}-after`);
+  await on(9000);
+  await readOn(sam);
+  if (samsPhone) await sam.thumb();
+  await on(300);
+  check((await sam.tab.evaluate(CHIP)).endsWith(': JUST YOU'), `then the corner says SAM is on their own (${await sam.tab.evaluate(CHIP)})`);
+  await picture('8-just-you');
 } catch (error) {
   console.log(`FAULT ${error.stack}`);
   faults += 1;
