@@ -1,6 +1,6 @@
 # RUFUS will not have it that he lost
 
-The fight for the CHAMPION BELT was one hit and four boxes of talk. SORE LOSER RUFUS said it was his, his MANKEY fell over, he said that one did not count either, and he told you to take it.
+SORE LOSER RUFUS said the CHAMPION BELT was his and walked off the field. His MANKEY fell over like anybody else's. The rest was talk: that one did not count either, and take the dumb belt.
 
 Now it is a match. Wild Pokémon stop to watch, and more come running with every hit. His MANKEY goes down. "That one didn't count!" So up it gets. It goes down again, and that one does not count either, and **his own MANKEY has had enough**. It takes the belt off him, and it gives it to you.
 

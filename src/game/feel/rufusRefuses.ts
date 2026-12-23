@@ -2,8 +2,8 @@ import type { FightTurn, TeamsLeft } from './fightTurns';
 
 /**
  * RUFUS will not have it. He lost the final, ran off with the CHAMPION BELT and swore the
- * referee blinked, and the fight for it was one hit and four boxes of talk. Now it is a
- * match, and there is a crowd (23 Dec 2026):
+ * referee blinked, and in the fight for it he was nowhere to be seen: his MANKEY fell over,
+ * and the rest was four boxes of talk. Now it is a match, and there is a crowd (23 Dec 2026):
  *
  *  - he stands behind his MANKEY with the belt on, chin up, and three wild Pokemon come
  *    to see what this is. First blood, and more come running in off the moor. They jump

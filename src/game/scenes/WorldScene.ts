@@ -9881,7 +9881,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     } else {
       this.wantedMedicineAtMs ??= this.time.now;
     }
-    partner.thinkOf(wants);
+    // It can wait for as long as RUFUS's MANKEY takes to sit down on him: it thought of it right over them.
+    partner.thinkOf(this.hisMankey?.sat === false ? null : wants);
     partner.update(deltaMs);
   }
 
