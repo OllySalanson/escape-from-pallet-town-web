@@ -371,10 +371,10 @@ export class FriendRoom {
     }
   }
 
-  /** Everybody else on the room's channel whose raid is not over, by name. */
+  /** Everybody else on the room's channel whose raid is not over, or whose going has yet to be said, by name. */
   public friends(): readonly FriendHere[] {
     return [...(this.link?.othersPresent() ?? [])]
-      .filter(([id]) => !this.ended.has(id))
+      .filter(([id]) => !this.ended.has(id) || this.known.has(id))
       .map(([id, { name, place }]) => ({ id, name, place }))
       .sort((a, b) => a.name.localeCompare(b.name));
   }
