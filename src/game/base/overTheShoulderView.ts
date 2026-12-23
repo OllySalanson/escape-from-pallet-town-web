@@ -10,7 +10,7 @@ import { iconTextureKey, WORLD_ICONS } from '../ui/icons';
 import { addKeyedLine, type KeyedLine } from '../ui/keyedLine';
 import type { Rect } from '../ui/labelPlacement';
 import { paintMissionRibbon, RIBBON_INKS } from '../ui/missionRibbonArt';
-import { drawPixelWindow } from '../ui/pixelWindow';
+import { drawPixelWindow, WINDOW_INK, WINDOW_PAPER } from '../ui/pixelWindow';
 import { CHIP_FONT_SIZE } from '../ui/screenType';
 import { TURN_BACK_MS } from './arenaDive';
 import type { ArenaDiveView } from './arenaDiveView';
@@ -71,6 +71,10 @@ const GOLD = 0xf0c454;
 const GOLD_DIM = 0x5a4d3a;
 const CREAM = 0xf8f7dd;
 const CREAM_INK = '#f8f7dd';
+/** A friend's name on its paper: as tall as a name plate in the raid. */
+const FRIEND_PAPER_HEIGHT = 13;
+/** How far down the screen a friend's light may be before the team stands in front of it. */
+const FRIEND_SEEN_SHARE = 0.6;
 const RED_INK = '#ffb0a0';
 const SCREEN_TEXTURE = 'over-the-shoulder';
 /** How quickly the ribbon comes across to another seat: most of the way in this long. */
@@ -154,6 +158,8 @@ export class OverTheShoulderView {
   private readonly skyIcon: Phaser.GameObjects.Image;
   private readonly lostIcon: Phaser.GameObjects.Image;
   private readonly houses: Phaser.GameObjects.Image[] = [];
+  /** The friends' names on their papers, as many as have ever been in the room at once. */
+  private readonly friendTexts: Phaser.GameObjects.Text[] = [];
   private button: { readonly line: KeyedLine; readonly touch: boolean };
   /** What each part of the view covers, for a pointer: read back to front. */
   private targets: { readonly rect: Rect; readonly target: EdgeTarget }[] = [];
@@ -415,9 +421,10 @@ export class OverTheShoulderView {
     this.drawBacks(screen, leaving);
     const marked = this.upMs >= MARKED_FROM_MS && this.leapMs === null && leaving === 0;
     this.drawMarks(camera, screen, marked);
+    this.drawFriends(camera, screen, marked);
     this.says.clear().setVisible(this.leapMs === null && leaving === 0);
     if (this.leapMs !== null || leaving > 0) {
-      for (const each of [this.ribbon, this.ribbonText, this.placeText, this.warningText, this.clockText, this.roomText, this.skyIcon, this.button.line.container, ...this.houses]) {
+      for (const each of [this.ribbon, this.ribbonText, this.placeText, this.warningText, this.clockText, this.roomText, this.skyIcon, this.button.line.container, ...this.houses, ...this.friendTexts]) {
         each.setVisible(false);
       }
       return;
@@ -586,7 +593,7 @@ export class OverTheShoulderView {
       const y = Math.round(at.y);
       const aimed = place === chosen;
       this.lights.push({ x: x - 5, y: y - 5, width: 11, height: 11 });
-      const tall = aimed ? Math.max(8, y - 22) : Math.round(Math.max(6, Math.min(26, 2600 / at.away)));
+      const tall = aimed ? Math.max(8, y - 22) : lightHeight(at.away);
       const wide = aimed ? 5 : 3;
       g.fillStyle(aimed ? GOLD : CREAM, 0.4).fillRect(x - (wide >> 1), y - tall, wide, tall);
       if (aimed) {
@@ -607,6 +614,51 @@ export class OverTheShoulderView {
         this.targets.push({ rect: { x: x - half, y: y - half, width: half * 2, height: half * 2 }, target: { on: 'light', id: place.id } });
       }
     }
+  }
+
+  /**
+   * Every friend in the raid room by the light of the way in they are going by,
+   * on the paper their name is on in the raid: beside the one chosen, and over
+   * the top of any other, one under another where two go by the same. One whose
+   * light is off the screen is at the side of it, with an arrow the way it is.
+   */
+  private drawFriends(camera: ShoulderCamera, { width, height }: { readonly width: number; readonly height: number }, marked: boolean): void {
+    const g = this.marks;
+    const chosen = this.place.at;
+    const taken = new Map<string, number>();
+    this.shown.friends.forEach(({ name, at }, index) => {
+      const text = (this.friendTexts[index] ??= this.host.scene.add
+        .text(0, 0, '', { fontFamily: GAME_FONT, fontSize: CHIP_FONT_SIZE, color: WINDOW_INK })
+        .setScrollFactor(0)
+        .setDepth(MARKS_DEPTH + 0.1));
+      text.setVisible(marked).setText(name);
+      if (!marked) {
+        return;
+      }
+      const key = `${at.x},${at.y}`;
+      const order = taken.get(key) ?? 0;
+      taken.set(key, order + 1);
+      const wide = Math.ceil(text.width) + 8;
+      const light = onTheScreen(camera, at);
+      const near = chosen !== null && chosen.x === at.x && chosen.y === at.y;
+      const seen = light !== null && light.x >= 0 && light.x <= width && light.y <= height * FRIEND_SEEN_SHARE;
+      const way = seen ? 1 : sideOf(camera, at);
+      const x = !seen ? (way < 0 ? 12 : width - 12 - wide) : near ? Math.round(light.x) + 12 : Math.round(light.x - wide / 2);
+      const y = !seen
+        ? Math.round(height * 0.3) + order * FRIEND_PAPER_HEIGHT
+        : near
+          ? Math.round(light.y) - (FRIEND_PAPER_HEIGHT >> 1) + order * FRIEND_PAPER_HEIGHT
+          : Math.round(light.y) - lightHeight(light.away) - FRIEND_PAPER_HEIGHT * (order + 1);
+      const paper = { x: Math.max(2, Math.min(width - wide - 2, x)), y, width: wide, height: FRIEND_PAPER_HEIGHT };
+      drawPixelWindow(g, paper, { fill: WINDOW_PAPER });
+      if (!seen) {
+        arrow(g, way < 0 ? paper.x - 6 : paper.x + wide + 5, y + (FRIEND_PAPER_HEIGHT >> 1), way, WINDOW_PAPER);
+      }
+      text.setPosition(paper.x + 4, y + Math.round((FRIEND_PAPER_HEIGHT - text.height) / 2));
+      // Before the lights: the last of those is the chosen one's (`hangRibbon`).
+      this.lights.unshift(paper);
+    });
+    this.friendTexts.slice(this.shown.friends.length).forEach((text) => text.setVisible(false));
   }
 
   /** What the raid is for, pinned to where it is: Oak's red ribbon for a mission, and a plain plate for a job. */
@@ -884,6 +936,7 @@ export class OverTheShoulderView {
       clock: clock?.words ?? null,
       warning,
       room,
+      ...(this.shown.friends.length > 0 ? { friends: this.shown.friends.map(({ name, at }) => ({ name, by: places.find((place) => place.at?.x === at.x && place.at.y === at.y)?.name ?? null })) } : {}),
       ...(this.ship?.container.visible ? { ship: true } : {}),
       team: members.map(({ species, rides, safe, hurt }) => ({ who: species, ...(rides ? { onTheCap: true } : {}), ...(safe ? { safe: true } : {}), ...(hurt === undefined ? {} : { hp: hurt }) })),
     };
@@ -906,6 +959,7 @@ export class OverTheShoulderView {
       this.lostIcon,
       this.button.line.container,
       ...this.houses,
+      ...this.friendTexts,
       ...this.backs.map(({ image }) => image),
     ]) {
       each.destroy();
@@ -918,6 +972,9 @@ export class OverTheShoulderView {
 function inkTopOf(image: Phaser.GameObjects.Image): number {
   return Math.round(image.y - image.displayHeight * image.originY + inkTop(image.frame) * image.scaleY);
 }
+
+/** How tall the light over a way in that is not the chosen one stands, this far away. */
+const lightHeight = (away: number): number => Math.round(Math.max(6, Math.min(26, 2600 / away)));
 
 /** An arrow four pixels long, its point at `x`. */
 function arrow(g: Phaser.GameObjects.Graphics, x: number, y: number, way: -1 | 1, ink: number): void {

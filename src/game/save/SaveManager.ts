@@ -49,7 +49,7 @@ import {
 import { recoveryTermsFor } from '../hub/centerCounter';
 import { isOpeningRaid } from '../hub/firstRaid';
 import { nextMission } from '../hub/nextStep';
-import { DAY_CARE_LEAST_RAID_MS, raidsCompleted, takeBack, type TakenBackFromDayCare } from '../hub/dayCare';
+import { DAY_CARE_LEAST_RAID_MS, dayCareRefusal, raidsCompleted, takeBack, type TakenBackFromDayCare } from '../hub/dayCare';
 import {
   DEFAULT_SECURE_PREFERENCE,
   readSecurePreference,
@@ -2399,6 +2399,25 @@ export class SaveManager {
         secretsFound: found.includes(CHEST_ITEM_ID) ? found : [...found, CHEST_ITEM_ID],
       },
     });
+  }
+
+  /**
+   * Leaves one Pokémon with the Day-Care Man, or says why not. It is asked of
+   * the save as it stands, because two tabs share one: the other may have left
+   * him somebody, or taken this one on a raid, since this one's yard was drawn.
+   */
+  public leaveAtDayCare(pokemonId: string): { readonly name: string } | { readonly refusal: string } {
+    const game = this.load();
+    if (!game) {
+      return { refusal: 'There is no saved game.' };
+    }
+    const refusal = dayCareRefusal(game.stash, pokemonId, awayOnRaid(game));
+    if (refusal !== undefined) {
+      return { refusal };
+    }
+    game.stash.leaveAtDayCare(pokemonId, raidsCompleted(game.raidProgress, game.raidInFlight));
+    const left = game.stash.dayCare();
+    return left && this.save(game) ? { name: left.pokemon.name } : { refusal: 'It could not be saved.' };
   }
 
   /**

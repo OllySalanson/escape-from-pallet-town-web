@@ -218,6 +218,10 @@ export interface FriendChipFriend {
   readonly name: string;
   /** Still getting ready at base. */
   readonly atLab: boolean;
+  /** At base because they have been down and are home again. */
+  readonly home?: boolean;
+  /** Fast asleep where they stand: their page has gone quiet (`raidRoom/friendGoing.ts`). */
+  readonly asleep?: boolean;
   /** Which way to go for them - straight at them, or at the door between - once they are seen. */
   readonly heading: string | null;
   /** Tiles away, on the same place of the map; null in another place, or not yet seen. */
@@ -288,6 +292,8 @@ export interface FriendChipInput {
   readonly news: { readonly name: string; readonly came: boolean; readonly line?: string } | null;
   /** Everybody else in the room. */
   readonly friends: readonly FriendChipFriend[];
+  /** Who a player whose page went is looking for, back in the room (`FriendRoom.lookingFor`). */
+  readonly looking?: string | null;
 }
 
 /**
@@ -296,9 +302,8 @@ export interface FriendChipInput {
  *
  * It answers the one question a vast map asks of players raiding together -
  * where did they go - in a name, a heading and how
- * far, and says the moment one of them leaves, whichever way they went: an
- * exit, a loss and a closed tab all look the same from here, and all mean the
- * raid carries on. While nobody else is in, it is the room's code, which is
+ * far, and says the moment one of them goes, and which way: home, lost, or
+ * asleep on their feet (`raidRoom/friendGoing.ts`). The raid carries on. While nobody else is in, it is the room's code, which is
  * the thing to read out to a friend. While the room is not answering, that
  * comes first: a piece stepped on is waiting, and the player is told why.
  */
@@ -310,18 +315,27 @@ export function friendChipLines(input: FriendChipInput): readonly string[] {
     ? [input.news.line ?? (input.news.came ? `${input.news.name} IS IN THE ROOM` : `${input.news.name} LEFT THE RAID`)]
     : [];
   const friends = input.friends
-    .filter((friend) => !(input.news?.came && !input.news.line && input.news.name === friend.name))
+    // Not said twice: the news is that they came, got home or fell asleep.
+    .filter((friend) => !(input.news?.name === friend.name && (friend.asleep || friend.home || (input.news.came && !input.news.line))))
     .map(friendLine);
   const lines = [...(input.standing === 'not-answering' ? [ROOM_NOT_ANSWERING_LINE] : []), ...news, ...friends];
   if (lines.length > 0) {
     return lines;
   }
-  return [input.standing === 'closed' ? 'ROOM CLOSED' : input.standing === 'offline' ? 'NO CONNECTION' : `ROOM ${input.code}`];
+  if (input.looking) {
+    return [`FINDING ${input.looking}`];
+  }
+  // The code alone read as "we are in it together", while a friend not in it
+  // walked the same squares unseen (two friends on their first night, 23 Dec 2026).
+  return [input.standing === 'closed' ? 'ROOM CLOSED' : input.standing === 'offline' ? 'NO CONNECTION' : `ROOM ${input.code}: JUST YOU`];
 }
 
 function friendLine(friend: FriendChipFriend): string {
+  if (friend.asleep) {
+    return friend.heading === null ? `${friend.name} ASLEEP` : `${friend.name} ASLEEP ${friend.heading} ${friend.distance ?? ''}`.trimEnd();
+  }
   if (friend.atLab) {
-    return `${friend.name} GETTING READY`;
+    return `${friend.name} ${friend.home ? 'IS HOME' : 'GETTING READY'}`;
   }
   if (friend.ping) {
     const { heading, distance, elsewhere } = friend.ping;

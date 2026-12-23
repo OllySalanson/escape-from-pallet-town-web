@@ -20,12 +20,8 @@ import {
 } from '../hub';
 import {
   Bag,
-  ITEM_DEFINITIONS,
   getItemById,
-  type ItemDefinition,
 } from '../items';
-import { fromMouse } from '../ui/gridArranging';
-import { MenuDrag, type DragRef, type DropAnswer } from '../ui/menuDrag';
 import { ItemHoverHelp } from '../ui/itemHoverHelp';
 import { flowForGame, offeredInsertions, type ArenaKit } from '../base/arenaKit';
 import { RIM_REFUSED_TITLE } from '../hub/deploymentFlow';
@@ -48,15 +44,7 @@ import {
 } from '../run/runGeneration';
 import { objectivesForContract, type RaidContract } from '../objectives';
 import { deferPendingMoves, nextPendingMoveOffer } from '../hub/pendingMoves';
-import { raidsDeployed, SaveManager, spareAtBase, type RestoredGame } from '../save/SaveManager';
-import {
-  searchPokemon,
-  sortPokemon,
-  nextStashSort,
-  STASH_SORT_HELP,
-  STASH_SORT_LABELS,
-  type StashSort,
-} from '../hub/stashBrowser';
+import { raidsDeployed, SaveManager, type RestoredGame } from '../save/SaveManager';
 import {
   getStarterSpecies,
   starterInConditionOf,
@@ -101,12 +89,6 @@ import { writeFallResume } from '../run/raidResume';
 import { isEarlyRaid, isFirstRaid } from '../hub/firstRaid';
 import { isPidgeyRaid, isTheFrightRaid } from '../hub/pidgeyMission';
 import { hasRaidStake } from '../world/raidStake';
-import { dayCareRefusal, leftLines, raidsCompleted } from '../hub/dayCare';
-import { dayCareBody } from '../hub/dayCareView';
-import { tradesBody } from '../hub/tradesView';
-import { tradeDealFor, tradeHelp, tradeQuestion, tradeRefusal } from '../hub/trades';
-import { TRADER_POSITION } from '../base/harbourLife';
-import { TRADED_ACROSS } from '../feel/tradedAcross';
 import { isDawn } from '../base/homeClock';
 import { friendRoom, friendRoomsOffered, raidName } from '../raidRoom/friendRoom';
 import { typedRoomCode } from '../raidRoom/roomCode';
@@ -158,17 +140,16 @@ export interface HubSceneData {
 export type ArenaPanel = 'bench' | 'rack' | 'locker' | 'rim';
 
 /** Every base screen, and the hall's rim. */
-type HubView = Extract<ArenaPanel, 'rim'> | 'reselect' | 'wallmap' | 'daycare' | 'trades' | 'friend';
+type HubView = Extract<ArenaPanel, 'rim'> | 'reselect' | 'wallmap' | 'friend';
 
 /**
- * The keepers' screens that stand on the wood floor (`wood-floor` in
- * `style.css`, `docs/screens/wood-floor/`): the Day-Care's and the
- * Trader's, whose field is a place already and whose list under it was a
- * sheet of white paper, the swap of a last Pokémon, three white cards on black, and RAID
- * WITH A FRIEND, a white sheet of maps - or of one line asking for a name - on black. Oak's screens
- * and his map are not: they are drawn as his own.
+ * The screens that stand on the wood floor (`wood-floor` in `style.css`,
+ * `docs/screens/wood-floor/`): the swap of a last Pokémon, three white cards on
+ * black, and RAID WITH A FRIEND, a white sheet of maps - or of one line asking
+ * for a name - on black. Oak's screens and his map are not: they are drawn as
+ * his own.
  */
-const WOOD_FLOOR_VIEWS: readonly HubView[] = ['daycare', 'trades', 'reselect', 'friend'];
+const WOOD_FLOOR_VIEWS: readonly HubView[] = ['reselect', 'friend'];
 
 export { RIM_REFUSED_TITLE };
 
@@ -231,14 +212,11 @@ export class HubScene extends Phaser.Scene {
   /** The map on Oak's wall being read close up, or undefined while all four are. */
   private wallMapInspect: WorldMapId | undefined;
   /** What an item does, after the pointer or the cursor rests on it (`ui/itemHoverHelp.ts`). */
-  private hubDrag: MenuDrag | undefined;
   private hoverHelp: ItemHoverHelp | undefined;
   /** Whose summary is on screen, while the summary view is the one showing. */
   private reselectStarterId: StarterSpeciesId = 'bulbasaur';
   /** A swap only runs from an explicit second click, so a misclick cannot delete a survivor. */
   private swapArmed = false;
-  /** The Pokémon THE TRADER's list is asking about (`hub/trades.ts`), by stash id. */
-  private tradeArmed: string | undefined;
   /**
    * When the last irreversible deal was armed (`armRelease`), so a pointer
    * click that lands on its confirm button straight away can be told for the
@@ -261,16 +239,6 @@ export class HubScene extends Phaser.Scene {
   private roomBusy = false;
   /** What is typed in the room code field. */
   private roomTyped = '';
-  /**
-   * How the player is looking at their Pokemon: in what order, and for whom.
-   * It is not saved - it is where the cursor is, not what is owned.
-   */
-  private stashSort: StashSort = 'kept';
-  private stashSearch = '';
-  /** The one text field on screen, if any: naming a box or searching. */
-  private boxEditing: 'rename' | 'find' | undefined;
-  /** The Pokemon picked up to be put in another box, by stash id. */
-  private boxMoving: string | undefined;
   private status = '';
   /** The one pending removal of the status line; see `setStatus()`. */
   private statusTimer: Phaser.Time.TimerEvent | undefined;
@@ -341,14 +309,8 @@ export class HubScene extends Phaser.Scene {
     }
     this.reselectStarterId = this.startingStarterId();
     this.swapArmed = false;
-    this.tradeArmed = undefined;
     this.wallMapInspect = undefined;
     this.deploying = false;
-    // A fresh look at a freshly loaded vault: nothing narrowed, nothing picked up.
-    this.stashSort = 'kept';
-    this.stashSearch = '';
-    this.boxEditing = undefined;
-    this.boxMoving = undefined;
     this.status = '';
     // The clock that owned it died with the last hub, so only the pointer is left.
     this.statusTimer = undefined;
@@ -366,25 +328,6 @@ export class HubScene extends Phaser.Scene {
       (event) => this.handleKey(event),
     );
     this.hoverHelp = new ItemHoverHelp(this.overlay.root);
-    // The one mouse rule (the captain, 28 Nov 2026): a Pokémon is handed to the
-    // Day-Care Man or the Trader by dragging it onto him, never by a click.
-    this.hubDrag?.forget();
-    this.hubDrag = new MenuDrag({
-      // A new drag is a new question: what was said of the last one goes.
-      start: () => {
-        // Taken down rather than drawn again: a redraw would put the pen back
-        // on the cursor's Pokémon, not the one in hand.
-        this.statusTimer?.remove();
-        this.statusTimer = undefined;
-        this.status = '';
-        takeDownPixelStatus(this.overlay.root);
-      },
-      accepts: (source, target) => this.hubDropAnswer(source, target),
-      drop: (source, target) => this.hubDrop(source, target),
-      refuse: (_source, _target, why) => this.refuse(why ?? 'Not that one.'),
-      miss: () => audioManager.play('denied'),
-    });
-    this.hubDrag.attach(this.overlay.root);
     // A map picture is as big as the window it is in, which only the browser
     // can say once the screen is laid out (`ui/mapPicture.ts`).
     this.overlay.onMeasure = (unit) => {
@@ -467,28 +410,6 @@ export class HubScene extends Phaser.Scene {
 
   private get stashPokemon(): readonly StashedPokemon[] {
     return this.stash.listPokemon();
-  }
-
-  /**
-   * Every Pokemon at base in the order the player asked for and answering their
-   * search - across all boxes, which is what the loadout is drawn from. A
-   * Pokemon about to be deployed is never
-   * hidden by the box it is kept in.
-   */
-  private get findablePokemon(): readonly StashedPokemon[] {
-    return sortPokemon(searchPokemon(this.stash.listPokemon(), this.stashSearch), this.stashSort);
-  }
-
-  /**
-   * The supplies at base: what a raid out in another window packed is that
-   * raid's until it ends (`spareAtBase`), so it is not counted here.
-   */
-  private get stashItems(): readonly ItemDefinition[] {
-    return ITEM_DEFINITIONS.filter((item) => this.spare(item.id) > 0);
-  }
-
-  private spare(itemId: string): number {
-    return spareAtBase(this.savedGameNow, itemId);
   }
 
   /**
@@ -604,7 +525,6 @@ export class HubScene extends Phaser.Scene {
     }
     this.view = view;
     this.swapArmed = false;
-    this.tradeArmed = undefined;
     this.wallMapInspect = undefined;
     if (view === 'reselect') {
       this.reselectStarterId = this.startingStarterId();
@@ -662,20 +582,6 @@ export class HubScene extends Phaser.Scene {
     this.render();
     this.overlay.focus(keep);
     return true;
-  }
-
-  /**
-   * Answers the asked deal with NOT NOW: nothing is spent, and the cursor goes
-   * back to the row that asked rather than to the top of the list, because the
-   * player was choosing that one and may only have changed the count.
-   */
-  private putDealDown(): void {
-    const row = this.tradeArmed === undefined ? undefined : `[data-trade="${this.tradeArmed}"]`;
-    this.tradeArmed = undefined;
-    this.render();
-    if (row) {
-      this.overlay.focus(row);
-    }
   }
 
   /**
@@ -939,6 +845,10 @@ export class HubScene extends Phaser.Scene {
       recorded ? inFlight.id : undefined,
       honoursWorn(this.savedGame.raidProgress),
     );
+    const held = room ? friendRoom()?.room : null;
+    if (held) {
+      runSession.room = held;
+    }
     // What the last raid lost waits one raid where it fell (`run/lostHaul.ts`):
     // this raid takes it off the save, and it lies on the map only if this is
     // that map. Either way it was this raid's, and it does not wait again.
@@ -1008,24 +918,13 @@ export class HubScene extends Phaser.Scene {
   }
 
   private handleKey(event: KeyboardEvent): void {
-    if (event.key === 'Escape' && (this.boxMoving || this.boxEditing)) {
-      event.preventDefault();
-      audioManager.play('cancel');
-      this.boxMoving = undefined;
-      this.boxEditing = undefined;
-      this.render();
-      return;
-    }
     // A deal asked again is a YES/NO box, and ESC on one is NO, as B is in
     // FireRed: it puts the question down and stays at the counter.
-    if (
-      event.key === 'Escape' &&
-      (this.swapArmed || this.tradeArmed !== undefined)
-    ) {
+    if (event.key === 'Escape' && this.swapArmed) {
       event.preventDefault();
       audioManager.play('cancel');
       this.swapArmed = false;
-      this.putDealDown();
+      this.render();
       return;
     }
     // Every room has a way out now, Oak's Lab included, and `goBack` knows
@@ -1058,8 +957,6 @@ export class HubScene extends Phaser.Scene {
   private get heading(): string {
     if (this.view === 'reselect') return 'Swap your partner';
     if (this.view === 'wallmap') return this.wallMapInspect ? worldMapName(this.wallMapInspect) : 'The wall map';
-    if (this.view === 'daycare') return 'Day-Care';
-    if (this.view === 'trades') return 'The Trader';
     if (this.view === 'friend') return 'Raid with a friend';
     return '';
   }
@@ -1114,23 +1011,7 @@ export class HubScene extends Phaser.Scene {
       // away and leaves the player in the room it is kept in.
       ...(this.stepBack ? { back: this.stepBack } : {}),
       close: { attribute: 'data-close' },
-      aside:
-        this.view === 'reselect'
-            ? undefined
-                : this.view === 'wallmap'
-                  ? this.wallMapAside()
-                  // A friend's room is about a friend, not the chest: its count of
-                  // Pokémon and kinds of item said nothing to it (the cynic's row 15).
-                  : this.view === 'friend'
-                  ? undefined
-                  : // The list's own heading counts who is at base (and who is out
-                    // on a raid): the title said it again (the cynic's row 17).
-                    this.view === 'daycare' || this.view === 'trades'
-                    ? undefined
-                    // Kinds, as the Pokémon Center's own pane counts them:
-                    // "7 items" over three Potions and three Poké Balls read
-                    // as a miscount (playtest 6).
-                    : `${this.stashPokemon.length} Pokémon · ${this.stashItems.length} ${this.stashItems.length === 1 ? 'kind' : 'kinds'} of item`,
+      aside: this.view === 'wallmap' ? this.wallMapAside() : undefined,
       body: this.content(),
       hints: this.hints,
       status: this.status || undefined,
@@ -1159,11 +1040,6 @@ export class HubScene extends Phaser.Scene {
         this.swapArmed = false;
       }),
     );
-    on('[data-box-sort]', () => rerender(() => { this.stashSort = nextStashSort(this.stashSort); }));
-    on('[data-box-find]', () => rerender(() => { this.boxEditing = 'find'; }));
-    on('[data-box-clear]', () => rerender(() => { this.stashSearch = ''; }));
-    on('[data-box-cancel]', () => rerender(() => { this.boxEditing = undefined; }));
-    this.wireBoxForm(root);
     on('[data-swap-arm]', () => rerender(() => { this.swapArmed = true; this.armRelease(); }));
     // The swap's button names the starter under the cursor: it named the one
     // clicked last while the gold ring stood on another, on a screen that
@@ -1190,7 +1066,6 @@ export class HubScene extends Phaser.Scene {
     on('[data-swap-confirm]', (_button, event) => {
       if (!this.clickedTooSoon(event, '[data-swap-cancel]')) this.confirmSwap();
     });
-    on('[data-deal-cancel]', () => this.putDealDown());
     on('[data-refused]', (button) => this.setStatus(button.dataset.refused));
     on('[data-wall-map]', (button) =>
       rerender(() => {
@@ -1200,31 +1075,10 @@ export class HubScene extends Phaser.Scene {
     on('[data-room-map]', (button) => this.makeRoom(button.dataset.roomMap!));
     on('[data-room-leave]', () => this.leaveRoom());
     this.wireRoomForm(root);
-    // To a mouse a Pokémon is left by dragging it into the pen: its tile is a
-    // drag source, so a click on it never gets here, and the card's ENTER key
-    // is the keyboard's, as THE CHEST's card keys are.
-    on('[data-day-care-leave]', (button, event) => {
-      if (!fromMouse(event)) this.leaveAtDayCare(button.dataset.dayCareLeave!);
-    });
-    // A trade of his is for good, so the row asks before it is made: the first
-    // press arms it, and the second is a different button.
-    // The chip that asked stays on the card, so the cursor would stay on it,
-    // scrolled out of sight under the card's MORE, and a second press asked
-    // again rather than reaching the bar (scenario loop, 23 Nov 2026). It goes
-    // to KEEP IT.
-    on('[data-trade]', (button, event) => {
-      // A mouse drags the Pokémon onto him instead (`hubDrop`).
-      if (!fromMouse(event)) this.armTrade(button.dataset.trade!);
-    });
-    on('[data-trade-confirm]', (button, event) => {
-      if (!this.clickedTooSoon(event, '[data-deal-cancel]')) this.makeTrade(button.dataset.tradeConfirm!);
-    });
     // The cursor starts on what the screen is for, never on the way out of it:
     // a screen with nothing to choose yet (raiding with a friend before a name
     // is chosen) starts with no cursor at all, and ESC or the X still close it.
     this.overlay.refocus('.px-field', '[data-cursor-start]', '.px-body button:not([disabled])', 'button:not(.px-close, [data-close])');
-    // Drawn again under a drag, the ghost and the lit places come back.
-    this.hubDrag?.refresh();
   }
 
   /**
@@ -1242,8 +1096,6 @@ export class HubScene extends Phaser.Scene {
   private content(): string {
     if (this.view === 'reselect') return this.reselectView();
     if (this.view === 'wallmap') return this.wallMapView();
-    if (this.view === 'daycare') return this.dayCareView();
-    if (this.view === 'trades') return this.tradesView();
     if (this.view === 'friend') return this.friendView();
     return '';
   }
@@ -1404,6 +1256,12 @@ export class HubScene extends Phaser.Scene {
     }
     rooms.tick(nowMs, deltaMs);
     const room = this.heldRoom;
+    // Another room under the player's feet (`raidRoom/nextRoom.ts`): the code on the screen is not it.
+    const code = this.overlay?.root.querySelector<HTMLElement>('[data-room-code]');
+    if (code && !this.roomBusy && code.textContent?.trim() !== room?.code) {
+      this.render();
+      return;
+    }
     const line = this.overlay?.root.querySelector<HTMLElement>('[data-room-friend]');
     if (room && line) {
       const said = friendStatusLine(rooms.friends(), worldMapName(room.mapId));
@@ -1457,66 +1315,6 @@ export class HubScene extends Phaser.Scene {
     }
     this.refuse(STALE_SAVE_REFUSAL);
     return true;
-  }
-
-  private chip(attributes: string, help: string, label: string, disabled = false): string {
-    return `<button class="px-window px-chip" ${attributes} data-help="${escapeAttribute(help)}"${disabled ? ' aria-disabled="true"' : ''}>${label}</button>`;
-  }
-
-  /**
-   * The strip that leads every list of Pokemon at base: the order, and a
-   * search. It is sticky at the top of its own scroll pane, so however long the
-   * list is the way to narrow it is on screen. A field replaces it while one is
-   * being typed into.
-   */
-  private browseBar(): string {
-    if (this.boxEditing) {
-      return `<form class="box-bar box-form" data-box-form="find"><input class="px-window px-field" name="text" value="${escapeAttribute(this.stashSearch)}" maxlength="16" autocomplete="off" spellcheck="false" aria-label="Find a Pokémon" placeholder="A name, e.g. pika" /><button type="submit" class="px-window px-chip" data-help="Show only Pokémon whose name begins with this. Empty shows everyone.">Find</button><button type="button" class="px-window px-chip" data-box-cancel data-help="Leave it as it was.">Cancel</button></form>`;
-    }
-    const sort = this.chip(
-      'data-box-sort',
-      `Ordered: ${STASH_SORT_LABELS[this.stashSort]}. ${STASH_SORT_HELP[this.stashSort]} Press for the next order.`,
-      `Sort: ${STASH_SORT_LABELS[this.stashSort]}`,
-    );
-    const searching = this.stashSearch.trim() !== '';
-    const find = this.chip(
-      'data-box-find',
-      searching ? 'Change what you are looking for.' : 'Find a Pokémon by name.',
-      searching ? `Find: ${escapeAttribute(this.stashSearch.trim())}` : 'Find',
-    );
-    const clear = searching ? this.chip('data-box-clear', 'Show everyone again.', 'Clear') : '';
-    return `<div class="box-bar"><div class="box-line">${sort}${find}${clear}</div></div>`;
-  }
-
-  private submitBoxForm(text: string): void {
-    this.boxEditing = undefined;
-    this.stashSearch = text.trim();
-    audioManager.play('select');
-    this.render();
-  }
-
-  /** Puts a text field's own keys back where the keyboard owner left them. */
-  private wireBoxForm(root: HTMLElement): void {
-    const form = root.querySelector<HTMLFormElement>('[data-box-form]');
-    const field = form?.querySelector<HTMLInputElement>('.px-field');
-    if (!form || !field) {
-      return;
-    }
-    form.onsubmit = (event) => {
-      event.preventDefault();
-      this.submitBoxForm(field.value);
-    };
-    // Key *up* is the one thing the overlay keyboard lets through to a field, so
-    // this is where a field hands the cursor back: Escape leaves it, and the
-    // arrows step off it to the controls around it.
-    field.onkeyup = (event) => {
-      if (event.key === 'Escape') {
-        this.boxEditing = undefined;
-        this.render();
-      } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-        this.overlay.moveCursor(event.key);
-      }
-    };
   }
 
   /** The save as this screen holds it: the vault it is changing, and the progress it read. */
@@ -1866,196 +1664,6 @@ export class HubScene extends Phaser.Scene {
     return `${conditionLine(incoming)} · ${incoming.moves.map((move) => move.base.name).join(', ')}`;
   }
 
-  /** Raids that have ended on this save: what the Day-Care's growth is counted in. */
-  private get raidsEnded(): number {
-    return raidsCompleted(this.savedGame.raidProgress, this.savedGame.raidInFlight);
-  }
-
-  /**
-   * THE DAY-CARE's pick list (`hub/dayCare.ts`). The man has said his piece in
-   * the yard before it opens (`BaseScene.speakToDayCareMan`) and says the rest
-   * there when it closes: every Pokémon at base, each saying whether he would
-   * take it and, when not, why.
-   */
-  private dayCareView(): string {
-    // Everybody at base, those he would take first (`ui/boxPicker.ts`'s promises).
-    const away = awayOnRaid(this.savedGame);
-    const takes = (stored: StashedPokemon): boolean => dayCareRefusal(this.stash, stored.id, away) === undefined;
-    const found = this.findablePokemon;
-    const shown = [...found.filter(takes), ...found.filter((stored) => !takes(stored))];
-    const partner = this.stash.partner()?.id;
-    return dayCareBody(
-      shown.map((stored) => {
-        const refusal = dayCareRefusal(this.stash, stored.id, away);
-        return {
-          id: stored.id,
-          pokemon: stored.pokemon,
-          ...(refusal === undefined ? {} : { refusal }),
-          away: away.has(stored.id),
-          partner: stored.id === partner,
-        };
-      }),
-      { browse: this.browseBar(), note: this.atBaseNote(away) },
-    );
-  }
-
-  /**
-   * THE TRADER's list (`hub/trades.ts`). He has said what he is after on the
-   * lawn before it opens (`BaseScene`): every Pokémon at base, those he would
-   * trade first, each saying what it would come back as - or why not.
-   */
-  private tradesView(): string {
-    const away = awayOnRaid(this.savedGame);
-    const made = this.savedGame.raidProgress.tradesMade ?? [];
-    const refusal = (stored: StashedPokemon): string | undefined => tradeRefusal(this.stash, stored.id, away, made);
-    const dealOf = (stored: StashedPokemon) =>
-      refusal(stored) === undefined ? tradeDealFor(stored.pokemon.base.id, made) : undefined;
-    const found = this.findablePokemon;
-    const shown = [...found.filter((stored) => refusal(stored) === undefined), ...found.filter((stored) => refusal(stored) !== undefined)];
-    const armed = shown.find((stored) => stored.id === this.tradeArmed);
-    const armedDeal = armed ? dealOf(armed) : undefined;
-    // A trade of his is for good, so it is asked, in the bar the partner swap
-    // asks in: Keep stands last, in the seat a double press lands on.
-    const asking =
-      armed && armedDeal
-        ? pixelCommitBar({
-            className: 'is-arming',
-            title: armedDeal.kind === 'swap' ? `Trade ${armed.pokemon.name.toUpperCase()}?` : `Send ${armed.pokemon.name.toUpperCase()} over and back?`,
-            lines: [`<span class="px-wrap px-warning">${escapeAttribute(tradeQuestion(armed.pokemon.name, armedDeal))}</span>`],
-            actions: `<button class="px-window px-button is-${armedDeal.kind === 'swap' ? 'danger' : 'primary'}" data-trade-confirm="${armed.id}" data-shows="${armed.id}" data-help="${escapeAttribute(tradeHelp(armed.pokemon.name, armedDeal))}">${armedDeal.kind === 'swap' ? `Trade for ${armedDeal.trade.nickname}` : 'Trade and back'}</button><button class="px-window px-button" data-deal-cancel data-cursor-start data-shows="${armed.id}" data-help="Nothing changes.">Keep it</button>`,
-          })
-        : '';
-    const partner = this.stash.partner()?.id;
-    return tradesBody(
-      shown.map((stored) => {
-        const why = refusal(stored);
-        const deal = dealOf(stored);
-        return {
-          id: stored.id,
-          pokemon: stored.pokemon,
-          ...(deal ? { deal } : {}),
-          ...(why === undefined ? {} : { refusal: why }),
-          away: away.has(stored.id),
-          partner: stored.id === partner,
-        };
-      }),
-      {
-        browse: this.browseBar(),
-        note: this.atBaseNote(away),
-        owned: new Set(this.savedGame.raidProgress.pokedexOwned ?? []),
-        ...(this.tradeArmed === undefined ? {} : { armed: this.tradeArmed }),
-        asking,
-      },
-    );
-  }
-
-  /** Asks before a trade is made: KEEP IT under the cursor, where a double press lands. */
-  private armTrade(pokemonId: string): void {
-    // A refusal said of the last one is not about this one.
-    this.statusTimer?.remove();
-    this.statusTimer = undefined;
-    this.status = '';
-    this.tradeArmed = pokemonId;
-    this.armRelease();
-    this.render();
-    this.overlay.focus('[data-deal-cancel]');
-  }
-
-  /** What the pen or the Trader says to a Pokémon dragged over: lit, or greyed with his reason. */
-  private hubDropAnswer(source: DragRef, target: DragRef): DropAnswer | null {
-    const away = awayOnRaid(this.savedGame);
-    if (source.kind === 'daycare' && target.kind === 'pen' && this.view === 'daycare') {
-      const why = dayCareRefusal(this.stash, source.id, away);
-      return why === undefined ? { ok: true } : { ok: false, why };
-    }
-    if (source.kind === 'trade' && target.kind === 'trader' && this.view === 'trades') {
-      const why = tradeRefusal(this.stash, source.id, away, this.savedGame.raidProgress.tradesMade ?? []);
-      return why === undefined ? { ok: true } : { ok: false, why };
-    }
-    return null;
-  }
-
-  /** Let go on him: what ENTER does. Leaving is undone at his gate; a trade is for good, so it is asked first. */
-  private hubDrop(source: DragRef, target: DragRef): void {
-    if (source.kind === 'daycare' && target.kind === 'pen') {
-      this.leaveAtDayCare(source.id);
-    } else if (source.kind === 'trade' && target.kind === 'trader') {
-      this.armTrade(source.id);
-    }
-  }
-
-  /** One trade with THE TRADER, made in one write, and said back on the lawn. */
-  private makeTrade(pokemonId: string): void {
-    this.tradeArmed = undefined;
-    if (this.movedOnElsewhere()) {
-      return;
-    }
-    const made = this.saveManager.makeTrade(pokemonId);
-    if (!made) {
-      this.readTheGameAgain();
-      this.refuse(
-        tradeRefusal(this.stash, pokemonId, awayOnRaid(this.savedGame), this.savedGame.raidProgress.tradesMade ?? []) ??
-          'He could not trade: the game could not be saved.',
-      );
-      return;
-    }
-    if (!TRADED_ACROSS) {
-      audioManager.play('itemObtained');
-    }
-    this.scene.start('base', {
-      savedGame: this.saveManager.load() ?? this.savedGame,
-      ...(this.enteredAt === undefined ? {} : { at: this.enteredAt }),
-      said: made.lines,
-      saidBy: TRADER_POSITION,
-      ...(TRADED_ACROSS ? { traded: made.traded } : {}),
-    });
-  }
-
-  /** Hands one Pokémon to the Day-Care Man, if he will take it. */
-  private leaveAtDayCare(pokemonId: string): void {
-    if (this.movedOnElsewhere()) {
-      return;
-    }
-    const refusal = dayCareRefusal(this.stash, pokemonId, awayOnRaid(this.savedGame));
-    const name = this.stashPokemon.find((stored) => stored.id === pokemonId)?.pokemon.name;
-    if (refusal !== undefined || name === undefined) {
-      this.refuse(refusal ?? 'That Pokémon isn’t at base.');
-      return;
-    }
-    this.stash.leaveAtDayCare(pokemonId, this.raidsEnded);
-    if (!this.writeGame()) {
-      this.reloadAfterFailedWrite('He could not take it: the game could not be saved.');
-      return;
-    }
-    // He says so in the yard, where he and the pen it is walking about in are.
-    audioManager.play('confirm');
-    this.scene.start('base', {
-      savedGame: this.saveManager.load() ?? this.savedGame,
-      ...(this.enteredAt === undefined ? {} : { at: this.enteredAt }),
-      said: leftLines(name),
-    });
-  }
-
-  /**
-   * Reads the game back out of storage onto this screen, staying on it. A
-   * Pokémon going to or coming back from the Day-Care changes who is at base,
-   * and the loadout this screen keeps was built against who was there before.
-   */
-  private readTheGameAgain(): void {
-    const reloaded = this.saveManager.load();
-    if (reloaded) {
-      const view = this.view;
-      this.applyLoadedGame(reloaded);
-      this.view = view;
-    }
-  }
-
-  /** A write that did not land leaves this screen's copy ahead of storage, so it is read again. */
-  private reloadAfterFailedWrite(message: string): void {
-    this.readTheGameAgain();
-    this.refuse(message);
-  }
-
   /**
    * Whether `pokemonId` is out on the raid in flight in another window, saying
    * so when it is. Two tabs share one save, and that raid's ending writes its
@@ -2071,13 +1679,6 @@ export class HubScene extends Phaser.Scene {
     const name = this.stashPokemon.find((stored) => stored.id === pokemonId)?.pokemon.name ?? 'That Pokémon';
     this.refuse(outOnRaidLine(name));
     return true;
-  }
-
-  /** How many Pokemon are at base, not counting those out on a raid in another window. */
-  private atBaseNote(away: ReadonlySet<string>): string {
-    const out = this.stashPokemon.filter((stored) => away.has(stored.id)).length;
-    const here = this.stashPokemon.length - out;
-    return out === 0 ? `${here} at base` : `${here} at base · ${out} on a raid`;
   }
 
   /** A status line that is the game saying no. */

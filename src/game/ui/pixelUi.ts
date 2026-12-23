@@ -1,13 +1,7 @@
 import { keysLineMarkup } from './keycaps';
 import { canRotate, formatMoney, itemRefAt, pieceRefKey, type GridCargoPlacement, type GridPacking } from '../items';
 import { publicAssetUrl } from '../publicAssetUrl';
-import { CHARACTER_FEET_PIXEL_Y } from '../playerFrames';
 import { pokemonSpritePath } from '../pokemon/pokemonSprites';
-import {
-  characterDesignAssetPath,
-  getCharacterDesign,
-  type CharacterDesignId,
-} from '../world/characterDesigns';
 import { describeKey } from './hoverDescribe';
 import { STAND_IN_ATTRIBUTE } from './menuPictures';
 
@@ -297,37 +291,6 @@ export function pixelHpBar(current: number, max: number, width: number = HP_BAR_
   // at its own whole number of pixels, and thinner.
   const short = width === HP_BAR_WIDTH ? '' : ` is-short" style="--bar:${width}`;
   return `<span class="px-hp${short}" role="img" aria-label="HP ${current} of ${max}"><span class="px-hp-fill ${state}" style="--fill:${fill}"></span></span>`;
-}
-
-/**
- * One of the base's four people, standing at their own size: Professor Oak,
- * Nurse Joy, Brock or Bill, drawn from the very sheet the overworld draws a
- * figure from (`world/characterDesigns.ts`) so a person on a screen and a
- * person on a map are the same art at the same scale.
- *
- * It is the design's down-idle frame and nothing else - the one a figure stands
- * in when it is looking at you - cropped to the ink: a frame is 32 pixels deep
- * with a head at `headPixelY` and soles on `CHARACTER_FEET_PIXEL_Y`, so the
- * blank rows above and below are taken off here rather than left as a gap a
- * layout has to guess at. The crop is read off the registry, so a design with a
- * taller hat needs nothing written here.
- */
-export function pixelFigure(
-  design: CharacterDesignId,
-  name: string,
-  /** Only this many rows from the top of the head: a face, where a row of people must fit beside words. */
-  rows?: number,
-): string {
-  const top = Math.max(0, getCharacterDesign(design).headPixelY - 1);
-  const whole = CHARACTER_FEET_PIXEL_Y + 2 - top;
-  const height = rows === undefined ? whole : Math.min(whole, rows);
-  // The sheet is the element's own background rather than an `<img>` inside it:
-  // a child four times the width of its clipping box is a box, and every audit
-  // that asks "is anything drawn outside this screen?" answers yes on the card
-  // nearest the edge. A background is clipped by the box it is on and has no
-  // box of its own - the same reason `pixelWindow.ts` draws a frame this way.
-  const style = `--figure-top:${top};--figure-height:${height};--figure-sheet:url('${publicAssetUrl(characterDesignAssetPath(design))}')`;
-  return `<span class="px-figure" role="img" aria-label="${escapeAttribute(name)}" style="${style}"></span>`;
 }
 
 /**

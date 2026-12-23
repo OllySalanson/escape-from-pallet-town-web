@@ -4,6 +4,9 @@ import { HARBOUR_SEND_EVERY_MS } from '../harbour/harbourProtocol';
 import {
   FRIEND_NEWS_MS,
   FriendRoom,
+  LOOK_FOR_MS,
+  QUIET_FOR_MS,
+  ASK_WHERE_MS,
   ROOM_ANSWER_MS,
   ROOM_CLOSED_LINE,
   ROOM_GIVE_UP_MS,
@@ -11,8 +14,9 @@ import {
   ROOM_RETRY_MS,
 } from './friendRoom';
 import { encodeRaidMove, isRaidPlace, mapPlace, raidMembersOf, readRaidMove, readRaidPresence, type RaidMove, type RaidPlace } from './raidProtocol';
+import { ALONE_FOR_MS, encodeNextRoom, readNextRoom } from './nextRoom';
 import { isRoomCode, raidTopic, typedRoomCode } from './roomCode';
-import { joinAnswer, ROOM_FULL, ROOM_NOT_FOUND, ROOM_UNREACHABLE, worded, type HeldRoom, type LootClaim, type RaidRoomService, type RoomAnswer } from './roomService';
+import { joinAnswer, ROOM_FULL, ROOM_NOT_FOUND, ROOM_UNREACHABLE, readHeldRoom, worded, type HeldRoom, type LootClaim, type RaidRoomService, type RoomAnswer } from './roomService';
 
 const ME = '11111111-1111-4111-8111-111111111111';
 const ASH = '22222222-2222-4222-8222-222222222222';
@@ -139,11 +143,15 @@ class FakeWire implements HarbourWire<RaidPlace> {
   public stood: (RaidPlace | null)[] = [];
   public sent: RaidMove[] = [];
   public left = 0;
+  /** No line yet: a phone just woken is refused the channel. */
+  public refuses = false;
   private heard: HarbourHeard<RaidPlace> | null = null;
+  private heardBefore: HarbourHeard<RaidPlace> | null = null;
   public join(_as: string | null, place: RaidPlace | null, heard: HarbourHeard<RaidPlace>): Promise<boolean> {
     this.stood.push(place);
+    this.heardBefore = this.heard;
     this.heard = heard;
-    return Promise.resolve(true);
+    return Promise.resolve(!this.refuses);
   }
   public standIn(place: RaidPlace | null): void {
     this.stood.push(place);
@@ -157,6 +165,10 @@ class FakeWire implements HarbourWire<RaidPlace> {
   }
   public signalFromFriend(payload: unknown): void {
     this.heard?.signal?.(payload);
+  }
+  /** The same, on the channel this player was on before this one. */
+  public signalLate(payload: unknown): void {
+    this.heardBefore?.signal?.(payload);
   }
   public nudge(): void {}
   public names(ids: readonly string[]): Promise<ReadonlyMap<string, string>> {
@@ -176,11 +188,14 @@ class FakeWire implements HarbourWire<RaidPlace> {
 
 class FakeService implements RaidRoomService {
   public left: string[] = [];
+  /** The codes of the rooms opened next, and every room there is to join. */
+  public codes: string[] = [];
+  public rooms = new Set(['BHRK']);
   public open(mapId: string): Promise<RoomAnswer> {
-    return Promise.resolve({ ok: true, room: { code: 'BHRK', mapId, role: 'host', me: ME, hostName: null, seed: 7 } satisfies HeldRoom });
+    return Promise.resolve({ ok: true, room: { code: this.codes.shift() ?? 'BHRK', mapId, role: 'host', me: ME, hostName: null, seed: 7 } satisfies HeldRoom });
   }
   public join(code: string): Promise<RoomAnswer> {
-    return Promise.resolve(code === 'BHRK' ? { ok: true, room: { code, mapId: 'route-1', role: 'guest', me: ME, hostName: 'ASH', seed: 7 } } : { ok: false, reason: ROOM_NOT_FOUND });
+    return Promise.resolve(this.rooms.has(code) ? { ok: true, room: { code, mapId: 'route-1', role: 'guest', me: ME, hostName: 'ASH', seed: 7 } } : { ok: false, reason: ROOM_NOT_FOUND });
   }
   public leave(code: string): Promise<void> {
     this.left.push(code);
@@ -267,12 +282,139 @@ describe('raiding with a friend', () => {
     expect(room.figuresOn('route-1').map((figure) => [figure.name, figure.tile])).toEqual([['ASH', { x: 9, y: 9 }]]);
     expect(room.figuresOn('viridian-forest')).toEqual([]);
 
-    // Gone from the channel: an exit, a loss and a closed tab are all this.
+    // Gone quiet: they stand as they stood, and nothing is said of a line that only dropped for a moment.
+    const quietAt = 2_000 + FRIEND_NEWS_MS;
     wire.present([[ME, mapPlace('route-1')]]);
-    room.tick(2_000 + FRIEND_NEWS_MS, 16);
+    room.tick(quietAt, 16);
     expect(room.friends()).toEqual([]);
-    expect(room.news()).toMatchObject({ name: 'ASH', came: false });
     expect(room.figuresOn('route-1')).toEqual([]);
+    expect(room.news()).toBeNull();
+    expect(room.nodding()).toEqual([{ id: ASH, name: 'ASH', asleep: false }]);
+    expect(room.goingOn('route-1', quietAt)).toMatchObject([{ how: 'quiet', figure: { tile: { x: 9, y: 9 } }, pose: { sleeping: false, fade: 1 } }]);
+    room.tick(quietAt + QUIET_FOR_MS, 16);
+    expect(room.news()).toMatchObject({ name: 'ASH', came: false, line: 'ASH FELL ASLEEP' });
+    expect(room.nodding()).toEqual([{ id: ASH, name: 'ASH', asleep: true }]);
+    // For as long as it takes.
+    expect(room.goingOn('route-1', quietAt + 600_000)).toMatchObject([{ how: 'asleep', figure: { tile: { x: 9, y: 9 } }, pose: { sleeping: true } }]);
+  });
+
+  describe('which way in everybody is going by (two friends on their first night, 23 Dec 2026)', () => {
+    it('is said when it changes, and again to whoever comes', async () => {
+      const { room, wire } = await inRoom();
+      // With nobody there to hear it, it is said when somebody comes.
+      room.aimFor('mill-square', false);
+      expect(wire.signals).toEqual([]);
+      wire.present([[ME, 'lab'], [ASH, 'lab']]);
+      await settle();
+      room.tick(1_000, 16);
+      expect(wire.signals).toEqual([{ k: 'l', u: ME, i: 'mill-square', h: 'host' }]);
+      room.aimFor('mill-square', false);
+      expect(wire.signals).toHaveLength(1);
+      room.aimFor('the-crossing', true);
+      expect(wire.signals.at(-1)).toEqual({ k: 'l', u: ME, i: 'the-crossing', h: 'sent' });
+    });
+
+    it('opens this player on the way in a friend is sent by, and names them there until they have gone', async () => {
+      const { room, wire } = await inRoom();
+      room.aimFor('mill-square', false);
+      // Heard before anybody has been seen to come: kept, and named once they are here.
+      wire.signalFromFriend({ k: 'l', u: ASH, i: 'the-crossing', h: 'sent' });
+      expect(room.landingToFollow).toBeNull();
+      wire.present([[ME, 'lab'], [ASH, 'lab']]);
+      await settle();
+      room.tick(1_000, 16);
+      expect(room.landingToFollow).toBe('the-crossing');
+      expect(room.friendAims()).toEqual([{ name: 'ASH', landing: 'the-crossing', hold: 'sent' }]);
+      wire.present([[ME, 'lab']]);
+      room.tick(2_000, 16);
+      expect(room.friendAims()).toEqual([]);
+      expect(room.landingToFollow).toBeNull();
+    });
+  });
+
+  describe('how a friend goes (two friends on their first night, 23 Dec 2026)', () => {
+    const together = async (): Promise<{ room: FriendRoom; wire: FakeWire }> => {
+      const { room, wire } = await inRoom();
+      room.inRaid('route-1', { x: 1, y: 1 }, 'down');
+      wire.present([[ME, mapPlace('route-1')], [ASH, mapPlace('route-1')]]);
+      wire.move({ from: ASH, place: mapPlace('route-1'), path: [{ x: 2, y: 1 }], facing: 'left' });
+      await settle();
+      room.tick(1_000, 16);
+      return { room, wire };
+    };
+
+    it('says how its own raid ended, as it ends', async () => {
+      const { room, wire } = await together();
+      room.over('home');
+      expect(wire.signals).toEqual([{ k: 'o', u: ME, h: 'home' }]);
+    });
+
+    it.each([
+      ['home', 'ASH GOT HOME!'],
+      ['lost', 'ASH BLACKED OUT'],
+    ] as const)('%s: is told so at once, once, and sees them go', async (how, line) => {
+      const { room, wire } = await together();
+      wire.signalFromFriend({ k: 'o', u: ASH, h: how });
+      // Not alone until it has been said: the corner said JUST YOU for a frame first.
+      expect(room.friends()).toHaveLength(1);
+      expect(room.figuresOn('route-1')).toHaveLength(1);
+      room.tick(2_000, 16);
+      expect(room.news()?.line).toBe(line);
+      expect(room.takeWent()).toEqual([how]);
+      expect(room.goingOn('route-1', 2_000)).toMatchObject([{ how, figure: { tile: { x: 2, y: 1 } } }]);
+      // Their page is on the channel for the ride home, and nothing more is made of it, or of its going.
+      expect(room.friends()).toEqual([]);
+      expect(room.figuresOn('route-1')).toEqual([]);
+      room.tick(6_100, 16);
+      wire.present([[ME, mapPlace('route-1')]]);
+      room.tick(7_000, 16);
+      room.tick(7_000 + QUIET_FOR_MS, 16);
+      expect(room.news()).toBeNull();
+      expect(room.takeWent()).toEqual([]);
+      expect(room.nodding()).toEqual([]);
+      expect(room.goingOn('route-1', 7_000)).toEqual([]);
+    });
+
+    it('makes nothing of an ending that is not one', async () => {
+      const { room, wire } = await together();
+      for (const bad of [{ k: 'o', u: ASH, h: 'eaten' }, { k: 'o', u: 'ASH', h: 'home' }, { k: 'o', u: ME, h: 'home' }]) {
+        wire.signalFromFriend(bad);
+      }
+      room.tick(2_000, 16);
+      expect(room.friends()).toHaveLength(1);
+    });
+
+    it('who left from the lab only left: there was no raid to sleep through', async () => {
+      const { room, wire } = await inRoom();
+      wire.present([[ME, 'lab'], [ASH, 'lab']]);
+      await settle();
+      room.tick(1_000, 16);
+      wire.present([[ME, 'lab']]);
+      room.tick(2_000, 16);
+      expect(room.news()?.line).toBe('ASH LEFT THE RAID');
+    });
+
+    it('asks somebody who has not said where they are, and answers when asked', async () => {
+      const { room, wire } = await inRoom();
+      room.inRaid('route-1', { x: 1, y: 1 }, 'down');
+      wire.present([[ME, mapPlace('route-1')], [ASH, mapPlace('route-1')]]);
+      await settle();
+      room.tick(10_000, 16);
+      expect(wire.signals).toEqual([]);
+      room.tick(10_000 + ASK_WHERE_MS, 16);
+      expect(wire.signals).toEqual([{ k: 'q', u: ME, t: ASH }]);
+      wire.move({ from: ASH, place: mapPlace('route-1'), path: [{ x: 2, y: 1 }], facing: 'left' });
+      room.tick(10_000 + 3 * ASK_WHERE_MS, 16);
+      expect(wire.signals).toHaveLength(1);
+      const said = wire.sent.length;
+      wire.signalFromFriend({ k: 'q', u: ASH, t: ASH });
+      room.tick(20_000, 16);
+      expect(wire.sent).toHaveLength(said);
+      wire.signalFromFriend({ k: 'q', u: ASH, t: ME });
+      room.tick(22_000, 16);
+      expect(wire.sent.at(-1)?.path).toEqual([{ x: 1, y: 1 }]);
+      expect(wire.sent).toHaveLength(said + 1);
+    });
   });
 
   it('tells the friend where it walks, only while there is a friend to tell', async () => {
@@ -357,6 +499,144 @@ describe('raiding with a friend', () => {
     // And a room left at the lab is a fresh start for the next.
     room.leave();
     expect(room.standing).toBe('answering');
+  });
+
+  describe('going again together (two friends on their first night, 23 Dec 2026)', () => {
+    const DOWN = mapPlace('route-1');
+    /** This player and ASH, down in the same raid. */
+    const down = async (): Promise<{ room: FriendRoom; wire: FakeWire; service: FakeService }> => {
+      const { room, wire, service } = await inRoom();
+      service.codes = ['CDFG'];
+      service.rooms.add('XZWV');
+      room.inRaid('route-1', { x: 1, y: 1 }, 'down');
+      wire.present([[ME, DOWN], [ASH, DOWN]]);
+      await settle();
+      room.tick(1_000, 16);
+      return { room, wire, service };
+    };
+
+    it('reads a new room only from a player, with a code that is one', () => {
+      expect(readNextRoom(encodeNextRoom({ from: ASH, code: 'XZWV' }))).toEqual({ from: ASH, code: 'XZWV' });
+      for (const bad of [null, 'n', { k: 'n', u: 'ASH', c: 'XZWV' }, { k: 'n', u: ASH, c: 'BARK' }, { k: 'o', u: ASH, c: 'XZWV' }]) {
+        expect(readNextRoom(bad)).toBeNull();
+      }
+    });
+
+    it('is out of a room nobody else is in, as it always was', async () => {
+      const { room, service } = await inRoom();
+      room.inRaid('route-1', { x: 1, y: 1 }, 'down');
+      room.raidDone();
+      expect(room.room).toBeNull();
+      expect(service.left).toEqual(['BHRK']);
+    });
+
+    it('home first, keeps the room while the friend is down, and makes the next one as the friend gets home', async () => {
+      const { room, wire, service } = await down();
+      room.over('lost');
+      room.raidDone();
+      room.tick(2_000, 16);
+      await settle();
+      expect(room.room?.code).toBe('BHRK');
+      expect(wire.stood.at(-1)).toBe('lab');
+      expect(service.left).toEqual([]);
+
+      wire.signalFromFriend({ k: 'o', u: ASH, h: 'home' });
+      room.tick(9_000, 16);
+      await settle();
+      expect(wire.signals).toContainEqual({ k: 'n', u: ME, c: 'CDFG' });
+      expect(room.room?.code).toBe('CDFG');
+      // Once: the room they are in now is one nobody has raided in.
+      service.codes = ['DFGH'];
+      wire.present([[ME, 'lab'], [ASH, 'lab']]);
+      await settle();
+      room.tick(20_000, 16);
+      await settle();
+      expect(room.room?.code).toBe('CDFG');
+      // And with nobody left to go again with, the pit is this player's own.
+      wire.present([[ME, 'lab']]);
+      room.tick(21_000, 16);
+      expect(room.room).not.toBeNull();
+      room.tick(21_000 + ALONE_FOR_MS, 16);
+      expect(room.room).toBeNull();
+    });
+
+    it('goes to the room a friend has made, at once from home and after the raid from down there', async () => {
+      const home = await down();
+      home.room.raidDone();
+      home.wire.signalFromFriend({ k: 'n', u: ASH, c: 'XZWV' });
+      await settle();
+      expect(home.room.room).toMatchObject({ code: 'XZWV', role: 'guest' });
+
+      const still = await down();
+      still.wire.signalFromFriend({ k: 'n', u: ASH, c: 'XZWV' });
+      await settle();
+      expect(still.room.room?.code).toBe('BHRK');
+      still.wire.present([[ME, DOWN]]);
+      still.room.raidDone();
+      await settle();
+      expect(still.room.room?.code).toBe('XZWV');
+    });
+
+    it('home in the same breath as the friend, they choose the same one of the two rooms made', async () => {
+      const mine = await down();
+      mine.wire.signalFromFriend({ k: 'o', u: ASH, h: 'home' });
+      mine.room.raidDone();
+      // ASH's id is the higher: ASH comes to this one.
+      mine.wire.signalFromFriend({ k: 'n', u: ASH, c: 'XZWV' });
+      await settle();
+      expect(mine.room.room?.code).toBe('CDFG');
+      // Nor is it gone from when ASH's word comes a moment after.
+      mine.wire.signalLate({ k: 'n', u: ASH, c: 'XZWV' });
+      await settle();
+      expect(mine.room.room?.code).toBe('CDFG');
+
+      const theirs = await down();
+      const BEA = '00000000-0000-4000-8000-000000000000';
+      theirs.wire.signalFromFriend({ k: 'o', u: ASH, h: 'home' });
+      theirs.room.raidDone();
+      theirs.wire.signalFromFriend({ k: 'n', u: BEA, c: 'XZWV' });
+      await settle();
+      expect(theirs.room.room?.code).toBe('XZWV');
+    });
+
+    it('throws the new room away if a friend has jumped back into this one', async () => {
+      const { room, wire, service } = await down();
+      wire.present([[ME, DOWN], [ASH, 'lab']]);
+      room.raidDone();
+      wire.present([[ME, 'lab'], [ASH, DOWN]]);
+      await settle();
+      expect(room.room?.code).toBe('BHRK');
+      expect(service.left).toEqual(['CDFG']);
+    });
+
+    it('waits a while for a friend asleep down there, and then goes on without them', async () => {
+      const { room, wire } = await down();
+      room.raidDone();
+      wire.present([[ME, 'lab']]);
+      room.tick(2_000, 16);
+      const asleepAt = 2_000 + QUIET_FOR_MS;
+      room.tick(asleepAt, 16);
+      room.tick(asleepAt + ALONE_FOR_MS - 1, 16);
+      expect(room.room?.code).toBe('BHRK');
+      room.tick(asleepAt + ALONE_FOR_MS, 16);
+      expect(room.room).toBeNull();
+    });
+
+    it('says a friend who got home is home, and never that they are back', async () => {
+      const { room, wire } = await down();
+      wire.signalFromFriend({ k: 'o', u: ASH, h: 'home' });
+      room.tick(2_000, 16);
+      wire.present([[ME, DOWN], [ASH, 'lab']]);
+      room.tick(2_100, 16);
+      room.tick(2_200, 16);
+      expect(room.news()?.line).toBe('ASH GOT HOME!');
+      expect(room.friends()).toEqual([{ id: ASH, name: 'ASH', place: 'lab' }]);
+      expect(room.isHome(ASH)).toBe(true);
+      // And down again, they are not.
+      wire.present([[ME, DOWN], [ASH, DOWN]]);
+      room.tick(9_000, 16);
+      expect(room.isHome(ASH)).toBe(false);
+    });
   });
 
   describe('a room that stops answering', () => {
@@ -555,6 +835,116 @@ describe('raiding with a friend', () => {
       answer!({ outcome: 'yours' });
       await settle();
       expect(room.loot.holder('poke-ball')).toBeUndefined();
+    });
+  });
+
+  describe('a page that went in the middle of the raid (two friends on their first night, 23 Dec 2026)', () => {
+    const HELD: HeldRoom = { code: 'BHRK', mapId: 'route-1', role: 'guest', me: ME, hostName: 'ASH', seed: 7 };
+    const backIn = (room: HeldRoom = HELD): { room: FriendRoom; wire: FakeWire; service: FakeService } => {
+      const wire = new FakeWire();
+      const service = new FakeService();
+      const friends = new FriendRoom(service, () => wire);
+      friends.backIn(room);
+      return { room: friends, wire, service };
+    };
+
+    it('is back beside the friend, on the map and never at the lab, and asks the service for nothing new', async () => {
+      const { room, wire, service } = backIn();
+      expect(wire.stood).toEqual([]);
+      expect(room.lookingFor).toBe('ASH');
+      room.inRaid('route-1', { x: 4, y: 4 }, 'down');
+      wire.present([[ME, mapPlace('route-1')], [ASH, mapPlace('route-1')]]);
+      wire.move({ from: ASH, place: mapPlace('route-1'), path: [{ x: 5, y: 4 }], facing: 'down' });
+      await settle();
+      room.tick(1_000, 16);
+      expect(wire.stood).toEqual(['map:route-1']);
+      expect(room.news()?.line).toBe('BACK WITH ASH');
+      expect(room.lookingFor).toBeNull();
+      expect(room.figuresOn('route-1').map(({ name, tile }) => [name, tile])).toEqual([['ASH', { x: 5, y: 4 }]]);
+      // Where they stand is said at once, to a friend who last heard it before the page went.
+      room.tick(3_000, 16);
+      expect(wire.sent.at(-1)?.path).toEqual([{ x: 4, y: 4 }]);
+      expect(service.left).toEqual([]);
+    });
+
+    it('says somebody who went and came again is back', async () => {
+      const { room, wire } = await inRoom();
+      room.inRaid('route-1', { x: 1, y: 1 }, 'down');
+      const ash = async (here: boolean, at: number): Promise<string | undefined> => {
+        wire.present([[ME, mapPlace('route-1')], ...(here ? [[ASH, mapPlace('route-1')] as [string, RaidPlace]] : [])]);
+        await settle();
+        room.tick(at, 16);
+        return room.news()?.line;
+      };
+      expect(await ash(true, 1_000)).toBeUndefined();
+      // A line that drops for a moment is nobody's news.
+      expect(await ash(false, 2_000)).toBeUndefined();
+      expect(await ash(true, 3_000)).toBeUndefined();
+      expect(await ash(false, 10_000)).toBeUndefined();
+      expect(await ash(false, 10_000 + QUIET_FOR_MS)).toBe('ASH FELL ASLEEP');
+      expect(await ash(true, 14_000)).toBe('ASH IS BACK');
+      expect(room.nodding()).toEqual([]);
+    });
+
+    it('says so when nobody is there any more', async () => {
+      const { room, wire } = backIn();
+      room.inRaid('route-1', { x: 4, y: 4 }, 'down');
+      wire.present([[ME, mapPlace('route-1')]]);
+      await settle();
+      room.tick(1_000, 16);
+      expect(room.news()).toBeNull();
+      room.tick(1_000 + LOOK_FOR_MS, 16);
+      expect(room.news()?.line).toBe('ASH HAS GONE');
+      expect(room.lookingFor).toBeNull();
+      expect(backIn({ ...HELD, role: 'host', hostName: null }).room.lookingFor).toBe('YOUR FRIEND');
+    });
+
+    it('asks for the channel until it has it: a phone just woken has no line', async () => {
+      const { room, wire } = backIn();
+      wire.refuses = true;
+      room.inRaid('route-1', { x: 4, y: 4 }, 'down');
+      await settle();
+      wire.refuses = false;
+      room.tick(ROOM_RETRY_MS, 16);
+      await settle();
+      room.tick(ROOM_RETRY_MS * 3, 16);
+      expect(wire.stood).toHaveLength(2);
+      wire.present([[ME, mapPlace('route-1')], [ASH, mapPlace('route-1')]]);
+      await settle();
+      room.tick(ROOM_RETRY_MS * 3 + 16, 16);
+      expect(room.news()?.line).toBe('BACK WITH ASH');
+    });
+
+    it('back in a fight, tells whoever is there where it stands and that it fights', async () => {
+      const { room, wire } = backIn();
+      room.fighting = 'wild';
+      room.inRaid('route-1', { x: 4, y: 4 }, 'down');
+      wire.present([[ME, mapPlace('route-1')], [ASH, mapPlace('route-1')]]);
+      await settle();
+      room.tickInFight(2_000, 16);
+      room.tickInFight(4_000, 16);
+      expect(wire.sent.at(-1)?.path).toEqual([{ x: 4, y: 4 }]);
+      expect(wire.signals).toEqual([{ k: 'b', u: ME, b: 1, h: 0 }]);
+      // Read once the fight is over: a fight has nowhere to say it.
+      expect(room.news()).toBeNull();
+      room.fighting = null;
+      room.tick(5_000, 16);
+      expect(room.news()?.line).toBe('BACK WITH ASH');
+    });
+
+    it('reads a room back only if it is one', () => {
+      expect(readHeldRoom(JSON.parse(JSON.stringify(HELD)))).toEqual(HELD);
+      for (const bad of [undefined, null, 'BHRK', { ...HELD, code: 'BARK' }, { ...HELD, me: 'ME' }, { ...HELD, seed: '7' }, { ...HELD, role: 'king' }, { ...HELD, mapId: 4 }]) {
+        expect(readHeldRoom(bad)).toBeNull();
+      }
+    });
+
+    it('played on in another window, only its channel is left: they are still in the room', async () => {
+      const { room, wire, service } = await inRoom();
+      room.leave(true);
+      expect(room.room).toBeNull();
+      expect(wire.left).toBe(1);
+      expect(service.left).toEqual([]);
     });
   });
 

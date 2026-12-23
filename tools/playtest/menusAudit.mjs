@@ -217,8 +217,8 @@ const SCREENS = {
   'oaks-wall-map': hub('wallmap'),
   'brocks-workshop': open('openWorkshop()'),
   'bills-cottage-shop': open('openBillsShop()'),
-  'day-care': hub('daycare'),
-  trades: hub('trades'),
+  'day-care': open('openDayCare()'),
+  trades: open('openTrader()'),
   'friend-room': hub('friend'),
   'your-things': open('openThings()'),
   // THE CHEST in THE BOLTHOLE: its things, and TEAM come to from it.

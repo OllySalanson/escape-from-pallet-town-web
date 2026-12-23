@@ -3719,6 +3719,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       isPackId(pack) ? pack : null,
       this.wornHonours(),
     );
+    // Whoever is still at the edge can see where they went.
+    if (this.runSession.plan) {
+      rooms.aimFor(this.runSession.plan.insertion.id, true);
+    }
     // A friend's follower arrives beside them on first sight, on ground this
     // player's own could stand on, rather than waiting for their first step.
     this.friendFigures = new HarbourFigures(
@@ -3728,6 +3732,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       null,
       true,
     );
+    this.friendFigures.bigOnAPhone = true;
     this.friendLandingView = new FriendLandingView(this);
     // Anything the others took before this player dropped in, or while they
     // were in a fight, is already gone.
@@ -4019,7 +4024,19 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // which over the head they share reads as this player's own; a plate saying
     // something is kept.
     const now = this.time.now;
-    const figures = rooms.figuresOn(this.currentMap.id);
+    const going = rooms.goingOn(this.currentMap.id, now, this.reducedMotion);
+    const poses = new Map(going.map(({ figure, pose }) => [figure.id, pose]));
+    const figures = [...rooms.figuresOn(this.currentMap.id), ...going.map(({ figure }) => figure)];
+    const went = rooms.takeWent();
+    if (went.includes('home')) {
+      // Home safe is a thing to be glad of, wherever on the map they got out.
+      this.partner?.hop();
+    }
+    const inView = ({ tile }: { readonly tile: GridPosition }): boolean =>
+      this.cameras.main.worldView.contains((tile.x + 0.5) * TILE_SIZE, (tile.y + 0.5) * TILE_SIZE);
+    if (went.includes('lost') && going.some(({ figure, how }) => how === 'lost' && inView(figure))) {
+      audioManager.play('liftedAway');
+    }
     const landings = insertionsOn(this.currentMap.id).map(({ position }) => position);
     const landed = rooms.landings.see(figures.map(({ id }) => id), now, (id) => {
       const figure = figures.find((each) => each.id === id);
@@ -4029,11 +4046,15 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       audioManager.play('landThud');
     }
     const drawn = figures.map((figure) => {
+      const away = poses.get(figure.id);
+      if (away) {
+        return { ...figure, ...away, heelLift: away.lift };
+      }
       const said = rooms.talk.saying(figure.id, now);
       const pose = rooms.landings.poseOf(figure.id, figure.tile, this.currentTile, now);
       return {
         ...figure,
-        ...(said ? { name: `${figure.name}: ${said}`, speaking: true } : {}),
+        ...(said ? { saying: said } : {}),
         ...(pose
           ? {
               lift: pose.lift,
@@ -4067,18 +4088,23 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     readonly tile: GridPosition;
     readonly look: string;
     readonly partner: { readonly species: string; readonly shiny: boolean; readonly drawn: boolean } | null;
+    /** How they are going, if they are only still to be seen. */
+    readonly going: string | null;
   }[] {
     if (!this.friendFigures) {
       return [];
     }
     const heels = this.friendFigures.heelsShown();
-    return (friendRoom()?.figuresOn(this.currentMap.id) ?? []).map((figure) => ({
+    const rooms = friendRoom();
+    const going = rooms?.goingOn(this.currentMap.id, this.time.now, this.reducedMotion) ?? [];
+    return [...(rooms?.figuresOn(this.currentMap.id) ?? []), ...going.map(({ figure }) => figure)].map((figure) => ({
       name: figure.name,
       tile: { ...figure.tile },
       look: lookKey(figure.look ?? null),
       partner: figure.partner
         ? { species: figure.partner, shiny: figure.partnerShiny === true, drawn: heels.get(figure.id) === true }
         : null,
+      going: going.find((each) => each.figure.id === figure.id)?.how ?? null,
     }));
   }
 
@@ -4090,19 +4116,29 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       return null;
     }
     const news = rooms.news();
-    const drawn = rooms.figuresOn(this.currentMap.id);
+    const drawn = [
+      ...rooms.figuresOn(this.currentMap.id),
+      ...rooms.goingOn(this.currentMap.id, this.time.now, this.reducedMotion).map(({ figure }) => figure),
+    ];
+    const here = [
+      ...rooms.friends().map(({ id, name, place }) => ({ id, name, atLab: place === 'lab', home: rooms.isHome(id), asleep: false })),
+      ...rooms.nodding().map((friend) => ({ ...friend, atLab: false, home: false })),
+    ];
     const areas = this.currentMap.areas;
     const pings = rooms.talk.pings(this.time.now);
     const lines = friendChipLines({
       code: room.code,
       standing: rooms.standing,
+      looking: rooms.lookingFor,
       news: news ? { name: news.name, came: news.came, ...(news.line ? { line: news.line } : {}) } : null,
-      friends: rooms.friends().map((friend) => {
+      friends: here.map((friend) => {
         const figure = drawn.find((each) => each.id === friend.id);
         const elsewhere = figure ? placeApart(areas, this.currentTile, figure.tile) : null;
         return {
           name: friend.name,
-          atLab: friend.place === 'lab',
+          atLab: friend.atLab,
+          home: friend.home,
+          asleep: friend.asleep,
           fighting: rooms.hunters.fightOf(friend.id),
           ...(pings.has(friend.id)
             ? {
@@ -4118,6 +4154,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         };
       }),
     });
+    // A thumb has a button for every one of these, with the word on it.
+    if (touchPlay()) {
+      return lines;
+    }
     // The phrase list while it is open, else the room's two keys until each is used.
     const talk =
       this.talkOpenMs > 0
@@ -4350,8 +4390,12 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     }
 
     if (this.isInteractionPressed()) {
-      // OK, tapped through the fall, is not yet asking for anything (`breatheOnLanding`).
-      if (this.landingBreathMs === undefined) {
+      if (this.talkOpenMs > 0) {
+        // With SAY open OK is the list's, and says the phrase that is lit: it
+        // did nothing that anybody could hear (two friends, 23 Dec 2026).
+        this.sayInTheRoom(0);
+      } else if (this.landingBreathMs === undefined) {
+        // OK, tapped through the fall, is not yet asking for anything (`breatheOnLanding`).
         this.pressOk();
       }
       return;
@@ -9961,7 +10005,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       return withMoment(standing, moment);
     }
     if (this.talkOpenMs > 0) {
-      return withMoment([letterShortcut(ROOM_KEY_LETTERS.talk, 'SHUT')], shortcutsInHint(phraseListLines(ROOM_PHRASES).join('\n')));
+      const phrases = shortcutsInHint(phraseListLines(ROOM_PHRASES).join('\n')).map((phrase, index) => (index === 0 ? { ...phrase, ringing: 'lit' as const } : phrase));
+      return withMoment([letterShortcut(ROOM_KEY_LETTERS.talk, 'SHUT')], phrases);
     }
     return withMoment([...standing, letterShortcut(ROOM_KEY_LETTERS.talk, 'SAY'), letterShortcut(ROOM_KEY_LETTERS.ping, 'PING')], moment);
   }
@@ -11639,6 +11684,11 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       }
       // Nor is anything in front: the thing at their corner, or a step off, is what they mean.
       if (!tapped && !isFishingWater(this.currentMap, targetTile) && this.goToWhatIsBeside()) {
+        return;
+      }
+      // Nothing at all is there, and nobody is after them: it is their partner who answers.
+      if (!tapped && !isFishingWater(this.currentMap, targetTile) && this.raidEnding === 0 && this.hunterStepsAfter() === null) {
+        this.partner?.showOff();
         return;
       }
       this.tryFishAt(targetTile);
@@ -14997,7 +15047,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
 
   private showIdlePose(): void {
     this.player.stop();
-    this.player.setFrame(this.playerIdleFrame(this.facing));
+    // Turned to watch their partner's trick while it lasts, and still facing the way they face.
+    this.player.setFrame(this.playerIdleFrame(this.partner?.watchedFrom ?? this.facing));
   }
 
   // -- the Bicycle -----------------------------------------------------------
@@ -15934,14 +15985,19 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     if (this.talkOpenMs > 0) {
       const phrase = this.controls.phrases.findIndex((key) => this.keyPresses.justPressed(key));
       if (phrase >= 0) {
-        this.talkOpenMs = 0;
-        audioManager.play(rooms.say(phrase) ? 'confirm' : 'denied');
+        this.sayInTheRoom(phrase);
       }
     }
     if (this.keyPresses.justPressed(this.controls.ping)) {
       this.learnKey('ping');
       audioManager.play(rooms.ping(this.currentTile) ? 'confirm' : 'denied');
     }
+  }
+
+  /** Says a phrase off the open list to the room, and shuts it. */
+  private sayInTheRoom(phrase: number): void {
+    this.talkOpenMs = 0;
+    audioManager.play(friendRoom()?.say(phrase) ? 'confirm' : 'denied');
   }
 
   /**
@@ -18232,6 +18288,13 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     );
   }
 
+  /** The friend is told how this raid ended as it ends, to wave to or see lifted away (`raidRoom/friendGoing.ts`). Another window's ending is that window's to say. */
+  private tellRoomItIsOver(report: ExtractionReport): void {
+    if (!report.settledElsewhere) {
+      friendRoom()?.over(report.outcome === 'ESCAPED' ? 'home' : 'lost');
+    }
+  }
+
   /**
    * Hands a finished raid to the result screen. The world is left standing for a
    * beat first, which is the only reason this is delayed: the extraction flash
@@ -18250,6 +18313,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.pendingResultScreen = true;
     // The way home is a few seconds of its own: closed on it, the result is still to be read.
     keepResult(new SaveManager(), report);
+    this.tellRoomItIsOver(report);
     this.stopFishing();
     this.dialogBox.setVisible(false);
     this.time.delayedCall(delayMs, () => {

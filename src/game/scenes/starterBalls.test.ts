@@ -16,7 +16,7 @@ vi.mock('phaser', () => ({
 
 import {
   ballAt,
-  ballPreviewLines,
+  ballByAThumb,
   ballsLeftFor,
   rivalStarterFor,
   rivalTakesItLine,
@@ -105,38 +105,13 @@ function room(storage: StorageLike, answers: readonly boolean[] = []) {
   return { said, asked, went, started, stand, pressAt, leave, scene };
 }
 
-describe("a ball's preview card", () => {
-  it('says a starter\'s moves on one line where they fit, and under "Lv 5:" whole where they do not', () => {
-    const squirtle = getStarterSpecies('squirtle');
-    expect(ballPreviewLines(squirtle).at(-1)).toBe('Lv 5: TACKLE, TAIL WHIP');
-    // A card one line of twenty letters wide: TAIL WHIP is never cut in two.
-    const twenty = (line: string): boolean => line.length <= 20;
-    expect(ballPreviewLines(squirtle, twenty).slice(-2)).toEqual(['Lv 5:', 'TACKLE, TAIL WHIP']);
-    expect(ballPreviewLines(getStarterSpecies('charmander'), twenty).at(-1)).toBe('Lv 5: SCRATCH, GROWL');
-  });
-
-  /**
-   * The card said "Fire" and "Scratch, Growl" a screen before the battle's
-   * "CHARMANDER used SCRATCH!": a type and a move are in FireRed's capitals
-   * everywhere the canvas names them (the AI-stank hunt, 8 Dec 2026).
-   */
-  it('names the type and the moves in the capitals the battle names them in', () => {
-    expect(ballPreviewLines(getStarterSpecies('charmander')).slice(0, 1)).toEqual(['FIRE']);
-    expect(ballPreviewLines(getStarterSpecies('bulbasaur'))[0]).toBe('GRASS · POISON');
-  });
-
-  /**
-   * BULBASAUR's card said "Beats the first gym's water types" at the rail, the
-   * first minute of a new game, before anybody has said what a gym is: two of
-   * five first-hour players did not know (usability test, 12 Dec 2026).
-   */
-  it('says what each starter is good for without a word the newcomer has not met yet', () => {
-    expect(ballPreviewLines(getStarterSpecies('bulbasaur'))[1]).toBe('Beats water types');
-    // The same kind of fact on all three, so they can be compared (the usability re-test, 15 Dec 2026).
-    expect(ballPreviewLines(getStarterSpecies('charmander'))[1]).toBe('Beats grass types');
-    expect(ballPreviewLines(getStarterSpecies('squirtle'))[1]).toBe('Beats fire types');
-    for (const { id } of STARTER_SPECIES) {
-      expect(ballPreviewLines(getStarterSpecies(id)).join(' ')).not.toMatch(/\bgym/i);
+describe('a thumb on the rail', () => {
+  it('is on the nearest ball, a tile off it all round, and never on OAK', () => {
+    const { x, y } = RAIL_BALLS;
+    expect([x - 1, x, x + 1, x + 2].map((at) => ballByAThumb({ x: at, y: y + 1 }))).toEqual(['bulbasaur', 'bulbasaur', 'charmander', 'squirtle']);
+    expect(ballByAThumb({ x, y: y - 1 })).toBe('bulbasaur');
+    for (const off of [{ x: x - 2, y }, { x, y: y + 2 }, { x, y: y - 2 }, OAK_AT_THE_RAIL]) {
+      expect(ballByAThumb(off)).toBeNull();
     }
   });
 });

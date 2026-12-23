@@ -129,6 +129,12 @@ export interface EdgePlace {
   readonly at: Point | null;
 }
 
+/** A friend in the raid room, and where on the floor picture the way in they are going by is. */
+export interface EdgeFriend {
+  readonly name: string;
+  readonly at: Point;
+}
+
 export interface EdgeGoal {
   /** Oak's mission, on his red ribbon; a job, or the next gym, on a plain plate; or neither. */
   readonly kind: 'mission' | 'job' | 'gym' | 'none';
@@ -156,6 +162,8 @@ export interface EdgeShown {
   readonly warning: string | null;
   /** The room being raided with friends, if there is one. */
   readonly room: string | null;
+  /** Who is in it, by the way in each is going by (`raidRoom/friendAims.ts`). */
+  readonly friends: readonly EdgeFriend[];
   /** Where the last raid's lost things lie, if it is on this map. */
   readonly lostAt: Point | null;
   /** Whether TEAM PLANET's ship is out there: until somebody first jumps after it (`planetHeist.ts`). */

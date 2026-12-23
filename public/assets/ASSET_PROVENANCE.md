@@ -113,13 +113,6 @@ SHA: it is a single grassland panel cropped out of the montage sheet
 `Assets/Art/Battle/Battle Backgrounds.png` in `c488ea6` ("Fix battle backdrop
 asset", #30).
 
-`battle/platform.png` and `battle/field-bands.png` are cut from
-`battle/background-grass.png` by `scripts/cut-battle-platform.mjs`: the foe's
-grass platform alone, read off by its own colours with the sky behind it left
-clear, and one column of the sky and grass bands, for YOUR TEAM's stage. It
-carries everything said here and below about the file it is cut from, the
-unsettled question included.
-
 ### Species sprites - replaced, see below
 
 The seven species sprites used to be carried over from
@@ -948,16 +941,6 @@ map maker as possible" (the palette board, 2026-10-10).
 - **Re-cut on 2026-11-09**, from the same commit: the Fuchsia Gym's rectangle
   was a row short and left its door off, so it was cut 7x5 as the other gyms
   are, and the sheet repacked. Every other piece's pixels are unchanged.
-
-### `day-care-pen.png` - THE DAY-CARE's stage
-
-**Derived from files already in this repository, nothing fetched.** The yard's
-Day-Care pen and the lawn round it, as the game draws them, cut out by
-`scripts/draw-day-care-stage.mjs`, which draws the yard with the game's own base
-renderer (`tools/base/renderBase.mts`) and crops the pen's box. Every pixel is
-one of the yard's tiles, so it carries those tiles' entries (`frlg-base.png`,
-`frlg-tiles.png` and the rest the yard is laid from), FireRed ripped art
-accepted knowingly.
 
 ### `arena-hall.png` - THE RAID ARENA's great hall
 

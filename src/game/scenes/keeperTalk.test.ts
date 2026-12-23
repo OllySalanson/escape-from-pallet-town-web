@@ -110,6 +110,7 @@ function room(manager: SaveManager, answers: readonly boolean[] = []) {
     freshGame: scene.freshGame,
     openWorkshop: (build?: string) => opened.push({ workshop: build }),
     openBillsShop: () => opened.push('shop'),
+    openDayCare: () => opened.push('yard'),
     billOffersHisList: scene.billOffersHisList,
     billNames: scene.billNames,
     billStrikes: scene.billStrikes,
@@ -491,16 +492,15 @@ describe('Bill, at his cottage', () => {
 });
 
 describe('the Day-Care Man, at his fence', () => {
-  it('says his piece in the yard, and only then opens the short list', () => {
+  it('says his piece in the yard, and only then has everybody up to his fence', () => {
     const man = room(saved(NOTHING_NEW, (stash) => stash.addPokemon(new Pokemon(PIDGEY, 4), 'pidgey-1')));
     man.dayCare();
 
     expect(man.said[0]).toContain('I run the DAY-CARE service');
-    expect(man.opened).toHaveLength(1);
-    expect(man.opened[0]).toMatchObject({ view: 'daycare' });
+    expect(man.opened).toEqual(['yard']);
   });
 
-  it('turns a save with one Pokémon away in the yard, rather than offering a list with nothing on it', () => {
+  it('turns a save with one Pokémon away in the yard, rather than showing it a fence with nobody to go over it', () => {
     const manager = saved(NOTHING_NEW);
     expect(manager.load()!.stash.listPokemon()).toHaveLength(1);
     const man = room(manager);

@@ -59,7 +59,8 @@ import type { CastCharacterDesignId } from './characterDesigns';
  * may bring something else to it (`firstMeeting`), because a fight that asks
  * nothing teaches a new player that fights ask nothing. Each asks one thing,
  * never the same one, and the answer is something the player already has:
- * LORELEI's is their PIDGEY, and BRUNO's their partner's other move.
+ * LORELEI's is their PIDGEY, BRUNO's their partner's other move, AGATHA's
+ * calling the partner back, and LANCE's a POTION in the breath he leaves.
  *
  * The other field that changes a fight is `temperament`: the five are
  * `ordinary`, and `GIOVANNI` below is the one `hard` hunter, who fights on a
@@ -319,6 +320,21 @@ export const HUNTER_RIVALS: readonly OrdinaryHunterRival[] = [
     // Her FireRed Arbok's Ekans, then poison and ghosts: the Gastly late,
     // because a Ghost is no fight for a team whose Pokemon only Tackle.
     escorts: ['ekans', 'koffing', 'grimer', 'gastly', 'venonat'],
+    // ZUBAT and an EKANS were six turns of the same button. Now one ZUBAT
+    // drains a little and then uses CONFUSE RAY, which never misses, and from
+    // there the partner hits itself every other time it is told to fight.
+    // Calling a Pokemon back clears its head: PIDGEY goes out, and the partner
+    // comes in again as good as new. One ray, because a second would catch
+    // PIDGEY, and second and not first, because a muddle at the start of a
+    // fight has time to run. BITE after it: with LEECH LIFE it heals while the
+    // partner hits itself, and the unluckiest fights outlasted today's; ASTONISH
+    // cannot touch PIDGEY, which is LORELEI's answer. Two fifths of the
+    // partner's level, as BRUNO's is. Measured over 1,200 fights a starter at Lv
+    // 7 to 9: the first move all through wins 99, 100 and 99 in a hundred for
+    // BULBASAUR, CHARMANDER and SQUIRTLE, from 100, in 3.7, 2.3 and 3.7 turns
+    // from 6.9, 5.4 and 6.9, with 50, 71 and 52% of the partner's health left;
+    // calling it back leaves 73, 76 and 64%, and it never faints.
+    firstMeeting: { species: 'zubat', opens: ['leech-life', 'confuse-ray'], then: ['bite'], most: 0.4 },
     caught: ['AGATHA: "Hehehe! Is that pack for me? How kind!"', 'AGATHA: "That old duff OAK sent you out here alone? Hah!"'],
     lateCaught: ['AGATHA: "Hehehe! Out of time, child. Now you meet my nasty ones."', 'AGATHA: "Should\'ve gone home when the clock said so!"'],
     caughtAgain: ['AGATHA: "There you are, child! I wasn\'t finished. Hehehe!"'],
@@ -349,6 +365,18 @@ export const HUNTER_RIVALS: readonly OrdinaryHunterRival[] = [
     // sky a Gyarados keeps, and last his FireRed Aerodactyl, which second took
     // a Lv 10 Charmander with a Pidgey to 3% (`measure.mts`).
     escorts: ['horsea', 'goldeen', 'spearow', 'tentacool', 'aerodactyl'],
+    // EKANS and a HORSEA were eight turns of the same button, the longest of
+    // the five. A DRATINI can lead after all with the one move every Pokemon
+    // on his FireRed team knows: HYPER BEAM takes a third of the partner, and
+    // the turn after it the DRATINI has to rest. That turn is a free one, for
+    // the POTION nobody opens the bag for. DRATINI shrugs off FIRE, WATER and
+    // GRASS, so BRUNO's answer is no use here. Half the partner's level: at
+    // six tenths one button loses one in twenty. Measured over 1,200 fights
+    // a starter at Lv 7 to 9: the first move all through wins 98, 99 and 99 in a
+    // hundred for BULBASAUR, CHARMANDER and SQUIRTLE, from 100, 99 and 96, in
+    // 3.1, 2.9 and 3.0 turns from 8.0, 6.8 and 8.1, with half the partner's
+    // health left; with a POTION in the breath it ends at four fifths or more.
+    firstMeeting: { species: 'dratini', opens: ['hyper-beam'], then: ['hyper-beam'], most: 0.5 },
     caught: ['LANCE: "Every dragon keeps a hoard. Yours will do."', 'LANCE: "Dragons are mythical POKéMON! Their powers are superior!"'],
     lateCaught: ['LANCE: "Your time is up. Now my dragons fight for real."', 'LANCE: "You lingered too long. That was your mistake."'],
     caughtAgain: ['LANCE: "You can\'t outrun a dragon. Let us finish this."'],

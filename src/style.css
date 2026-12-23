@@ -157,6 +157,12 @@ body {
     translate: 0 calc(var(--u) * -2);
   }
 }
+/* THE DAY-CARE: his own two, when somebody comes over the fence to them. */
+@keyframes yard-glad {
+  50% {
+    translate: 0 calc(var(--u) * -7);
+  }
+}
 /* RESCUE's torches: along the strip of the hall's own flames. */
 @keyframes learn-floats {
   to {
@@ -183,6 +189,14 @@ body {
   }
   74% {
     translate: 0 calc(var(--u) * -5);
+  }
+}
+
+/* THE TRADER: yours, up off the lawn to look at whoever has come forward. */
+@keyframes mat-comes-up {
+  from {
+    translate: calc(var(--u) * -20) 0;
+    opacity: 0;
   }
 }
 
@@ -2263,18 +2277,6 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   }
 }
 
-/* THE TRADER's two arrows slide a pixel each way (`.tr-arrows`). */
-@keyframes tr-slide {
-  50% {
-    translate: var(--u) 0;
-  }
-}
-@keyframes tr-slide-back {
-  50% {
-    translate: calc(var(--u) * -1) 0;
-  }
-}
-
 /* The menus' palette, on the page rather than on a screen, so the controls
    bar under the game (`ui/controlsBar.ts`) and every screen share it. A plate
    of paper standing on the wood floor (`.px-plate` and the row under the
@@ -3486,8 +3488,8 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   height: calc(var(--u) * 16);
 }
 /* A front sprite at its own size, standing on the floor of a 64-pixel box. */
-/* One of the base's four people, from the overworld character sheet: the
-   down-idle frame of a 64x128 sheet, cropped to the ink by `pixelFigure`. The
+/* Somebody standing in a card, from the overworld character sheet: the
+   down-idle frame of a 64x128 sheet, cropped to the ink (`look/boutiqueView.ts`). The
    image is laid out in game pixels and clipped by its own box, so one source
    pixel is one game pixel at every zoom and nothing is resampled. */
 .pixel-ui .px-figure {
@@ -5488,13 +5490,6 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   margin-bottom: var(--u);
   background: var(--fill, var(--paper));
   box-shadow: 0 var(--u) 0 var(--line);
-}
-:where(.pixel-ui) .box-line {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: calc(var(--u) * 2);
-  min-width: 0;
 }
 :where(.pixel-ui) .box-form {
   display: flex;
@@ -8120,13 +8115,6 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
 .pixel-ui.wood-floor .px-body .px-arming .px-warning {
   color: var(--wash-red-ink);
 }
-/* A Pokémon's tile under the cursor is lit, one chosen is washed green, one in
-   hand is washed red: plates. */
-.pixel-ui.wood-floor .px-body .px-mon-tile:is(:focus, .is-selected, .is-in-hand) {
-  --ink: var(--raised-ink);
-  --ink-soft: var(--raised-ink-soft);
-  color: var(--ink);
-}
 /* A screen with no place behind it - the swap of a last Pokémon, the page of
    play stats, a game that cannot be saved, RAID WITH A FRIEND - stood its
    boards on black. It stands them against a wall of darker boards: the sunk
@@ -8184,27 +8172,6 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   gap: 0;
 }
 
-/* A grid of Pokémon as FireRed's PC box draws one: THE DAY-CARE's and Bill's
-   PC. */
-:where(.pixel-ui) .px-mon-tiles {
-  display: grid;
-  /* Fixed tracks a whole number of pixels wide, FireRed's box six across in a
-     column and as many as fit in a sheet. */
-  grid-template-columns: repeat(auto-fill, calc(var(--u) * 36));
-  /* Rows as tall as the tiles, which carry their own height: a fixed track
-     would give the MORE strip (a generated box, a row of its own) a whole
-     tile's height under the last row. */
-  justify-content: center;
-  align-content: start;
-  /* The pane only ever rests on a row's top: a tile is a tall row, and resting
-     between two left one cut at each end, which the scroll cues then hid
-     whole - a blank band where the boxes were (after ENTER). */
-  scroll-snap-type: y mandatory;
-}
-:where(.pixel-ui) .px-mon-tiles > .px-mon-tile {
-  scroll-snap-align: start;
-}
-
 /* The icon: one 32x32 frame of the sheet, at its pace. `--icon-u` is one of
    its pixels where it is drawn smaller than the screen's own (the title pill's),
    and `--icon-top`/`--icon-rows` the rows of the frame shown, where only the
@@ -8243,84 +8210,10 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
 :where(.pixel-ui) :focus > .px-mon-icon:not(.is-still, .is-missing) {
   animation-name: mon-bounce;
 }
-
-/* What it is holding, on the icon's corner, as FireRed marks a held item in its
-   party - here the piece's own icon, so which piece is seen too. */
-/* What a slot's Pokémon holds, on the corner of its icon as FireRed's held-item
-   mark is: the icon stands from 2 to 34 and its words from 36, so the mark ends
-   at 34 - at 22 it ran two pixels into the level beside it (critic sweep,
-   25 Nov 2026). */
-:where(.pixel-ui) .px-mon-tile-line {
-  display: flex;
-  align-items: flex-start;
-  gap: calc(var(--u) * 2);
-  white-space: nowrap;
-  color: var(--ink-soft);
-}
-:where(.pixel-ui) .px-mon-tile-line {
-  justify-content: center;
-  gap: calc(var(--u) * 1);
-  /* Tucked three pixels up under the icon: a line's capitals start three and a
-     half pixels down it, so no ink meets the icon's, and two rows of the box
-     and the MORE strip fit the boxes' share of a 1280x800 window. */
-  margin-top: calc(var(--u) * -3);
-}
-
-/* A tile: the icon over its level and bar, framed only under the cursor. */
-.pixel-ui .px-mon-tile {
-  --edge: transparent;
-  position: relative;
-  /* Its own box and nothing past it: the line under the icon is a pixel or two
-     taller than what is left of 41, and spilling out of the last row it made
-     the pane three pixels taller than its rows, which put a second row of
-     tiles behind a MORE strip in a window with room to spare. */
-  overflow: hidden;
-  display: grid;
-  justify-items: center;
-  align-content: start;
-  width: calc(var(--u) * 36);
-  height: calc(var(--u) * 41);
-  padding: 0;
-  background:
-    linear-gradient(var(--edge), var(--edge)) var(--u) 0 / calc(100% - var(--u) * 2) var(--u) no-repeat,
-    linear-gradient(var(--edge), var(--edge)) var(--u) 100% / calc(100% - var(--u) * 2) var(--u) no-repeat,
-    linear-gradient(var(--edge), var(--edge)) 0 var(--u) / var(--u) calc(100% - var(--u) * 2) no-repeat,
-    linear-gradient(var(--edge), var(--edge)) 100% var(--u) / var(--u) calc(100% - var(--u) * 2) no-repeat;
-}
-.pixel-ui .px-mon-tile:focus {
-  --edge: var(--gold-ink);
-  box-shadow: 0 0 0 var(--u) var(--gold);
-  outline: none;
-  background-color: var(--paper-lit);
-}
-.pixel-ui .px-mon-tile[aria-disabled='true']:not(.is-fainted) > .px-mon-icon {
-  opacity: 0.55;
-}
-.pixel-ui .px-mon-tile.is-fainted > .px-mon-icon {
-  filter: grayscale(1);
-}
 :where(.pixel-ui) .px-hp.is-short {
   width: calc(var(--u) * (var(--bar) + 2));
   height: calc(var(--u) * 4);
   margin-top: calc(var(--u) * 4);
-}
-
-/* A grid of Pokémon tiles (the Day-Care, the Trader): the find
-   bar stands across the whole grid, and one out on a raid in another window is
-   dim until that raid ends. */
-:where(.pixel-ui) .px-mon-tiles > .box-bar,
-:where(.pixel-ui) .px-mon-tiles > .px-empty {
-  grid-column: 1 / -1;
-  /* A place the pane may rest, or it snapped to the first tile on opening -
-     scrolled by the bar's own height - and the bar, sticky over that, was
-     masked away as a row cut at the top. */
-  scroll-snap-align: start;
-}
-.pixel-ui .px-mon-tile.is-selected {
-  background-color: var(--safe-wash);
-}
-.pixel-ui .px-mon-tile.is-away > .px-mon-icon {
-  opacity: 0.45;
 }
 
 /* FireRed's status mark where the level stands (`pixelStatusBadge`): its three
@@ -8815,7 +8708,8 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
 /* Along the foot: what it is, what it does, and the one press for it. */
 .pixel-ui .kit-room .kit-foot {
   display: grid;
-  grid-template-columns: calc(var(--u) * 216) calc(var(--u) * 112);
+  /* The words give way first: a window 1024 across is a few pixels short of both, and they went off the left of it. */
+  grid-template-columns: minmax(0, calc(var(--u) * 216)) calc(var(--u) * 112);
   justify-content: center;
   align-items: stretch;
   gap: calc(var(--u) * 4);
@@ -9218,7 +9112,9 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
 }
 /* Round the one the foot is about: RESCUE's gold corners, over whoever stands in front of them. */
 .pixel-ui .kit-room :is(.team-mark, .works-mark),
-.pixel-ui .kit-room :is(.team-one, .team-seat, .rescue-you).is-drag-over {
+.pixel-ui .kit-room :is(.team-one, .team-seat, .rescue-you).is-drag-over,
+.pixel-ui .kit-room .mat-seat.is-out,
+.pixel-ui .kit-room .mat-side.is-drag-target.is-drag-over {
   --corner: linear-gradient(var(--kit-gold), var(--kit-gold));
   background:
     var(--corner) 0 0 / calc(var(--u) * 6) calc(var(--u) * 2),
@@ -9389,6 +9285,168 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   .pixel-ui .kit-room .team-pale,
   .pixel-ui .kit-room .team-hand {
     animation: none;
+  }
+}
+
+/* --- THE DAY-CARE (`ui/dayCareYard.ts`, `ui/DayCarePage.ts`): TEAM's lawn in
+   front of his fence, and the pen behind it with his own two (23 Dec 2026).
+   Whoever is in the pen is behind the fence, which is a picture of its own. */
+.pixel-ui .kit-room .yard-fence {
+  pointer-events: none;
+  image-rendering: pixelated;
+}
+.pixel-ui .kit-room .yard-pen.is-drag-target {
+  outline: none;
+}
+.pixel-ui .kit-room .yard-pen.is-drag-target.is-drag-over {
+  background: none;
+  box-shadow: inset 0 0 0 calc(var(--u) * 2) #7fdcb6;
+}
+.pixel-ui .kit-room [data-let-in] {
+  left: 0;
+  top: 0;
+}
+.pixel-ui .kit-room [data-let-in] > .team-one {
+  position: absolute;
+}
+.pixel-ui .kit-room .yard-little {
+  pointer-events: none;
+}
+.pixel-ui .kit-room .yard-little > .px-portrait {
+  animation: team-bob 0.9s steps(2, jump-none) infinite alternate;
+}
+.pixel-ui .kit-room .yard-little:last-of-type > .px-portrait {
+  animation-duration: 0.7s;
+}
+/* Down on their haunches, to go. */
+.pixel-ui .kit-room .team-one.is-going > .px-portrait {
+  translate: 0 calc(var(--u) * 2);
+  animation: none;
+}
+.pixel-ui.has-landed .kit-room .yard-little > .px-portrait {
+  animation: yard-glad 0.28s steps(4, end) 3;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pixel-ui .kit-room .yard-little > .px-portrait,
+  .pixel-ui.has-landed .kit-room .yard-little > .px-portrait {
+    animation: none;
+  }
+}
+
+/* --- THE TRADER (`ui/tradingMat.ts`, `ui/TraderPage.ts`): his nine sat on
+   their mat on the lawn by the Center, and the two who would change places out
+   in front of it (23 Dec 2026). The big ones are TEAM's own; the little ones are
+   the pictures that walk at your heel. */
+.pixel-ui :is(.kit-room, .kit-air) .mat-small {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--u) * 1);
+  width: calc(var(--u) * var(--wide));
+  height: calc(var(--u) * var(--tall));
+  margin-left: calc(var(--u) * var(--wide) / -2);
+  background-image: var(--sheet);
+  background-repeat: no-repeat;
+  background-size: calc(var(--u) * var(--across)) calc(var(--u) * var(--down));
+  background-position: calc(var(--u) * var(--wide) * var(--col) * -1) calc(var(--u) * var(--tall) * var(--row) * -1);
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+.pixel-ui .kit-flying > .mat-small {
+  left: 0;
+  bottom: calc(var(--u) * -16);
+}
+.pixel-ui .kit-room .mat-him {
+  --feet: 30;
+}
+.pixel-ui .kit-room .mat-seat,
+.pixel-ui .kit-room .mat-seat:is(:focus, :hover) {
+  background: none;
+  box-shadow: none;
+  outline: none;
+}
+.pixel-ui .kit-room .mat-seat::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--u) * 3);
+  width: calc(var(--u) * 20);
+  height: calc(var(--u) * 4);
+  margin-left: calc(var(--u) * -10);
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 4' shape-rendering='crispEdges'%3E%3Cpath fill='%23281810' fill-opacity='.4' d='M5 0h10v1h-10zM1 1h18v2h-18zM5 3h10v1h-10z'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
+}
+/* You have what this one is for: it cannot sit still. */
+.pixel-ui .kit-room .mat-seat.is-ready > .mat-small {
+  animation: favour-hops 1.6s steps(1, end) infinite;
+  animation-delay: calc(var(--turn) * -0.31s);
+}
+.pixel-ui .kit-room .mat-seat.is-shape > .mat-small,
+.pixel-ui .kit-room .mat-big.is-shape > .px-portrait img {
+  filter: brightness(0);
+  opacity: 0.55;
+}
+/* Its place, while it is out in front. */
+.pixel-ui .kit-room .mat-seat.is-out > .mat-small,
+.pixel-ui .kit-room .mat-seat.is-out::before {
+  visibility: hidden;
+}
+.pixel-ui .kit-room :is([data-yours], [data-his]) {
+  left: 0;
+  top: 0;
+}
+.pixel-ui .kit-room .mat-big {
+  position: absolute;
+  transition: translate 0.16s steps(4, end);
+}
+.pixel-ui .kit-room .mat-his {
+  pointer-events: none;
+}
+/* Yours is turned to look at his. */
+.pixel-ui .kit-room .mat-yours > .px-portrait img {
+  transform: scaleX(-1);
+}
+.pixel-ui .kit-room .mat-yours.is-waiting > .px-portrait img {
+  filter: brightness(0.82);
+}
+.pixel-ui .kit-room .is-coming > .mat-yours > .px-portrait {
+  animation: mat-comes-up 0.17s steps(5, end);
+  animation-delay: calc(var(--back, 0) * 0.05s);
+  animation-fill-mode: backwards;
+}
+/* A step nearer, and the next press is goodbye. */
+.pixel-ui.is-close .kit-room .mat-yours:not(.is-waiting) {
+  translate: calc(var(--u) * 12) 0;
+}
+.pixel-ui.is-close .kit-room .mat-his {
+  translate: calc(var(--u) * -12) 0;
+}
+.pixel-ui.is-close .kit-room :is(.mat-yours:not(.is-waiting), .mat-his) > .px-portrait {
+  animation: team-bob 0.5s steps(2, jump-none) infinite alternate;
+}
+.pixel-ui .kit-room .mat-side {
+  pointer-events: none;
+}
+.pixel-ui .kit-room .mat-side.is-drag-target {
+  outline: none;
+  background: none;
+  box-shadow: none;
+  pointer-events: auto;
+}
+.pixel-ui .kit-room .mat-new {
+  flex: none;
+  padding: 0 calc(var(--u) * 3);
+  color: var(--kit-ink);
+  background: var(--kit-gold);
+}
+.pixel-ui .kit-room .kit-does > .mat-new {
+  margin-left: calc(var(--u) * 5);
+}
+@media (prefers-reduced-motion: reduce) {
+  .pixel-ui .kit-room .mat-seat > .mat-small,
+  .pixel-ui .kit-room .mat-big > .px-portrait {
+    animation: none;
+  }
+  .pixel-ui .kit-room .mat-big {
+    transition: none;
   }
 }
 
@@ -11171,7 +11229,7 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
 /* A level is "Lv 8" wherever it stands, a capitals heading included
    (`pokemon/levelText.ts`; the cynic's row 10: LV8, Lv8, Lv 5 and a bare 16
    on one screen). */
-.pixel-ui :is(.px-level, .px-mon-level, .team-plate-level, .dc-tile-level, .moment-grew) {
+.pixel-ui :is(.px-level, .px-mon-level, .moment-grew) {
   text-transform: none;
 }
 
@@ -11195,50 +11253,6 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   height: calc(var(--u) * 10);
   margin-right: calc(var(--u) * 2);
   background: var(--px-rosette) center / 100% 100% no-repeat;
-}
-
-/* --- The battle field's own grass, for two to stand on (`hub/tradesView.ts`) --- *
-   Platforms cut from the battle's backdrop (`scripts/cut-battle-platform.mjs`),
-   its sky and grass bands stretched across the stage from one column of it. */
-:where(.pixel-ui) .team-stage {
-  position: relative;
-  min-height: 0;
-  overflow: hidden;
-  /* The backdrop's own sky and grass, one column of it stretched across the
-     stage and drawn twice as tall, its grass along the stage's foot; above
-     it, its top band's sky. */
-  background: url('/assets/battle/field-bands.png') left bottom / 100% calc(var(--u) * 258) no-repeat;
-  background-color: #40e8f8;
-  image-rendering: pixelated;
-}
-/* THE TRADER's two stand on the platform whole (`hub/tradesView.ts`). */
-:where(.pixel-ui) .team-platform {
-  position: absolute;
-  left: 50%;
-  bottom: calc(var(--u) * 6);
-  width: calc(var(--u) * 262);
-  height: calc(var(--u) * 84);
-  max-width: none;
-  transform: translateX(-50%);
-}
-:where(.pixel-ui) .team-plate {
-  position: absolute;
-  z-index: 2;
-  bottom: 0;
-  left: 50%;
-  transform: translateX(-50%);
-  display: flex;
-  align-items: center;
-  gap: calc(var(--u) * 3);
-  height: calc(var(--u) * 14);
-  padding: 0 calc(var(--u) * 4);
-  background: var(--paper);
-  box-shadow: 0 0 0 var(--u) var(--line), 0 calc(var(--u) * 3) 0 0 var(--shade);
-  white-space: nowrap;
-  text-transform: uppercase;
-}
-:where(.pixel-ui) .team-plate-level {
-  color: var(--ink-soft);
 }
 :where(.pixel-ui) .px-stat {
   display: grid;
@@ -11281,380 +11295,10 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
 :where(.pixel-ui) .team-moves .px-type {
   margin: 0;
 }
-/* A tile that names its Pokémon under the icon is wide
-   enough for the widest of the 151 names and tall enough for its level under
-   it. The partner's rosette stands on its corner, clear of the name. (Fifty-two
-   was not enough for KANGASKHAN, which lost its N; fifty-eight not for
-   CHARMANDER, 59.7 game pixels, which lost the leg of its R - the veteran hunt
-   of 2 Dec 2026. `tools/playtest/chestNames.mjs` measures every name in one.) */
-:where(.pixel-ui) .px-mon-tiles:has(> .dc-tile, > .is-named) {
-  grid-template-columns: repeat(auto-fill, calc(var(--u) * 62));
-}
-.pixel-ui .px-mon-tile:is(.dc-tile, .is-named) {
-  position: relative;
-  width: calc(var(--u) * 62);
-  height: calc(var(--u) * 58);
-}
-.pixel-ui .px-mon-tile .px-rosette {
-  position: absolute;
-  top: calc(var(--u) * 2);
-  left: calc(var(--u) * 2);
-}
-
-/* --- THE DAY-CARE in his own pen (`hub/dayCareView.ts`) ----------------- *
-   The yard's pen (`day-care-pen.png`, `scripts/draw-day-care-stage.mjs`) at
-   twice its size, its middle at the stage's middle; the one under the cursor
-   stands in it and the Day-Care Man at his gate. Every offset below is read
-   off the picture: the pen's inside is tiles 47 to 51 across and 8 to 10 down
-   of a picture 20 by 14 tiles cut from tile 39, 2, so its middle is 16 game
-   pixels right of and its floor 64 below the picture's middle. */
-:where(.pixel-ui) .dc-layout {
-  grid-template-rows: minmax(calc(var(--u) * 150), 1fr) auto;
-  padding: 0;
-  gap: 0;
-  min-height: 0;
-  height: 100%;
-}
-:where(.pixel-ui) .dc-stage {
-  position: relative;
-  min-height: 0;
-  overflow: hidden;
-  background: var(--pen) center / calc(var(--u) * 640) calc(var(--u) * 448) no-repeat;
-  background-color: #70c8a0;
-  image-rendering: pixelated;
-}
-:where(.pixel-ui) .dc-keeper {
-  position: absolute;
-  left: calc(50% - var(--u) * 128);
-  top: calc(50% + var(--u) * 32);
-}
-.pixel-ui .dc-keeper .px-figure {
-  display: block;
-}
-:where(.pixel-ui) .dc-pane[hidden] {
-  display: none;
-}
-:where(.pixel-ui) .dc-in-pen {
-  position: absolute;
-  left: calc(50% - var(--u) * 16);
-  top: calc(50% - var(--u) * 8);
-}
-:where(.pixel-ui) .dc-in-pen.is-refused img {
-  filter: grayscale(1);
-  opacity: 0.6;
-}
-/* A stepped pixel shadow under the feet, which stand `--drop` rows over the
-   picture's foot (`frontPicSeat`). */
-:where(.pixel-ui) .dc-in-pen::after {
-  content: '';
-  position: absolute;
-  left: calc(var(--u) * 14);
-  bottom: calc(var(--u) * (var(--drop, 0) - 3));
-  width: calc(var(--u) * 36);
-  height: calc(var(--u) * 6);
-  background: rgb(0 0 0 / 22%);
-  clip-path: polygon(17% 0, 83% 0, 83% 17%, 100% 17%, 100% 83%, 83% 83%, 83% 100%, 17% 100%, 17% 83%, 0 83%, 0 17%, 17% 17%);
-}
-.pixel-ui .dc-card {
-  position: absolute;
-  top: calc(var(--u) * 8);
-  right: calc(var(--u) * 6);
-  width: calc(var(--u) * 132);
-  display: grid;
-  gap: calc(var(--u) * 6);
-  justify-items: center;
-}
-:where(.pixel-ui) .dc-card > .px-heading {
-  justify-self: stretch;
-  margin-bottom: 0;
-}
-:where(.pixel-ui) .dc-levels {
-  display: flex;
-  align-items: center;
-  gap: calc(var(--u) * 5);
-  text-transform: uppercase;
-}
-:where(.pixel-ui) .dc-to {
-  width: calc(var(--u) * 3);
-  height: calc(var(--u) * 5);
-  background: var(--ink);
-  mask: var(--px-cursor) center / 100% 100% no-repeat;
-  -webkit-mask: var(--px-cursor) center / 100% 100% no-repeat;
-}
-:where(.pixel-ui) .dc-next {
-  color: var(--safe-ink);
-}
-:where(.pixel-ui) .dc-sum {
-  display: flex;
-  align-items: center;
-  gap: calc(var(--u) * 4);
-}
-:where(.pixel-ui) .dc-raid {
-  display: grid;
-  justify-items: center;
-}
-:where(.pixel-ui) .dc-raid small {
-  color: var(--ink-soft);
-}
-:where(.pixel-ui) .dc-op {
-  color: var(--ink-soft);
-}
-.pixel-ui .dc-leave {
-  display: flex;
-  align-items: center;
-  gap: calc(var(--u) * 3);
-  padding-left: calc(var(--u) * 3);
-}
-.pixel-ui .dc-leave .px-keycap {
-  background: var(--plate);
-  color: var(--plate-ink);
-}
-:where(.pixel-ui) .dc-refused {
-  padding: 0 calc(var(--u) * 4) calc(var(--u) * 2);
-  color: var(--ink-soft);
-  text-align: center;
-}
-:where(.pixel-ui) .dc-who {
-  margin: calc(var(--u) * 4);
-}
-/* The bar that sorts and finds, and one row of tiles under it: 18 and 58. At
-   62 a list of one row scrolled, for nothing, and rested with a sliver of its
-   bar showing; and in a longer one the MORE strip took the foot of the row
-   under the cursor, which was pushed up out of the pane's top to clear it,
-   cutting the partner's rosette. */
-:where(.pixel-ui) .dc-who .px-mon-tiles {
-  max-height: calc(var(--u) * 76);
-}
-:where(.pixel-ui) :is(.dc-tile, .is-named) .px-mon-tile-line {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-transform: uppercase;
-}
-:where(.pixel-ui) .dc-tile-level {
-  color: var(--ink-soft);
-}
-
-/* --- THE TRADER: a trade as two Pokémon facing each other (`hub/tradesView.ts`) -
-   The team's field and platforms (`.team-stage`, `.team-platform`,
-   `.team-plate`): yours on the left, what comes back on the right, the trader
-   between them under the two arrows of a swap. */
-:where(.pixel-ui) .tr-layout {
-  grid-template-rows: minmax(calc(var(--u) * 150), 1fr) auto;
-  padding: 0;
-  gap: 0;
-  min-height: 0;
-  height: 100%;
-}
-:where(.pixel-ui) .tr-stage {
-  position: relative;
-  min-height: 0;
-  overflow: hidden;
-  background: url('/assets/battle/field-bands.png') left bottom / 100% calc(var(--u) * 258) no-repeat;
-  background-color: #40e8f8;
-  image-rendering: pixelated;
-}
-:where(.pixel-ui) .tr-pane[hidden] {
-  display: none;
-}
-:where(.pixel-ui) .tr-field {
-  position: absolute;
-  left: calc(var(--u) * 4);
-  right: calc(var(--u) * 140);
-  bottom: calc(var(--u) * 6);
-  display: flex;
-  justify-content: center;
-  align-items: flex-end;
-  gap: calc(var(--u) * 8);
-}
-:where(.pixel-ui) .tr-stand {
-  position: relative;
-  width: calc(var(--u) * 132);
-  height: calc(var(--u) * 180);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: flex-end;
-}
-.pixel-ui .tr-stand .px-portrait {
-  position: relative;
-  z-index: 1;
-  width: calc(var(--u) * 128);
-  height: calc(var(--u) * 128);
-  margin-bottom: calc(var(--u) * 40);
-  overflow: visible;
-}
-.pixel-ui .tr-stand .px-portrait img {
-  transform: scale(calc(var(--zoom, 2) * 2));
-}
-/* What comes back faces the one going, as a foe faces you. */
-.pixel-ui .tr-stand + .tr-swap + .tr-stand .px-portrait img {
-  transform: scale(calc(var(--zoom, 2) * -2), calc(var(--zoom, 2) * 2));
-}
-:where(.pixel-ui) .tr-field.is-refused .px-portrait img {
-  filter: grayscale(1);
-  opacity: 0.6;
-}
-:where(.pixel-ui) .tr-swap {
-  position: relative;
-  z-index: 2;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: calc(var(--u) * 10);
-  margin-bottom: calc(var(--u) * 24);
-}
-.pixel-ui .tr-swap .px-figure {
-  display: block;
-}
-:where(.pixel-ui) .tr-arrows {
-  display: grid;
-  gap: calc(var(--u) * 4);
-}
-/* Two drawn arrows, one each way, sliding a pixel back and forth. */
-:where(.pixel-ui) .tr-arrows i {
-  display: block;
-  width: calc(var(--u) * 24);
-  height: calc(var(--u) * 7);
-  background: var(--paper);
-  box-shadow: 0 var(--u) 0 var(--ink);
-  clip-path: polygon(0 43%, 75% 43%, 75% 0, 100% 50%, 75% 100%, 75% 57%, 0 57%);
-  animation: tr-slide 1s steps(2) infinite;
-}
-:where(.pixel-ui) .tr-arrows i + i {
-  transform: scaleX(-1);
-  animation-name: tr-slide-back;
-}
-:where(.pixel-ui) .tr-new {
-  padding: 0 calc(var(--u) * 3);
-  background: var(--ink);
-  color: var(--paper);
-}
-.pixel-ui .tr-card {
-  position: absolute;
-  top: calc(var(--u) * 8);
-  right: calc(var(--u) * 6);
-  width: calc(var(--u) * 128);
-  display: grid;
-  gap: calc(var(--u) * 3);
-}
-:where(.pixel-ui) .tr-card > .px-heading {
-  margin-bottom: 0;
-  background: var(--gold);
-  color: var(--plate-ink);
-}
-:where(.pixel-ui) .tr-name {
-  text-transform: uppercase;
-}
-:where(.pixel-ui) .tr-kind {
-  color: var(--ink-soft);
-  text-transform: uppercase;
-}
-:where(.pixel-ui) .tr-types {
-  display: flex;
-  flex-wrap: wrap;
-}
-.pixel-ui .tr-go {
-  justify-self: start;
-  display: flex;
-  align-items: center;
-  gap: calc(var(--u) * 3);
-  padding-left: calc(var(--u) * 3);
-}
-.pixel-ui .tr-go .px-keycap {
-  background: var(--plate);
-  color: var(--plate-ink);
-}
-:where(.pixel-ui) .tr-refused {
-  color: var(--ink-soft);
-}
-:where(.pixel-ui) .tr-who {
-  margin: calc(var(--u) * 4);
-}
-:where(.pixel-ui) .tr-who .px-mon-tiles {
-  max-height: calc(var(--u) * 76);
-}
-/* The bar that sorts and finds, and the MORE strip, go from edge to edge of
-   the window: each is a row of the grid, which spans only the tile columns,
-   and they stand centred, so the bar's rule and the strip stopped a part-tile
-   short of each side, where the window's own plank seam ran on at another
-   height (the DAY-CARE and THE TRADER at 1280x720, the visual hunt, 6 Dec
-   2026). The list reaches the window's frame, both are as wide as the list,
-   and the bar's buttons still start where the first tile does. */
-:where(.pixel-ui) :is(.dc-who, .tr-who) > .px-mon-tiles {
-  margin-inline: calc(var(--u) * -3);
-  container-type: inline-size;
-}
-:where(.pixel-ui) :is(.dc-who, .tr-who) > .px-mon-tiles > .box-bar,
-:where(.pixel-ui) :is(.dc-who, .tr-who) > .px-mon-tiles[data-more]::after {
-  box-sizing: border-box;
-  justify-self: center;
-  width: 100cqi;
-}
-:where(.pixel-ui) :is(.dc-who, .tr-who) > .px-mon-tiles > .box-bar {
-  padding-inline: calc((100cqi - round(down, 100cqi, calc(var(--u) * 62))) / 2);
-}
-/* A small window (800x600, a body about 206 game pixels tall): a stage that
-   kept 150 of them for itself left the list under it too little for one row of
-   tiles, which stood out of their pane over the help line. There the list has
-   the height it asks for and the stage has the rest. */
-.pixel-ui:is([data-room='tight'], [data-short]) :is(.dc-layout, .tr-layout) {
-  grid-template-rows: minmax(0, 1fr) auto;
-}
-.pixel-ui:is([data-room='tight'], [data-short]) :is(.dc-who, .tr-who) {
-  margin: 0 calc(var(--u) * 2);
-}
-/* And who the Trader is shown stands at the art's own size there, not twice
-   it, on a mound half as wide: at twice, a stage of a hundred and twenty game
-   pixels cut their heads off. */
-.pixel-ui:is([data-room='tight'], [data-short]) .tr-stand {
-  width: calc(var(--u) * 68);
-  height: calc(var(--u) * 100);
-}
-.pixel-ui:is([data-room='tight'], [data-short]) .tr-stand .px-portrait {
-  width: calc(var(--u) * 64);
-  height: calc(var(--u) * 64);
-  margin-bottom: calc(var(--u) * 30);
-}
-/* Two plates side by side have 116 between their middles there, and NEW IN
-   THE POKéDEX made his 150 wide: it stands on top of his plate instead. */
-.pixel-ui:is([data-room='tight'], [data-short]) .tr-stand .tr-new {
-  position: absolute;
-  left: 50%;
-  bottom: calc(100% + var(--u));
-  transform: translateX(-50%);
-}
-.pixel-ui:is([data-room='tight'], [data-short]) .tr-stand .px-portrait img {
-  transform: scale(var(--zoom, 2));
-}
-.pixel-ui:is([data-room='tight'], [data-short]) .tr-stand + .tr-swap + .tr-stand .px-portrait img {
-  transform: scale(calc(var(--zoom, 2) * -1), var(--zoom, 2));
-}
-.pixel-ui:is([data-room='tight'], [data-short]) .tr-stand .team-platform {
-  bottom: calc(var(--u) * 4);
-  width: calc(var(--u) * 131);
-  height: calc(var(--u) * 42);
-}
-.pixel-ui:is([data-room='tight'], [data-short]) .tr-field {
-  bottom: calc(var(--u) * 4);
-}
 /* The Day-Care's paddock is drawn about its middle, and the man stands under
    it: on a shorter stage the whole scene is twenty higher, so his feet are on it. */
-.pixel-ui:is([data-room='tight'], [data-short]) .dc-stage {
-  background-position: center calc(50% - var(--u) * 20);
-}
-.pixel-ui:is([data-room='tight'], [data-short]) .dc-keeper {
-  top: calc(50% + var(--u) * 12);
-}
-.pixel-ui:is([data-room='tight'], [data-short]) .dc-in-pen {
-  top: calc(50% - var(--u) * 28);
-}
 /* And the card over the paddock closes up, so LEAVE stands inside the stage
    rather than six pixels under its foot, over the list (800x600). */
-.pixel-ui:is([data-room='tight'], [data-short]) .dc-card {
-  top: calc(var(--u) * 4);
-  gap: calc(var(--u) * 3);
-}
 
 /* --- THE HARBOUR BOUTIQUE in the round-3 look (`look/boutiqueView.ts`) ---- *
    The mirror: what the try-on has on its head, top and legs on cards down one
@@ -11870,7 +11514,7 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
 }
 /* A button that cannot be pressed sinks its keycap with it: hollow, in the
    button's own soft ink. A primary button lights its cap white
-   (`.bq-key.is-primary`, `.dc-leave`, `.tr-go`), and THE HARBOUR
+   (`.bq-key.is-primary`), and THE HARBOUR
    BOUTIQUE's WEAR THIS for the look already on said ENTER in a bright cap while
    pressing it did nothing (the newcomer bug hunt, 6 Dec 2026). */
 .pixel-ui .px-button:is(:disabled, [aria-disabled='true']) > .px-keycap {
@@ -12076,39 +11720,6 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   transform: translate(-50%, -50%);
   image-rendering: pixelated;
   opacity: 0.9;
-}
-/* A whole stage taking a Pokémon (the Day-Care's pen, THE TRADER's lawn) is
-   drawn over by what stands on it, so its light is a frame laid on top. */
-.pixel-ui :is(.dc-stage, .tr-stage, .team-stage).is-drag-target::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: 4;
-  pointer-events: none;
-  box-shadow: inset 0 0 0 calc(var(--u) * 2) var(--go);
-}
-.pixel-ui :is(.dc-stage, .tr-stage, .team-stage).is-drag-target.is-drag-over::after {
-  box-shadow: inset 0 0 0 calc(var(--u) * 4) var(--go);
-  background: color-mix(in srgb, var(--safe-wash) 25%, transparent);
-}
-.pixel-ui :is(.dc-stage, .tr-stage, .team-stage).is-drag-target.is-drag-over {
-  background-color: unset;
-  outline: none;
-}
-/* And its no is a frame too, never the whole stage faded: at half opacity the
-   harbour behind the menu showed through it, and the places on it that would
-   take the one carried were greyed with it (the captain, 1 Dec 2026). */
-.pixel-ui :is(.dc-stage, .tr-stage, .team-stage).is-drag-refused {
-  opacity: 1;
-  filter: none;
-}
-.pixel-ui :is(.dc-stage, .tr-stage, .team-stage).is-drag-refused::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: 4;
-  pointer-events: none;
-  box-shadow: inset 0 0 0 calc(var(--u) * 2) var(--ink-soft);
 }
 
 /* --- Oak's cork board, up close ------------------------------------------ *

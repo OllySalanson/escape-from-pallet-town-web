@@ -174,12 +174,6 @@ try {
     await until(baseReady, 'the harbour');
     await wait(600);
     const saved = () => page.evaluate(`JSON.parse(localStorage.getItem('${SAVE_KEY}')).stash`);
-    const hubOpen = (view, selector) => async () => {
-      await page.evaluate(`${BASE}.openHub({ savedGame: ${BASE}.savedGame, view: '${view}', at: { ...${BASE}.currentTile } })`);
-      await until(`Boolean(document.querySelector(${JSON.stringify(selector)}))`, `the ${view} screen`);
-      await wait(500);
-    };
-    const statusSays = () => page.evaluate(`document.querySelector('.hub-menu .px-status-line')?.textContent ?? ''`);
     /** Press on a tile, carry it to `to`, read what `to` is lit as, and let go. */
     const offer = async (fromSelector, toSelector, picture) => {
       const from = await centre(fromSelector);
@@ -382,18 +376,22 @@ try {
     }
 
     if (screens.has('daycare')) {
-      await hubOpen('daycare', '.dc-stage')();
+      const yardUp = `document.querySelector('.day-care [data-mon]') !== null`;
+      await page.evaluate(`${BASE}.openDayCare()`);
+      await until(yardUp, "the Day-Care's yard");
+      await wait(500);
       await shot('daycare-01-open');
-      await clickAt(await centre('.hub-menu [data-drag-source="daycare:pidgey-80"]'));
-      check((await saved()).dayCare == null && (await page.evaluate(sceneIs('hub'))), 'a click on Pidgey leaves nobody');
-      const refused = await offer('.hub-menu [data-drag-source="daycare:rattata-80"]', '.hub-menu .dc-stage');
+      await clickAt(await centre('.day-care [data-drag-source="one:pidgey-80"]'));
+      check((await saved()).dayCare == null && (await page.evaluate(yardUp)), 'a click on Pidgey leaves nobody');
+      const refused = await offer('.day-care [data-drag-source="one:rattata-80"]', '.day-care [data-pen]');
       check(/is-drag-refused/.test(refused), `the pen is greyed under the fainted Rattata (${refused})`);
       check((await saved()).dayCare == null, 'let go there, he takes nothing');
-      check((await statusSays()).length > 0, `and says why: "${await statusSays()}"`);
+      const why = await page.evaluate(`document.querySelector('.day-care .px-status-line')?.textContent ?? ''`);
+      check(why.length > 0, `and it is said why: "${why}"`);
       await shot('daycare-02-refused');
-      const lit = await offer('.hub-menu [data-drag-source="daycare:pidgey-80"]', '.hub-menu .dc-stage', 'daycare-03-carried');
+      const lit = await offer('.day-care [data-drag-source="one:pidgey-80"]', '.day-care [data-pen]', 'daycare-03-carried');
       check(/is-drag-over/.test(lit), `the pen is lit under Pidgey (${lit})`);
-      await until(`!${sceneIs('hub')}`, 'the yard after leaving');
+      await until(`!(${yardUp})`, 'the harbour after leaving');
       check((await saved()).dayCare?.id === 'pidgey-80', 'Pidgey dragged into the pen is left with him');
       await until(baseReady, 'the harbour again');
       for (let guard = 0; guard < 12; guard += 1) {
@@ -405,33 +403,26 @@ try {
     }
 
     if (screens.has('trader')) {
-      await hubOpen('trades', '.tr-stage')();
+      const matUp = `document.querySelector('.trading-mat [data-seat]') !== null`;
+      await page.evaluate(`${BASE}.openTrader()`);
+      await until(matUp, "THE TRADER's mat");
+      await wait(500);
       await shot('trader-01-open');
       const before = JSON.stringify((await saved()).pokemon.map((each) => each.id));
-      const asking = () => page.evaluate(`Boolean(document.querySelector('.hub-menu [data-trade-confirm]'))`);
-      await clickAt(await centre('.hub-menu [data-drag-source="trade:spearow-80"]'));
-      check(!(await asking()), 'a click on Spearow asks nothing');
-      const refused = await offer('.hub-menu [data-drag-source="trade:squirtle-80"]', '.hub-menu .tr-stage');
-      check(/is-drag-refused/.test(refused) && !(await asking()), `Squirtle over him is greyed and asks nothing (${refused})`);
-      check((await statusSays()).length > 0, `and he says why: "${await statusSays()}"`);
-      const lit = await offer('.hub-menu [data-drag-source="trade:spearow-80"]', '.hub-menu .tr-stage', 'trader-01b-carried');
-      check(!/no trade/i.test(await statusSays()), 'and the last refusal is gone from the help bar');
-      check(/is-drag-over/.test(lit), `he is lit under Spearow (${lit})`);
-      check(await asking(), 'Spearow dragged onto him asks the TRADE? question');
-      check(await page.evaluate(`document.activeElement?.matches('[data-deal-cancel]') === true`), 'with the cursor on KEEP IT');
-      await shot('trader-02-asks');
-      await wait(400);
-      await clickAt(await centre('.hub-menu [data-deal-cancel]'));
-      check(!(await asking()) && JSON.stringify((await saved()).pokemon.map((each) => each.id)) === before, 'KEEP IT changes nothing');
-      // The keyboard is as it was: ENTER on the tile asks.
-      await page.evaluate(`document.querySelector('.hub-menu [data-drag-source="trade:spearow-80"]')?.focus()`);
-      await wait(150);
-      await press('Enter');
-      await wait(400);
-      check(await asking(), 'ENTER on Spearow still asks');
-      await press('Escape');
+      const close = () => page.evaluate(`document.querySelector('.trading-mat').classList.contains('is-close')`);
+      await page.evaluate(`(document.querySelector('.trading-mat [data-seat="chding"]').focus(), true)`);
       await wait(300);
+      const mine = '.trading-mat [data-drag-source="trade:spearow-80"]';
+      await clickAt(await centre(mine));
+      check(!(await close()), 'a click on Spearow goes nowhere');
+      const lit = await offer(mine, '.trading-mat .mat-side', 'trader-01b-carried');
+      check(/is-drag-over/.test(lit), `his side is lit under Spearow (${lit})`);
+      check(await close(), "Spearow dragged over to CH'DING is nose to nose with it, and no further");
+      await shot('trader-02-close');
       await press('Escape');
+      check(!(await close()) && JSON.stringify((await saved()).pokemon.map((each) => each.id)) === before, 'ESC takes a step back, and changes nothing');
+      await press('Escape');
+      await until(baseReady, 'the harbour again');
       await wait(400);
     }
     if (screens.has('moves')) {
@@ -448,7 +439,7 @@ try {
       await press('Space');
       await until(baseReady, 'the harbour');
       await wait(600);
-      await page.evaluate(`${BASE}.openHub({ savedGame: ${BASE}.savedGame, view: 'trades', at: { ...${BASE}.currentTile } })`);
+      await page.evaluate(`${BASE}.openHub({ savedGame: ${BASE}.savedGame, view: 'wallmap', at: { ...${BASE}.currentTile } })`);
       const menu = '.move-chooser';
       const newMove = `${menu} [data-drag-source="move:new"]`;
       await until(`Boolean(document.querySelector('${newMove}'))`, 'the five moves');

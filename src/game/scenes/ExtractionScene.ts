@@ -208,11 +208,15 @@ export class ExtractionScene extends Phaser.Scene {
     if (!attempt && !this.again) {
       countPlay({ kind: 'raid-end', detail: raidEnding(this.report) });
     }
-    // Every raid ends here, and a raid with a friend is the room's whole
-    // purpose: the room is left, and the friend sees this player go at once
-    // and raids on alone (`raidRoom/friendRoom.ts`). A room can only be raided
-    // on its own map (`HubScene.startRun`), so any raid ending is its raid's.
-    friendRoom()?.leave();
+    // Every raid ends here. A friend raided with was told how it ended as it
+    // did (`FriendRoom.over`), and is still a friend: they stay together for
+    // another go (`raidRoom/nextRoom.ts`). Unless it is not over: taken up in
+    // another window, which is in the room now.
+    if (this.report.takenUpElsewhere === true) {
+      friendRoom()?.leave(true);
+    } else {
+      friendRoom()?.raidDone();
+    }
     // With the place handed over there is nothing to fade in from: the world's
     // last frame is this scene's first, and the screen dims it as it arrives.
     if (!this.standInThePlace()) {

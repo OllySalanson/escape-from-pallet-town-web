@@ -682,6 +682,13 @@ export const SOUND_EFFECTS = {
     // Paper on something flat, and nothing after it.
     tones: [noise(1500, 0.05, 0.08), sweep(tri(240, 0.06, 0.05), 130)],
   },
+  ticketsRun: {
+    channel: 'world',
+    moment: 'A strip of tickets running out from under what a harbour game came to (`feel/ticketsPour.ts`)',
+    // The wheel that lets them out: three teeth of it, quick and dry.
+    tones: [noise(2900, 0.014, 0.05), noise(3300, 0.014, 0.046, 0.035), noise(2900, 0.014, 0.048, 0.07)],
+    yields: true,
+  },
   chartPin: {
     channel: 'world',
     moment: "A drawing pin goes into THE CHART ROOM's board, through a piece of the chart",

@@ -510,6 +510,21 @@ not the bar's word for it, when a walking key does not walk, or when a letter is
 middle of its key; then over the title, on a raid and in a fight. `--moves` films a tune
 (`docs/screens/help-keyboard/`).
 
+`dayCareYard.mjs <url> <dir> [--window=1280x720 | --device=portrait|small|landscape] [--home=N] [--moves] [--before]`
+plays THE DAY-CARE (`ui/DayCarePage.ts`) with N Pokémon at home: one who has fainted is
+pressed and turned down, one is sent over his fence, and it fails when the save has not got
+them at once, when they are not stood in the pen, when he does not say so in the yard after,
+or when anything is off the glass, over another or smaller than a fingertip. `--moves` films
+somebody going over (`docs/screens/day-care-yard/`).
+
+`tradingMat.mjs <url> <dir> [--window=1280x720 | --device=portrait|small|landscape] [--home=some|none] [--hour=night] [--moves] [--before]`
+plays THE TRADER (`ui/TraderPage.ts`): whoever of his is looked at comes out in front, the
+other of two of yours is put forward, one trade is taken as far as nose to nose and kept, its
+press is hammered on, and then it is made; it fails when the hammering gives anybody away,
+when the save has not got the trade on the last press, when yours is not sat where his was
+after, or when anything is off the glass, over another or smaller than a fingertip. `--moves`
+films one (`docs/screens/trading-mat/`).
+
 `settingsRoom.mjs <url> <dir> [--window=1280x720 | --device=portrait|small|landscape] [--moves] [--before]`
 plays SETTINGS (`ui/SettingsRoomPage.ts`) in the harbour, over the title and on a raid:
 each thing in it is reached by the arrows or a finger and pressed once, and it fails
@@ -611,9 +626,11 @@ say a thing twice. Then lays the player's own things on the porter's beat, and n
 with real pointer paths, clicks and keys at a normal and a small window, failing
 if looking at a ball writes anything, a NOT NOW takes one, the door lets a new
 game out, the save holds another Pokemon than the one chosen, or a swap card
-changes shape on any painted frame (`docs/screens/starter-balls/`), if the
-ball's picture or the player stands under the question, or if the ball faced
-does not rise over the marker on the player's head and drop back when looked away from. A driver that
+changes shape on any painted frame (`docs/screens/starter-balls/`), if
+whoever is out of their ball or the player stands under the question, if the
+ball faced is not the one that is open, or if the other two are not out to watch
+once one is chosen. `feel/moments/pickYourPartner.mjs` films it at its own speed
+(`docs/screens/pick-your-partner/`). A driver that
 is testing something else takes its partner with
 `scene.getScene('base').takeStarterForDriver(id)`, straight out into the yard,
 with the harbour's cloud gone so every door is there to walk to.
@@ -622,7 +639,7 @@ with the harbour's cloud gone so every door is there to walk to.
 films a new game's YES at the rail on stepped 60fps frames (`frames/`, every
 third frame, and `clip.gif` and `strip.png` of them) and each line Oak and BLUE
 say after it (`lines/`), failing if the frame after YES is black, the camera
-moves, the partner is not out of its ball, the first box is not along the foot,
+moves, the partner has not leapt up, the first box is not along the foot,
 the pack is not put on with the first step, or the view comes back down by more
 than a few pixels a frame (`docs/screens/partner-send-out/`). `--before` only
 films, for a build from before the send-out.
@@ -1416,6 +1433,36 @@ forgets a tab it has not heard from for four seconds while the watchdog pauses
 the browser for ten, so a friend can blink out between a read and a picture:
 give the drivers `EPTW_WAIT_MS=60000`, which `friendTabs.mjs`'s own waits now
 honour too.
+
+`friendReload.mjs <pixels test-mode build url> <out dir> [--jo=portrait|small]`
+reloads JO's page in the middle of a raid with SAM - on the map, in a fight, and
+once SAM has gone for good - and fails unless JO is back in the room, both are
+told, and SAM sees JO before JO has taken a step
+(`docs/screens/back-with-a-friend/`). It and `friendLanding.mjs` start from the
+same two players at the pit's edge (`samAndJo.mjs`).
+
+`goAgain.mjs <pixels test-mode build url> <out dir> [--jo=portrait|small]
+[--sam=portrait|small] [--ends=home|lost]` plays a raid together, ends JO's and
+then SAM's, walks both back to the pit, and fails unless they are in one new
+room there with nothing typed, and come down side by side again.
+
+`friendAims.mjs <pixels test-mode build url> <out dir> [--jo=portrait|small]
+[--sam=portrait|small]` puts SAM in free roam and JO on THE BOLTHOLE KEY in one
+room, and fails unless SAM's pit opens on JO's light, with JO's name by it, and
+they come down side by side.
+
+`friendWords.mjs <pixels test-mode build url> <out dir> [--jo=portrait|small]`
+has SAM say OVER HERE! and JO answer with SAY and the big OK, and fails unless
+everything of SAM's on JO's phone is as big as the clock.
+
+`friendGoes.mjs <pixels test-mode build url> <out dir> [--jo=portrait|small]
+[--ends=home|lost]` puts JO's phone to sleep beside SAM and wakes it, and then ends
+JO's raid at a way out or by the clock: SAM must be told each for what it is, and
+see it (`docs/screens/how-a-friend-goes/`).
+
+`friendOk.mjs <pixels test-mode build url> <out dir> [--jo=portrait|small]` presses
+OK in a raid room somebody has only just got into, on a phone and on a laptop, and
+fails if it takes them out again (`docs/screens/lets-go/`).
 
 `firstHour.mjs <url> [out dir]` prints the first lines a new player meets: where
 the starter screen's cursor starts (a card, never CONFIRM), and two trainer

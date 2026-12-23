@@ -51,9 +51,8 @@ class MemoryStorage implements StorageLike {
 
 interface CenterInternals {
   init(): void;
-  setView(view: 'trades'): void;
+  setView(view: 'wallmap'): void;
   render(): void;
-  leaveAtDayCare(pokemonId: string): void;
   offerPendingMoves(): void;
   readonly view: string;
   readonly status: string;
@@ -97,7 +96,7 @@ function openCenter(storage: MemoryStorage): CenterInternals {
     },
   });
   hub.init();
-  hub.setView('trades');
+  hub.setView('wallmap');
   // Drawn as the scene draws it on arrival, so nothing the tests below do is the first look.
   hub.render();
   return hub;
@@ -156,7 +155,7 @@ describe('a Pokemon Center left open in another tab', () => {
     expect(center.status).toBe(STALE_SAVE_REFUSAL);
     // It caught up and stayed where it was, so the next press is made against
     // the game as it now stands - and goes through without losing the contract.
-    expect(center.view).toBe('trades');
+    expect(center.view).toBe('wallmap');
     expect(center.savedGame.raidProgress.completedContracts).toEqual([FIRST_CONTRACT_ID]);
     write(center);
     expect(center.status).not.toBe(STALE_SAVE_REFUSAL);
@@ -188,7 +187,7 @@ function dayCareElsewhere(storage: MemoryStorage, deed: (stash: Stash) => void):
   expect(saves.save(game)).toBe(true);
 }
 
-describe('a Day-Care screen left open in another tab', () => {
+describe('the Day-Care in another tab', () => {
   // The partner is the Pokemon a player is most likely to hand him, and the
   // one whose absence is noticed: a stale screen that took it back a second
   // time, or left it a second time, would put two of it in the save or none.
@@ -213,13 +212,11 @@ describe('a Day-Care screen left open in another tab', () => {
     const storage = new MemoryStorage();
     seedSave(storage);
     const partnerId = new SaveManager(storage).load()!.stash.partnerId()!;
-    const screen = openCenter(storage);
     dayCareElsewhere(storage, (stash) => expect(stash.leaveAtDayCare(partnerId, 0)).toBe(true));
     const left = storage.getItem(SAVE_KEY);
 
-    screen.leaveAtDayCare(partnerId);
+    expect(new SaveManager(storage).leaveAtDayCare(partnerId)).toHaveProperty('refusal');
 
-    expect(screen.status).toBe(STALE_SAVE_REFUSAL);
     expect(storage.getItem(SAVE_KEY)).toBe(left);
     const saved = new SaveManager(storage).load()!.stash;
     expect(saved.dayCare()?.id).toBe(partnerId);

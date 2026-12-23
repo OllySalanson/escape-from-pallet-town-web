@@ -167,7 +167,7 @@ const NAME_DEPTH = TERRAIN_DEPTH - 0.3;
  */
 const POOL_DEPTH = CANOPY_BAND + 0.03;
 const HALO_DEPTH = CANOPY_BAND + 0.04;
-const FLAME_DEPTH = CANOPY_BAND + 0.05;
+export const FLAME_DEPTH = CANOPY_BAND + 0.05;
 /** What the stands throw comes down over everything but the screen's own words. */
 const PAPER_DEPTH = CANOPY_BAND + 0.06;
 
