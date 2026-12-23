@@ -1,27 +1,19 @@
 /**
- * The partner out of its ball at THE RAID ARENA's rail, as a pure function of
- * the time since YES: the ball that was looked at, still lifted off the ledge,
- * is tossed down to the tile at the player's heel, turning over as it goes,
- * lands with a little hop, and opens: the partner stands where it was, white
- * for a few frames (`PartnerFigure`'s `outOfItsBall`), in a ring of sparks.
- * Only then is it "received", with the fanfare.
- *
- * It used to be a fade to black: YES faded the hall out, built it again with
- * the partner already standing there, and the camera came back a third of the
- * screen lower (the first-session look, 7 Dec 2026). The warmest moment of a
- * new game was a reload. Now nothing cuts: the hall is built again under the
- * same view, and the ball is what the eye follows.
+ * A Pokemon out of its ball in the world, as a pure function of the time since
+ * it was thrown: the ball is tossed to the tile it will stand on, turning over as
+ * it goes, lands with a little hop, and opens in a ring of sparks. JOY's PIDGEY
+ * and a new friend come out so (`base/pidgeyFigure.ts`, `ui/NewFriend.ts`), and
+ * the three partners at the rail open in its sparks (`ui/PartnersAtTheRail.ts`).
  *
  * Everything is in whole pixels and steps, as FireRed's own send-out is: the
  * ball turns a quarter at a time, and the burst is eight sparks that shrink a
- * pixel at a time rather than fading. They start at the edge of the partner's
+ * pixel at a time rather than fading. They start at the edge of the Pokemon's
  * white picture rather than inside it, where two of them read as eyes.
- * `BaseScene` draws what this says.
  */
 
-/** The ball rests where it was looked at for a beat, so YES is seen to land before anything moves. */
+/** The ball rests in the hand for a beat, so it is seen before anything moves. */
 export const SEND_OUT_LEAD_MS = 100;
-/** Its flight down from the rail to the tile at the player's heel. */
+/** Its flight to the tile it opens on. */
 export const SEND_OUT_FLIGHT_MS = 300;
 /** The hop it takes on landing. */
 export const SEND_OUT_BOUNCE_MS = 140;
@@ -29,10 +21,10 @@ export const SEND_OUT_BOUNCE_MS = 140;
 export const SEND_OUT_OPEN_MS = SEND_OUT_LEAD_MS + SEND_OUT_FLIGHT_MS + SEND_OUT_BOUNCE_MS;
 /** How long the sparks it opens in last. */
 export const SEND_OUT_BURST_MS = 280;
-/** When it is over, and the partner has been received. */
+/** When it is over. */
 export const SEND_OUT_MS = SEND_OUT_OPEN_MS + SEND_OUT_BURST_MS + 160;
 
-/** How high over the straight line between rail and heel the toss goes, in pixels. */
+/** How high over the straight line between the two the toss goes, in pixels. */
 const ARC_HEIGHT = 18;
 /** How high the hop on landing goes. */
 const BOUNCE_HEIGHT = 4;
@@ -64,7 +56,7 @@ export interface SendOutPose {
   /** The middle of the ball, where it opens: the sparks are drawn from here. */
   readonly middle: Point;
   readonly sparks: readonly Spark[];
-  /** Whether it has opened: the partner is out. */
+  /** Whether it has opened: the Pokemon is out. */
   readonly opened: boolean;
   /** Whether it is all over. */
   readonly done: boolean;
@@ -76,9 +68,9 @@ export function ballMiddle(at: Point): Point {
 }
 
 /**
- * Where everything is `elapsedMs` after YES, for a ball tossed from `from` (its
- * top-left as it rests on the rail, lifted) to `to` (its top-left on the tile
- * the partner will stand on).
+ * Where everything is `elapsedMs` after it was thrown, for a ball tossed from
+ * `from` (its top-left in the hand) to `to` (its top-left on the tile the Pokemon
+ * will stand on).
  */
 export function sendOutPose(elapsedMs: number, from: Point, to: Point): SendOutPose {
   const done = elapsedMs >= SEND_OUT_MS;

@@ -12,6 +12,7 @@ import type { SecureSlot, ItemStack } from './RunManager';
 import type { Pokemon } from '../pokemon';
 import type { RunManager } from './RunManager';
 import type { RunPlan } from './runGeneration';
+import type { HeldRoom } from '../raidRoom/roomService';
 import { createSeededRng, type SeededRng } from './rng';
 import type { Direction, GridPosition } from '../movement/gridMovement';
 import type { WorldMapId } from '../worldMap';
@@ -86,6 +87,11 @@ export interface ActiveRunSession {
    * besides (`WorldScene.walkingTexture`).
    */
   readonly honours?: readonly HonourId[];
+  /**
+   * The raid room this raid is played in (`raidRoom/friendRoom.ts`), if any: a
+   * page that goes in the middle of the raid takes it up in the same room.
+   */
+  room?: HeldRoom;
   readonly objectives: readonly RunObjective[];
   /** The deterministic world configuration generated when this raid begins. */
   readonly plan?: RunPlan;
