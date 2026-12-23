@@ -257,6 +257,9 @@ export function chartPointOf(tile: GridPosition, width: number, height: number):
   };
 }
 
+/** The last chart painted, kept as its ground is: a piece going up on the board asks for the same one three times over. */
+let lastPainted: { readonly width: number; readonly height: number; readonly rows: readonly (readonly string[])[] } | undefined;
+
 /**
  * The whole chart, `width` by `height`, as a colour a pixel: the cove's own
  * ground under a chart-maker's hand - a dark line where the sea meets the land,
@@ -266,6 +269,13 @@ export function chartPointOf(tile: GridPosition, width: number, height: number):
  * dotted course down from the landing, and the X.
  */
 export function chartPicture(width: number, height: number): readonly (readonly string[])[] {
+  if (lastPainted?.width !== width || lastPainted.height !== height) {
+    lastPainted = { width, height, rows: paintChart(width, height) };
+  }
+  return lastPainted.rows;
+}
+
+function paintChart(width: number, height: number): readonly (readonly string[])[] {
   const cove = chartGround();
   const groundAt = (x: number, y: number): Ground => {
     const tx = Math.min(CHART_GROUND.width - 1, Math.max(0, Math.floor((x * CHART_GROUND.width) / width)));

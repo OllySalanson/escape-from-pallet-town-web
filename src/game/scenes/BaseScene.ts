@@ -39,7 +39,7 @@ import { getCharacterDesign, type CharacterDesignId } from '../world/characterDe
 import { DOORS_OPEN } from '../feel/doorOpens';
 import { BOOKCASE_GIVES } from '../feel/bookcaseGives';
 import { BookcaseGives } from '../ui/BookcaseGives';
-import { boardLookUp, CHART_PINNED, lookEase, LOOKS_UP_MS } from '../feel/chartPinned';
+import { boardLook, CHART_PINNED, looksTowards, type BoardLook } from '../feel/chartPinned';
 import { ChartPinned } from '../ui/ChartPinned';
 import { TILE_SIZE, type TileLayer } from '../worldMap';
 import { DialogBox } from '../ui/DialogBox';
@@ -1544,8 +1544,8 @@ export class BaseScene extends Phaser.Scene {
         /** Nothing more of it to see, and only the view to come back. */
         isOver: boolean;
         whenPinned: (() => void) | undefined;
-        /** How far up the board the view goes, and how much of the way it is. */
-        readonly up: number;
+        /** How far up to the board the view goes, and how far it is. */
+        readonly look: BoardLook;
         looking: number;
       }
     | undefined;
@@ -15080,20 +15080,18 @@ export class BaseScene extends Phaser.Scene {
       chartGoesUp.isOver = true;
       chartGoesUp.shown.destroy();
     }
-    const { isGoingUp } = chartGoesUp.shown;
-    const whenPinned = isGoingUp ? undefined : chartGoesUp.whenPinned;
-    if (whenPinned) {
+    // The whole of the board for the pin, as much of it as leaves room for the words while MARLOW talks, and back to the player.
+    const { shown, look, whenPinned } = chartGoesUp;
+    const looksAt = !shown.isUp ? look.whole : whenPinned || this.dialogBox.visible ? look.talking : 0;
+    chartGoesUp.looking = looksTowards(chartGoesUp.looking, looksAt, deltaMs);
+    this.cameras.main.setFollowOffset(FOLLOW_TILE.x, FOLLOW_TILE.y + Math.round(chartGoesUp.looking));
+    if (whenPinned && !shown.isGoingUp && Math.round(chartGoesUp.looking) <= look.talking) {
       chartGoesUp.whenPinned = undefined;
       whenPinned();
-    }
-    // The whole of the board in view until MARLOW has said what he sees on it.
-    const looksUp = isGoingUp || this.dialogBox.visible;
-    chartGoesUp.looking = Math.min(1, Math.max(0, chartGoesUp.looking + (looksUp ? deltaMs : -deltaMs) / LOOKS_UP_MS));
-    this.cameras.main.setFollowOffset(FOLLOW_TILE.x, FOLLOW_TILE.y + Math.round(chartGoesUp.up * lookEase(chartGoesUp.looking)));
-    if (chartGoesUp.isOver && !looksUp && chartGoesUp.looking === 0) {
+    } else if (chartGoesUp.isOver && chartGoesUp.looking === 0 && looksAt === 0) {
       this.chartGoesUp = undefined;
     }
-    return isGoingUp || whenPinned !== undefined;
+    return whenPinned !== undefined;
   }
 
   /**
@@ -15136,7 +15134,7 @@ export class BaseScene extends Phaser.Scene {
       const viewTop = worldView.y + followOffset.y - FOLLOW_TILE.y;
       this.chartGoesUp = {
         isOver: false,
-        up: boardLookUp({ viewTop, boardTop: CHART_WALL.y * TILE_SIZE, feet: (this.currentTile.y + 1) * TILE_SIZE, boxTop: viewTop + speechBox(this.scale).y / zoom }),
+        look: boardLook({ viewTop, boardTop: CHART_WALL.y * TILE_SIZE, feet: (this.currentTile.y + 1) * TILE_SIZE, boxTop: viewTop + speechBox(this.scale).y / zoom }),
         looking: this.chartGoesUp?.looking ?? 0,
         shown: new ChartPinned(this, {
           board: CHART_WALL,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { boardLookUp, CROSS_LANDS_MS, flecksAt, heatAt, LINE_RUN_MS, LINE_RUNS_MS, lineAt, PIN_MS, pieceAt, pinAt, PINNED_MS, SLAPS_MS } from './chartPinned';
+import { boardLook, CROSS_LANDS_MS, flecksAt, heatAt, LINE_RUN_MS, LINE_RUNS_MS, lineAt, looksTowards, PIN_MS, pieceAt, pinAt, PINNED_MS, SLAPS_MS } from './chartPinned';
 
 describe('a piece of the chart going up', () => {
   it('leaves the hands small, comes over its place big, and is flat on it before the pin goes in', () => {
@@ -23,11 +23,21 @@ describe('a piece of the chart going up', () => {
 });
 
 describe('the view of the board', () => {
-  it('goes up for the top of the board, no further than keeps the words off the player, and not at all where it is all in view', () => {
-    expect(boardLookUp({ viewTop: 24, boardTop: 0, feet: 96, boxTop: 112 })).toBe(15);
-    expect(boardLookUp({ viewTop: 8, boardTop: 0, feet: 80, boxTop: 112 })).toBe(8);
-    expect(boardLookUp({ viewTop: -10, boardTop: 0, feet: 96, boxTop: 112 })).toBe(0);
-    expect(boardLookUp({ viewTop: 24, boardTop: 0, feet: 120, boxTop: 112 })).toBe(0);
+  it('goes up to the top of the board, back to where the words are off the player, and nowhere if it is all in view', () => {
+    expect(boardLook({ viewTop: 24, boardTop: 0, feet: 96, boxTop: 112 })).toEqual({ whole: 24, talking: 15 });
+    expect(boardLook({ viewTop: 8, boardTop: 0, feet: 80, boxTop: 112 })).toEqual({ whole: 8, talking: 8 });
+    expect(boardLook({ viewTop: -10, boardTop: 0, feet: 96, boxTop: 112 })).toEqual({ whole: 0, talking: 0 });
+    expect(boardLook({ viewTop: 24, boardTop: 0, feet: 120, boxTop: 112 })).toEqual({ whole: 24, talking: 0 });
+  });
+
+  it('is there before the pin goes in, and back before anything is said, however long a frame is', () => {
+    for (const frame of [16, 100]) {
+      let look = 0;
+      for (let ms = 0; ms < PIN_MS - 110; ms += frame) look = looksTowards(look, 24, frame);
+      expect(look).toBe(24);
+      for (let ms = PIN_MS; ms < PINNED_MS; ms += frame) look = looksTowards(look, 15, frame);
+      expect(look).toBe(15);
+    }
   });
 });
 

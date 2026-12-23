@@ -32,6 +32,9 @@ vi.mock('../ui/ChartPinned', () => ({
     public get isGoingUp(): boolean {
       return drawn.goingUp;
     }
+    public get isUp(): boolean {
+      return !drawn.goingUp;
+    }
     public get listens(): boolean {
       return drawn.goingUp;
     }
@@ -109,18 +112,23 @@ describe("a piece going up on THE CHART ROOM's board", () => {
   it('is watched up, on to the board of the room it is in, and then talked about without being told it is there', () => {
     const { scene, box, goTo, redrawRoom, setFollowOffset, dialogBox, lines } = pins(0);
     const up = (): number => (setFollowOffset.mock.lastCall?.[1] as number) - FOLLOWS;
-    expect(scene.tendTheChart(16)).toBe(true);
+    expect(scene.tendTheChart(500)).toBe(true);
+    // All the way to the top of it, for the pin.
+    expect(up()).toBe(24);
     (drawn.up as ChartGoingUp).pinned();
     expect(redrawRoom).toHaveBeenCalledOnce();
     // The question's box is the last there was: nothing is said over it going up.
     expect(box.said).not.toEqual(lines.slice(1));
     Object.assign(drawn, { goingUp: false, goesOn: false });
-    scene.tendTheChart(16);
+    // Not a word until the view is back where they are off the player.
+    expect(scene.tendTheChart(16)).toBe(true);
+    expect(box.said).not.toEqual(lines.slice(1));
+    expect(scene.tendTheChart(500)).toBe(true);
     expect(box.said).toEqual(lines.slice(1));
     expect(drawn.destroyed).toBe(1);
     // The view is up at the board for as long as he talks about it, and holds nobody.
     expect(scene.tendTheChart(500)).toBe(false);
-    expect(up()).toBeGreaterThan(8);
+    expect(up()).toBe(15);
     dialogBox.visible = false;
     scene.tendTheChart(500);
     expect(up()).toBe(0);
@@ -132,7 +140,7 @@ describe("a piece going up on THE CHART ROOM's board", () => {
 
   it('is up at a press', () => {
     const { scene, box, lines } = pins(1, { pressed: true });
-    scene.tendTheChart(16);
+    scene.tendTheChart(200);
     expect(drawn.straightUp).toBe(1);
     expect(box.said).toEqual(lines.slice(1));
   });
@@ -141,7 +149,7 @@ describe("a piece going up on THE CHART ROOM's board", () => {
     const { scene, box } = pins(CHART_PIECES.length - 1);
     expect((drawn.up as ChartGoingUp).course?.length).toBeGreaterThan(10);
     drawn.goingUp = false;
-    scene.tendTheChart(16);
+    scene.tendTheChart(200);
     const whole = box.said!.indexOf(WHOLE_CHART_LINES[0]);
     expect(whole).toBeGreaterThan(0);
     box.shown!(whole - 1);

@@ -78,6 +78,11 @@ export class ChartPinned {
     return this.ms < PINNED_MS;
   }
 
+  /** Its pin is in. */
+  public get isUp(): boolean {
+    return this.isPinned;
+  }
+
   /** Whether a press now is one to have it up. */
   public get listens(): boolean {
     return this.isGoingUp && this.ms >= LISTENS_MS;

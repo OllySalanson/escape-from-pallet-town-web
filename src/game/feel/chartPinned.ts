@@ -84,21 +84,26 @@ export function flecksAt(ms: number): readonly Fleck[] {
 
 // -- the view -----------------------------------------------------------------
 
-/** How long the view takes up to the board, and back down. */
-export const LOOKS_UP_MS = 260;
+/** The view is two thirds of the way to where it is going in this long. */
+const LOOKS_MS = 55;
 
-/**
- * How far the view goes up, in the room's own pixels, for the whole of the
- * board to be in it: stood before it on a wide window, its top is off the
- * screen. Never so far that the words along the foot of it are over the player.
- */
-export function boardLookUp({ viewTop, boardTop, feet, boxTop }: { readonly viewTop: number; readonly boardTop: number; readonly feet: number; readonly boxTop: number }): number {
-  return Math.max(0, Math.floor(Math.min(viewTop - boardTop, boxTop - feet - 1)));
+/** How far up the view goes, in the room's own pixels. */
+export interface BoardLook {
+  /** For the whole of the board to be in it, as a piece goes up: stood before it on a wide window, its top is off the screen. */
+  readonly whole: number;
+  /** While it is talked about: no further than keeps the words along the foot of the screen off the player. */
+  readonly talking: number;
 }
 
-/** Off gently, and there gently. */
-export function lookEase(share: number): number {
-  return share * share * (3 - 2 * share);
+export function boardLook({ viewTop, boardTop, feet, boxTop }: { readonly viewTop: number; readonly boardTop: number; readonly feet: number; readonly boxTop: number }): BoardLook {
+  const whole = Math.max(0, Math.floor(viewTop - boardTop));
+  return { whole, talking: Math.max(0, Math.min(whole, Math.floor(boxTop - feet - 1))) };
+}
+
+/** Where the view is, `ms` nearer to where it is going. */
+export function looksTowards(look: number, target: number, ms: number): number {
+  const next = target + (look - target) * Math.exp(-ms / LOOKS_MS);
+  return Math.abs(next - target) < 0.5 ? target : next;
 }
 
 // -- the line -----------------------------------------------------------------
