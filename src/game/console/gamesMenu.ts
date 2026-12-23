@@ -20,6 +20,8 @@ export interface GamesMenuState {
   readonly playerName: string | null;
   /** The name being typed, while the name box is open. */
   readonly naming: { readonly value: string } | null;
+  /** What the help bar says of a game: how to play it on what the player has. */
+  readonly helpFor: (game: ConsoleGame) => string;
   /** A line about what just happened, over the help bar. */
   readonly status?: string;
 }
@@ -36,7 +38,7 @@ export function gamesMenuMarkup(state: GamesMenuState): string {
   const rows = state.games
     .map(
       (game, index) =>
-        `<button class="px-row px-tall" data-play="${game.id}" data-shows="${game.id}"${index === 0 ? ' data-cursor-start' : ''} data-help="${escapeAttribute(game.help)}"><span class="px-row-main"><strong class="px-name">${game.name}</strong><small class="px-wrap">${game.blurb}</small></span>${pixelTag('Play', 'good')}</button>`,
+        `<button class="px-row px-tall" data-play="${game.id}" data-shows="${game.id}"${index === 0 ? ' data-cursor-start' : ''} data-help="${escapeAttribute(state.helpFor(game))}"><span class="px-row-main"><strong class="px-name">${game.name}</strong><small class="px-wrap">${game.blurb}</small></span>${pixelTag('Play', 'good')}</button>`,
     )
     .join('');
   const boards = state.games

@@ -46,3 +46,5 @@ export interface LockScoreInput {
 }
 /** Every point a single lock earns: the clear, back-to-back, combo and perfect clear. */
 export declare function lockPoints(input: LockScoreInput): number;
+/** What one, two, three and four rows at once are called. */
+export declare const LINE_NAMES: readonly ["", "SINGLE", "DOUBLE", "TRIPLE", "QUAD"];
