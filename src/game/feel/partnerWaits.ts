@@ -13,8 +13,7 @@ import { arrivalScale } from './partnerArrives';
  * of them is ever a word:
  * - CHARMANDER's tail is alight, and it cannot keep still: two hops, and embers
  *   off its tail as it lands.
- * - SQUIRTLE blows a bubble, watches it go up, and is gone into its shell when
- *   it bursts.
+ * - SQUIRTLE blows a bubble, watches it go up, and ducks when it bursts.
  * - BULBASAUR sways, a leaf comes down on its forehead, and it sneezes it off.
  *
  * Nothing waits for any of it: the question can be asked the moment a ball is
