@@ -101,6 +101,8 @@ class FriendRoomPage {
   private room: FriendBlocks | undefined;
   private roomFor = '';
   private phase: Phase;
+  /** The code on the blocks. */
+  private code = '';
   private asked: 'make' | 'join' = 'make';
   private typed = '';
   private said: string | undefined;
@@ -131,6 +133,7 @@ class FriendRoomPage {
     this.ground = place.ground ?? floorboards();
     this.own = peopleOf(scene.textures, place);
     this.phase = this.held ? 'up' : 'choosing';
+    this.code = this.held?.code ?? '';
     this.overlay = new MenuOverlay(scene, 'friend-room pixel-ui', (event) => this.key(event));
     const { overlay } = this;
     const { root } = overlay;
@@ -530,6 +533,9 @@ class FriendRoomPage {
         this.isDown();
         return;
       }
+      if (this.held.code !== this.code) {
+        this.isAnother();
+      }
       this.settles();
       this.plays();
       this.foot();
@@ -573,6 +579,7 @@ class FriendRoomPage {
   /** There is a room, and everybody in it is on a block. */
   private isUp(): void {
     this.phase = 'up';
+    this.code = this.held?.code ?? '';
     this.upAt = this.now;
     this.heardAt = undefined;
     this.typed = '';
@@ -581,6 +588,17 @@ class FriendRoomPage {
     this.render();
     this.settles();
     this.show();
+  }
+
+  /** Another room for another go, made by one of them the moment the last was home (`raidRoom/nextRoom.ts`): its code comes in from the left, and they come after it. */
+  private isAnother(): void {
+    this.code = this.held?.code ?? '';
+    this.upAt = this.now;
+    this.heardAt = undefined;
+    this.firstHeard.clear();
+    for (let block = 0; block < ROOM_SIZE; block += 1) {
+      this.after(block * LANDS_MS, () => this.sounds(block));
+    }
   }
 
   private isDown(): void {

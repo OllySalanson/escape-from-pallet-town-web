@@ -83,7 +83,9 @@ export async function samAndJoAtTheRim(browser, url, phone = 'portrait', samsPho
         if (value) return value;
         await wait(100);
       }
-      throw new Error(`${name} never saw ${what}`);
+      // What the page says for itself, and whether it was let in at all: a room the service would not open or be asked for looks the same from here as a friend who is not drawn.
+      const says = await tab.evaluate(`(() => { const said = (document.querySelector('.kit-foot, .dialogue-box, .px-help')?.innerText ?? '').replace(/\\s+/g, ' ').trim(); const typed = [...document.querySelectorAll('.friend-block')].map((each) => each.innerText.trim() || '.').join(''); return 'its foot says "' + said + '"' + (typed ? ' and its blocks ' + typed : ''); })()`).catch(() => 'the page has gone');
+      throw new Error(`${name} never saw ${what}: ${says}`);
     };
     const title = async () => {
       await tab.waitFor(`${GAME} && ${sceneIs('title')}`, { timeoutMs: 60_000, what: `${name}'s title` });
@@ -149,7 +151,7 @@ export async function samAndJoAtTheRim(browser, url, phone = 'portrait', samsPho
   await sam.until(isIn('JO'), 'JO in the room');
   await toTheRim(sam);
   await toTheRim(jo);
-  return { sam, jo, code };
+  return { sam, jo, code, toTheRim };
 }
 
 /** Over the edge. */

@@ -43,8 +43,7 @@ export const OPEN_FIELD = { from: 170, span: 80 } as const;
 const RIM_INK = [88, 72, 32] as const;
 
 /**
- * The platform's own ten colours - its grass, its rim and its shade - as
- * `scripts/cut-battle-platform.mjs` reads them. Above the rim a pixel is the
+ * The platform's own ten colours: its grass, its rim and its shade. Above the rim a pixel is the
  * platform's only if it is one of these: told apart by the row's open field
  * alone, the streaks of lighter field behind the grass went with it, and a
  * copy moved up or down the field stood in a pale box of the wrong band.

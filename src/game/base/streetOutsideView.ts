@@ -19,7 +19,7 @@ const STREET_TEXTURE = 'street-outside';
 const OUT_OF_THE_LIGHT = 'rgba(8, 12, 32, 0.46)';
 const WALL_COLOURS: readonly (readonly [number, number, number])[] = [[0, 0, 0], [232, 232, 240], [48, 48, 72]];
 
-type Layers = { readonly [name in 'ground' | 'overlay' | 'detail' | 'canopy' | 'brim']: TileLayer };
+export type Layers = { readonly [name in 'ground' | 'overlay' | 'detail' | 'canopy' | 'brim']: TileLayer };
 type Image = (textureKey: string) => CanvasImageSource | undefined;
 
 export interface StreetAsked {
@@ -33,7 +33,8 @@ export interface StreetAsked {
   readonly wash: HarbourWash | null;
 }
 
-function drawTile(context: CanvasRenderingContext2D, layer: TileLayer, from: GridPosition, to: GridPosition, sources: readonly TileSource[], image: Image): void {
+/** One tile of a map's layer, turned round if it lies that way, at a tile of the picture. */
+export function drawTile(context: CanvasRenderingContext2D, layer: TileLayer, from: GridPosition, to: GridPosition, sources: readonly TileSource[], image: Image): void {
   const tile = layer.tiles[from.y]?.[from.x] ?? -1;
   const source = tile < 0 ? undefined : sourceOfTile(tile, sources);
   const sheet = source && image(source.textureKey);

@@ -16,6 +16,7 @@ import { LootLedger, encodeTook, gameLootId, readTook, roomLootKey } from './roo
 import { ROOM_PHRASES, TalkBoard, encodeTalk, readTalk } from './roomTalk';
 import { encodeWon, readWon } from './roomBosses';
 import { BlockBoard, encodeHop, readHop } from './blockHops';
+import { ALONE_FOR_MS, GO_AGAIN_EVERY_MS, GO_AGAIN_TRIES, SAID_FOR_MS, encodeNextRoom, goesWithTheirs, readNextRoom, type NextRoomSignal } from './nextRoom';
 import { liveRaidWire, localRaidWire } from './raidWire';
 import {
   liveRoomService,
@@ -140,6 +141,24 @@ export class FriendRoom {
   private wentLately: GoneHow[] = [];
   /** Who is asleep, by name. */
   private readonly asleep = new Map<string, string>();
+  /** Who has been down and is home again. */
+  private readonly home = new Set<string>();
+  /** The name this player opened or joined the room under. */
+  private name: string | null = null;
+  /** Whether this room is held for whoever they raided with, rather than made or joined by hand (`nextRoom.ts`). */
+  private together = false;
+  /** Whether this player has raided in this room and is home from it: the next raid is in a new one. */
+  private raided = false;
+  /** A new room is being asked for, or walked into. */
+  private renewing = false;
+  /** Whose new room this player is going to, or has just gone to: their own, by their own id. */
+  private goingWith: string | null = null;
+  /** A friend's new room, heard while this player could not go to it: still down, or making their own. */
+  private next: NextRoomSignal | null = null;
+  /** The page time a new room is next asked for, how many times it has been, and since when nobody else is here. */
+  private renewAt = 0;
+  private renewTries = 0;
+  private aloneSince: number | null = null;
   /** The page time somebody on this map who has not said where is next asked. */
   private askWhereAt: number | null = null;
   /** Which way in this player is going by, and everybody else in the room (`friendAims.ts`). */
@@ -208,6 +227,7 @@ export class FriendRoom {
     const answer = await this.service.open(mapId, name);
     if (answer.ok) {
       this.hold(answer.room);
+      this.name = name;
     }
     return answer;
   }
@@ -217,6 +237,7 @@ export class FriendRoom {
     const answer = await this.service.join(code, name);
     if (answer.ok) {
       this.hold(answer.room);
+      this.name = name;
     }
     return answer;
   }
@@ -236,6 +257,7 @@ export class FriendRoom {
     }
     this.leave();
     this.held = room;
+    this.name = raidName();
     this.looking = true;
     this.lookingSince = null;
   }
@@ -243,6 +265,177 @@ export class FriendRoom {
   /** Who this player is looking for, back in the room with nobody seen there yet: a name, if they were let in by one. */
   public get lookingFor(): string | null {
     return this.looking ? (this.held?.hostName ?? 'YOUR FRIEND') : null;
+  }
+
+  /**
+   * This player's raid is over and they are on their way home. Whoever raided
+   * with them is still with them (`nextRoom.ts`); with nobody there the room
+   * has done what it was for, and is left.
+   */
+  public raidDone(): void {
+    if (!this.held || this.place === 'lab') {
+      return;
+    }
+    if (!this.company && this.asleep.size === 0 && !this.next) {
+      this.leave();
+      return;
+    }
+    this.forgetTheRaid();
+    // The same room held afresh: an answer still on its way was for the raid that is over.
+    this.held = { ...this.held };
+    this.raided = true;
+    this.together = true;
+    this.renewAt = 0;
+    this.renewTries = 0;
+    this.atLab();
+    const { next } = this;
+    this.next = null;
+    if (next) {
+      void this.goTo(next);
+    } else if (this.everybodyHome) {
+      void this.openTheNext();
+    }
+  }
+
+  /** Whether anybody else is in this with them: on the channel, or off it for a moment. */
+  private get company(): boolean {
+    return (this.link?.othersPresent().size ?? 0) > 0 || this.quiet.size > 0;
+  }
+
+  /** Whether everybody else is home too: nobody down there, and nobody asleep there. */
+  private get everybodyHome(): boolean {
+    const others = [...(this.link?.othersPresent() ?? [])];
+    return (
+      others.length > 0 && this.asleep.size === 0 && this.quiet.size === 0 && others.every(([id, { place }]) => place === 'lab' || this.ended.has(id))
+    );
+  }
+
+  /** Home from a shared raid and waiting: the next room is asked for as soon as the last of them is home, and this one let go if they all went. */
+  private waitToGoAgain(nowMs: number): void {
+    if (!this.together || this.renewing || this.place !== 'lab') {
+      return;
+    }
+    if (!this.company) {
+      this.aloneSince ??= nowMs;
+      if (nowMs - this.aloneSince >= ALONE_FOR_MS) {
+        this.leave();
+      }
+      return;
+    }
+    this.aloneSince = null;
+    if (this.raided && this.everybodyHome && nowMs >= this.renewAt && this.renewTries < GO_AGAIN_TRIES) {
+      this.renewAt = nowMs + GO_AGAIN_EVERY_MS;
+      void this.openTheNext();
+    }
+  }
+
+  /** Makes the room they all go again in, says its code to the others, and goes there. */
+  private async openTheNext(): Promise<void> {
+    const { held, name } = this;
+    if (!held || name === null || this.renewing) {
+      return;
+    }
+    this.renewing = true;
+    this.goingWith = held.me;
+    this.renewTries += 1;
+    const answer = await answerWithin(this.service.open(held.mapId, name), ROOM_ANSWER_MS, null);
+    if (this.held !== held) {
+      // Left, or in another by hand: the one just made is nobody's.
+      if (answer?.ok) {
+        void this.service.leave(answer.room.code);
+      }
+      return;
+    }
+    this.renewing = false;
+    const theirs = this.next;
+    this.next = null;
+    if (theirs) {
+      await this.goTo(theirs);
+      return;
+    }
+    if (!answer?.ok) {
+      return;
+    }
+    const { code } = answer.room;
+    if (this.place !== 'lab' || !this.everybodyHome || !this.link?.signal(encodeNextRoom({ from: held.me, code }))) {
+      // Somebody jumped while it was being made, into the room they are all in, or nobody could be told of it: not yet.
+      void this.service.leave(code);
+      await this.service.join(held.code, name);
+      return;
+    }
+    this.moveTo(answer.room);
+  }
+
+  /** Into the new room a friend made, by the code they would have read out. */
+  private async goTo(next: NextRoomSignal): Promise<void> {
+    const { held, name } = this;
+    if (!held || name === null) {
+      return;
+    }
+    this.renewing = true;
+    this.goingWith = next.from;
+    for (let tries = 0; tries < GO_AGAIN_TRIES; tries += 1) {
+      const answer = await answerWithin(this.service.join(next.code, name), ROOM_ANSWER_MS, null);
+      if (this.held !== held) {
+        return;
+      }
+      if (answer?.ok && this.place === 'lab') {
+        const better = this.next;
+        this.next = null;
+        if (better) {
+          await this.goTo(better);
+        } else {
+          this.moveTo(answer.room);
+        }
+        return;
+      }
+      if (this.place !== 'lab') {
+        // Jumped as the word came: they go to it once they are home.
+        this.next = next;
+        break;
+      }
+      await new Promise((resolve) => setTimeout(resolve, SAID_FOR_MS));
+      if (this.held !== held) {
+        return;
+      }
+    }
+    this.renewing = false;
+  }
+
+  /**
+   * A friend has made the room they all go again in. `late`: heard on the
+   * channel of the room this player has just gone from. With another already
+   * chosen, only one made by a lower id is gone to instead.
+   */
+  private heardNextRoom(next: NextRoomSignal, late: boolean): void {
+    if (!this.held || next.from === this.held.me) {
+      return;
+    }
+    if ((this.renewing || late) && this.goingWith !== null && !goesWithTheirs(this.goingWith, next.from)) {
+      return;
+    }
+    if (this.renewing || this.place !== 'lab') {
+      this.next = next;
+    } else {
+      void this.goTo(next);
+    }
+  }
+
+  /** From this room to the next, with the name kept and the old channel left once what was said on it is through. */
+  private moveTo(room: HeldRoom): void {
+    const { link, name, goingWith } = this;
+    const block = this.held && this.blocks.of(this.held.me);
+    this.link = null;
+    setTimeout(() => link?.leave(), SAID_FOR_MS);
+    this.leave(true);
+    this.hold(room);
+    this.name = name;
+    this.together = true;
+    this.goingWith = goingWith;
+    if (typeof block === 'number') {
+      // On the block they were on, and whoever comes after them is told so.
+      this.blocks.put({ from: room.me, block, still: true });
+    }
   }
 
   /**
@@ -261,15 +454,36 @@ export class FriendRoom {
     this.link = null;
     this.known.clear();
     this.gone.clear();
+    this.home.clear();
     this.raiding.clear();
     this.quiet.clear();
     this.ended.clear();
+    this.asleep.clear();
+    this.aims.clear();
+    this.wins.clear();
+    this.myWins.clear();
+    this.blocks.clear();
+    this.name = null;
+    this.together = false;
+    this.raided = false;
+    this.renewing = false;
+    this.goingWith = null;
+    this.next = null;
+    this.renewAt = 0;
+    this.renewTries = 0;
+    this.aloneSince = null;
+    this.forgetTheRaid();
+    if (!playedOn) {
+      void this.service.leave(held.code);
+    }
+  }
+
+  /** Everything that was this raid's and not the room's: the next one begins with none of it. */
+  private forgetTheRaid(): void {
     this.goings.clear();
     this.wentLately = [];
-    this.asleep.clear();
     this.askWhereAt = null;
     this.myAim = null;
-    this.aims.clear();
     this.looking = false;
     this.toldOfFight.clear();
     this.lastNews = null;
@@ -284,12 +498,6 @@ export class FriendRoom {
     this.silentSince = null;
     this.retryAt = 0;
     this.talk.clear();
-    this.wins.clear();
-    this.myWins.clear();
-    this.blocks.clear();
-    if (!playedOn) {
-      void this.service.leave(held.code);
-    }
   }
 
   /**
@@ -421,6 +629,7 @@ export class FriendRoom {
     this.tickLink(nowMs, deltaMs);
     this.notice(nowMs);
     this.askAgain(nowMs);
+    this.waitToGoAgain(nowMs);
   }
 
   /**
@@ -455,17 +664,27 @@ export class FriendRoom {
     }
   }
 
+  /** Whether somebody's raid is over and it has been said: until it has, they are still where they were. */
+  private isOver(id: string): boolean {
+    return this.ended.has(id) && !this.known.has(id);
+  }
+
+  /** Whether somebody in the room has been down and is home again, rather than getting ready to go. */
+  public isHome(id: string): boolean {
+    return this.home.has(id);
+  }
+
   /** Everybody else on the room's channel whose raid is not over, or whose going has yet to be said, by name. */
   public friends(): readonly FriendHere[] {
     return [...(this.link?.othersPresent() ?? [])]
-      .filter(([id]) => !this.ended.has(id) || this.known.has(id))
+      .filter(([id]) => !this.isOver(id))
       .map(([id, { name, place }]) => ({ id, name, place }))
       .sort((a, b) => a.name.localeCompare(b.name));
   }
 
   /** Everybody else as drawn on this map: where each walks, under their name. */
   public figuresOn(mapId: string): readonly NamedFigure<RaidPlace>[] {
-    return this.held?.mapId === mapId ? (this.link?.figuresIn(mapPlace(mapId)) ?? []).filter(({ id }) => !this.ended.has(id)) : [];
+    return this.held?.mapId === mapId ? (this.link?.figuresIn(mapPlace(mapId)) ?? []).filter(({ id }) => !this.isOver(id)) : [];
   }
 
   /** Whoever has gone and is still to be seen on this map: waving, lifted away, or asleep on their feet. */
@@ -770,8 +989,16 @@ export class FriendRoom {
     this.tile = { ...tile };
     this.place = place;
     if (!this.link) {
-      this.link = new HarbourLink<RaidPlace>(this.wireFor(held.code));
-      this.link.whenSignalled((payload) => {
+      const link = new HarbourLink<RaidPlace>(this.wireFor(held.code));
+      this.link = link;
+      link.whenSignalled((payload) => {
+        const next = readNextRoom(payload);
+        if (next) {
+          this.heardNextRoom(next, link !== this.link);
+        }
+        if (link !== this.link) {
+          return;
+        }
         const signal = readHunterSignal(payload);
         if (signal && signal.from !== this.held?.me) {
           this.hunters.hear(signal);
@@ -840,18 +1067,22 @@ export class FriendRoom {
       this.asleep.delete(id);
       if (place !== 'lab') {
         this.raiding.add(id);
+        this.home.delete(id);
       }
       if (back) {
         this.tellAgain();
       }
       if (!this.known.has(id)) {
         this.known.set(id, name);
-        this.lastNews = {
-          name,
-          came: true,
-          at: nowMs,
-          ...(this.looking ? { line: `BACK WITH ${name}` } : this.gone.has(id) ? { line: `${name} IS BACK` } : {}),
-        };
+        // Somebody home from the raid has not come back to it: that they got home was the news.
+        if (!this.home.has(id)) {
+          this.lastNews = {
+            name,
+            came: true,
+            at: nowMs,
+            ...(this.looking ? { line: `BACK WITH ${name}` } : this.gone.has(id) ? { line: `${name} IS BACK` } : {}),
+          };
+        }
         this.looking = false;
         this.tellAgain();
         // And somebody new is told which block this player is on.
@@ -916,8 +1147,14 @@ export class FriendRoom {
     } else {
       this.aims.delete(id);
     }
+    if (how === 'home' || how === 'lost') {
+      this.home.add(id);
+    }
     this.wentLately.push(how);
-    this.lastNews = { name, came: false, line: goneLine(name, how), at: nowMs };
+    // Gone ahead to the room they all go again in is not gone.
+    if (how !== 'left' || !this.next) {
+      this.lastNews = { name, came: false, line: goneLine(name, how), at: nowMs };
+    }
   }
 
   /**

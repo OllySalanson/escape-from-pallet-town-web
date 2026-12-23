@@ -218,7 +218,7 @@ const SCREENS = {
   'brocks-workshop': open('openWorkshop()'),
   'bills-cottage-shop': open('openBillsShop()'),
   'day-care': open('openDayCare()'),
-  trades: hub('trades'),
+  trades: open('openTrader()'),
   'friend-room': open('openFriendRoom()'),
   'your-things': open('openThings()'),
   // THE CHEST in THE BOLTHOLE: its things, and TEAM come to from it.
