@@ -741,6 +741,12 @@ export const SOUND_EFFECTS = {
     // Up a pentatonic, a window at a time: it is the town's own tune and nobody else's.
     tones: [523, 587, 659, 784, 880, 1047].map((note, index) => tri(note, 0.13, 0.062, index * 0.075)),
   },
+  snore: {
+    channel: 'world',
+    moment: 'SNORLAX asleep in the bee wood, heard from near by; louder if it is prodded',
+    // In through the nose, like a saw as the woodsman says, and out in a puff.
+    tones: [sweep(saw(82, 0.24, 0.026), 112), noise(420, 0.22, 0.048, 0.02), sweep(noise(700, 0.2, 0.05, 0.32), 300)],
+  },
   landThud: {
     channel: 'world',
     moment: 'Landing in a raid out of the cloud',
