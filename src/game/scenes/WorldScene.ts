@@ -8932,8 +8932,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
 
   /**
    * Open water faced with the interact key: a cast with the best rod in the
-   * pack, or a line saying what would reach what lives there. Anything else in
-   * front of the player is left alone.
+   * pack, or a rod shaking no over the water, as a pickaxe does over rubble, and
+   * where theirs is. The box said BILL trades rods to somebody whose GOOD ROD was
+   * at home (playtest, 22 Dec 2026). Anything else in front of the player is
+   * left alone.
    */
   private tryFishAt(tile: GridPosition): void {
     if (!this.runSession || !isFishingWater(this.currentMap, tile)) {
@@ -8941,10 +8943,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     }
     const rod = bestRod((itemId) => this.bag.count(itemId));
     if (!rod) {
-      this.dialogBox.showMessages([
-        'The water is deep, and something is moving in it.',
-        'A fishing rod in the pack would reach it. Bill trades them.',
-      ]);
+      const saved = new SaveManager().load();
+      const atHome = saved && bestRod((itemId) => spareAtBase(saved, itemId));
+      const words = atHome ? `YOUR ${ITEMS[atHome].displayName.toUpperCase()} IS AT HOME` : 'BILL TRADES RODS';
+      this.wantsAnOpener('water', [], tile, atHome ?? 'old-rod', words);
       return;
     }
     const rng = this.runSession.rng;

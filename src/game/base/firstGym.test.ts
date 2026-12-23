@@ -6,7 +6,7 @@ import { KOGA_BOSS_ID, MISTY_BOSS_ID } from '../world/valeQuarters';
 import { getWorldMap } from '../worldMap';
 import { arenaTelescopeAt } from './arenaHall';
 import { BANK_MISSIONS } from './bankMissions';
-import { firstGymDue, GYM_TELESCOPE, gymCard, gymOnTheGlass, ladderDone } from './firstGym';
+import { firstGymDue, GYM_TELESCOPE, gymCard, gymLeads, gymOnTheGlass, ladderDone } from './firstGym';
 import { harbourAwakeDue } from './harbourAwake';
 import { CLOUD_BANK_COUNT } from './harbourCloud';
 import { OAK_AT_THE_RAIL } from './starterTable';
@@ -49,6 +49,12 @@ describe('the first gym, once the missions are done', () => {
     expect(gymOnTheGlass(awake(), vale)?.badge.name).toBe('CASCADE BADGE');
     expect(gymOnTheGlass(awake({ defeatedBosses: [MISTY_BOSS_ID] }), vale)?.gym.leader).toBe('Koga');
     expect(gymOnTheGlass(awake({ defeatedBosses: [MISTY_BOSS_ID, KOGA_BOSS_ID] }), vale)).toBeUndefined();
+  });
+
+  it('is what a raid is for from Oak’s showing it until one is beaten', () => {
+    expect(gymLeads(awake())).toBe(false);
+    expect(gymLeads(awake({ firstWordsHeard: ['harbourAwake', 'firstGym'] }))).toBe(true);
+    expect(gymLeads(awake({ firstWordsHeard: ['harbourAwake', 'firstGym'], defeatedBosses: [MISTY_BOSS_ID] }))).toBe(false);
   });
 
   it('stands on the gym’s own door, out of doors, where a player walks in', () => {

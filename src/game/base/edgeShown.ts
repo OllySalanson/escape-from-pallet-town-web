@@ -169,6 +169,9 @@ function goalOf(outlook: RaidOutlook, kit: EdgeKit, floor: EdgeFloor): EdgeGoal 
   if (aim.kind === 'job') {
     return { kind: 'job', name: aim.contract.name.toUpperCase(), at: on(aim.contract.markers[0]?.position) };
   }
+  if (aim.kind === 'gym') {
+    return { kind: 'gym', name: aim.gym.gym.building.toUpperCase(), at: on(aim.gym.door) };
+  }
   return { kind: 'none', name: 'NO JOB', at: null };
 }
 

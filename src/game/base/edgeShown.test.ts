@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { NO_AIM } from '../hub/raidAim';
 import { RaidOutlook } from '../hub/raidOutlook';
 import { Bag } from '../items';
 import { STEP_DURATION_MS } from '../movement/stepClock';
@@ -10,8 +11,11 @@ import { frontDoorFor, requireInsertion } from '../run/runGeneration';
 import { DEFAULT_RAID_PROGRESS, SaveManager, type RaidProgress, type RestoredGame, type StorageLike } from '../save/SaveManager';
 import { createStartingStash } from '../stash';
 import { RETIRED_MAPS, retireMapsForTests } from '../world/mapRoster';
+import { getWorldMap } from '../worldMap';
 import { flowForGame, type ArenaKit } from './arenaKit';
+import { BANK_MISSIONS } from './bankMissions';
 import { edgeShown, edgeWays, landingJumpedFrom, landingToOpenOn, type EdgeFloor } from './edgeShown';
+import { gymOnTheGlass } from './firstGym';
 import { CLOUD_BANK_COUNT } from './harbourCloud';
 
 class MemoryStorage implements StorageLike {
@@ -206,6 +210,24 @@ describe('what is seen over the player\'s shoulder', () => {
     } finally {
       clock.mockRestore();
     }
+  });
+
+  // MISTY picked at the telescope, and the pit still said THREE POSTS (playtest, 22 Dec 2026).
+  it("shows the gym OAK has just shown them, by its own name and on its own door, and the job once that is picked", () => {
+    const kit = kitOn({
+      ...raided(20),
+      cloudEarned: CLOUD_BANK_COUNT,
+      cloudLifted: CLOUD_BANK_COUNT,
+      firstWordsHeard: ['harbourAwake', 'firstGym'],
+      errands: BANK_MISSIONS.map(({ errand }) => ({ id: errand.id, status: 'completed', found: 1, lossesHeard: 0 })),
+    });
+    const { door } = gymOnTheGlass(kit.game.raidProgress, getWorldMap('greystone-vale'))!;
+    expect(edgeShown(kit, VALE, NOON).goal).toEqual({ kind: 'gym', name: 'CERULEAN GYM', at: { x: 100 + door.x, y: 100 + door.y } });
+    const [job] = new RaidOutlook(kit.game, {}, () => NOON).jobsAt(frontDoorFor('greystone-vale')!.id);
+    const chosen = { ...kit, picks: { aim: job.id } };
+    expect(edgeShown(chosen, VALE, NOON).goal).toMatchObject({ kind: 'job', name: job.name.toUpperCase() });
+    // Picked again, as the telescope picks it.
+    expect(edgeShown({ ...kit, picks: { aim: NO_AIM } }, VALE, NOON).goal.kind).toBe('gym');
   });
 
   it('warns of a pack with no ball in it, and never on a first raid', () => {

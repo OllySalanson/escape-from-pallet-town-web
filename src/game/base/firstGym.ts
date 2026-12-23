@@ -57,6 +57,11 @@ const noGymBeaten = (progress: Pick<RaidProgress, 'defeatedBosses'>): boolean =>
   return first !== undefined && nextGym(progress.defeatedBosses)?.bossId === first.bossId;
 };
 
+/** Whether a raid is for the gym unless they choose otherwise: Oak has shown it to them through the glass, and none is beaten yet. */
+export function gymLeads(progress: Pick<RaidProgress, 'firstWordsHeard' | 'defeatedBosses'>): boolean {
+  return hasHeard(progress.firstWordsHeard, 'firstGym') && noGymBeaten(progress);
+}
+
 /** The next gym to beat as the telescope shows it. */
 export interface GymOnTheGlass {
   readonly gym: ValeGym;

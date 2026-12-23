@@ -79,7 +79,7 @@ describe('what the next raid would be', () => {
     }
   });
 
-  it('is out for each job in turn and then for nothing, and round again', () => {
+  it('is out for each job in turn and then for the next gym, and round again', () => {
     const game = gameWith(onTheBoard);
     const way = frontDoorFor('greystone-vale')!;
     const picked: string[] = [];
@@ -91,7 +91,7 @@ describe('what the next raid would be', () => {
       picks = outlook.aimStepped(way.id, 1);
     }
     const jobs = new RaidOutlook(game, {}, at(12)).jobsAt(way.id).map(({ id }) => id);
-    expect(picked).toEqual([jobs[0], jobs[1], 'none', jobs[0]]);
+    expect(picked).toEqual([jobs[0], jobs[1], 'gym', jobs[0]]);
   });
 
   // Olly, 22 Dec 2026: "it should be quite strict until you're at the free roam stage".

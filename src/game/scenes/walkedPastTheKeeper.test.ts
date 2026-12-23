@@ -20,7 +20,7 @@ import { restoreBase } from '../base/baseGames.testkit';
 import { BANK_MISSIONS } from '../base/bankMissions';
 import { getBaseMapFor } from '../base/baseMap';
 import { CAUGHT_IN_THE_HALL_STEPS, CHAPTER_MISSIONS, WALKS_PAST_STEPS } from '../base/firstChapter';
-import { saidBy, straightestPath } from '../base/oakEscort';
+import { OAK_DESIGN, oakTakesYouToTheCenter, saidBy, straightestPath } from '../base/oakEscort';
 import { hasAsked, withErrandTold, type ErrandRecord } from '../hub/errands';
 import type { GridPosition } from '../movement/gridMovement';
 import type { RestoredGame } from '../save/SaveManager';
@@ -175,5 +175,61 @@ describe('walked past with the next thing still to ask', () => {
     const visiting = harbour(game(2), { hall: true, at: RUNNER_AT_THE_RAIL });
     Object.assign(visiting.scene, { visit: {} });
     expect(visiting.scene.whoComesFirst()).toBeNull();
+  });
+});
+
+/**
+ * JOY told NOT NOW with everybody fainted, the edge answered "Nobody can jump yet"
+ * and which way her door was: the one plain no in the game (playtest, 22 Dec 2026).
+ */
+describe('at the edge with nobody left standing, and JOY told NOT NOW', () => {
+  const atTheEdge = ({ oakThere = false, fainted = true } = {}) => {
+    const save = game(4, { told: true });
+    save.stash.listPokemon().forEach(({ pokemon }) => {
+      pokemon.currentHp = 0;
+    });
+    const went: unknown[] = [];
+    const refused: string[] = [];
+    const hall = harbour(save, { hall: true, at: RUNNER_AT_THE_RAIL });
+    Object.assign(hall.scene, {
+      kit: { flow: { notReady: 'Why not.', everyoneFainted: fainted } },
+      figures: new Map(oakThere ? [[OAK_DESIGN, {}]] : []),
+      goTo: (data: { readonly escort?: unknown }) => went.push(data.escort),
+      nobodyJumps: (line: string) => refused.push(line),
+    });
+    return { ...hall, went, refused };
+  };
+  const TO_JOY = oakTakesYouToTheCenter('CHARMANDER');
+
+  it('OAK at the rail walks them to her again, as often as they come', () => {
+    const { scene, said, went, refused } = atTheEdge({ oakThere: true });
+    scene.lookDown();
+    expect(said).toEqual([TO_JOY]);
+    expect(went).toEqual(['center']);
+    scene.lookDown();
+    expect(went).toEqual(['center', 'center']);
+    expect(refused).toEqual([]);
+  });
+
+  it('OAK long back in his lab, he runs in after them and stands beside them to say it', () => {
+    const { scene, said, went, wait, refused } = atTheEdge();
+    scene.lookDown();
+    // Theirs to watch, and not to walk away from.
+    expect(said).toEqual([CALL]);
+    expect(scene.escort).not.toBeNull();
+    expect(went).toEqual([]);
+    wait();
+    expect(said).toEqual([CALL, TO_JOY]);
+    expect(went).toEqual(['center']);
+    expect(refused).toEqual([]);
+    const [oak] = scene.walkers;
+    expect(Math.abs(oak.tile.x - RUNNER_AT_THE_RAIL.x) + Math.abs(oak.tile.y - RUNNER_AT_THE_RAIL.y)).toBe(1);
+  });
+
+  it('leaves a team of their own choosing to them: somebody at base can still go', () => {
+    const { scene, said, went, refused } = atTheEdge({ fainted: false });
+    scene.lookDown();
+    expect(refused).toHaveLength(1);
+    expect([said, went]).toEqual([[], []]);
   });
 });

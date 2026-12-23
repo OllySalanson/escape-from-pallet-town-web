@@ -18,11 +18,14 @@ vi.mock('../audio/AudioManager', () => ({
 }));
 
 import { COMES_IN_MS, LEAPS_AFTER_MS } from '../feel/theCast';
+import { restoreBase } from '../base/baseGames.testkit';
 import { Bag } from '../items';
 import type { GridPosition } from '../movement/gridMovement';
 import { Pokemon, PokemonParty } from '../pokemon';
 import { CHARMANDER } from '../pokemon/species';
 import { RunPhase } from '../run/RunManager';
+import { SaveManager } from '../save/SaveManager';
+import { createStartingStash } from '../stash';
 import { getWorldMap, type WorldMapId } from '../worldMap';
 import { districtAt } from '../world/districts';
 import {
@@ -175,12 +178,29 @@ function playOut(world: ReturnType<typeof standingAtTheWater>, frameMs = 100): n
 }
 
 describe('fishing in a raid', () => {
-  it('tells a player with no rod what would reach the water, and casts nothing', () => {
+  // Two boxes over the raid said Bill trades rods, to somebody whose GOOD ROD was at home (playtest, 22 Dec 2026).
+  it.each([
+    ['nobody has one', [], 'BILL TRADES RODS', 'old-rod'],
+    ['theirs is at home', ['good-rod'], 'YOUR GOOD ROD IS AT HOME', 'good-rod'],
+    ['two of theirs are', ['old-rod', 'good-rod'], 'YOUR GOOD ROD IS AT HOME', 'good-rod'],
+  ] as const)('shakes a rod over the water with none in the pack, and says where one is: %s', (_when, atBase, words, icon) => {
+    const stash = createStartingStash(CHARMANDER);
+    atBase.forEach((itemId) => stash.addItem(itemId, 1));
+    const saved = restoreBase(stash);
+    const load = vi.spyOn(SaveManager.prototype, 'load').mockReturnValue(saved);
     const world = standingAtTheWater();
-    world.scene.tryFishAt(world.water);
+    const refuse = vi.fn();
+    Object.assign(world.scene as object, { reactions: { refuse }, overTile: (tile: GridPosition) => tile });
+    try {
+      world.scene.tryFishAt(world.water);
+    } finally {
+      load.mockRestore();
+    }
     expect(world.scene.fishing).toBeUndefined();
-    expect(world.said.join(' ')).toContain('A fishing rod in the pack would reach it');
-    expect(played).toEqual([]);
+    expect(world.said, 'and no box over the raid').toEqual([]);
+    expect(refuse).toHaveBeenCalledWith('water', [], icon, world.water, undefined);
+    expect((world.scene as unknown as { lastFind: unknown }).lastFind).toMatchObject({ words, icon });
+    expect(played).toEqual(['denied']);
   });
 
   it('leaves anything that is not open water alone', () => {
