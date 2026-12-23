@@ -15,7 +15,9 @@ import {
   PIKACHU_LANDS_MS,
   PIKACHU_SEEN_MS,
   PIKACHU_STILL_MS,
+  PIKACHU_STILL_SEEN_MS,
   RUNS_MS,
+  broughtDown,
   girlHops,
   inFromTheEdge,
   pikachuAt,
@@ -84,11 +86,14 @@ export class PikachuHomeView {
     return { x: ((you.x + beside.x + 1) / 2) * TILE_SIZE, y: you.y * TILE_SIZE - 4 };
   }
 
-  /** Whether it has all been seen, or as much of it as somebody in a hurry (`cut`) wants to. */
+  /** Whether it has all been seen, or as much of it as somebody in a hurry (`cut`) wants to, who has him straight down out of the sky first. */
   public over(cut: boolean): boolean {
     const { still } = this.options;
+    if (cut && this.ms < broughtDown(this.ms)) {
+      this.update(broughtDown(this.ms) - this.ms);
+    }
     const seen = still ? this.ms - PIKACHU_CAUGHT_MS : this.ms;
-    return seen >= (still ? PIKACHU_STILL_MS : PIKACHU_HOME_MS) || (cut && seen >= (still ? PIKACHU_STILL_MS / 2 : PIKACHU_SEEN_MS));
+    return seen >= (still ? PIKACHU_STILL_MS : PIKACHU_HOME_MS) || (cut && seen >= (still ? PIKACHU_STILL_SEEN_MS : PIKACHU_SEEN_MS));
   }
 
   /** On her head, wherever it had got to, and nothing over him: how they are stood when TEAM PLANET's film is over, with everything else the player brought home going up behind him. */

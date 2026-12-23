@@ -19,8 +19,10 @@ import { sameTile } from './partner';
  * and when it is over the pair of them are still there beside the player, hopping,
  * under everything else the player ever carried home. Then they run off to play.
  *
- * It is over in the time OAK took to say it had happened, and a key ends it once
- * he has landed. With less motion asked for he is on her head already.
+ * It is over in the time OAK took to say it had happened. A key pressed while he
+ * is falling brings him straight down, and one once he has landed ends it, so
+ * somebody pressing all the way is no longer over it than they were with OAK's
+ * box. With less motion asked for he is on her head already.
  *
  * Pure: `pikachuHomeView.ts` draws it and `BaseScene` runs it.
  */
@@ -28,6 +30,8 @@ import { sameTile } from './partner';
 /** They look up. */
 const SEEN_COMING_MS = 90;
 export const PIKACHU_LANDS_MS = 620;
+/** As far off as he can be with a key pressed: the last of the fall, which is always seen. */
+export const PIKACHU_DROPS_MS = 120;
 /** She is beside them. */
 export const GIRL_THERE_MS = 1_250;
 export const PIKACHU_JUMPS_MS = 1_420;
@@ -35,9 +39,11 @@ export const PIKACHU_CAUGHT_MS = 1_720;
 /** And that is long enough, with hearts. */
 export const PIKACHU_HOME_MS = 2_700;
 /** A key ends it from here on, and not before: he has landed, and they have seen who it is. */
-export const PIKACHU_SEEN_MS = 1_000;
+export const PIKACHU_SEEN_MS = 920;
 /** With less motion asked for, how long they are stood there. */
 export const PIKACHU_STILL_MS = 1_400;
+/** And with a key pressed. */
+export const PIKACHU_STILL_SEEN_MS = 450;
 
 /** The view on it: close enough for him to be the biggest thing in it, on every screen, with room for the three of them. */
 export const PIKACHU_ZOOM = 3;
@@ -72,6 +78,9 @@ export const heldClearOfHim = (top: number, viewTop: number): number => Math.max
 
 /** Whether the player has their "!" up: until it is landed on. */
 export const seesHimComing = (ms: number): boolean => ms >= SEEN_COMING_MS && ms < PIKACHU_LANDS_MS;
+
+/** How far into it a key pressed while he is falling takes it: nowhere, once he is as good as down. */
+export const broughtDown = (ms: number): number => Math.max(ms, PIKACHU_LANDS_MS - PIKACHU_DROPS_MS);
 
 /** PIKACHU, from the sky to the player's head to hers. `head` and `hers` are the tops of the two. */
 export function pikachuAt(ms: number, head: Point, hers: Point): Stood {

@@ -6,11 +6,13 @@ import { COMES_IN_MS } from './closeUp';
 import {
   GIRL_THERE_MS,
   PIKACHU_CAUGHT_MS,
+  PIKACHU_DROPS_MS,
   PIKACHU_HOME_MS,
   PIKACHU_JUMPS_MS,
   PIKACHU_LANDS_MS,
   PIKACHU_SEEN_MS,
   RUNS_MS,
+  broughtDown,
   girlHops,
   heldClearOfHim,
   inFromTheEdge,
@@ -32,6 +34,15 @@ describe('PIKACHU comes home, on your head (Olly, 23 Dec 2026)', () => {
     // Somebody in a hurry has seen who it is, and no more than a second has gone.
     expect(PIKACHU_SEEN_MS).toBeGreaterThan(PIKACHU_LANDS_MS);
     expect(PIKACHU_SEEN_MS).toBeLessThanOrEqual(1000);
+  });
+
+  it('is brought straight down by a key, still seen landing and sat there, and by no key after that', () => {
+    expect(broughtDown(0)).toBe(PIKACHU_LANDS_MS - PIKACHU_DROPS_MS);
+    expect(broughtDown(PIKACHU_LANDS_MS - 1)).toBe(PIKACHU_LANDS_MS - 1);
+    expect(broughtDown(PIKACHU_HOME_MS)).toBe(PIKACHU_HOME_MS);
+    // From the first press of somebody pressing all the way, to TEAM PLANET's film.
+    expect(PIKACHU_SEEN_MS - broughtDown(0)).toBeLessThanOrEqual(450);
+    expect(PIKACHU_SEEN_MS - PIKACHU_LANDS_MS).toBeGreaterThanOrEqual(300);
   });
 
   it('comes out of the sky onto their head, and is over hers at the end of it', () => {

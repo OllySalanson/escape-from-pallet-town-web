@@ -42,14 +42,15 @@ export default async ({ page, GAME, press, until, wait, sceneIs, film, set }) =>
   if (ran >= 9000) throw new Error(`pikachuHome: TEAM PLANET's last film never came: ${JSON.stringify(await base('b.describeForTest().pikachuHome'))}`);
   console.log(`from the end of one film to the next: ${ran - 900}ms`);
   if (hurry) {
-    // On through theirs, everything going up and Oak's word, never waiting to read any of it.
-    let [more, up] = [0, false];
+    // On through theirs, everything going up and all Oak says, never waiting to read any of it.
+    let [more, spoke] = [0, false];
     for (; more < 15_000; more += 150) {
       await film(150, { 0: 'Space' });
-      const cheering = await base('Boolean(b.cheer)');
-      if (up && !cheering) break;
-      up ||= cheering;
+      const speaking = await base('Boolean(b.dialogBox?.visible)');
+      if (spoke && !speaking && !(await base('Boolean(b.cheer)'))) break;
+      spoke ||= speaking;
     }
+    if (more >= 15_000) throw new Error(`pikachuHome: never through it: ${JSON.stringify(await base('b.describeForTest()'))}`);
     console.log(`pressing OK all the way, from the end of the first film to OAK setting off: ${ran + more}ms`);
     return;
   }
