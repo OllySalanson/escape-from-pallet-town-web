@@ -52,10 +52,11 @@ const ROCK_MS = 150;
 export const BALL_POPS_MS = 1_080;
 const POP_LIGHT_MS = 260;
 
-/** From the tip of its ears to its feet, and how much of that is ears, and ears and eyes. */
+/** From the tip of its ears to its feet, and how much of that is over the rim: its ears, and then its eyes too, clear of the straw (`STRAW_HIGH`). */
 export const IT_HIGH = 40;
-const EARS = 13;
-const EARS_AND_EYES = 21;
+export const STRAW_HIGH = 4;
+const EARS = 14;
+const EARS_AND_EYES = 26;
 const EARS_UP_MS = 170;
 const EYES_FROM_MS = 420;
 const EYES_UP_MS = 130;

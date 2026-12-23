@@ -200,6 +200,7 @@ import {
   buildRoom,
   ARENA_STATION_NAMES,
   homeFloorPlans,
+  SEA_CHEST_AT,
   oakWaitsAtTheRail,
   roomNamed,
   servesFrom,
@@ -979,7 +980,8 @@ export interface BaseSceneData {
   readonly said?: readonly string[];
   /**
    * Who in the yard says `said`, when it is somebody out there rather than a
-   * room's keeper: the TRADER, after his list. Absent is the Day-Care Man.
+   * room's keeper: the TRADER, after his list. Absent is the Day-Care Man. In a
+   * room with no keeper, whatever `said` is about, for the box to keep clear of.
    */
   readonly saidBy?: GridPosition;
   /** A trade just made, seen to be made while `said` is read (`feel/tradedAcross.ts`). */
@@ -2680,7 +2682,7 @@ export class BaseScene extends Phaser.Scene {
       // Walked to her door by Oak, the partner fainted: she speaks as they come in.
       this.speakToKeeper(room, room.screen);
     } else if (data.said?.length) {
-      const speaker = room ? room.keeper?.position : (data.saidBy ?? DAY_CARE_KEEPER.position);
+      const speaker = room ? (room.keeper?.position ?? data.saidBy) : (data.saidBy ?? DAY_CARE_KEEPER.position);
       if (data.traded && speaker) {
         this.sayTraded(data.said, speaker, data.traded, turnsToYou);
       } else if (data.cameBack && speaker) {
@@ -14994,7 +14996,7 @@ export class BaseScene extends Phaser.Scene {
       const comesOut = getSpeciesById(CHEST_POKEMON.speciesId);
       const lines = chestOpenedLines((itemId) => getItemById(itemId)?.displayName ?? itemId, comesOut?.name.toUpperCase());
       const onShow = (said: readonly string[]): void =>
-        this.goTo({ savedGame: this.saveManager.load() ?? this.savedGame, room: 'chart-room', at: { ...this.currentTile }, facing: this.facing, said }, 'confirm');
+        this.goTo({ savedGame: this.saveManager.load() ?? this.savedGame, room: 'chart-room', at: { ...this.currentTile }, facing: this.facing, said, saidBy: { x: SEA_CHEST_AT.x, y: SEA_CHEST_AT.y + 1 } }, 'confirm');
       if (!CHEST_OPENS || !comesOut) {
         audioManager.play('itemObtained');
         onShow(lines);

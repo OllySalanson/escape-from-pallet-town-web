@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BALL_POPS_MS, chestAt, CHEST_BEATS, DUCKS_MS, FRONT_HIGH, HIDDEN, IT_HIGH, LANDS_MS, LID_MS, LID_OPEN_MS, LOCK_DROPS_MS, LOOT_EVERY_MS, PEEKS_EVERY_MS, RATTLES_MS, type ChestBeat, type ChestNow } from './chestOpens';
+import { BALL_POPS_MS, chestAt, CHEST_BEATS, DUCKS_MS, FRONT_HIGH, HIDDEN, IT_HIGH, LANDS_MS, LID_MS, LID_OPEN_MS, LOCK_DROPS_MS, LOOT_EVERY_MS, PEEKS_EVERY_MS, RATTLES_MS, STRAW_HIGH, type ChestBeat, type ChestNow } from './chestOpens';
 
 const film = (beat: ChestBeat, until: number): readonly ChestNow[] => Array.from({ length: until + 1 }, (_each, ms) => chestAt(beat, ms, 3));
 
@@ -28,10 +28,10 @@ describe('the sea chest', () => {
     const all = film('ball', BALL_POPS_MS + PEEKS_EVERY_MS * 2);
     expect(all.slice(0, BALL_POPS_MS + 1).every(({ it: them }) => them === null)).toBe(true);
     const shown = (since: number): number => IT_HIGH - (all[BALL_POPS_MS + since].it?.feet ?? IT_HIGH);
-    // Its ears are the top fourteen rows of it, and its eyes are in by the twentieth.
-    expect(shown(300)).toBeGreaterThan(8);
-    expect(shown(300)).toBeLessThan(14);
-    expect(shown(1_000)).toBeGreaterThanOrEqual(20);
+    // Its eyes are the fifteenth to the twentieth row of it, down from the tips of its ears.
+    expect(shown(300)).toBeGreaterThan(STRAW_HIGH + 6);
+    expect(shown(300)).toBeLessThan(15);
+    expect(shown(1_000)).toBeGreaterThanOrEqual(STRAW_HIGH + 20);
     expect(all[BALL_POPS_MS + DUCKS_MS + 200].it).toBeNull();
     expect(shown(1_000 + PEEKS_EVERY_MS)).toBe(shown(1_000));
     // Never over the edge without being asked.

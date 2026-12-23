@@ -1,7 +1,7 @@
 import type Phaser from 'phaser';
 import { audioManager } from '../audio/AudioManager';
 import { GLINT_ART, GLINT_INKS } from '../base/shinyGlint';
-import { BALL_POPS_MS, BALL_ROCKS_MS, CHEST_BEATS, CHEST_OPENS, chestAt, FRONT_HIGH, LANDS_MS, LID_HIGH, LID_MS, LID_OPEN_MS, LOCK_DROPS_MS, LOOT_EVERY_MS, RATTLES_MS, type ChestBeat, type ChestNow } from '../feel/chestOpens';
+import { BALL_POPS_MS, BALL_ROCKS_MS, CHEST_BEATS, CHEST_OPENS, chestAt, FRONT_HIGH, LANDS_MS, LID_HIGH, LID_MS, LID_OPEN_MS, LOCK_DROPS_MS, LOOT_EVERY_MS, RATTLES_MS, STRAW_HIGH, type ChestBeat, type ChestNow } from '../feel/chestOpens';
 import { evolvedAt, type Mote } from '../feel/evolves';
 import type { PokemonBase } from '../pokemon/PokemonBase';
 import { pokemonSpritePath } from '../pokemon/pokemonSprites';
@@ -311,7 +311,8 @@ class ChestMoment {
         }
       }
       this.drawBands(context, at, top + 2, high - 2);
-      // And the light of what is in it, up the inside.
+      // And the light of what is in it, down in the straw and up the inside.
+      this.fill(context, at, css(mixed(LIGHT, WHITE, 0.45)), -HALF + 2, -6, HALF * 2 - 4, 6);
       [0.42, 0.26, 0.12].forEach((alpha, step) => this.fill(context, at, css(LIGHT, alpha), -HALF + 2, -6 - (step + 1) * 6, HALF * 2 - 4, 6));
       return;
     }
@@ -367,7 +368,7 @@ class ChestMoment {
       this.drawIcon(context, at, 'ball', ball.lean * 2, ball.y);
     }
     for (let step = 0; step < HALF * 2 - 4; step += 1) {
-      const high = [2, 3, 1, 2, 4, 2, 1, 3][step % 8];
+      const high = [2, 3, 1, 2, STRAW_HIGH, 2, 1, 3][step % 8];
       this.fill(context, at, step % 3 === 0 ? INK.strawLight : INK.straw, -HALF + 2 + step, -high, 1, high);
     }
   }
