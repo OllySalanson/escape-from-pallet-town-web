@@ -96,7 +96,7 @@ export function helpFoot(code: string | undefined, does: KeyDoes | undefined): s
 }
 
 /** Somebody's shade, which goes where they go. */
-const shade = (whose: 'you' | 'partner'): string => `<i class="help-shade" data-shade="${whose}"></i>`;
+const shade = (whose: 'you' | 'partner'): string => `<i class="kit-shade" data-shade="${whose}"></i>`;
 
 /** The whole of it: the keys, what sits on them, and the two of you. */
 export function helpRoomMarkup(room: HelpRoom, keys: ReadonlyMap<string, KeyDoes>, people: RoomPeople): string {

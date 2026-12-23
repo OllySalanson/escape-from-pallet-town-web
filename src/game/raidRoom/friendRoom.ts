@@ -12,6 +12,7 @@ import { mapPlace, type RaidPlace } from './raidProtocol';
 import { LootLedger, encodeTook, gameLootId, readTook, roomLootKey } from './roomLoot';
 import { ROOM_PHRASES, TalkBoard, encodeTalk, readTalk } from './roomTalk';
 import { encodeWon, readWon } from './roomBosses';
+import { BlockBoard, encodeHop, readHop } from './blockHops';
 import { liveRaidWire, localRaidWire } from './raidWire';
 import {
   liveRoomService,
@@ -83,6 +84,14 @@ export interface RoomPartner {
   readonly shiny: boolean;
 }
 
+/** What a player has on and who is with them while they get ready, for the room to see them in. */
+export interface ReadyLook {
+  readonly look: DressedLook | null;
+  readonly pack: PackItemId | null;
+  readonly honours: readonly HonourId[];
+  readonly partner: RoomPartner | null;
+}
+
 /** Another player in the room as the raid sees them: their name and where they are. */
 export interface FriendHere {
   readonly id: string;
@@ -94,6 +103,7 @@ export class FriendRoom {
   private held: HeldRoom | null = null;
   private link: HarbourLink<RaidPlace> | null = null;
   private tile: GridPosition = { x: 0, y: 0 };
+  private place: RaidPlace | null = null;
   /** What this player wears into the raid, for the room to see them in. */
   private look: DressedLook | null = null;
   private pack: PackItemId | null = null;
@@ -137,6 +147,9 @@ export class FriendRoom {
   /** The bosses this player beat in this room's raid, said to everybody who arrives. */
   private readonly myWins = new Set<string>();
 
+  /** Who is on which of the starting blocks while the room gets ready (`blockHops.ts`). */
+  public readonly blocks = new BlockBoard();
+
   private readonly service: RaidRoomService;
   private readonly wireFor: (code: string) => HarbourWire<RaidPlace>;
 
@@ -175,6 +188,7 @@ export class FriendRoom {
       return;
     }
     this.held = null;
+    this.place = null;
     this.link?.leave();
     this.link = null;
     this.known.clear();
@@ -191,13 +205,43 @@ export class FriendRoom {
     this.talk.clear();
     this.wins.clear();
     this.myWins.clear();
+    this.blocks.clear();
     void this.service.leave(held.code);
   }
 
-  /** The player is getting ready at base, where nobody walks at their heel. */
-  public atLab(): void {
-    this.partner = null;
+  /**
+   * The player is getting ready at base, as they are there. A screen that does
+   * not know how they are leaves them as they were seen; but whoever was at
+   * their heel on a raid did not come home with them until somebody says so.
+   */
+  public atLab(as?: ReadyLook): void {
+    if (as) {
+      ({ look: this.look, pack: this.pack, honours: this.honours, partner: this.partner } = as);
+    } else if (this.place !== 'lab') {
+      this.partner = null;
+    }
     this.stand('lab', { x: 0, y: 0 }, 'down');
+  }
+
+  /** What the player has on and who is with them now: the room sees it at once when it changes. */
+  public looks(as: ReadyLook): void {
+    ({ look: this.look, pack: this.pack, honours: this.honours } = as);
+    this.carry(as.partner);
+    this.link?.wear(this.look, this.pack, this.honours);
+  }
+
+  /** This player hops on to a starting block, or says which one they are `still` on. Everybody in the room sees it. */
+  public hop(block: number, still = false): void {
+    if (this.held) {
+      const hop = { from: this.held.me, block, still };
+      this.blocks.put(hop);
+      this.link?.signal(encodeHop(hop));
+    }
+  }
+
+  /** Everybody else getting ready, as they are dressed, by id. */
+  public ready(): ReadonlyMap<string, NamedFigure<RaidPlace>> {
+    return new Map((this.link?.figuresIn('lab') ?? []).map((figure) => [figure.id, figure]));
   }
 
   /**
@@ -541,6 +585,7 @@ export class FriendRoom {
       return;
     }
     this.tile = { ...tile };
+    this.place = place;
     if (!this.link) {
       this.link = new HarbourLink<RaidPlace>(this.wireFor(held.code));
       this.link.whenSignalled((payload) => {
@@ -555,6 +600,10 @@ export class FriendRoom {
         const won = readWon(payload);
         if (won && won.from !== this.held?.me && !this.wins.has(won.bossId)) {
           this.wins.set(won.bossId, won.from);
+        }
+        const hop = readHop(payload);
+        if (hop && hop.from !== this.held?.me) {
+          this.blocks.hear(hop, Date.now());
         }
         const talk = readTalk(payload);
         if (talk && talk.from !== this.held?.me && this.talk.hear(talk, this.now)) {
@@ -592,6 +641,11 @@ export class FriendRoom {
         for (const bossId of this.myWins) {
           this.link?.signal(encodeWon({ from: this.held!.me, bossId }));
         }
+        // And which block this player is on.
+        const block = this.blocks.of(this.held!.me);
+        if (block !== undefined) {
+          this.hop(block, true);
+        }
       }
     }
     for (const [id, name] of this.known) {
@@ -599,6 +653,7 @@ export class FriendRoom {
         this.known.delete(id);
         this.hunters.forget(id);
         this.talk.forget(id);
+        this.blocks.forget(id);
         this.lastNews = { name, came: false, at: nowMs };
       }
     }

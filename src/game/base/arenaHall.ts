@@ -284,8 +284,8 @@ export const ARENA_KEEPER_TILE: GridPosition = { x: MIDDLE_X - 6, y: ARENA_ANTER
  * Where the sign-up board for raiding with a friend stands: the keeper's tile
  * mirrored across the doors, by the rack, so the two things a player is met by
  * at the corridor's head stand either side of it. It is solid, as a station is,
- * and asks its own question when faced (`BaseScene.askAtTheFriendBoard`); the
- * marshal used to ask it after everything she said.
+ * and opens its own room when faced (`BaseScene.askAtTheFriendBoard`); the
+ * marshal used to ask about it after everything she said.
  */
 export const ARENA_FRIEND_BOARD: GridPosition = { x: MIDDLE_X + 6, y: ARENA_ANTEROOM.bottom };
 

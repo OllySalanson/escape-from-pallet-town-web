@@ -3,7 +3,7 @@
 // of one browser on the local stand-in (`?harbour=local`), so not one message
 // reaches the live project.
 //
-// OLLY starts a game, makes a room in Oak's Lab and drops into the raid. AMY is
+// OLLY starts a game, makes a room at the friend board and drops into the raid. AMY is
 // the second tab and types OLLY's code: she is told the room is on OLLY's map
 // and that he is already there, walks to the Raid Arena and drops in. Each tab
 // is named by the driver, as the local stand-in names a tab (`raidName()`):
@@ -14,7 +14,7 @@
 // (`run/raidInFlight.ts`) so it may deploy at all, which is the one thing these
 // drivers do that no player ever could.
 import { sleep } from './browser.mjs';
-import { GAME, SAVE_KEY, sceneIs, takePokemon, walkIntoBase, openFriendRoom, jumpIn } from './deploy.mjs';
+import { GAME, SAVE_KEY, sceneIs, takePokemon, walkIntoBase, openFriendRoom, jumpIn, FRIEND_ROOM_CODE, FRIEND_ROOM_UP } from './deploy.mjs';
 
 export const page = (base) => `${base}${base.includes('?') ? '&' : '?'}testmode=pixels&harbour=local`;
 export const WORLD = `${GAME}.scene.getScene('world')`;
@@ -57,14 +57,6 @@ export async function twoInARoom(browser, url, out) {
     await tab.tap(code);
     await sleep(220);
   };
-  const click = async (tab, label) => {
-    await bring(tab);
-    await tab.waitFor(
-      `(() => { const b = [...document.querySelectorAll('button')].find((b) => b.textContent.trim().includes(${JSON.stringify(label)}) && b.getAttribute('aria-disabled') !== 'true'); if (!b) return false; b.click(); return true; })()`,
-      { what: `a "${label}" button` },
-    );
-    await sleep(300);
-  };
   // As long as `waitFor` waits (`EPTW_WAIT_MS`): a loaded machine pauses a browser ten seconds at a time.
   const until = async (tab, what, test, timeoutMs = Number(process.env.EPTW_WAIT_MS) || 10_000) => {
     const started = Date.now();
@@ -77,11 +69,9 @@ export async function twoInARoom(browser, url, out) {
   };
   const readOn = (tab) => readOnRaid(tab, press);
   const prepareAndDropIn = async (tab) => {
-    // Out of the room's screen, back onto the hall's floor where the marshal
-    // asked, and on to the bench.
+    // Out of the friend room, back onto the hall's floor, and on to the bench.
     await press(tab, 'Escape');
-    await press(tab, 'Escape');
-    await tab.waitFor(sceneIs('base'), { what: 'the hall' });
+    await tab.waitFor(`!(${FRIEND_ROOM_UP}) && ${sceneIs('base')}`, { what: 'the hall' });
     await walkIntoBase(tab, 'raid-arena');
     // The first Pokemon the vault offers, then on through the steps.
     await bring(tab);
@@ -113,14 +103,14 @@ export async function twoInARoom(browser, url, out) {
   // Dressed from THE HARBOUR BOUTIQUE, so each sees the other in it (\`look/\`).
   await olly.evaluate(`(() => { const save = JSON.parse(localStorage.getItem('${SAVE_KEY}')); save.raidProgress.look = ${JSON.stringify(FRIEND_LOOK)}; save.raidProgress.wardrobe = ['hiker-hat', 'hiker-gear']; localStorage.setItem('${SAVE_KEY}', JSON.stringify(save)); })()`);
 
-  // Into Oak's Lab, and a room on the one map a new save can drop into.
+  // Up to the friend board, and a room on the one map a new save can drop into.
   await bring(olly);
   await walkIntoBase(olly, 'raid-arena', { hallOnly: true, press: (code) => press(olly, code) });
   await openFriendRoom(olly, { press: (code) => press(olly, code) });
   await olly.screenshot(`${out}/1-olly-make-a-room.png`);
   await bring(olly);
-  await olly.waitFor(`(() => { const b = document.querySelector('[data-room-map]'); if (!b) return false; b.click(); return true; })()`, { what: 'a map to make a room on' });
-  const code = await olly.waitFor(`document.querySelector('[data-room-code]')?.textContent.trim() || null`, { what: 'the room code' });
+  await press(olly, 'Space');
+  const code = await olly.waitFor(FRIEND_ROOM_CODE, { what: 'the room code' });
   console.log(`OLLY made room ${code}`);
   await sleep(300);
   await olly.screenshot(`${out}/2-olly-room-code.png`);
@@ -138,11 +128,9 @@ export async function twoInARoom(browser, url, out) {
   await walkIntoBase(amy, 'raid-arena', { hallOnly: true, press: (code) => press(amy, code) });
   await openFriendRoom(amy, { press: (code) => press(amy, code) });
   await bring(amy);
-  await amy.evaluate(`document.querySelector('[data-room-form] .px-field').focus()`);
-  await keyboardType(amy, code.toLowerCase());
-  await click(amy, 'Join');
-  const told = await amy.waitFor(`document.querySelector('[data-room-friend]')?.textContent.includes('OLLY') && document.querySelector('[data-room-friend]').textContent`, { what: 'AMY told OLLY is in the room' });
-  console.log(`AMY joined ${code}: "${told}"`);
+  await keyboardType(amy, code);
+  const told = await amy.waitFor(`[...document.querySelectorAll('.friend-room .friend-name')].map((name) => name.textContent).find((name) => name === 'OLLY')`, { what: 'AMY sees OLLY is in the room' });
+  console.log(`AMY joined ${code}, and ${told} is in it`);
   await amy.screenshot(`${out}/3-amy-joined.png`);
   await prepareAndDropIn(amy);
 
@@ -153,7 +141,7 @@ export async function twoInARoom(browser, url, out) {
   const ollySees = await until(olly, 'OLLY seeing AMY', (s) => s.seen.some((f) => f.name === 'AMY'));
   console.log(`OLLY sees ${JSON.stringify(ollySees.seen)}, chip "${ollySees.chip}"`);
 
-  return { olly, amy, code, bring, press, click, until, readOn, forget: () => { front = null; } };
+  return { olly, amy, code, bring, press, until, readOn, forget: () => { front = null; } };
 }
 
 /** A tab's name on the local stand-in (`harbour.ts` `LOCAL_NAME_KEY`), set before the page runs. */

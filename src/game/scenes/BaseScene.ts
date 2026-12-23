@@ -530,7 +530,7 @@ import { brockFromTheMat } from '../hub/workshopTalk';
 import { BROCKS_FIRST, WORKSHOP_UPGRADES } from '../hub/workshop';
 import { bayArea } from '../base/chalk';
 import { BEFORE_BROCK, BrocksShow, planBrocksShow } from '../base/brocksShow';
-import { FRIEND_BOARD_QUESTION, heldRoomQuestion, keeperGreeting, OAK_POKEDEX_QUESTION } from '../hub/keeperGreetings';
+import { keeperGreeting, OAK_POKEDEX_QUESTION } from '../hub/keeperGreetings';
 import {
   billQuote,
   DEAL_NOT_SAVED_LINE,
@@ -548,7 +548,8 @@ import { dueMilestone, milestoneWords, pokedexLookLines, pokedexOwned } from '..
 import { oakBeforeHisBoard, surveyOakGives } from '../base/labBoard';
 import { corkBoard } from '../base/corkBoard';
 import { openCorkBoard } from '../ui/CorkBoardOverlay';
-import { friendRoom, friendRoomsOffered, raidName } from '../raidRoom/friendRoom';
+import { friendRoom, friendRoomsOffered, raidName, type ReadyLook } from '../raidRoom/friendRoom';
+import { roomRefused } from '../raidRoom/roomRefused';
 import { abandonedRaidLines, awayOnRaid, boutHeartbeat, raidHeartbeat } from '../run/raidInFlight';
 import { retryUnsavedEnding, settleAtBase } from '../run/unsavedEnding';
 import { takenUpStart, takeUpRaid } from '../run/raidResume';
@@ -590,6 +591,8 @@ import { openChestMoment } from '../ui/ChestMoment';
 import { CameBack } from '../ui/CameBack';
 import { openFossilMoment } from '../ui/FossilMoment';
 import { openFavourRoom } from '../ui/FavourRoomOverlay';
+import { openFriendRoom } from '../ui/FriendRoomPage';
+import { heelTexture } from '../base/heelTexture';
 import { groundTileRound } from '../ui/groundTile';
 import type { RoomPlace } from '../ui/roomFigures';
 import {
@@ -3650,6 +3653,7 @@ export class BaseScene extends Phaser.Scene {
     }
     this.roomTickMs += deltaMs;
     if (this.roomTickMs >= HALL_ROOM_TICK_MS) {
+      friendRoom()?.looks(this.readyForFriends());
       friendRoom()?.tick(time, this.roomTickMs);
       this.roomTickMs = 0;
     }
@@ -4310,8 +4314,8 @@ export class BaseScene extends Phaser.Scene {
    * BENCH, the RACK and the LOCKER are for, then the one thing wrong with the
    * raid being got ready, then ask about raiding with a friend (the harbour
    * audit, 27 Nov 2026): the stations say what they hold on their captions,
-   * the gate says what is wrong, and the friend board asks its own
-   * question (`askAtTheFriendBoard`).
+   * the gate says what is wrong, and the friend board opens its own
+   * room (`askAtTheFriendBoard`).
    */
   private speakToMarshal(room: BaseRoom): void {
     const keeper = room.keeper;
@@ -8743,19 +8747,24 @@ export class BaseScene extends Phaser.Scene {
       return;
     }
     if (over?.rail && arena) {
-      const rail = isGateTile(this.currentTile) ? [this.currentTile] : over.rail === 'gate' ? ARENA_RIM.filter(beforeTheGate) : ARENA_RIM;
-      this.walkThen(rail, null, () => {
-        const below = beforeTheGate(this.currentTile) ? null : landingBelow(this.currentTile, arena.share);
-        if (below) {
-          this.kit?.flow.chooseInsertion(below.id as RunInsertionId);
-        }
-        this.lookDown();
-      });
+      this.toTheRail(arena, over.rail === 'gate');
       return;
     }
     if (!over) {
       this.pointInRoom(this.tileUnder(pointer), byTouch);
     }
+  }
+
+  /** Up to the rail, or to the gate in it, and over the edge of it to look. */
+  private toTheRail(arena: ArenaView, gate: boolean): void {
+    const rail = isGateTile(this.currentTile) ? [this.currentTile] : gate ? ARENA_RIM.filter(beforeTheGate) : ARENA_RIM;
+    this.walkThen(rail, null, () => {
+      const below = beforeTheGate(this.currentTile) ? null : landingBelow(this.currentTile, arena.share);
+      if (below) {
+        this.kit?.flow.chooseInsertion(below.id as RunInsertionId);
+      }
+      this.lookDown();
+    });
   }
 
   /**
@@ -12792,7 +12801,7 @@ export class BaseScene extends Phaser.Scene {
       // Off in the explorer run and a map maker's TRY IT, where there is no
       // room service to ask: the board is read as any thing is.
       if (thing?.opens === 'friend' && friendRoomsOffered() && !this.visit) {
-        this.askAtTheFriendBoard(room);
+        this.askAtTheFriendBoard();
         return;
       }
       // Somebody standing at the rail is spoken to before the rail is looked
@@ -15865,39 +15874,102 @@ export class BaseScene extends Phaser.Scene {
 
   /**
    * THE RAID ARENA's sign-up board, faced (`base/rooms.ts`, `opens: 'friend'`):
-   * raiding with a friend. It was the marshal's question, asked after every
-   * word she said, and Oak's before that; a board asks only whoever walks up
-   * to it. YES first, as FireRed's box is: the key that faced the board is all
-   * that came before it, and YES only opens a screen.
+   * the room of starting blocks, there and then (`ui/FriendRoomPage.ts`). It
+   * asked "Going to raid with a friend?" first, of somebody who had walked up
+   * to the board for raiding with a friend and pressed.
    */
-  private askAtTheFriendBoard(room: BaseRoom): void {
+  private askAtTheFriendBoard(): void {
     this.player.stop();
     this.player.setFrame(getIdleFrame(this.facing));
-    const held = friendRoom()?.room;
-    const standing = { ...this.currentTile };
-    const signUp = (): void => this.openHub({ savedGame: this.savedGame, view: 'friend', from: room.id, at: standing });
-    this.askInBox(held ? heldRoomQuestion(held.code) : FRIEND_BOARD_QUESTION, (yes) => {
-      if (!yes || this.namePrompt) {
+    if (this.namePrompt) {
+      return;
+    }
+    if (raidName()) {
+      this.openFriendRoom();
+      return;
+    }
+    // A friend has only a name to find you by, so the board asks for one
+    // itself: its screen had four sentences saying where to go and be asked
+    // (Olly, 22 Dec 2026, of the words on every screen).
+    this.standStill();
+    this.namePrompt = openNameScreen(this, { where: 'friend', service: nameService(), takenName: givenUpPlayerName() }, (end) => {
+      this.nameScreenEnded();
+      if (typeof end === 'object') {
+        this.takeTheName(end.name);
+        this.openFriendRoom();
         return;
       }
-      if (raidName()) {
-        signUp();
-        return;
-      }
-      // A friend has only a name to find you by, so the board asks for one
-      // itself: its screen had four sentences saying where to go and be asked
-      // (Olly, 22 Dec 2026, of the words on every screen).
-      this.standStill();
-      this.namePrompt = openNameScreen(this, { where: 'friend', service: nameService(), takenName: givenUpPlayerName() }, (end) => {
-        this.nameScreenEnded();
-        if (typeof end === 'object') {
-          this.takeTheName(end.name);
-          signUp();
-          return;
-        }
-        this.showMoment();
-      });
+      this.showMoment();
     });
+  }
+
+  /** RAID WITH A FRIEND, on the hall's own floor, which stands still while it is up. */
+  private openFriendRoom(): void {
+    const [rooms, name] = [friendRoom(), raidName()];
+    if (this.leaving || this.favoursScreen || this.choosing || !rooms || !name) {
+      return;
+    }
+    this.placeSign?.takeDown();
+    this.showHint('');
+    audioManager.play('menuOpen');
+    const maps = [...new Set(offeredInsertions(this.savedGame.raidProgress).map(({ mapId }) => mapId))];
+    const askedFor = new Set<string>();
+    let going = false;
+    this.favoursScreen = openFriendRoom(
+      this,
+      {
+        rooms,
+        name,
+        maps: maps.map((mapId) => ({ mapId, name: worldMapName(mapId) })),
+        ready: () => this.readyForFriends(),
+        refuses: (mapId) => roomRefused(mapId, maps),
+        dressed: ({ look, pack, honours }) => lookTexture(this, look, pack, honours),
+        heel: (species, shiny) => heelTexture(this, species, shiny, askedFor),
+        go: () => {
+          going = true;
+        },
+      },
+      this.hereWithYou(),
+      () => {
+        this.favoursScreen = null;
+        // As FAVOURS does: a key held as it opened never came back up here.
+        this.input.keyboard?.resetKeys();
+        this.spentPresses.spendHeld(this.directionKeys());
+        this.backFromTheFriendRoom(going);
+      },
+    );
+  }
+
+  /**
+   * The room shut: straight up to the gate for whoever said LET'S GO, over the
+   * room's own map. The pit shows one map at a time, so a room on another is the
+   * hall opened again where they stand.
+   */
+  private backFromTheFriendRoom(going: boolean): void {
+    const { arena } = this;
+    const held = heldRoomMapId();
+    if (arena && held && held !== arena.mapId) {
+      this.leaving = true;
+      this.scene.start('base', { room: this.place.room?.id, at: going ? RUNNER_AT_THE_RAIL : { ...this.currentTile }, facing: going ? 'up' : this.facing } satisfies BaseSceneData);
+      return;
+    }
+    if (going && arena) {
+      this.toTheRail(arena, true);
+      return;
+    }
+    audioManager.play('menuClose');
+    this.showMoment();
+  }
+
+  /** How this player looks and who is with them, for the others in their room. */
+  private readyForFriends(): ReadyLook {
+    const { partner } = this;
+    return {
+      look: readLook(this.savedGame.raidProgress.look),
+      pack: this.wornPack(),
+      honours: this.wornHonours(),
+      partner: partner ? { species: partner.species, shiny: partner.pokemon.shiny } : null,
+    };
   }
 
   /**

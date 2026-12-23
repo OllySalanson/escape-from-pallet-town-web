@@ -2674,7 +2674,7 @@ function buildArenaHall(
         tiles: [telescope.tile],
         opens: 'telescope' as const,
       })),
-      // Raiding with a friend is asked here, by whoever walks up to it
+      // Raiding with a friend is here, for whoever walks up to it
       // (`BaseScene.askAtTheFriendBoard`), not glued onto the marshal's words.
       { name: ARENA_FRIEND_BOARD_NAME, note: 'Raid in a room together', tiles: [ARENA_FRIEND_BOARD], opens: 'friend' as const },
       ...(rail?.things ?? []),

@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ROOM_NOT_ANSWERING_LINE, friendChipLines, friendChipPing, type FriendChipFriend } from '../scenes/raidHud';
 import { getWorldMap } from '../worldMap';
-import { friendRoomView, friendStatusLine } from '../hub/friendRoomView';
 
 describe('the friend chip', () => {
   const ash: FriendChipFriend = { name: 'ASH', atLab: false, heading: 'NE', distance: 14, elsewhere: null };
@@ -74,58 +73,5 @@ describe('a friend’s ping on a map with insides', () => {
     const near = { x: standing.x + 2, y: standing.y + 3 };
     expect(chip(friendChipPing(areas, standing, near, 'SE'))).toEqual(['ASH PING SE 5']);
     expect(chip(friendChipPing(undefined, standing, near, 'SE'))).toEqual(['ASH PING SE 5']);
-  });
-});
-
-describe('the lab’s raid-with-a-friend screen', () => {
-  const base = { friendLine: '', maps: [{ mapId: 'floodplain-relay', name: 'Floodplain Relay' }], name: 'ME', busy: false, typed: '' };
-
-  it('offers a room on every map the save can drop into, and a code to type', () => {
-    const html = friendRoomView({ ...base, room: null });
-    expect(html).toContain('data-room-map="floodplain-relay"');
-    expect(html).toContain('data-room-form');
-    // The box takes a paste whole and the code is tidied out of it as it
-    // lands (`typedRoomCode`): a four-letter limit cut ' BHRK' to ' BHR'
-    // before anything could tidy it (break-it test, 23 Nov 2026).
-    expect(html).not.toContain('maxlength');
-  });
-
-  // The captain, 25 Nov 2026: no advice lines slapped on a screen. How a
-  // shared raid plays is learnt by playing one, not from a box of rules.
-  it('carries no box of rules about how a shared raid plays', () => {
-    const html = friendRoomView({ ...base, room: null });
-    expect(html).not.toContain('Together, apart');
-    expect(html).not.toContain('The loot goes to whoever steps on it first');
-  });
-
-  it('asks for a name before anything else', () => {
-    const html = friendRoomView({ ...base, room: null, name: null });
-    expect(html).not.toContain('data-room-map');
-    expect(html).toContain('THE BOLTHOLE');
-    // Walking in never asked (the phone hunt, 6 Dec 2026): the sign outside
-    // it does (`BaseScene.readKnockSign`), and so does the board this is read on.
-    expect(html).toContain('The sign outside THE BOLTHOLE asks for one');
-    expect(html).not.toContain('Walk into THE BOLTHOLE');
-  });
-
-  it('shows a held room’s code and the friend’s line, with no directions slapped under them', () => {
-    const html = friendRoomView({
-      ...base,
-      room: { code: 'BHRK', mapName: 'Floodplain Relay', hostName: 'ASH' },
-      friendLine: friendStatusLine([{ name: 'ASH', place: 'lab' }], 'Floodplain Relay'),
-    });
-    expect(html).toContain('BHRK');
-    expect(html).toContain('ASH’s room');
-    expect(html).toContain('ASH is getting ready.');
-    expect(html).not.toContain('RAID ARENA');
-    expect(html).not.toContain('data-room-prepare');
-    expect(html).toContain('data-room-leave');
-  });
-
-  it('says who else is in the room held', () => {
-    expect(friendStatusLine([], 'Route 1')).toBe('Nobody else is in yet.');
-    expect(friendStatusLine([{ name: 'ASH', place: 'map:route-1' }], 'Route 1')).toBe('ASH is already on Route 1.');
-    const three = ['ASH', 'BEA', 'CY'].map((name) => ({ name, place: 'lab' as const }));
-    expect(friendStatusLine(three, 'Route 1')).toBe('ASH is getting ready. BEA is getting ready. CY is getting ready. The room is full.');
   });
 });

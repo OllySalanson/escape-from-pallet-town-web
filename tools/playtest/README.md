@@ -1057,7 +1057,7 @@ tiles copied in here would not. Most keepers have no screen behind the mat: for
 to the tally on his wall, which is the whole ladder, for `bills-cottage` to his PC,
 which is the whole list, and for `oaks-lab` it stops on the mat with nothing said.
 `raid-arena` with `{ hallOnly: true }` stops on the hall's floor, and
-`openFriendRoom` walks to the WITH A FRIEND board by the rack and answers its question.
+`openFriendRoom` walks to the WITH A FRIEND board by the rack and opens the room of starting blocks from it.
 Anything said as the player arrives is read through, as a player reads it: the
 first time a save comes home, BLUE reads out the raid the pit has just played
 back, and until 2 Dec 2026 the walk stood under his words pressing arrows, so

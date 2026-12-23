@@ -13,14 +13,11 @@ import { CHIP_FONT_SIZE } from '../ui/screenType';
 import { CAPTION_BAND, FIGURE_BAND, atRow } from '../world/depths';
 import { TILE_SIZE } from '../worldMap';
 import { FOLLOWER_ART } from './generated/followerArt';
-import { publicAssetUrl } from '../publicAssetUrl';
+import { heelTexture } from './heelTexture';
 import {
   PARTNER_FEET_PIXEL_Y,
-  PARTNER_FRAME,
   arrivalPlace,
   directionBetween,
-  followerAssetPath,
-  followerTextureKey,
   partnerFrame,
   partnerPose,
   sameTile,
@@ -492,7 +489,7 @@ export class HarbourFigures {
     if (!figure.partner) {
       return;
     }
-    const texture = this.heelTexture(figure.partner, shiny);
+    const texture = heelTexture(this.scene, figure.partner, shiny, this.sheetsAsked);
     const heel =
       drawn.heel ??
       (drawn.heel = {
@@ -533,32 +530,6 @@ export class HarbourFigures {
       .setPosition(at.x * TILE_SIZE + PARTNER_SPRITE_X_OFFSET, at.y * TILE_SIZE + PARTNER_SPRITE_Y_OFFSET)
       // A hair behind its player, who is a hair behind this player's own figures.
       .setDepth(atRow(FIGURE_BAND, at.y) - OTHER_PLAYERS_BEHIND - HEEL_BEHIND);
-  }
-
-  /**
-   * The sheet a partner at somebody's heel walks in. A shiny one's colours are
-   * not loaded with the game (`world/raidFollower.ts`), so the first sight of
-   * one asks for its sheet and walks it in ordinary colours until it comes, as
-   * this player's own does when a sheet never arrives.
-   */
-  private heelTexture(species: FollowerSpeciesId, shiny: boolean): string {
-    const plain = followerTextureKey(species);
-    if (!shiny) {
-      return plain;
-    }
-    const key = followerTextureKey(species, true);
-    if (this.scene.textures.exists(key)) {
-      return key;
-    }
-    if (!this.sheetsAsked.has(key)) {
-      this.sheetsAsked.add(key);
-      this.scene.load.spritesheet(key, publicAssetUrl(followerAssetPath(species, true)), {
-        frameWidth: PARTNER_FRAME,
-        frameHeight: PARTNER_FRAME,
-      });
-      this.scene.load.start();
-    }
-    return plain;
   }
 
   private standUp(figure: PlateFigure): Drawn {
