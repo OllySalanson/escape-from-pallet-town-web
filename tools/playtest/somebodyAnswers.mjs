@@ -1,14 +1,16 @@
 // Whoever is there answers, and nobody who is not (`docs/screens/somebody-answers/`):
-// five things a player pressed or closed, each from a save that has got that far.
+// things a player pressed, closed or picked up, each from a save that has got that far.
 //
 //   node tools/playtest/somebodyAnswers.mjs <pixels test-mode build url> <out dir>
-//        [--window=1280x720 | --phone=portrait|small] [--only=cloud,thanks,rod,gym,joy] [--before]
+//        [--window=1280x720 | --phone=portrait|small] [--only=cloud,thanks,rod,gym,joy,job,bag] [--before]
 //
 // cloud   MISSION 10, and OK pressed at the DAY-CARE MAN through the cloud from both sides of him.
 // thanks  closed on a thank you, and CONTINUE: the DOCK WORKER's bell, and OAK's own parcel.
 // rod     water faced with no rod in the pack, theirs at home and then with none at all.
 // gym     every mission home, the gym picked through the telescope, and the edge.
 // joy     everybody fainted, JOY told NOT NOW, and the edge.
+// job     MISSION 6, OAK's board read in his lab, and the edge (`docs/screens/the-job-oak-gave/`).
+// bag     MISSION 11, and the FEED SACK walked onto with every square of the bag full.
 //
 // `--before` pictures a build from before it and checks nothing.
 import { mkdirSync } from 'node:fs';
@@ -20,7 +22,7 @@ import { DEVICES, emulateDevice } from './phone.mjs';
 const args = process.argv.slice(2);
 const [url, out] = args.filter((arg) => !arg.startsWith('--'));
 const option = (name) => args.find((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3);
-if (!url || !out) throw new Error('usage: somebodyAnswers.mjs <url> <out dir> [--window=1280x720 | --phone=portrait|small] [--only=cloud,thanks,rod,gym,joy] [--before]');
+if (!url || !out) throw new Error('usage: somebodyAnswers.mjs <url> <out dir> [--window=1280x720 | --phone=portrait|small] [--only=cloud,thanks,rod,gym,joy,job,bag] [--before]');
 const phone = option('phone') ? DEVICES[option('phone')] : undefined;
 if (option('phone') && !phone) throw new Error(`no phone called ${option('phone')}`);
 const [width, height] = phone ? [phone.width, phone.height] : (option('window') ?? '1280x720').split('x').map(Number);
@@ -51,8 +53,8 @@ try {
   };
   /** On a phone, pressed as its pad presses (`input/syntheticKeys.ts`): a real key takes the game out of touch play. */
   const key = (type, code) => {
-    const keyCode = { ArrowUp: 38, ArrowDown: 40, ArrowLeft: 37, ArrowRight: 39, Space: 32, Escape: 27 }[code];
-    return page.evaluate(`(() => { const event = new KeyboardEvent('${type}', { code: '${code}', key: '${code === 'Space' ? ' ' : code}', bubbles: true, cancelable: true });
+    const keyCode = { ArrowUp: 38, ArrowDown: 40, ArrowLeft: 37, ArrowRight: 39, Space: 32, Escape: 27, KeyB: 66 }[code];
+    return page.evaluate(`(() => { const event = new KeyboardEvent('${type}', { code: '${code}', key: '${code === 'Space' ? ' ' : code.replace('KeyB', 'b')}', bubbles: true, cancelable: true });
       Object.defineProperty(event, 'keyCode', { value: ${keyCode} }); (document.activeElement ?? document.body).dispatchEvent(event); return true; })()`);
   };
   const press = async (code) => {
@@ -251,6 +253,94 @@ try {
         check(`the water, their rod ${name}`, said === null && corner === words, said ?? corner);
         await clear();
       }
+    },
+    async job() {
+      await comeBackTo(saved(5, ({ raidProgress }) => {
+        raidProgress.firstWordsHeard = ['lab', 'replay', 'freeToExplore', 'oaksBoard'];
+      }));
+      await untilFree();
+      for (let guard = 0; guard < 60 && !(await page.evaluate(`${ready} && ${B}.place.room?.room.id === 'oaks-lab'`)); guard += 1) {
+        await walkTo(`(${B}.place.room ? [${B}.currentTile] : ${B}.doors.find((each) => each.id === 'oaks-lab').tiles)`, "OAK's door");
+        await wait(300);
+      }
+      await untilFree();
+      await walkTo({ x: 12, y: 2 }, "OAK's board");
+      await press('ArrowUp');
+      await press('Space');
+      await wait(900);
+      let given = '';
+      for (let guard = 0; guard < 12 && (await box()) !== null; guard += 1) {
+        const said = await box();
+        if (/THREE POSTS/.test(said)) {
+          given = said;
+          await shot('job-given');
+        }
+        await press('Space');
+        await wait(900);
+      }
+      console.log(`     at the board: ${JSON.stringify(given)}`);
+      await shot('job-on-the-board');
+      await press('Escape');
+      await wait(300);
+      await page.evaluate(`(() => { const b = ${B}; b.leaveRoom(b.place.room.room); return true; })()`);
+      await wait(1500);
+      await untilFree();
+      await intoTheHall();
+      await untilFree();
+      await walkTo(`${B}.arenaRim`, 'the rail');
+      await press('Space');
+      await until(`${B}.edge?.describeForTest().ready === true`, 'the edge');
+      await wait(600);
+      const goal = await page.evaluate(`${B}.edge.describeForTest().goal`);
+      await shot('job-at-the-edge');
+      check('the job OAK has just given is what the pit offers', goal?.name === 'THREE POSTS', goal);
+    },
+    async bag() {
+      await open({ 'escape-from-pallet-town.player.name': 'PIP' });
+      await deploy(page, url, { press, until, wait, click: async () => undefined, paused: true, raids: 12, missions: 10, level: 30, starter: 'Charmander' });
+      await until(sceneIs('world'), 'the raid');
+      const clear = async () => {
+        await wait(900);
+        for (let guard = 0; guard < 14 && (await box()) !== null; guard += 1) {
+          await press('Space');
+          await wait(200);
+        }
+      };
+      await clear();
+      // Every square full, as the player's was, and the raid taken up again a step from the sack.
+      const FULL = { 'poke-ball': 3, 'super-potion': 1, potion: 1, antidote: 1, 'oran-berry': 3, 'pecha-berry': 2 };
+      const start = await page.evaluate(`(() => { const w = ${W}, map = w.currentMap, sack = w.runSession.plan.loot.find((each) => each.itemId === 'feed-sack')?.position;
+        if (!sack) return null;
+        for (const [id, count] of Object.entries(w.bag.toJSON())) w.bag.remove(id, count);
+        for (const [id, count] of Object.entries(${JSON.stringify(FULL)})) w.bag.add(id, count);
+        const [dx, dy, facing, key] = [[0, 1, 'up', 'ArrowUp'], [0, -1, 'down', 'ArrowDown'], [-1, 0, 'right', 'ArrowRight'], [1, 0, 'left', 'ArrowLeft']].find(([x, y]) => !w.isBlocked({ x: sack.x + x, y: sack.y + y })) ?? [];
+        if (key === undefined) return null;
+        const { returnLocation, ...rest } = w.raidCarriage();
+        w.scene.start('world', { ...rest, returnLocation: { mapId: map.id, position: { x: sack.x + dx, y: sack.y + dy }, facing } });
+        return { sack, key }; })()`);
+      if (!start) throw new Error('no FEED SACK to walk onto');
+      await until(sceneIs('world'), 'the raid again');
+      await clear();
+      const held = () => page.evaluate(`${W}.bag.toJSON()`);
+      console.log(`     the bag: ${JSON.stringify(await held())}`);
+      await press('KeyB');
+      await wait(900);
+      await shot('bag-full');
+      await press('Escape');
+      await wait(600);
+      await press(start.key);
+      for (let guard = 0; guard < 40 && !/FEED SACK/.test((await box()) ?? ''); guard += 1) await wait(100);
+      await wait(1200);
+      const said = await box();
+      console.log(`     it says: ${JSON.stringify(said)}`);
+      await shot('bag-the-sack');
+      await clear();
+      await press('KeyB');
+      await wait(900);
+      await shot('bag-after');
+      const left = await held();
+      const kept = Object.entries(FULL).filter(([id]) => !id.endsWith('-berry')).every(([id, count]) => (left[id] ?? 0) === count);
+      check('the sack is in, the berries are down and the good things stay', left['feed-sack'] === 1 && kept, left);
     },
     async gym() {
       await comeBackTo(saved(MISSION_LADDER.length, ({ raidProgress }) => {
