@@ -49,6 +49,8 @@ const BEAT_MS = 62;
 /** The last of it: down, over everything, and gone; and he has turned round before it is. */
 const DIVES_MS = 720;
 const DIVE = 2.2;
+/** How far its head is from the middle of its picture: that stays where it is as it comes down, for there is no grass over it to lie on. */
+const HEAD_UP = 56;
 export const TURNS_MS = 330;
 const GUSTS_MS = 1300;
 const SWAYS = [CELLS.waits, CELLS.stirs, CELLS.sways, CELLS.stirs] as const;
@@ -120,9 +122,10 @@ export class LanceWaiting {
     const beat = this.still ? 0 : BEATS[Math.floor(this.ms / BEAT_MS) % BEATS.length];
     if (this.doing === 'turns') {
       const down = share(this.ms / DIVES_MS);
+      const size = between(LOW, DIVE, down ** 0.8);
       return {
         cell: this.still || this.ms >= TURNS_MS ? CELLS.faces : CELLS.flies,
-        wings: this.still || down >= 1 ? null : { cell: beat, x: Math.round(between(over.x, his.x - 20, down)), y: over.y - Math.round(14 * down), size: between(LOW, DIVE, down ** 0.8), dark: DARK * (1 - down ** 4) },
+        wings: this.still || down >= 1 ? null : { cell: beat, x: Math.round(between(over.x, (yours.x + his.x) / 2, down)), y: Math.round(over.y + (size - LOW) * HEAD_UP), size, dark: DARK * (1 - down ** 4) },
         gust: !this.still && this.ms < GUSTS_MS ? this.ms : null,
       };
     }
