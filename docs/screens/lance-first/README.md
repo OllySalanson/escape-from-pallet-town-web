@@ -4,9 +4,9 @@ The first time LANCE caught you he sent out an EKANS and a HORSEA, and they were
 
 | Before | After |
 | --- | --- |
-| ![CHARMANDER using EMBER on LANCE's EKANS](laptop-before.png) | ![LANCE's DRATINI used HYPER BEAM, and half of CHARMANDER's health going at once](laptop-beam.png) |
+| ![CHARMANDER using EMBER on LANCE's EKANS](laptop-before.png) | ![LANCE's DRATINI used HYPER BEAM, and CHARMANDER lit up white by it](laptop-beam.png) |
 
-What now? It is nearly down, and so are you. But a HYPER BEAM takes it out of whoever threw it:
+What now? Another of those would all but finish CHARMANDER. But a HYPER BEAM takes it out of whoever threw it:
 
 | The menu | The answer |
 | --- | --- |
