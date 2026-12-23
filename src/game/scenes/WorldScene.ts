@@ -653,7 +653,7 @@ import { timeToNearlyWin } from '../world/planetBell';
 import { PlanetCat, catSeat, lookingAt } from '../world/planetCat';
 import { EMPTY_BALL_SAYS, emptyBallSpots, isTheirMeowth } from '../world/planetEmptyBall';
 import { PlanetEmptyBallView, type PlanetEmptyBallOptions } from '../world/planetEmptyBallView';
-import type { PlanetFishing } from '../world/planetFishing';
+import { THEY_ARE_OFF_MS, fishingTiles, type PlanetFishing } from '../world/planetFishing';
 import { PLANET_FISHING_TEXTURE, PlanetFishingView } from '../world/planetFishingView';
 import { GRANNY_NAME, PLANET_GRANNY_TEXTURE } from '../world/planetGranny';
 import { PlanetGrannyView } from '../world/planetGrannyView';
@@ -5275,6 +5275,11 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       }
       return;
     }
+    if (this.missTheTackleBox()) {
+      // Watched to the end by whoever is watching, and read at once by whoever is not.
+      this.dialogBox.comeInAfter(THEY_ARE_OFF_MS, THEIRS_FIRST_MS);
+      return;
+    }
     const view = this.cameras?.main?.worldView;
     if (this.planetHasTheStage() || (view && this.planetFigures().some(({ x, y }) => view.contains(x, y)))) {
       this.dialogBox.comeInAfter(THEIRS_FIRST_MS);
@@ -6489,10 +6494,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     return hat?.mapId === this.currentMap.id ? hat : undefined;
   }
 
-  /** Ground of theirs that is walked round: the hole they dug, or the net they bounce on, whether they are in it or not, or the two of them being scarecrows, or a picnic. */
+  /** Ground of theirs that is walked round: the hole they dug, or the net they bounce on, whether they are in it or not, or the two of them being scarecrows, or a picnic, or the three of them sat fishing. */
   private theirGround(): readonly GridPosition[] {
-    const [hole, bounce, crows, hat] = [this.holeHere(), this.bounceHere(), this.crowsHere(), this.hatHere()];
-    return hole ? holeTiles(hole.position) : bounce ? bounceTiles(bounce.position) : crows ? crowTiles(crows.position) : hat ? rugTiles(hat.position) : [];
+    const [hole, bounce, crows, hat, fishing] = [this.holeHere(), this.bounceHere(), this.crowsHere(), this.hatHere(), this.fishingHere()];
+    return hole ? holeTiles(hole.position) : bounce ? bounceTiles(bounce.position) : crows ? crowTiles(crows.position) : hat ? rugTiles(hat.position) : fishing && this.planetFishing?.sitting ? fishingTiles(fishing) : [];
   }
 
   private theirsToWalkRound(tile: GridPosition): boolean {
@@ -6761,7 +6766,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   /** Where TEAM PLANET are fishing on this map, if this raid has them at it (`world/planetFishing.ts`). */
   private fishingHere(): PlanetFishing | undefined {
     const fishing = this.runSession?.plan?.planetFishing;
-    return fishing?.mapId === this.currentMap.id ? fishing : undefined;
+    // A raid saved before the box was put behind them has nowhere to put it, and nobody fishing.
+    return fishing?.mapId === this.currentMap.id && 'start' in fishing ? fishing : undefined;
   }
 
   /** The three of them at the water's edge, or the boots they were towed out of. */
@@ -6784,21 +6790,21 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     });
   }
 
-  /** They fish until somebody comes near enough to be seen, or has the box they thought was theirs. */
-  private tendPlanetFishing(deltaMs: number, session: ActiveRunSession, view: Phaser.Geom.Rectangle, quiet: boolean): void {
-    const fishing = this.fishingHere();
-    if (!this.planetFishing || !fishing) {
-      return;
+  /** The box has gone from behind them, and they are about to find out. */
+  private missTheTackleBox(): boolean {
+    const [session, fishing] = [this.runSession, this.fishingHere()];
+    if (!session || !fishing || !this.planetFishing?.waiting || !this.collectedLootIds.has(this.standoffThing()?.id ?? '')) {
+      return false;
     }
-    if (this.planetFishing.waiting && quiet) {
-      const thing = this.standoffThing();
-      const taken = thing !== undefined && this.collectedLootIds.has(thing.id);
-      if (taken || [fishing.cat, fishing.her].some((stand) => seesThePlayer(stand, this.currentTile, viewTiles(view, TILE_SIZE)))) {
-        session.planetSeen = true;
-        this.planetFishing.bite();
-      }
-    }
-    this.planetFishing.update(deltaMs, view, () => [...this.callKeepsClear(), ...offScreenSides(view)]);
+    session.planetSeen = true;
+    this.planetFishing.missTheBox(this.currentTile.x === fishing.start.x && this.currentTile.y === fishing.start.y);
+    return true;
+  }
+
+  /** They fish with their backs to everybody until the box is taken from behind them. */
+  private tendPlanetFishing(deltaMs: number, view: Phaser.Geom.Rectangle): void {
+    this.missTheTackleBox();
+    this.planetFishing?.update(deltaMs, view, () => [...this.callKeepsClear(), ...offScreenSides(view)]);
   }
 
   /** What they went up with is let go of, and back where it was: caught, by anybody stood there. */
@@ -6955,7 +6961,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.tendPlanetPass(deltaMs, session, view, quiet);
     this.tendStandoff(deltaMs, session, view, quiet);
     this.tendPlanetHole(deltaMs, session, view, quiet);
-    this.tendPlanetFishing(deltaMs, session, view, quiet);
+    this.tendPlanetFishing(deltaMs, view);
     this.tendPlanetScarecrows(deltaMs, session, view, quiet);
     this.tendPlanetBounce(deltaMs, session, view, quiet);
     this.tendPlanetHat(deltaMs, session, quiet);
@@ -11919,6 +11925,14 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     );
     const trainer = this.trainerStoodOn(targetTile);
     if (this.theirsToWalkRound(targetTile)) {
+      if (this.planetFishing) {
+        // A tap on the shoulder, and they need no words for it. The box is left where it is.
+        if (this.runSession) {
+          this.runSession.planetSeen = true;
+        }
+        this.planetFishing.startle();
+        return;
+      }
       this.dialogBox.showMessages([...(this.planetBounce?.says ?? this.planetHat?.says ?? (this.crowsHere() ? CROWS_SAY : this.runSession?.planetSeen ? HOLE_AFTER : HOLE_SAYS))]);
       return;
     }

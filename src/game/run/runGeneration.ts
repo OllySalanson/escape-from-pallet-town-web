@@ -1207,20 +1207,21 @@ export function generateRunPlan(
     compassWalkOver(insertionMap.collision, insertionMap.width, insertion.position, laidGuided!.position, compassCosts(insertionMap, shimmer?.position), playerLinks(insertionMap)) ?? [],
     standoffGround(insertionMap, isReachable.steps, trainers, loot[insertion.mapId] ?? []),
   ];
+  const stepsTo = ({ x, y }: GridPosition): number => isReachable.steps[y]?.[x] ?? -1;
   const standoffAt = standoff && (standoff.tug ? tugSeat(...theirGround()) : standoffSeat(...theirGround(), standoff.disguise !== undefined || standoff.net === true));
   // Or down a hole of their own beside it (`world/planetHole.ts`), on the same ground.
   const holeAt = outOnTheMap === PLANET_HOLE_ERRAND ? holeSeat(...theirGround()) : undefined;
   // Or on a trampoline of their own beside it (`world/planetBounce.ts`).
   const bounceAt = outOnTheMap === PLANET_BOUNCE_ERRAND ? bounceSeat(...theirGround()) : undefined;
-  // Or gone fishing at the nearest water worth the name (`world/planetFishing.ts`).
-  const fishingAt = outOnTheMap === PLANET_FISHING_ERRAND ? fishingSeat(laidGuided!.position, theirGround()[1], (tile) => isFishingWater(insertionMap, tile)) : undefined;
+  // Or gone fishing at the nearest water worth the name, with it open behind them (`world/planetFishing.ts`).
+  const fishingAt = outOnTheMap === PLANET_FISHING_ERRAND ? fishingSeat(laidGuided!.position, theirGround()[1], (tile) => isFishingWater(insertionMap, tile), stepsTo) : undefined;
   // Or stood beside it with their arms out (`world/planetScarecrows.ts`).
   const crowsAt = outOnTheMap === PLANET_SCARECROWS_ERRAND ? scarecrowSeat(...theirGround()) : undefined;
   // Or none of them but MEOWTH, under the thing itself, at the picnic nearest to where it was laid (`world/planetHat.ts`).
-  const hatAt = outOnTheMap === PLANET_HAT_ERRAND ? hatSeat(laidGuided!.position, theirGround()[1], ({ x, y }) => isReachable.steps[y]?.[x] ?? -1) : undefined;
+  const hatAt = outOnTheMap === PLANET_HAT_ERRAND ? hatSeat(laidGuided!.position, theirGround()[1], stepsTo) : undefined;
   // Or nobody of theirs at all, and it is what is holding a house up (`world/hermitHut.ts`).
   const hutAt = outOnTheMap === HERMIT_HUT_ERRAND ? hutSeat(insertionMap, laidGuided!.position, theirGround()[1]) : undefined;
-  const hadFrom = (hatAt ?? hutAt)?.start;
+  const hadFrom = (hatAt ?? hutAt ?? fishingAt)?.start;
   if (hadFrom) {
     loot[insertion.mapId] = (loot[insertion.mapId] ?? []).map((piece) => (piece === laidGuided ? { ...piece, position: hadFrom } : piece));
   }
