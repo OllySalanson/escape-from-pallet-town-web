@@ -1,10 +1,10 @@
 // The library's end bookcase, which sticks: the bottled chart shown to MARLOW, and what happens to his secret door.
-// `WHO=charmander` is who is at the player's heel, `SKIPS=1` presses on while it is going, and `SOON=1` reads his last
-// line away before he has touched it.
+// `WHO=charmander` is who is at the player's heel (a starter or what one becomes: anybody else is nobody), and `SKIPS=1`
+// presses on while it is going.
 import { SAVE_KEY, WHOLE_HARBOUR } from '../../deploy.mjs';
 
 const { WHO = 'charmander' } = process.env;
-const [SKIPS, SOON] = [process.env.SKIPS, process.env.SOON].map((each) => each === '1');
+const SKIPS = process.env.SKIPS === '1';
 
 export default async ({ page, GAME, press, until, wait, sceneIs, film }) => {
   const base = (expression) => page.evaluate(`(() => { const b = ${GAME}.scene.getScene('base'); return ${expression}; })()`);
@@ -39,7 +39,7 @@ export default async ({ page, GAME, press, until, wait, sceneIs, film }) => {
   for (let i = 0; i < 40 && !(await base('b.dialogBox.isCurrentMessageComplete')); i += 1) await wait(200);
   await wait(300);
   await film(300);
-  await film(SOON ? 500 : 3000, { 0: 'Space' });
+  await film(3000, { 0: 'Space' });
   await film(SKIPS ? 700 : 2400, { 0: 'Space' });
   await film(2600, SKIPS ? { 0: 'Space' } : {});
 };
