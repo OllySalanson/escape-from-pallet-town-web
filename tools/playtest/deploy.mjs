@@ -397,24 +397,25 @@ export async function jumpIn(page, { insertion, press, until, wait, saysNo = fal
   await until(`!${GAME}.scene.getScene('world').arrival`, 'the landing');
 }
 
+/** RAID WITH A FRIEND is up. */
+export const FRIEND_ROOM_UP = `document.querySelector('.friend-room .friend-block') !== null`;
+/** The code on the fronts of the blocks, once a room is held and this player is on one of them; else null. */
+export const FRIEND_ROOM_CODE = `(() => { const code = [...document.querySelectorAll('.friend-room .friend-block > b')].map((b) => b.textContent.trim()).join('');
+  return document.querySelector('.friend-room .friend-name.is-you') && code.length === 4 ? code : null; })()`;
+
 /**
  * From THE RAID ARENA's hall, on to the friend's room: the player walks up to
- * the WITH A FRIEND board by the rack and faces it, and it asks whether there
- * is a friend coming (`BaseScene.askAtTheFriendBoard`). The marshal asked it
- * after everything she said until the keepers took to one greeting each (the
- * harbour audit, 27 Nov 2026), and Oak before her. The board is stood in front
- * of from whichever side of it is open and nearest - since the hall's
- * redraw the row below it is wall, and it is read from the carpet above or
- * beside it - and the cursor is moved to YES, by where the box says it is,
- * before SPACE.
+ * the WITH A FRIEND board by the rack and faces it, and SPACE opens the room of
+ * starting blocks over the hall (`BaseScene.askAtTheFriendBoard`,
+ * `ui/FriendRoomPage.ts`). The board is stood in front of from whichever side
+ * of it is open and nearest - since the hall's redraw the row below it is wall,
+ * and it is read from the carpet above or beside it.
  */
 export async function openFriendRoom(page, { press, settle = sleep, settleMs = 180 }) {
   const base = `${GAME}.scene.getScene('base')`;
-  for (let guard = 0; guard < 80 && !(await page.evaluate(sceneIs('hub'))); guard += 1) {
+  for (let guard = 0; guard < 80 && !(await page.evaluate(FRIEND_ROOM_UP)); guard += 1) {
     const state = await page.evaluate(
       `(() => { const b = ${base}; if (!b || !b.sys.isActive() || !b.ready || b.leaving) return { wait: true };
-        const question = b.boxQuestion?.prompt.selected ?? null;
-        if (question !== null) return { question };
         if (b.dialogBox?.visible) return { talking: true };
         const board = b.place?.room?.things.find((thing) => thing.opens === 'friend')?.tiles[0];
         if (!board) throw new Error('openFriendRoom: not in the hall with the friend board');
@@ -437,12 +438,11 @@ export async function openFriendRoom(page, { press, settle = sleep, settleMs = 1
         return { key }; })()`,
     );
     if (state.unreachable) throw new Error('openFriendRoom: nothing walks to the friend board');
-    if (state.question !== undefined) await press(state.question === 0 ? 'Space' : 'ArrowUp');
-    else if (state.talking) await press('Escape');
+    if (state.talking) await press('Escape');
     else if (state.key) await press(state.key);
     await settle(settleMs);
   }
-  await page.waitFor(sceneIs('hub'), { what: "the friend's room" });
+  await page.waitFor(FRIEND_ROOM_UP, { what: "the friend's room" });
 }
 
 /** `--insertion=id [--offered] --beaten=bossId,.. --opened=gateId,.. --completed=contractId,.. --raids=N --hp=N --level=N --starter=name --team=species,.. --stash=itemId[:n],.. --pack=itemId[:n],.. --secure=itemId[:n],.. --errands=id,.. --owned=dexId,.. --hunt=pieceId,.. --heard=rumourId,..`, out of a driver's arguments. */

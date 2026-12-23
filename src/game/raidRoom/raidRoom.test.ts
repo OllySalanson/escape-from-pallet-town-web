@@ -433,6 +433,36 @@ describe('raiding with a friend', () => {
     expect(wire.sent.at(-1)?.place).toBe('map:route-1');
   });
 
+  it('sees a friend hop from block to block at the lab, dressed as they are and with whoever is with them', async () => {
+    const { room, wire } = await inRoom();
+    room.atLab({ look: null, pack: null, honours: [], partner: { species: 'gengar', shiny: true } });
+    // Alone, there is nobody to say it to.
+    room.hop(0);
+    expect(wire.signals).toEqual([]);
+    wire.present([[ME, 'lab'], [ASH, 'lab']]);
+    await settle();
+    room.tick(1_000, 16);
+    // Somebody new is told which block this player is on, without a hop.
+    expect(wire.signals.at(-1)).toEqual({ k: 'h', u: ME, b: 0, q: 1 });
+    room.hop(1);
+    expect(wire.signals.at(-1)).toEqual({ k: 'h', u: ME, b: 1 });
+    expect(wire.sent.at(-1)).toMatchObject({ place: 'lab', partner: 'gengar', partnerShiny: true });
+    wire.move({ from: ASH, place: 'lab', path: [{ x: 0, y: 0 }], facing: 'down', partner: 'pikachu' });
+    wire.signalFromFriend({ k: 'h', u: ASH, b: 2 });
+    room.tick(1_100, 16);
+    expect(room.ready().get(ASH)).toMatchObject({ name: 'ASH', partner: 'pikachu' });
+    expect([room.blocks.of(ASH), room.blocks.hops(ASH)]).toEqual([2, 1]);
+    // Nobody hops for anybody else, and an echo of your own is nothing.
+    wire.signalFromFriend({ k: 'h', u: ME, b: 3 });
+    expect(room.blocks.of(ME)).toBe(1);
+    // Gone, and so is their block.
+    wire.present([[ME, 'lab']]);
+    room.tick(1_200, 16);
+    expect(room.blocks.of(ASH)).toBeUndefined();
+    room.leave();
+    expect(room.blocks.of(ME)).toBeUndefined();
+  });
+
   it('tells the friend who walks at its heel, at once when that changes, and nobody at the lab', async () => {
     const { room, wire } = await inRoom();
     room.carry({ species: 'pidgeotto', shiny: false });
@@ -575,6 +605,23 @@ describe('raiding with a friend', () => {
       still.room.raidDone();
       await settle();
       expect(still.room.room?.code).toBe('XZWV');
+    });
+
+    it('stands on the same starting block in the next room, and says so to whoever comes after', async () => {
+      const { room, wire } = await down();
+      room.hop(2);
+      room.raidDone();
+      wire.signalFromFriend({ k: 'n', u: ASH, c: 'XZWV' });
+      await settle();
+      expect(room.room?.code).toBe('XZWV');
+      expect(room.blocks.of(ME)).toBe(2);
+      // Nobody else's is guessed at: ASH says where ASH is.
+      expect(room.blocks.of(ASH)).toBeUndefined();
+      wire.signals.length = 0;
+      wire.present([[ME, 'lab'], [ASH, 'lab']]);
+      await settle();
+      room.tick(9_000, 16);
+      expect(wire.signals).toContainEqual({ k: 'h', u: ME, b: 2, q: 1 });
     });
 
     it('home in the same breath as the friend, they choose the same one of the two rooms made', async () => {

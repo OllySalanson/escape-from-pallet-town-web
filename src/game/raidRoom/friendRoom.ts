@@ -15,6 +15,7 @@ import { mapPlace, type RaidPlace } from './raidProtocol';
 import { LootLedger, encodeTook, gameLootId, readTook, roomLootKey } from './roomLoot';
 import { ROOM_PHRASES, TalkBoard, encodeTalk, readTalk } from './roomTalk';
 import { encodeWon, readWon } from './roomBosses';
+import { BlockBoard, encodeHop, readHop } from './blockHops';
 import { ALONE_FOR_MS, GO_AGAIN_EVERY_MS, GO_AGAIN_TRIES, SAID_FOR_MS, encodeNextRoom, goesWithTheirs, readNextRoom, type NextRoomSignal } from './nextRoom';
 import { liveRaidWire, localRaidWire } from './raidWire';
 import {
@@ -94,6 +95,14 @@ export interface FriendNews {
 export interface RoomPartner {
   readonly species: FollowerSpeciesId;
   readonly shiny: boolean;
+}
+
+/** What a player has on and who is with them while they get ready, for the room to see them in. */
+export interface ReadyLook {
+  readonly look: DressedLook | null;
+  readonly pack: PackItemId | null;
+  readonly honours: readonly HonourId[];
+  readonly partner: RoomPartner | null;
 }
 
 /** Another player in the room as the raid sees them: their name and where they are. */
@@ -196,6 +205,9 @@ export class FriendRoom {
   private readonly wins = new Map<string, string>();
   /** The bosses this player beat in this room's raid, said to everybody who arrives. */
   private readonly myWins = new Set<string>();
+
+  /** Who is on which of the starting blocks while the room gets ready (`blockHops.ts`). */
+  public readonly blocks = new BlockBoard();
 
   private readonly service: RaidRoomService;
   private readonly wireFor: (code: string) => HarbourWire<RaidPlace>;
@@ -412,6 +424,7 @@ export class FriendRoom {
   /** From this room to the next, with the name kept and the old channel left once what was said on it is through. */
   private moveTo(room: HeldRoom): void {
     const { link, name, goingWith } = this;
+    const block = this.held && this.blocks.of(this.held.me);
     this.link = null;
     setTimeout(() => link?.leave(), SAID_FOR_MS);
     this.leave(true);
@@ -419,6 +432,10 @@ export class FriendRoom {
     this.name = name;
     this.together = true;
     this.goingWith = goingWith;
+    if (typeof block === 'number') {
+      // On the block they were on, and whoever comes after them is told so.
+      this.blocks.put({ from: room.me, block, still: true });
+    }
   }
 
   /**
@@ -445,6 +462,7 @@ export class FriendRoom {
     this.aims.clear();
     this.wins.clear();
     this.myWins.clear();
+    this.blocks.clear();
     this.name = null;
     this.together = false;
     this.raided = false;
@@ -527,10 +545,39 @@ export class FriendRoom {
     return this.myAim && aimToFollow(this.myAim.hold, this.friendAims());
   }
 
-  /** The player is getting ready at base, where nobody walks at their heel. */
-  public atLab(): void {
-    this.partner = null;
+  /**
+   * The player is getting ready at base, as they are there. A screen that does
+   * not know how they are leaves them as they were seen; but whoever was at
+   * their heel on a raid did not come home with them until somebody says so.
+   */
+  public atLab(as?: ReadyLook): void {
+    if (as) {
+      ({ look: this.look, pack: this.pack, honours: this.honours, partner: this.partner } = as);
+    } else if (this.place !== 'lab') {
+      this.partner = null;
+    }
     this.stand('lab', { x: 0, y: 0 }, 'down');
+  }
+
+  /** What the player has on and who is with them now: the room sees it at once when it changes. */
+  public looks(as: ReadyLook): void {
+    ({ look: this.look, pack: this.pack, honours: this.honours } = as);
+    this.carry(as.partner);
+    this.link?.wear(this.look, this.pack, this.honours);
+  }
+
+  /** This player hops on to a starting block, or says which one they are `still` on. Everybody in the room sees it. */
+  public hop(block: number, still = false): void {
+    if (this.held) {
+      const hop = { from: this.held.me, block, still };
+      this.blocks.put(hop);
+      this.link?.signal(encodeHop(hop));
+    }
+  }
+
+  /** Everybody else getting ready, as they are dressed, by id. */
+  public ready(): ReadonlyMap<string, NamedFigure<RaidPlace>> {
+    return new Map((this.link?.figuresIn('lab') ?? []).map((figure) => [figure.id, figure]));
   }
 
   /**
@@ -964,6 +1011,10 @@ export class FriendRoom {
         if (won && won.from !== this.held?.me && !this.wins.has(won.bossId)) {
           this.wins.set(won.bossId, won.from);
         }
+        const hop = readHop(payload);
+        if (hop && hop.from !== this.held?.me) {
+          this.blocks.hear(hop, Date.now());
+        }
         const aim = readAim(payload);
         if (aim && aim.from !== this.held?.me) {
           this.aims.set(aim.from, { landing: aim.landing, hold: aim.hold });
@@ -1034,6 +1085,11 @@ export class FriendRoom {
         }
         this.looking = false;
         this.tellAgain();
+        // And somebody new is told which block this player is on.
+        const block = this.blocks.of(this.held!.me);
+        if (block !== undefined) {
+          this.hop(block, true);
+        }
       }
     }
     for (const id of this.known.keys()) {
@@ -1084,6 +1140,7 @@ export class FriendRoom {
     this.gone.add(id);
     this.hunters.forget(id);
     this.talk.forget(id);
+    this.blocks.forget(id);
     this.goings.went(id, how, nowMs);
     if (how === 'asleep') {
       this.asleep.set(id, name);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { shareLine } from '../ui/dialogBoxes';
-import { FRIEND_BOARD_QUESTION, heldRoomQuestion, KEEPER_GREETINGS, OAK_POKEDEX_QUESTION } from './keeperGreetings';
+import { KEEPER_GREETINGS, OAK_POKEDEX_QUESTION } from './keeperGreetings';
 
 /**
  * The harbour's dialogue box, as words: two rows of about 38 characters,
@@ -39,7 +39,7 @@ describe("every keeper's greeting", () => {
 });
 
 describe('the questions that follow a greeting', () => {
-  it.each([OAK_POKEDEX_QUESTION, FRIEND_BOARD_QUESTION, heldRoomQuestion('BRKT')])('fits the box: %s', (question) => {
+  it.each([OAK_POKEDEX_QUESTION])('fits the box: %s', (question) => {
     expect(wrap(question).length).toBeLessThanOrEqual(2);
     expect(question).not.toMatch(EXPLAINS);
   });

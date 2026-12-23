@@ -2,14 +2,15 @@
 // two friends on their first night, 23 Dec 2026: "Again?" "What's the code?" "It's a new one.").
 //
 //   node tools/playtest/goAgain.mjs <pixels test-mode build url> <out dir>
-//        [--jo=portrait|small|..] [--sam=portrait|small|..] [--ends=home|lost] [--before]
+//        [--jo=portrait|small|..] [--sam=portrait|small|..] [--ends=home|lost] [--board] [--before]
 //
 // They raid together, JO's raid ends (`--ends`, home by default) and then SAM's.
 // Each presses through what their own raid came to and walks to the pit. It
 // fails unless both are in one new room there, with nothing typed, and going
-// over the edge again they come down side by side.
+// over the edge again they come down side by side. With `--board` JO waits on the
+// starting blocks, and the new room's code comes in on them.
 import { mkdirSync } from 'node:fs';
-import { GAME, sceneIs } from './deploy.mjs';
+import { FRIEND_ROOM_CODE, GAME, openFriendRoom, sceneIs } from './deploy.mjs';
 import { launchBrowser, sleep } from './browser.mjs';
 import { LAPTOP, SEEN, W, over, samAndJoAtTheRim } from './samAndJo.mjs';
 
@@ -20,6 +21,7 @@ const option = (name, otherwise) => args.find((arg) => arg.startsWith(`--${name}
 const samsPhone = option('sam', null);
 const ends = option('ends', 'home');
 const before = args.includes('--before');
+const board = args.includes('--board');
 mkdirSync(out, { recursive: true });
 
 let faults = 0;
@@ -112,8 +114,21 @@ try {
   check(said === 'JO IS HOME', `SAM is still down there, and sees that JO is home (${said})`);
   await picture('1-jo-is-home', [sam]);
 
+  if (board) {
+    await jo.front();
+    await openFriendRoom(jo.tab, { press: jo.press, settle: jo.wait });
+    check((await jo.until(FRIEND_ROOM_CODE, 'the code on the blocks')) === code, 'JO waits on the blocks, with the code they raided by on them');
+    await picture('1b-jo-waits', [jo]);
+  }
   await end(sam, 'home', way);
   await homeToTheHall(sam);
+  if (board) {
+    await on(4000);
+    const next = await jo.tab.evaluate(FRIEND_ROOM_CODE);
+    check(Boolean(next) && next !== code, `the new room's code has come in on JO's blocks (${next})`);
+    check((await jo.tab.evaluate(`document.querySelectorAll('.friend-room .friend-name').length`)) === 2, 'and both of them are on one');
+    await picture('1c-the-next-room', [jo]);
+  }
   for (const who of [sam, jo]) {
     if (!(await who.tab.evaluate(`${sceneIs('base')} && Boolean(${EDGE})`))) await toTheRim(who);
   }
