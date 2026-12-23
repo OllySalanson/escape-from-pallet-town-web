@@ -57,7 +57,7 @@ import { hardHunterForRaid, isFirstMeeting, rivalForRaid } from '../world/hunter
 import { isNightRaid } from '../world/nightRaids';
 import { type WindowLight } from '../base/homeClock';
 import type { GridPosition } from '../movement/gridMovement';
-import { type WorldMapId, worldMapIds, worldMapName } from '../worldMap';
+import { type WorldMapId, worldMapName } from '../worldMap';
 import { MINIMAP_PALETTE, type Minimap } from '../world/minimap';
 import { fitMapPictures, mapPictureFrame, pictureRowAttributes } from '../ui/mapPicture';
 import { wallMapContext, wallMapOrder, wallMapEntries, wallMapNote, wallMapPicture, type WallMapEntry } from '../base/wallMap';
@@ -90,9 +90,7 @@ import { isEarlyRaid, isFirstRaid } from '../hub/firstRaid';
 import { isPidgeyRaid, isTheFrightRaid } from '../hub/pidgeyMission';
 import { hasRaidStake } from '../world/raidStake';
 import { isDawn } from '../base/homeClock';
-import { friendRoom, friendRoomsOffered, raidName } from '../raidRoom/friendRoom';
-import { typedRoomCode } from '../raidRoom/roomCode';
-import { friendRoomView, friendStatusLine, type RoomMapChoice } from '../hub/friendRoomView';
+import { friendRoom, friendRoomsOffered } from '../raidRoom/friendRoom';
 
 
 export interface HubSceneData {
@@ -140,16 +138,14 @@ export interface HubSceneData {
 export type ArenaPanel = 'bench' | 'rack' | 'locker' | 'rim';
 
 /** Every base screen, and the hall's rim. */
-type HubView = Extract<ArenaPanel, 'rim'> | 'reselect' | 'wallmap' | 'friend';
+type HubView = Extract<ArenaPanel, 'rim'> | 'reselect' | 'wallmap';
 
 /**
- * The screens that stand on the wood floor (`wood-floor` in `style.css`,
+ * The screen that stands on the wood floor (`wood-floor` in `style.css`,
  * `docs/screens/wood-floor/`): the swap of a last Pokémon, three white cards on
- * black, and RAID WITH A FRIEND, a white sheet of maps - or of one line asking
- * for a name - on black. Oak's screens and his map are not: they are drawn as
- * his own.
+ * black. Oak's screens and his map are not: they are drawn as his own.
  */
-const WOOD_FLOOR_VIEWS: readonly HubView[] = ['reselect', 'friend'];
+const WOOD_FLOOR_VIEWS: readonly HubView[] = ['reselect'];
 
 export { RIM_REFUSED_TITLE };
 
@@ -235,10 +231,6 @@ export class HubScene extends Phaser.Scene {
   /** Whether the browser is being asked if another window's raid is still there. */
   private askingElsewhere = false;
   private deploying = false;
-  /** Whether the raid room's database is being asked something (`raidRoom/`). */
-  private roomBusy = false;
-  /** What is typed in the room code field. */
-  private roomTyped = '';
   private status = '';
   /** The one pending removal of the status line; see `setStatus()`. */
   private statusTimer: Phaser.Time.TimerEvent | undefined;
@@ -355,7 +347,7 @@ export class HubScene extends Phaser.Scene {
         loop: true,
         callback: () => {
           const now = this.time.now;
-          this.tickRoom(now, now - last);
+          friendRoom()?.tick(now, now - last);
           last = now;
         },
       });
@@ -957,7 +949,6 @@ export class HubScene extends Phaser.Scene {
   private get heading(): string {
     if (this.view === 'reselect') return 'Swap your partner';
     if (this.view === 'wallmap') return this.wallMapInspect ? worldMapName(this.wallMapInspect) : 'The wall map';
-    if (this.view === 'friend') return 'Raid with a friend';
     return '';
   }
 
@@ -978,8 +969,6 @@ export class HubScene extends Phaser.Scene {
     // the line said ARROWS alone, and ArrowDown on a new save moved nothing
     // (the harbour critic tour, 26 Nov 2026).
     if (this.view === 'wallmap' && this.wallMapInspect) return 'ARROWS move · PG DN read on · ESC back';
-    // RAID WITH A FRIEND before a name is chosen has nothing to move to or choose (the cynic's row 15).
-    if (this.view === 'friend' && !this.friendScreenHasChoices()) return 'ESC back';
     return 'ARROWS move · ENTER choose · ESC back';
   }
 
@@ -1072,12 +1061,9 @@ export class HubScene extends Phaser.Scene {
         this.wallMapInspect = button.dataset.wallMap as WorldMapId;
       }),
     );
-    on('[data-room-map]', (button) => this.makeRoom(button.dataset.roomMap!));
-    on('[data-room-leave]', () => this.leaveRoom());
-    this.wireRoomForm(root);
     // The cursor starts on what the screen is for, never on the way out of it:
-    // a screen with nothing to choose yet (raiding with a friend before a name
-    // is chosen) starts with no cursor at all, and ESC or the X still close it.
+    // a screen with nothing to choose starts with no cursor at all, and ESC or
+    // the X still close it.
     this.overlay.refocus('.px-field', '[data-cursor-start]', '.px-body button:not([disabled])', 'button:not(.px-close, [data-close])');
   }
 
@@ -1096,7 +1082,6 @@ export class HubScene extends Phaser.Scene {
   private content(): string {
     if (this.view === 'reselect') return this.reselectView();
     if (this.view === 'wallmap') return this.wallMapView();
-    if (this.view === 'friend') return this.friendView();
     return '';
   }
 
@@ -1108,167 +1093,10 @@ export class HubScene extends Phaser.Scene {
   private get heldRoom(): {
     readonly code: string;
     readonly mapId: WorldMapId;
-    readonly hostName: string | null;
     readonly seed: number;
   } | null {
     const room = this.roomsOffered ? friendRoom()?.room : null;
-    return room ? { code: room.code, mapId: room.mapId as WorldMapId, hostName: room.hostName, seed: room.seed } : null;
-  }
-
-  /** The maps a room can be made on: every map this save can drop into, once each. */
-  private get roomMaps(): readonly RoomMapChoice[] {
-    const seen = new Set<string>();
-    return this.unlockedInsertions.flatMap(([, insertion]) => {
-      if (seen.has(insertion.mapId)) {
-        return [];
-      }
-      seen.add(insertion.mapId);
-      return [{ mapId: insertion.mapId, name: worldMapName(insertion.mapId) }];
-    });
-  }
-
-  /** Whether RAID WITH A FRIEND offers anything to choose: nothing before a name is chosen (`friendRoomView`). */
-  private friendScreenHasChoices(): boolean {
-    return Boolean(raidName());
-  }
-
-  private friendView(): string {
-    const room = this.heldRoom;
-    const mapName = room ? worldMapName(room.mapId) : '';
-    return friendRoomView({
-      room: room ? { code: room.code, mapName, hostName: room.hostName } : null,
-      friendLine: room ? friendStatusLine(friendRoom()?.friends() ?? [], mapName) : '',
-      maps: this.roomMaps,
-      name: raidName(),
-      busy: this.roomBusy,
-      typed: this.roomTyped,
-    });
-  }
-
-  /** Makes a room on this map and shows its code. */
-  private makeRoom(mapId: string): void {
-    const name = raidName();
-    const rooms = friendRoom();
-    if (this.roomBusy || !name || !rooms || !this.roomMaps.some((map) => map.mapId === mapId)) {
-      return;
-    }
-    this.askRoom(() => rooms.open(mapId, name), 'Your room is open.');
-  }
-
-  /** Joins the room with the code typed, if this save can drop into its map. */
-  private joinRoom(typed: string): void {
-    const name = raidName();
-    const rooms = friendRoom();
-    const code = typedRoomCode(typed);
-    this.roomTyped = code;
-    if (this.roomBusy || !name || !rooms) {
-      return;
-    }
-    if (code.length < 4) {
-      this.refuse('A room code is four letters.');
-      return;
-    }
-    this.askRoom(async () => {
-      const answer = await rooms.join(code, name);
-      if (!answer.ok) {
-        return answer;
-      }
-      // The friend's map has to be one this save can drop into: a room is a
-      // map to raid together, never a way past the door this save has not
-      // opened yet.
-      const mapId = answer.room.mapId;
-      if (!worldMapIds().includes(mapId as WorldMapId) || !this.insertionFor(mapId as WorldMapId)) {
-        rooms.leave();
-        return {
-          ok: false,
-          reason: worldMapIds().includes(mapId as WorldMapId)
-            ? `That room is on ${worldMapName(mapId as WorldMapId)}, which you cannot jump into yet.`
-            : 'That room is on a map this game does not have.',
-        } as const;
-      }
-      return answer;
-    }, 'You are in the room.');
-  }
-
-  private askRoom(ask: () => Promise<{ readonly ok: boolean; readonly reason?: string }>, done: string): void {
-    this.roomBusy = true;
-    this.render();
-    void ask().then((answer) => {
-      this.roomBusy = false;
-      if (!this.sys.isActive() || this.view !== 'friend') {
-        return;
-      }
-      if (answer.ok) {
-        this.roomTyped = '';
-        audioManager.play('confirm');
-        this.render();
-        this.setStatus(done);
-      } else {
-        this.render();
-        this.refuse(answer.reason ?? 'That did not work. Try again.');
-      }
-    });
-  }
-
-  private leaveRoom(): void {
-    friendRoom()?.leave();
-    this.render();
-    this.setStatus('You left the room.');
-  }
-
-  private wireRoomForm(root: HTMLElement): void {
-    const form = root.querySelector<HTMLFormElement>('[data-room-form]');
-    const field = form?.querySelector<HTMLInputElement>('.px-field');
-    if (!form || !field) {
-      return;
-    }
-    form.onsubmit = (event) => {
-      event.preventDefault();
-      this.joinRoom(field.value);
-    };
-    // Only the letters a code is made of, in capitals, as they are typed.
-    field.oninput = () => {
-      const tidy = typedRoomCode(field.value);
-      if (tidy !== field.value) {
-        field.value = tidy;
-      }
-      this.roomTyped = tidy;
-    };
-    // As the stash's fields: key up is what reaches a field, so the arrows
-    // step off it here and Escape backs out of the screen.
-    field.onkeyup = (event) => {
-      if (event.key === 'Escape') {
-        this.goBack();
-      } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-        this.overlay.moveCursor(event.key);
-      }
-    };
-  }
-
-  /**
-   * Says who is in the room without rebuilding the screen (a rebuild between
-   * a press and its release eats the click): only the friend's line changes.
-   */
-  private tickRoom(nowMs: number, deltaMs: number): void {
-    const rooms = this.roomsOffered ? friendRoom() : null;
-    if (!rooms) {
-      return;
-    }
-    rooms.tick(nowMs, deltaMs);
-    const room = this.heldRoom;
-    // Another room under the player's feet (`raidRoom/nextRoom.ts`): the code on the screen is not it.
-    const code = this.overlay?.root.querySelector<HTMLElement>('[data-room-code]');
-    if (code && !this.roomBusy && code.textContent?.trim() !== room?.code) {
-      this.render();
-      return;
-    }
-    const line = this.overlay?.root.querySelector<HTMLElement>('[data-room-friend]');
-    if (room && line) {
-      const said = friendStatusLine(rooms.friends(), worldMapName(room.mapId));
-      if (line.textContent !== said) {
-        line.textContent = said;
-      }
-    }
+    return room ? { code: room.code, mapId: room.mapId as WorldMapId, seed: room.seed } : null;
   }
 
   /** The unlocked insertion a contract is taken from, if the player can reach it yet. */

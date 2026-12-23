@@ -790,6 +790,12 @@ export const SOUND_EFFECTS = {
     // The same beep an octave up and held: every starting light ends on it.
     tones: [sq(1568, 0.3, 0.065), tri(392, 0.3, 0.04)],
   },
+  tapeBreaks: {
+    channel: 'world',
+    moment: "Whoever is first over a race's line takes the tape off its posts (`feel/finishTape.ts`)",
+    // It goes with a snap, and a ribbon flutters after it.
+    tones: [noise(4200, 0.03, 0.08), sweep(tri(440, 0.07, 0.055), 1175), noise(1800, 0.03, 0.022, 0.09), noise(1400, 0.03, 0.018, 0.14), noise(1100, 0.03, 0.014, 0.19)],
+  },
   raceWon: {
     channel: 'fanfare',
     moment: 'Over the line first in a race',

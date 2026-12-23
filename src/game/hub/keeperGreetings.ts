@@ -48,17 +48,3 @@ export function keeperGreeting(screen: BaseScreen): string {
  * (`hub/pokedex.ts`).
  */
 export const OAK_POKEDEX_QUESTION = 'Shall I take a look at it?';
-
-/**
- * What THE RAID ARENA's sign-up board asks, faced: raiding with a friend
- * (`raidRoom/friendRoom.ts`). It was the marshal's last question, glued on
- * after whatever she had said, and then Oak's before that (the harbour critic
- * tour, 26 Nov 2026); it is the board's now, so nobody is asked it who did
- * not walk up to it.
- */
-export const FRIEND_BOARD_QUESTION = 'Going to raid with a friend?';
-
-/** What the board asks while this browser holds a room: the code is pinned up on it. */
-export function heldRoomQuestion(code: string): string {
-  return `Your room ${code} is pinned up. Go and see to it?`;
-}

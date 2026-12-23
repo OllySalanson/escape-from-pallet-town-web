@@ -160,7 +160,7 @@ function classicPixels(textures: Phaser.Textures.TextureManager, worn: readonly 
 }
 
 /** Puts pixels on a canvas of `canvasWidth` by `height` and hands it to Phaser as a sprite sheet. */
-function addSheet(
+export function addSheet(
   textures: Phaser.Textures.TextureManager,
   key: string,
   pixels: Uint8ClampedArray,

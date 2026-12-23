@@ -12,6 +12,8 @@ import { deploy, GAME, sceneIs } from './deploy.mjs';
 import { DEVICES, emulateDevice } from './phone.mjs';
 
 export const FRAME_MS = 1000 / 60;
+/** How many tiles from where it is going a walk is still drawn a frame at a time. */
+const FAR_OFF = 12;
 export const KEY = { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight' };
 export const STEP = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 
@@ -19,16 +21,17 @@ export const STEP = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 export function planetArgs(usage) {
   const args = process.argv.slice(2);
   const option = (name) => args.find((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3);
+  const list = (name) => (option(name) ?? '').split(',').filter(Boolean);
   const [url, out = 'planet'] = args.filter((arg) => !arg.startsWith('--'));
   if (!url) {
     console.error(`usage: ${usage}`);
     process.exit(2);
   }
-  return { option, flag: (name) => args.includes(`--${name}`), raid: { url, out, logic: args.includes('--logic'), still: args.includes('--still'), seed: option('seed'), level: Number(option('level') ?? '5'), window: option('window'), phone: option('phone') } };
+  return { option, flag: (name) => args.includes(`--${name}`), raid: { url, out, logic: args.includes('--logic'), still: args.includes('--still'), seed: option('seed'), level: Number(option('level') ?? '5'), window: option('window'), phone: option('phone'), team: list('team'), resting: list('resting'), lead: option('lead') } };
 }
 
-/** @param {{url: string, out: string, mission: number, seed?: string|number, level?: number, window?: string, phone?: string, logic?: boolean, still?: boolean, owned?: number[]}} options `owned` are the Pokédex numbers the save has caught: with none, a raid's first-catch lesson comes before its way home; `logic` draws nothing in colour and takes no pictures; `still` is a player who asks for less motion */
-export async function planetRaid({ url, out, mission, seed, level = 5, window: size = '1280x720', phone: phoneName, logic = false, still = false, owned }) {
+/** @param {{url: string, out: string, mission: number, seed?: string|number, level?: number, window?: string, phone?: string, logic?: boolean, still?: boolean, owned?: number[], team?: string[], resting?: string[], lead?: string, supplies?: string[]}} options `team` and `lead` go on the raid and `resting` stay at home, as `deploy.mjs` has them, and `supplies` go in the bag (`great-ball:8`); `owned` are the Pokédex numbers the save has caught: with none, a raid's first-catch lesson comes before its way home; `logic` draws nothing in colour and takes no pictures; `still` is a player who asks for less motion */
+export async function planetRaid({ url, out, mission, seed, level = 5, window: size = '1280x720', phone: phoneName, logic = false, still = false, owned, team = [], resting = [], lead, supplies = [] }) {
   const phone = phoneName ? DEVICES[phoneName] : undefined;
   const [width, height] = phone ? [phone.width, phone.height] : size.split('x').map(Number);
   mkdirSync(out, { recursive: true });
@@ -74,7 +77,7 @@ export async function planetRaid({ url, out, mission, seed, level = 5, window: s
       });
     }
     await page.send('Page.navigate', { url: address.href });
-    await deploy(page, address.href, { press, click, until, wait, paused: true, missions: mission - 1, raids: mission - 1, level, ...(owned ? { owned } : {}) });
+    await deploy(page, address.href, { press, click, until, wait, paused: true, missions: mission - 1, raids: mission - 1, level, team, resting, stash: supplies, pack: supplies, ...(lead ? { lead } : {}), ...(owned ? { owned } : {}) });
     await until(`${sceneIs('world')} && !${GAME}.scene.getScene('world').arrival`, 'the raid');
     const goal = await world(`(() => { const at = b.guidedMissionWhere(); return at ? { x: at.x, y: at.y } : null; })()`);
     if (!goal) throw new Error('the raid is out for nothing');
@@ -155,7 +158,7 @@ export async function planetRaid({ url, out, mission, seed, level = 5, window: s
           shown = true;
           await shoot('fight-2-meowth');
         }
-        if (!beaten && now.outcome === 'victory' && /only MEOWTH/.test(now.text)) {
+        if (!beaten && now.outcome === 'victory' && /our (only|NEW) .*MEOWTH/i.test(now.text)) {
           beaten = true;
           await wait(900);
           await shoot('fight-3-beaten');
@@ -185,14 +188,27 @@ export async function planetRaid({ url, out, mission, seed, level = 5, window: s
     /** Walks there, reading and fighting whatever stops it, and calls `each` with every look on the way. Returns the last look. */
     const walkTo = async (to, { keepOff = [], near = 0, each = async () => {} } = {}) => {
       let now = await look(to, keepOff);
+      let [stoodAt, stoodFor] = ['', 0];
       for (let guard = 0; guard < 4000 && !(now.away <= near); guard += 1) {
+        // A key held through a screen opening over the raid (the map, at a shrine) is spent, and has to be let go of and pressed again.
+        const tile = now.at ? `${now.at.x},${now.at.y}` : '';
+        stoodFor = tile && tile === stoodAt ? stoodFor + 1 : 0;
+        stoodAt = tile;
+        if (stoodFor === 20) {
+          stoodFor = 0;
+          await hold(null);
+          await frames(2);
+        }
         if (now.fight) await fight(false, false);
         // Somebody else's scene may have the lane to itself for a moment.
         if (now.stuck && !now.scene) throw new Error(`there is no way to ${to.x},${to.y}`);
         if (now.box) await readOn();
         else await hold(now.fight ? null : (now.way ?? null));
-        await frames(3);
+        // A long way off there is nothing to look at yet, and drawing it is what a walk costs: the same time in one frame.
+        if (now.away > near + FAR_OFF) await page.evaluate(`${GAME}.stepFrames(1, ${FRAME_MS * 3})`);
+        else await frames(3);
         now = await look(to, keepOff);
+        if (guard % 400 === 399 && now.at) console.log(`still on the way: at ${now.at.x},${now.at.y}, ${Math.round(now.away)} tiles off, going ${now.way ?? 'nowhere'}${now.box ? ', reading' : ''}${now.scene ? ', watching' : ''}`);
         await each(now);
       }
       await hold(null);

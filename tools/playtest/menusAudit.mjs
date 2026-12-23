@@ -219,7 +219,7 @@ const SCREENS = {
   'bills-cottage-shop': open('openBillsShop()'),
   'day-care': open('openDayCare()'),
   trades: open('openTrader()'),
-  'friend-room': hub('friend'),
+  'friend-room': open('openFriendRoom()'),
   'your-things': open('openThings()'),
   // THE CHEST in THE BOLTHOLE: its things, and TEAM come to from it.
   chest: open('openThings(undefined, true)'),

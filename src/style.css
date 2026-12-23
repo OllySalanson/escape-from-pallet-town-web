@@ -151,6 +151,12 @@ body {
     transform: translateX(var(--u));
   }
 }
+/* RAID WITH A FRIEND: where the next letter goes. */
+@keyframes friend-next {
+  50% {
+    opacity: 0;
+  }
+}
 /* TEAM: the one the cursor is on, up and down as FireRed's party does it. */
 @keyframes team-bob {
   to {
@@ -3893,7 +3899,6 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
 :where(.pixel-ui) .loadout-layout > .px-window,
 :where(.pixel-ui) .loadout-side > .px-window,
 :where(.pixel-ui) .daycare-layout > .px-window,
-:where(.pixel-ui) .friend-layout > .px-window,
 :where(.pixel-ui) .secure-layout > .px-window {
   display: grid;
   /* Named, or the implicit column is as wide as the longest unbroken line. */
@@ -3917,7 +3922,6 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
 :where(.pixel-ui) .kit-layout > .loadout-side > .px-window,
 :where(.pixel-ui) .loadout-layout > .px-window,
 :where(.pixel-ui) .daycare-layout > .px-window,
-:where(.pixel-ui) .friend-layout > .px-window,
 :where(.pixel-ui) .secure-layout > .px-window {
   align-self: start;
   max-height: 100%;
@@ -3949,26 +3953,6 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
 :where(.pixel-ui) .daycare-layout {
   height: 100%;
   grid-template-rows: minmax(0, 1fr);
-}
-/* Raiding with a friend (`src/game/hub/friendRoomView.ts`): the maps to make
-   a room on take what room there is, and joining is one line under them. With
-   a room held it is the room and the bar that goes. */
-:where(.pixel-ui) .friend-layout {
-  height: 100%;
-  grid-template-rows: minmax(0, 1fr) auto auto;
-}
-:where(.pixel-ui) .friend-layout.is-held {
-  grid-template-rows: minmax(0, 1fr) auto;
-}
-/* The code is the one thing on the screen read aloud, so it is the title bar's
-   own inversion rather than a bigger size, which this face does not have. */
-:where(.pixel-ui) .friend-code {
-  background: var(--bar);
-  color: var(--bar-text);
-  letter-spacing: calc(var(--u) * 4);
-  text-align: center;
-  padding: calc(var(--u) * 2) 0;
-  margin: calc(var(--u) * 2) 0;
 }
 
 /* --- A deal asked again before it is struck ----------------------------- */
@@ -5521,12 +5505,6 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
 :where(.pixel-ui[data-room='narrow']) .box-bar,
 :where(.pixel-ui[data-room='tight']) .box-bar {
   position: static;
-}
-/* The join field is the whole of its window: nothing stands under it to rule off. */
-:where(.pixel-ui) .box-bar.friend-join {
-  margin-bottom: 0;
-  padding-bottom: 0;
-  box-shadow: none;
 }
 .pixel-ui .px-chip.gear-piece {
   display: inline-flex;
@@ -8099,10 +8077,10 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   color: var(--wash-red-ink);
 }
 /* A screen with no place behind it - the swap of a last Pokémon, the page of
-   play stats, a game that cannot be saved, RAID WITH A FRIEND - stood its
+   play stats, a game that cannot be saved - stood its
    boards on black. It stands them against a wall of darker boards: the sunk
    wood, ruled in the floor's line at a plank's height. */
-.pixel-ui.wood-floor .px-body:is(.starter-shell, .stats-layout, .stats-message-layout, .friend-layout) {
+.pixel-ui.wood-floor .px-body:is(.starter-shell, .stats-layout, .stats-message-layout) {
   background: repeating-linear-gradient(180deg, var(--paper-sunk) 0 calc(var(--u) * 15), var(--line) calc(var(--u) * 15) calc(var(--u) * 16));
 }
 /* The starter under the cursor is lit, and the one that is yours washed green: plates. */
@@ -8817,6 +8795,8 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
 }
 .pixel-ui .kit-room.is-touch .kit-press {
   justify-content: center;
+  /* There is no key before the word on a phone, so it is in the middle. */
+  padding: 0 calc(var(--u) * 6);
   min-width: calc(var(--u) * var(--tip));
   height: calc(var(--u) * var(--tip));
 }
@@ -10036,7 +10016,7 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   z-index: 901;
   margin-top: calc(var(--u) * -24);
 }
-.pixel-ui .kit-room .help-shade {
+.pixel-ui .kit-room .kit-shade {
   left: calc(var(--u) * (var(--x) - 8));
   top: calc(var(--u) * (var(--y) - 2));
   width: calc(var(--u) * 16);
@@ -10063,6 +10043,165 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
 .pixel-ui .kit-room .help-said > .kit-name {
   margin-left: calc(var(--u) * 3);
 }
+/* --- RAID WITH A FRIEND (`ui/friendBlocks.ts`, `ui/FriendRoomPage.ts`): four
+   starting blocks with a letter of the room's code on each, and whoever is in
+   the room stood on one under their own name (23 Dec 2026). -------- */
+.menu-overlay.pixel-ui.is-kit.friend-room {
+  background: rgb(16 12 18 / 66%);
+}
+.menu-overlay.pixel-ui.is-kit.friend-room:has(.kit-room.is-touch) {
+  overflow: hidden;
+  background: #100c12;
+}
+.pixel-ui .kit-room .friend-blocks {
+  display: contents;
+}
+.pixel-ui .kit-room .friend-block {
+  position: absolute;
+  left: calc(var(--u) * var(--x));
+  top: calc(var(--u) * var(--y));
+  width: calc(var(--u) * 40);
+  height: calc(var(--u) * 38);
+}
+.pixel-ui .kit-room .friend-block,
+.pixel-ui .kit-room .friend-block:is(:focus, :hover) {
+  background: none;
+  box-shadow: none;
+  outline: none;
+}
+/* To a finger a block is whoever is stood on it as well. */
+.pixel-ui .kit-room.is-touch .friend-block::before {
+  content: '';
+  position: absolute;
+  inset: calc(var(--u) * -20) calc(var(--u) * -2) 0;
+}
+.pixel-ui .kit-room .friend-block > canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  pointer-events: none;
+}
+/* A letter on the front, twice the size of a word: it is read out over a call. */
+.pixel-ui .kit-room .friend-block > b {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(var(--u) * 12);
+  height: calc(var(--u) * 24);
+  font-weight: inherit;
+  line-height: calc(var(--u) * 24);
+  text-align: center;
+  color: #262028;
+  pointer-events: none;
+}
+.pixel-ui .kit-room .friend-block > b > i {
+  display: block;
+  font-style: normal;
+  scale: 2;
+}
+/* The next to be typed on blinks, as the end of any line being typed does. */
+.pixel-ui .kit-room .friend-block.is-next > b::after {
+  content: '';
+  position: absolute;
+  left: calc(50% - var(--u) * 5);
+  bottom: calc(var(--u) * 4);
+  width: calc(var(--u) * 10);
+  height: calc(var(--u) * 2);
+  background: var(--kit-cream);
+  animation: friend-next 1s steps(1, end) infinite;
+}
+/* The line a phone types in is over the blocks and is never seen. */
+.pixel-ui .kit-room .friend-line {
+  position: absolute;
+  z-index: 2;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  outline: none;
+  appearance: none;
+  background: none;
+  color: transparent;
+  caret-color: transparent;
+  font-size: inherit;
+}
+.pixel-ui .kit-room .friend-line::selection {
+  background: none;
+  color: transparent;
+}
+.pixel-ui .kit-room .friend-name {
+  left: calc(var(--u) * var(--x));
+  top: calc(var(--u) * (var(--y) - 11));
+  padding: 0 calc(var(--u) * 3);
+  color: var(--kit-cream);
+  font-weight: inherit;
+  line-height: calc(var(--u) * 11);
+  white-space: nowrap;
+  background: var(--kit-ink);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+/* Your own, in gold. */
+.pixel-ui .kit-room .friend-name.is-you {
+  color: var(--kit-gold);
+}
+/* One row along the foot, whatever is on it. */
+.pixel-ui.friend-room .kit-room .kit-foot {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--u) * 6);
+}
+.pixel-ui.friend-room .kit-room .kit-presses {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 4);
+  padding-top: 0;
+}
+.pixel-ui.friend-room .kit-room .friend-said {
+  display: flex;
+  flex: none;
+  align-items: center;
+  min-height: calc(var(--u) * 20);
+  padding: calc(var(--u) * 2) calc(var(--u) * 8);
+}
+.pixel-ui.friend-room .kit-room .friend-said > .px-status-line {
+  color: #ffb0a0;
+}
+.pixel-ui.friend-room .kit-room.is-stacked .kit-presses {
+  flex: 1;
+}
+/* A phone's foot is as tall as a button, so what is said stands on top of it. */
+.pixel-ui.friend-room .kit-room.is-stacked .friend-said {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + var(--u) * 4);
+  left: 0;
+  justify-content: center;
+}
+.pixel-ui .kit-room .friend-turn {
+  width: calc(var(--u) * 11);
+  height: calc(var(--u) * 11);
+  background: linear-gradient(var(--kit-gold), var(--kit-gold)) center / calc(var(--u) * 5) calc(var(--u) * 5) no-repeat;
+  clip-path: polygon(70% 0, 70% 100%, 20% 50%);
+}
+.pixel-ui .kit-room .friend-turn.is-on {
+  clip-path: polygon(30% 0, 30% 100%, 80% 50%);
+}
+.pixel-ui .kit-room.is-touch .friend-turn {
+  width: calc(var(--u) * var(--tip));
+  height: calc(var(--u) * var(--tip));
+}
+@media (prefers-reduced-motion: reduce) {
+  .pixel-ui .kit-room .friend-block.is-next > b::after {
+    animation: none;
+  }
+}
+
 /* --- SETTINGS (`ui/settingsRoom.ts`, `ui/SettingsRoomPage.ts`): what there is to
    change stood round you as things - a radio, a telly, a house with its name
    over it - and the one you are on, with its switch, along the foot (Olly,

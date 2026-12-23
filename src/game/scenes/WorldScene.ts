@@ -14,6 +14,7 @@ import { LEAVE_TRY_PROMPT, currentTry, homeAfterRaid, tryClockLabel } from '../m
 import { BADGES, type Badge } from '../base/badgeCase';
 import { BADGE_COMES_MS, BADGE_WON } from '../feel/badgeWon';
 import { BadgeWon } from '../ui/BadgeWon';
+import { FinishTape } from '../ui/FinishTape';
 import { fallFacing } from '../base/arenaDive';
 import { JUMP_CLOUD_TEXTURE, cloudSheet } from '../base/cloudSheet';
 import { clockLine, closeCallLine, newWalk, noteWalked, outLine } from '../world/raidMemory';
@@ -485,6 +486,7 @@ import { FAR_AIR } from '../feel/farAir';
 import { FIRST_SIGHT } from '../feel/firstSight';
 import { FarAir } from '../ui/FarAir';
 import { WAY_OPENS } from '../feel/wayOpens';
+import { FINISH_TAPE, type Runner } from '../feel/finishTape';
 import { SNORLAX_SLEEPS } from '../feel/snorlaxSleeps';
 import { SnorlaxSleeps, type Bystander } from '../ui/SnorlaxSleeps';
 import { WaysOpening } from '../world/wayOpening';
@@ -647,6 +649,8 @@ import { HAND_OVER_ANSWERS, HANDS_IT_OVER, asksFirst, handOverQuestion, whatThey
 import { AceAtHeel } from '../world/aceAtHeel';
 import { timeToNearlyWin } from '../world/planetBell';
 import { PlanetCat, catSeat, lookingAt } from '../world/planetCat';
+import { EMPTY_BALL_SAYS, emptyBallSpots, isTheirMeowth } from '../world/planetEmptyBall';
+import { PlanetEmptyBallView, type PlanetEmptyBallOptions } from '../world/planetEmptyBallView';
 import type { PlanetFishing } from '../world/planetFishing';
 import { PLANET_FISHING_TEXTURE, PlanetFishingView } from '../world/planetFishingView';
 import { GRANNY_NAME, PLANET_GRANNY_TEXTURE } from '../world/planetGranny';
@@ -659,6 +663,8 @@ import { wantedPosterTexture } from '../base/wantedPostersView';
 import { HOLE_AFTER, HOLE_SAYS, holeTiles, type PlanetHole } from '../world/planetHole';
 import { HONESTY_BOX, HONESTY_NOTE, bounceTiles, type PlanetBounce } from '../world/planetBounce';
 import { PlanetBounceView } from '../world/planetBounceView';
+import { PLANET_HAT_TEXTURE, getsUp, rugTiles, type PlanetHat } from '../world/planetHat';
+import { PlanetHatView } from '../world/planetHatView';
 import { PLANET_HOLE_TEXTURE, PlanetHoleView } from '../world/planetHoleView';
 import { CROWS_SAY, CROWS_WIDE, crowTiles, type PlanetScarecrows } from '../world/planetScarecrows';
 import { PLANET_SCARECROWS_TEXTURE, PlanetScarecrowsView } from '../world/planetScarecrowsView';
@@ -868,6 +874,8 @@ const STANDS_SOUNDS: Readonly<Record<StandsCry, SoundEffectName | null>> = {
 const HUNTER_FIGURE_ID = 'rival-hunter';
 /** The racer's own figure once a race is agreed (`world/races.ts`). */
 const RACER_FIGURE_ID = 'race-racer';
+/** The feet of somebody on a tile, or part-way off it, in the map's pixels. */
+const feetOn = (x: number, y: number): Runner => ({ x: x * TILE_SIZE + TILE_SIZE / 2, y: y * TILE_SIZE + TILE_SIZE - 1 });
 /** The countdown's word: over the raid's chips, under nothing. */
 const RACE_WORD_DEPTH = 120;
 const RACE_WORD_TEXTURE = 'race-word';
@@ -1895,6 +1903,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   /** The best run on it, raced again as a see-through you (`world/raceGhost.ts`). */
   private raceGhost: RaceTrail | undefined;
   private raceGhostSprite: Phaser.GameObjects.Sprite | undefined;
+  /** The tape across the line, from the race being agreed until the raid is over (`ui/FinishTape.ts`). */
+  private finishTape: FinishTape | undefined;
   /**
    * The authored beat playing over the map: a watch catching the player, the
    * hunter running them down. Driven from `update()` by elapsed time - see
@@ -2106,6 +2116,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   /** BLUE's starter, running with him past 0:00 (`aceAtHeel.ts`). */
   private aceAtHeel: AceAtHeel | undefined;
   private planetLaunch: PlanetLaunchView | undefined;
+  /** Whether the MEOWTH they send out lives with the player now; where the two of them stand as they reach for it; and the ball with nothing in it (`world/planetEmptyBall.ts`). */
+  private theirMeowthIsOurs = false;
+  private emptyBallDue: readonly GridPosition[] | undefined;
+  private planetBall: PlanetEmptyBallView | undefined;
   private planetHole: PlanetHoleView | undefined;
   private planetFishing: PlanetFishingView | undefined;
   private planetGranny: PlanetGrannyView | undefined;
@@ -2117,6 +2131,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   private upInTheAir: string | undefined;
   private planetCrows: PlanetScarecrowsView | undefined;
   private planetBounce: PlanetBounceView | undefined;
+  private planetHat: PlanetHatView | undefined;
   private standoffWatch: { readonly shading: readonly Phaser.GameObjects.GameObject[]; readonly caption: number } | undefined;
   /** How long the player has stood without a step or a turn, and the tile and facing they have stood with (`countStandingStill`). */
   private stoodStillMs = 0;
@@ -2238,6 +2253,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.planetPass = undefined;
     this.planetPassAskedAt = undefined;
     this.planetLaunch = undefined;
+    this.emptyBallDue = undefined;
+    this.planetBall = undefined;
     this.planetHole = undefined;
     this.planetFishing = undefined;
     this.planetGranny = undefined;
@@ -2247,6 +2264,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.upInTheAir = undefined;
     this.planetCrows = undefined;
     this.planetBounce = undefined;
+    this.planetHat = undefined;
     this.planetCat = null;
     this.standoffWatch = undefined;
     this.reactions = null;
@@ -2276,6 +2294,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.raceBestMs = undefined;
     this.raceGhost = undefined;
     this.raceGhostSprite = undefined;
+    this.finishTape = undefined;
     this.raceRecordsSeen = undefined;
     this.raceMedalHeld = undefined;
     this.raceAsked = false;
@@ -2770,7 +2789,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    */
   private settleBossProgress(savedGame: RestoredGame | undefined): readonly WorldLine[] {
     const saveManager = new SaveManager();
-    const stored = (saveManager.load() ?? savedGame)?.raidProgress;
+    const saved = saveManager.load() ?? savedGame;
+    const stored = saved?.raidProgress;
+    // As the raid set out: one caught on it is not who they left at home.
+    this.theirMeowthIsOurs = saved?.stash?.listPokemon().some(({ pokemon }) => isTheirMeowth(pokemon)) === true;
     const deployedWith = this.runSession?.plan?.defeatedBosses ?? stored?.defeatedBosses ?? [];
     // The doors a field move already opened travel the same way: off the plan
     // in a raid, off the save outside one. Nothing opens one on this path -
@@ -2974,6 +2996,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.letThemHoldIt();
     this.raidCloudView?.update(deltaMs);
     this.drawRace();
+    this.tendFinishTape(deltaMs);
     this.animateExitRides();
     this.drawHunterPack();
     this.settleTheHat();
@@ -5225,7 +5248,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
 
   /** Whether they are doing or saying anything just now, and not only stood about in sight. */
   private planetIsUpToSomething(): boolean {
-    return this.planetPass !== undefined || this.planetLaunch?.playing === true || this.planetHole?.playing === true || this.planetTug?.playing === true || this.planetBounce?.playing === true || this.planetFishing?.playing === true || this.planetCrows?.playing === true || this.planet?.talking === true;
+    return this.planetPass !== undefined || this.planetLaunch?.playing === true || this.planetBall?.playing === true || this.planetHole?.playing === true || this.planetTug?.playing === true || this.planetBounce?.playing === true || this.planetHat?.playing === true || this.planetFishing?.playing === true || this.planetCrows?.playing === true || this.planet?.talking === true;
   }
 
   /**
@@ -5259,7 +5282,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   /** TEAM PLANET as they are drawn now, over what they took or running by with it: they are in no other list of who is about. */
   private planetFigures(): readonly (Phaser.GameObjects.Sprite | Phaser.GameObjects.Image)[] {
     const cat = this.planetCat && !this.planetCat.gone ? [this.planetCat.sprite] : [];
-    return [...(this.planet?.sprites ?? []), ...(this.planetPass?.view.sprites ?? []), ...(this.planetLaunch?.sprites ?? []), ...(this.planetHole?.sprites ?? []), ...(this.planetGranny?.sprites ?? []), ...(this.planetTug?.sprites ?? []), ...(this.planetNet?.sprites ?? []), ...(this.planetBounce?.sprites ?? []), ...(this.planetFishing?.sprites ?? []), ...(this.planetCrows?.sprites ?? []), ...cat];
+    return [...(this.planet?.sprites ?? []), ...(this.planetPass?.view.sprites ?? []), ...(this.planetLaunch?.sprites ?? []), ...(this.planetBall?.sprites ?? []), ...(this.planetHole?.sprites ?? []), ...(this.planetGranny?.sprites ?? []), ...(this.planetTug?.sprites ?? []), ...(this.planetNet?.sprites ?? []), ...(this.planetBounce?.sprites ?? []), ...(this.planetHat?.sprites ?? []), ...(this.planetFishing?.sprites ?? []), ...(this.planetCrows?.sprites ?? []), ...cat];
   }
 
   /**
@@ -5854,6 +5877,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.createPlanetFishing();
     this.createPlanetScarecrows();
     this.createPlanetBounce();
+    this.createPlanetHat();
     this.createGuardReaches();
 
     this.createHunterSprite();
@@ -6211,7 +6235,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       return;
     }
     const seat = thing && catSeat(thing.position, (tile) => this.seenStandingOn(tile) && !(beaten && this.currentTile.x === tile.x && this.currentTile.y === tile.y), (tile) => isTallGrassInMap(this.currentMap, tile));
-    const cat = thing && seat && this.textures?.exists(followerTextureKey('meowth')) ? new PlanetCat(this, seat, lookingAt(seat, thing.position)) : undefined;
+    const cat = thing && seat && !this.findNoMeowth(pair) && this.textures?.exists(followerTextureKey('meowth')) ? new PlanetCat(this, seat, lookingAt(seat, thing.position)) : undefined;
     const inANet = standoffOf(pair)?.net === true && this.textures?.exists(PLANET_NET_TEXTURE) === true;
     const asGranny = standoffOf(pair)?.disguise === 'granny' && this.textures?.exists(PLANET_GRANNY_TEXTURE) === true;
     if (!beaten) {
@@ -6253,6 +6277,106 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       ...(bell ? { bell: { tile: bell.position, icon: iconTextureKey(itemIconName(bell.itemId)), onHooked: () => this.takeLootMarksOff(bell.id), onLanded: () => this.dropBackDown(bell) } } : {}),
       still: this.reducedMotion,
     });
+  }
+
+  /** Whether these are TEAM PLANET's two and the MEOWTH they are about to send out went home with the player (`world/planetEmptyBall.ts`). */
+  private findNoMeowth(encounter: RunTrainerEncounter): boolean {
+    return this.theirMeowthIsOurs && standoffOf(encounter)?.emptyBall === true;
+  }
+
+  /** Who is fought: with what they say of the MEOWTH they lose with, to somebody who has the one they had. */
+  private asFought(encounter: RunTrainerEncounter): RunTrainerEncounter['trainer'] {
+    const newOne = this.theirMeowthIsOurs ? standoffOf(encounter)?.beatenWithANewOne : undefined;
+    return newOne ? { ...encounter.trainer, defeatText: newOne } : encounter.trainer;
+  }
+
+  /** Off the map as anybody who can be fought: what they do from here is drawn, and never comes to a fight. */
+  private takeTheStandoffDown(session: ActiveRunSession, pair: RunTrainerEncounter): void {
+    session.planetSeen = true;
+    for (const id of [pair.trainer.id, alongsideId(pair.trainer.id)]) {
+      this.npcSprites.get(id)?.destroy();
+      this.npcSprites.delete(id);
+      this.npcAppearances.delete(id);
+    }
+    if (this.planetNet) {
+      session.planetNetAt = pair.position;
+      this.planetNet.drop();
+    }
+    this.dropTrainerGlint(pair.trainer.id);
+    this.letGoOfTheStandoffsWatch(pair);
+  }
+
+  /** VENUS throws the ball, and there is nothing in it. */
+  private openTheEmptyBall(session: ActiveRunSession, stands: readonly GridPosition[]): void {
+    const pair = this.trainersForCurrentMap().find(isPlanetStandoff);
+    const sighting = planetSightingFor(session.plan?.guidedMission?.errandId);
+    if (!pair || !sighting) {
+      return;
+    }
+    const heel = this.partner?.place.out ? this.partner.place.tile : undefined;
+    // Nor on what they came for, which is there to be seen.
+    const taken = [...stands, this.guidedMissionWhere()];
+    const spots = emptyBallSpots(stands, this.currentTile, heel, (tile) => this.seenStandingOn(tile) && !taken.some((each) => each?.x === tile.x && each.y === tile.y));
+    this.takeTheStandoffDown(session, pair);
+    const planet = new PlanetSightingView(this, {
+      sighting: { ...sighting, says: EMPTY_BALL_SAYS.leaving },
+      stands,
+      thing: undefined,
+      raiseMark: (tile) => this.raiseMarkOver(tile),
+      looksAt: () => this.planetBall?.looksAt() ?? this.currentTile,
+      still: this.reducedMotion,
+    });
+    this.planet = planet;
+    const runOff = (from: GridPosition): void =>
+      planet.seeSomebody(
+        stands.map((stand) => facingToward(stand, from)),
+        stands.map((stand) => wayOff(this.collisionData, stand, this.currentTile, (tile) => this.isBlocked(tile))),
+      );
+    if (!spots) {
+      runOff(this.currentTile);
+      return;
+    }
+    const ours = this.ourMeowth();
+    const ball = new PlanetEmptyBallView(this, {
+      spots,
+      people: () => planet.sprites,
+      // With nowhere to come out it stays where it is, and PLUTO owns up to it.
+      theirs: spots.beside || (ours && 'at' in ours) ? ours : undefined,
+      player: () => this.currentTile,
+      comingAt: () => this.comingAtMeowth(),
+      ball: iconTextureKey(itemIconName('poke-ball')),
+      onFright: () => runOff(ball.looksAt()),
+      still: this.reducedMotion,
+    });
+    this.planetBall = ball;
+  }
+
+  /** The MEOWTH that was theirs, if it came on this raid and is on its feet: at the player's heel, or in its ball. */
+  private ourMeowth(): PlanetEmptyBallOptions['theirs'] {
+    const pokemon = this.party.pokemon.find((each) => isTheirMeowth(each) && !each.isFainted);
+    const species = pokemon?.base.id;
+    if (!pokemon || !species || !isFollowerSpecies(species)) {
+      return undefined;
+    }
+    const { partner } = this;
+    if (partner?.place.out && partner.pokemon === pokemon) {
+      return {
+        at: partner.place.tile,
+        heel: {
+          hop: () => partner.hop(),
+          // Not while it is walking, which is where it is looking.
+          lookAt: (tile) => partner.standsOn(partner.place.tile) && partner.lookAt(tile),
+          glad: () => {
+            if (partner.standsOn(partner.place.tile)) {
+              partner.lookAtPlayer();
+            }
+            partner.showBubble('happy');
+          },
+        },
+      };
+    }
+    const sheet = [followerTextureKey(species, pokemon.shiny), followerTextureKey(species)].find((key) => this.textures.exists(key));
+    return sheet ? { sheet } : undefined;
   }
 
   /** Their net: over the pair of them, or wherever this raid has left it (`world/planetNet.ts`). */
@@ -6342,10 +6466,16 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     return crows?.mapId === this.currentMap.id && !this.runSession?.planetSeen ? crows : undefined;
   }
 
-  /** Ground of theirs that is walked round: the hole they dug, or the net they bounce on, whether they are in it or not, or the two of them being scarecrows. */
+  /** The picnic MEOWTH is at in the little girl's hat, on this map, if this raid is out for it (`world/planetHat.ts`). */
+  private hatHere(): PlanetHat | undefined {
+    const hat = this.runSession?.plan?.planetHat;
+    return hat?.mapId === this.currentMap.id ? hat : undefined;
+  }
+
+  /** Ground of theirs that is walked round: the hole they dug, or the net they bounce on, whether they are in it or not, or the two of them being scarecrows, or a picnic. */
   private theirGround(): readonly GridPosition[] {
-    const [hole, bounce, crows] = [this.holeHere(), this.bounceHere(), this.crowsHere()];
-    return hole ? holeTiles(hole.position) : bounce ? bounceTiles(bounce.position) : crows ? crowTiles(crows.position) : [];
+    const [hole, bounce, crows, hat] = [this.holeHere(), this.bounceHere(), this.crowsHere(), this.hatHere()];
+    return hole ? holeTiles(hole.position) : bounce ? bounceTiles(bounce.position) : crows ? crowTiles(crows.position) : hat ? rugTiles(hat.position) : [];
   }
 
   private theirsToWalkRound(tile: GridPosition): boolean {
@@ -6397,6 +6527,76 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       onLetGo: () => !this.reducedMotion && this.cameras.main.shake(90, 0.003),
       still: this.reducedMotion,
     });
+  }
+
+  /** The picnic, and the hat beside it with a tail; or the picnic, and no sandwich. */
+  private createPlanetHat(): void {
+    const session = this.runSession;
+    const hat = this.hatHere();
+    if (!session || !hat || !this.textures?.exists(PLANET_HAT_TEXTURE)) {
+      return;
+    }
+    const after = session.planetSeen === true || !this.textures.exists(followerTextureKey('meowth'));
+    if (!after) {
+      // It is drawn lying there with a tail, and not as a thing for a pack.
+      this.lootSprites.get(this.standoffThing()?.id ?? '')?.setVisible(false);
+    }
+    this.planetHat = new PlanetHatView(this, {
+      hat,
+      after,
+      player: () => this.currentTile,
+      catWay: (from) => wayOff(this.collisionData, from, this.currentTile, (tile) => this.isBlocked(tile)),
+      raiseMark: (tile) => this.raiseMarkOver(tile),
+      hatOff: (from, into) => this.hatComesOffMeowth(session, from, into),
+      still: this.reducedMotion,
+    });
+  }
+
+  /** The hat gets up as somebody comes, and it is off round the rug until it has run into them. */
+  private tendPlanetHat(deltaMs: number, session: ActiveRunSession, quiet: boolean): void {
+    const [hat, shown] = [this.hatHere(), this.planetHat];
+    if (!hat || !shown) {
+      return;
+    }
+    const thing = shown.waiting && quiet && !session.planetSeen && getsUp(hat, this.currentTile) ? this.standoffThing() : undefined;
+    if (thing) {
+      // Nobody's to pick up while there is a MEOWTH under it.
+      this.upInTheAir = thing.id;
+      this.takeLootMarksOff(thing.id);
+      shown.getUp(this.currentTile);
+    }
+    // It waits for a box to be read, and nobody has it run into them behind one.
+    shown.update(shown.chased && !quiet ? 0 : deltaMs, {
+      player: { at: this.currentTile, to: this.targetTile },
+      partner: this.partner?.place.out ? this.partner.place.tile : undefined,
+    });
+  }
+
+  /** MEOWTH has run into them, and the hat goes from its head to theirs; or it is giddy, and there is a hat on the ground. */
+  private hatComesOffMeowth(session: ActiveRunSession, from: GridPosition, into: 'you' | 'partner' | 'giddy'): void {
+    session.planetSeen = true;
+    const thing = this.standoffThing();
+    if (!thing) {
+      return;
+    }
+    if (into === 'giddy') {
+      this.dropBackDown(thing);
+      return;
+    }
+    this.upInTheAir = undefined;
+    if (!this.reducedMotion) {
+      this.cameras.main.shake(90, 0.003);
+      this.partner?.hop();
+    }
+    const said = this.tryCollectOnePiece(thing);
+    if (this.collectedLootIds.has(thing.id)) {
+      this.toHoldUp = this.toHoldUp.map((each) => (each.itemId === thing.itemId ? { ...each, from } : each));
+    } else {
+      this.createLootMark(thing, (thing.position.x + 0.5) * TILE_SIZE, (thing.position.y + 0.5) * TILE_SIZE);
+    }
+    if (said && said.length > 0) {
+      this.sayWhatWasFound(said);
+    }
   }
 
   private crowsSee({ position }: PlanetScarecrows): boolean {
@@ -6575,7 +6775,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       this.tendPlanetTug(this.planetTug, deltaMs, session, view, quiet, clear);
       return;
     }
-    if (this.planetHole || this.planetFishing || this.planetBounce || this.planetCrows) {
+    if (this.planetHole || this.planetFishing || this.planetBounce || this.planetCrows || this.planetHat) {
       // MEOWTH is with them, and theirs to move.
       return;
     }
@@ -6610,18 +6810,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     if (!pair || !sighting) {
       return;
     }
-    session.planetSeen = true;
-    for (const id of [pair.trainer.id, alongsideId(pair.trainer.id)]) {
-      this.npcSprites.get(id)?.destroy();
-      this.npcSprites.delete(id);
-      this.npcAppearances.delete(id);
-    }
-    if (this.planetNet) {
-      session.planetNetAt = pair.position;
-      this.planetNet.drop();
-    }
-    this.dropTrainerGlint(pair.trainer.id);
-    this.letGoOfTheStandoffsWatch(pair);
+    this.takeTheStandoffDown(session, pair);
     const stands = trainerStandsOn(pair);
     this.planet = new PlanetSightingView(this, { sighting, stands, thing: undefined, raiseMark: (tile) => this.raiseMarkOver(tile), still: this.reducedMotion });
     this.planet.seeSomebody(
@@ -6668,22 +6857,36 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
 
   /** They see the player, drop it and run: whatever the player is doing, nothing waits for it. */
   private tendPlanet(deltaMs: number): void {
-    const { planet, runSession: session } = this;
+    const session = this.runSession;
     const view = this.cameras?.main?.worldView;
     if (!session || !view) {
       return;
     }
     const quiet = !this.dialogBox.visible && !this.isWarping && !this.cutscene && !this.mapScreen && !this.wireless;
+    if (this.emptyBallDue && quiet) {
+      const stands = this.emptyBallDue;
+      this.emptyBallDue = undefined;
+      this.openTheEmptyBall(session, stands);
+    }
+    const { planet } = this;
     this.tendPlanetPass(deltaMs, session, view, quiet);
     this.tendStandoff(deltaMs, session, view, quiet);
     this.tendPlanetHole(deltaMs, session, view, quiet);
     this.tendPlanetFishing(deltaMs, session, view, quiet);
     this.tendPlanetScarecrows(deltaMs, session, view, quiet);
     this.tendPlanetBounce(deltaMs, session, view, quiet);
+    this.tendPlanetHat(deltaMs, session, quiet);
+    if (this.planetBall) {
+      this.planetBall.update(deltaMs, view, () => [...this.callKeepsClear(), ...offScreenSides(view)]);
+      if (this.planetBall.gone) {
+        this.planetBall.destroy();
+        this.planetBall = undefined;
+      }
+    }
     if (!planet) {
       return;
     }
-    const from = !planet.seen && quiet ? this.whoTheySee(planet.stands, viewTiles(view, TILE_SIZE)) : undefined;
+    const from = !planet.seen && quiet && !this.planetBall ? this.whoTheySee(planet.stands, viewTiles(view, TILE_SIZE)) : undefined;
     if (from) {
       session.planetSeen = true;
       planet.seeSomebody(
@@ -7645,6 +7848,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
 
   /** The racer's figure and the line on the planks, drawn as a world is built. */
   private createRaceFigures(): void {
+    this.finishTape = undefined;
     if (!this.racersStand()) {
       return;
     }
@@ -7656,6 +7860,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       this.readRaceRecord(here.course);
       if (here.race.phase === 'countdown' || here.race.phase === 'running') this.createRaceGhost();
       if (!this.raceStarted(here.race)) this.drawChalkMark(here.course);
+      this.hangFinishTape(here.course, here.race);
       const place = this.racerNow(here.race);
       // Gone home is gone: not stood back up at the line when a fight rebuilds the world.
       if (here.race.outcome !== 'late') {
@@ -7699,6 +7904,47 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       }
     }
     this.mapObjects.push(flag);
+  }
+
+  /** The tape across the line for this race: up, or on the ground if somebody has been through it. */
+  private hangFinishTape(course: RaceCourse, race: RaceState): void {
+    if (!FINISH_TAPE) {
+      return;
+    }
+    const down = race.phase === 'over' || race.clockMs >= race.racerMs;
+    const line = race.outcome === 'won' ? [ghostPlace(race.trail, trailTime(race.trail))] : race.line;
+    const through = down ? line.find((tile) => crossesLine(course, tile)) : undefined;
+    const comesFrom = course.racer.mark.x - course.finish.tiles[0].x;
+    this.finishTape = new FinishTape(this, course.finish.tiles, comesFrom, through && feetOn(through.x, through.y));
+    this.mapObjects.push(...this.finishTape.parts);
+  }
+
+  /** Every frame: the player and the racer at the tape, and it going with whoever is through it. */
+  private tendFinishTape(deltaMs: number): void {
+    const here = this.finishTape && this.raceHere();
+    if (!this.finishTape || !here) {
+      return;
+    }
+    if (this.finishTape.update(deltaMs, this.runnersInRace(here.race))) {
+      this.hearTheTape();
+    }
+  }
+
+  /** The player, then the racer: where their feet are, part-way through a step or not. */
+  private runnersInRace(race: RaceState): readonly Runner[] {
+    const { tile, next, between } = this.racerNow(race);
+    return [
+      feetOn(this.player.x / TILE_SIZE, (this.player.y - PLAYER_SPRITE_Y_OFFSET) / TILE_SIZE),
+      feetOn(tile.x + (next.x - tile.x) * between, tile.y + (next.y - tile.y) * between),
+    ];
+  }
+
+  /** It goes with a snap, for whoever is near enough to see it go. */
+  private hearTheTape(): void {
+    const line = this.raceHere()?.course.finish.tiles[0];
+    if (line && Math.abs(line.x - this.currentTile.x) + Math.abs(line.y - this.currentTile.y) <= RACER_EARSHOT_TILES * 2) {
+      audioManager.play('tapeBreaks');
+    }
   }
 
   /** Where the racer is now: at the start until GO, on their line after. */
@@ -7814,6 +8060,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.npcAppearances.delete(RACER_FIGURE_ID);
     this.raceGhostSprite?.destroy();
     this.raceGhostSprite = undefined;
+    this.finishTape?.destroy();
+    this.finishTape = undefined;
     this.drawChalkMark(null);
     const person = this.currentMap.entities.find((entity) => this.courseOfPerson(entity) === course);
     if (person && !this.npcSprites.has(person.id)) {
@@ -7930,6 +8178,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       this.runSession.race.phase = 'lining-up';
     }
     this.drawChalkMark(course);
+    this.hangFinishTape(course, this.runSession.race);
     // On the mark, the count starts at once - "ON YOUR MARKS" is its first word,
     // not a box to read, so a direction held through it goes on GO. Only a rider
     // is told first that the bike is going away.
@@ -8090,6 +8339,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     race.phase = 'over';
     race.outcome = outcome;
     race.playerMs = timeMs;
+    // First over it and it still up: they came at the line from behind it.
+    if (outcome === 'won' && this.finishTape?.takenBy(0, this.runnersInRace(race))) {
+      this.hearTheTape();
+    }
     race.purseToPick = prize.purse;
     audioManager.play(medal === 'gold' ? 'raceGold' : outcome === 'won' ? 'raceWon' : 'raceLost');
     recordAction(`Crossed ${course.finish.name} ${outcome === 'won' ? 'first' : 'second'} in ${formatRaceTime(timeMs)}`);
@@ -11489,6 +11742,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    * find with no room for it tried again, is a press that is meant.
    */
   private pressOk(): void {
+    if (this.planetHat?.reachedFor(this.currentTile)) {
+      return;
+    }
     const { x, y } = this.currentTile;
     const spot = `${this.currentMap.id}:${x},${y}:${this.facing}`;
     if (this.sameWords.isFor(spot, this.time.now)) {
@@ -11573,7 +11829,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     );
     const trainer = this.trainerStoodOn(targetTile);
     if (this.theirsToWalkRound(targetTile)) {
-      this.dialogBox.showMessages([...(this.planetBounce?.says ?? (this.crowsHere() ? CROWS_SAY : this.runSession?.planetSeen ? HOLE_AFTER : HOLE_SAYS))]);
+      this.dialogBox.showMessages([...(this.planetBounce?.says ?? this.planetHat?.says ?? (this.crowsHere() ? CROWS_SAY : this.runSession?.planetSeen ? HOLE_AFTER : HOLE_SAYS))]);
       return;
     }
     if (entity?.kind === 'sign' && entity.dialogLines[0] === HONESTY_BOX && this.bounceHere() && this.runSession?.planetSeen) {
@@ -12326,7 +12582,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     if (!session || id === undefined || this.dialogBox?.visible || this.cutscene) {
       return;
     }
+    const caught = session.guardCaught === true;
     delete session.guardBeaten;
+    delete session.guardCaught;
     const entity = this.currentMap.entities.find((candidate) => candidate.id === id);
     if (!entity?.pokemon || !entity.guards) {
       return;
@@ -12337,7 +12595,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       this.facing = turn;
       this.player.setFrame(this.playerIdleFrame(turn));
     }
-    this.dialogBox.showMessages([guardBeatenLine(entity.pokemon, entity.guards.name, this.unbankedHoardName(entity.guards.poiId))]);
+    this.dialogBox.showMessages([guardBeatenLine(entity.pokemon, entity.guards.name, this.unbankedHoardName(entity.guards.poiId), caught)]);
   }
 
   /**
@@ -14155,12 +14413,15 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       this.planetGranny?.comeInTwo();
       this.planetNet?.throwIt();
     }
-    this.pendingTrainerBattle = {
-      trainer: watcher.trainer,
-      introLines: watcher.introLines,
-      isHunter: false,
-    };
-    const lines = [...lead, ...watcher.introLines];
+    const noFight = this.findNoMeowth(watcher);
+    if (!noFight) {
+      this.pendingTrainerBattle = {
+        trainer: this.asFought(watcher),
+        introLines: watcher.introLines,
+        isHunter: false,
+      };
+    }
+    const lines = noFight ? lead : [...lead, ...watcher.introLines];
     if (watcher.alongside) {
       // Whichever of the two has the player in their look comes up to them, and the other one with them.
       const { caughtBy = 0, walks } = standoffApproach(watcher, tile, (candidate) => this.isBlocked(candidate), standoffOf(watcher)?.net);
@@ -14168,6 +14429,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       const [from, ...path] = walks[caughtBy];
       const other = caughtBy === 0 ? 1 : 0;
       const [otherFrom, ...otherPath] = walks[other];
+      if (noFight) {
+        this.emptyBallDue = walks.map((walk) => walk[walk.length - 1]);
+      }
       this.playCutscene(
         trainerApproachCutscene(ids[caughtBy], from, watcher.facing, tile, lines, { from, path, facing: watcher.facing }, { id: ids[other], from: otherFrom, path: otherPath }),
       );
@@ -14513,8 +14777,12 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
 
     audioManager.play('trainerSpotted');
     this.dropTrainerGlint(encounter.trainer.id);
+    if (this.findNoMeowth(encounter)) {
+      this.emptyBallDue = trainerStandsOn(encounter);
+      return;
+    }
     this.pendingTrainerBattle = {
-      trainer: encounter.trainer,
+      trainer: this.asFought(encounter),
       introLines: encounter.introLines,
       isHunter: false,
     };
@@ -15542,6 +15810,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.planetPass = undefined;
     this.planetLaunch?.destroy();
     this.planetLaunch = undefined;
+    this.planetBall?.destroy();
+    this.planetBall = undefined;
     this.planetHole?.destroy();
     this.planetHole = undefined;
     this.planetFishing?.destroy();
@@ -15557,6 +15827,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.planetCrows = undefined;
     this.planetBounce?.destroy();
     this.planetBounce = undefined;
+    this.planetHat?.destroy();
+    this.planetHat = undefined;
     this.planetCat?.destroy();
     this.planetCat = null;
     this.aceAtHeel?.sprite.destroy();

@@ -5,7 +5,7 @@
 // the live project, each with a save of their own as two devices have, and each
 // game stepped by the driver.
 import { sleep } from './browser.mjs';
-import { GAME, MISSION_LADDER, SAVE_KEY, WHOLE_HARBOUR, goOver, openFriendRoom, openHallPanel, sceneIs, takePokemon, walkIntoBase } from './deploy.mjs';
+import { FRIEND_ROOM_CODE, GAME, MISSION_LADDER, SAVE_KEY, WHOLE_HARBOUR, goOver, openFriendRoom, openHallPanel, sceneIs, takePokemon, walkIntoBase } from './deploy.mjs';
 import { nameTab, page as harbour } from './friendTabs.mjs';
 import { DEVICES, emulateDevice } from './phone.mjs';
 
@@ -83,7 +83,9 @@ export async function samAndJoAtTheRim(browser, url, phone = 'portrait', samsPho
         if (value) return value;
         await wait(100);
       }
-      throw new Error(`${name} never saw ${what}`);
+      // What the page says for itself, and whether it was let in at all: a room the service would not open or be asked for looks the same from here as a friend who is not drawn.
+      const says = await tab.evaluate(`(() => { const said = (document.querySelector('.kit-foot, .dialogue-box, .px-help')?.innerText ?? '').replace(/\\s+/g, ' ').trim(); const typed = [...document.querySelectorAll('.friend-block')].map((each) => each.innerText.trim() || '.').join(''); return 'its foot says "' + said + '"' + (typed ? ' and its blocks ' + typed : ''); })()`).catch(() => 'the page has gone');
+      throw new Error(`${name} never saw ${what}: ${says}`);
     };
     const title = async () => {
       await tab.waitFor(`${GAME} && ${sceneIs('title')}`, { timeoutMs: 60_000, what: `${name}'s title` });
@@ -127,6 +129,7 @@ export async function samAndJoAtTheRim(browser, url, phone = 'portrait', samsPho
   };
   const toTheRim = async (who) => {
     await who.front();
+    await who.press('Escape');
     if (!who.mission) {
       await openHallPanel(who.tab, 'bench', { press: who.press, until: who.until, wait: who.wait });
       await who.until(takePokemon(who.starter), `${who.starter} on the bench`);
@@ -136,15 +139,16 @@ export async function samAndJoAtTheRim(browser, url, phone = 'portrait', samsPho
 
   const sam = await player('SAM', 'charmander', samsPhone ? DEVICES[samsPhone] : LAPTOP);
   await toTheBoard(sam);
-  await sam.until(`(() => { const b = document.querySelector('[data-room-map]'); if (!b) return false; b.click(); return true; })()`, 'a map to make a room on');
-  const code = await sam.until(`document.querySelector('[data-room-code]')?.textContent.trim() || null`, 'the code');
+  await sam.press('Space');
+  const code = await sam.until(FRIEND_ROOM_CODE, 'the code');
   console.log(`SAM made room ${code}`);
 
   const jo = await player('JO', 'squirtle', DEVICES[phone], inHand);
   await toTheBoard(jo);
-  await jo.tab.evaluate(`(() => { const field = document.querySelector('[data-room-form] .px-field'); field.value = ${JSON.stringify(code)}; field.dispatchEvent(new Event('input', { bubbles: true })); field.form.requestSubmit(); })()`);
-  await jo.until(`document.querySelector('[data-room-friend]')?.textContent.includes('SAM')`, 'SAM in the room');
-  await sam.until(`document.querySelector('[data-room-friend]')?.textContent.includes('JO')`, 'JO in the room');
+  for (const letter of code) await jo.press(`Key${letter}`);
+  const isIn = (name) => `[...document.querySelectorAll('.friend-room .friend-name')].some((each) => each.textContent === '${name}')`;
+  await jo.until(isIn('SAM'), 'SAM in the room');
+  await sam.until(isIn('JO'), 'JO in the room');
   await toTheRim(sam);
   await toTheRim(jo);
   return { sam, jo, code, toTheRim };

@@ -185,18 +185,17 @@ describe('the board for raiding with a friend, read by somebody with no name yet
       savedGame: {},
       namePrompt: null as object | null,
       player: { stop: () => undefined, setFrame: () => undefined },
-      askInBox: (_question: string, answer: (yes: boolean) => void) => answer(true),
       standStill: () => undefined,
       nameScreenEnded: () => { hall.namePrompt = null; },
       takeTheName: (name: string) => named.push(name),
       showMoment: () => undefined,
-      openHub: (data: { readonly view: string }) => views.push(data.view),
+      openFriendRoom: () => views.push('friend'),
     };
-    (prototype.askAtTheFriendBoard as (this: unknown, room: { readonly id: string }) => void).call(hall, { id: 'raid-arena' });
+    prototype.askAtTheFriendBoard.call(hall);
     return { views, named };
   };
 
-  it('asks for one there and then, and goes on to the sign-up once it has it (Olly, 22 Dec 2026: the words on every screen)', () => {
+  it('asks for one there and then, and goes on to the room once it has it (Olly, 22 Dec 2026: the words on every screen)', () => {
     const { views, named } = atTheBoard();
     expect(opened).toEqual(['friend']);
     expect(views).toEqual([]);

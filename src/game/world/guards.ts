@@ -337,10 +337,11 @@ export function hoardTaken(pieces: readonly { readonly itemId: string }[], taken
  * Said on the way back from beating or catching a guard: what is open now, and
  * the stone, if it still sat on one. "The MEOWTH has given up MEOWTH'S HOARD,
  * and THE BOLTHOLE KEY it was sitting on!" read as a report, not a moment (the
- * first-missions hunt, 6 Dec 2026).
+ * first-missions hunt, 6 Dec 2026). One caught has not gone anywhere: "The
+ * MEOWTH's gone!" was said to two players who had just named it (23 Dec 2026).
  */
-export function guardBeatenLine(species: FigureSpeciesId, place: string, hoardName: string | undefined): string {
-  const gone = `The ${pokemonName(species).toUpperCase()}'s gone!`;
+export function guardBeatenLine(species: FigureSpeciesId, place: string, hoardName: string | undefined, caught = false): string {
+  const gone = `The ${pokemonName(species).toUpperCase()}'s ${caught ? 'yours' : 'gone'}!`;
   return hoardName ? `${gone} The ${hoardName.replace(/^the\s+/i, '').toUpperCase()}'s right there.` : `${gone} ${place.toUpperCase()} is open!`;
 }
 

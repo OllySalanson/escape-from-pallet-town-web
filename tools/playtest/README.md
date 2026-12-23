@@ -503,6 +503,13 @@ every state. It fails on anybody who cannot be reached, is off the glass, under
 somebody else or smaller than a fingertip, and on a word or a picture over its frame.
 `--moves` films them coming up round the player (`docs/screens/favours-round-you/`).
 
+`friendBlocks.mjs <url> <dir> [--window=1280x720] [--device=small] [--names=SAM,JO] [--moves] [--before]`
+plays RAID WITH A FRIEND as the two it is for: SAM at a window and JO on a phone, in two
+tabs of one browser on the local stand-in with a save each (`ownSave`). It types a wrong
+code and then the right one, checks each hop on the other screen, that LET'S GO is the
+big button of every room and comes to the rail and that whoever has jumped leaves a hole;
+`--moves` films both screens on one clock (`docs/screens/friend-blocks/`).
+
 `helpRoom.mjs <url> <dir> [--window=1280x720] [--moves] [--before]` plays HELP
 (`ui/HelpRoomPage.ts`): every key the yard answers is pressed for real, and it fails when
 the partner is not stood on that key with what sat on it over their head, when the foot has
@@ -1074,7 +1081,7 @@ tiles copied in here would not. Most keepers have no screen behind the mat: for
 to the tally on his wall, which is the whole ladder, for `bills-cottage` to his PC,
 which is the whole list, and for `oaks-lab` it stops on the mat with nothing said.
 `raid-arena` with `{ hallOnly: true }` stops on the hall's floor, and
-`openFriendRoom` walks to the WITH A FRIEND board by the rack and answers its question.
+`openFriendRoom` walks to the WITH A FRIEND board by the rack and opens the room of starting blocks from it.
 Anything said as the player arrives is read through, as a player reads it: the
 first time a save comes home, BLUE reads out the raid the pit has just played
 back, and until 2 Dec 2026 the walk stood under his words pressing arrows, so
@@ -1442,9 +1449,10 @@ told, and SAM sees JO before JO has taken a step
 same two players at the pit's edge (`samAndJo.mjs`).
 
 `goAgain.mjs <pixels test-mode build url> <out dir> [--jo=portrait|small]
-[--sam=portrait|small] [--ends=home|lost]` plays a raid together, ends JO's and
-then SAM's, walks both back to the pit, and fails unless they are in one new
-room there with nothing typed, and come down side by side again.
+[--sam=portrait|small] [--ends=home|lost] [--board]` plays a raid together, ends
+JO's and then SAM's, walks both back to the pit, and fails unless they are in one
+new room there with nothing typed, and come down side by side again. With
+`--board` JO waits on the starting blocks and the new code comes in on them.
 
 `friendAims.mjs <pixels test-mode build url> <out dir> [--jo=portrait|small]
 [--sam=portrait|small]` puts SAM in free roam and JO on THE BOLTHOLE KEY in one
@@ -1461,8 +1469,8 @@ JO's raid at a way out or by the clock: SAM must be told each for what it is, an
 see it (`docs/screens/how-a-friend-goes/`).
 
 `friendOk.mjs <pixels test-mode build url> <out dir> [--jo=portrait|small]` presses
-OK in a raid room somebody has only just got into, on a phone and on a laptop, and
-fails if it takes them out again (`docs/screens/lets-go/`).
+OK in a raid room somebody has only just got into, on a phone and on a laptop, alone in
+it and with a friend, and fails if it takes them out again (`docs/screens/lets-go/`).
 
 `firstHour.mjs <url> [out dir]` prints the first lines a new player meets: where
 the starter screen's cursor starts (a card, never CONFIRM), and two trainer

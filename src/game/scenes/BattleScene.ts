@@ -5368,6 +5368,9 @@ export class BattleScene extends Phaser.Scene {
     }
     (session.pokemonMet ??= []).push(guard);
     session.guardBeaten = guard;
+    if (this.state.outcome === 'caught') {
+      session.guardCaught = true;
+    }
   }
 
   /**

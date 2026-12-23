@@ -6,11 +6,11 @@ import { bossFilmOwed } from '../base/wantedPosters';
 import { DEFAULT_RAID_PROGRESS, type RaidProgress } from '../save/SaveManager';
 import { DUSK_CLOUD, GOLD_CLOUD, pour } from './cloud';
 import { drawStars, duskSky } from './duskSky';
-import { COMES_BACK_FROM, shotInSteps, type Film, type FilmPainter, type FilmSetting, type FilmSheet, type Shot, type Stretch } from './film';
-import { standFollower, standPerson, stepping } from './figures';
+import { COMES_BACK_FROM, shotInSteps, type Film, type FilmPainter, type FilmSetting, type Shot, type Stretch } from './film';
+import { standFollower, stepping } from './figures';
 import { letterbox } from './letters';
 import { PIKACHU_SHEET, pikachuRiding, RING_SHEETS, ringLoad } from './loot';
-import { bar, blank, chance, clamp, DITHER, drawn, easeIn, easeOut, flash, glow, ink, lay, layTurned, lerp, share, shake, smooth, wash, type Picture } from './pixels';
+import { bar, blank, chance, clamp, DITHER, easeIn, easeOut, flash, glow, ink, lay, layTurned, lerp, share, shake, smooth, wash, type Picture } from './pixels';
 import { chunkOf, drawShip, holdsWith, RING_CHUNKS, ringChunk, sparkle, type Riding } from './planetShip';
 import { drawTiles, TILE } from './tiles';
 import { PINCHED_AT, pinchedLetter } from './titleShot';
@@ -56,10 +56,8 @@ export interface HomecomingTold {
   readonly progress: RaidProgress;
 }
 
-/** Whose PIKACHU it is: she is there when he is let go, with the last of it. */
-const GIRL_SHEET = { kind: 'person', design: 'little-girl' } as const satisfies FilmSheet;
-/** Where on THE PROMENADE's walk he comes down, in tiles, and when. */
-const PIKACHU_LANDS = { x: 107, y: 37, at: 3180 } as const;
+/** PIKACHU, let go with the last of it: over which column of THE PROMENADE he comes into the picture, and when. */
+const PIKACHU_FALLS = { x: 107, from: 3060 } as const;
 
 const SLATE = '#5a5a86';
 const EVENING = '#c3a4bc';
@@ -113,7 +111,7 @@ export const HOMECOMING: Film<HomecomingTold> = {
   cut: (told) => cutOf(told ?? NOBODYS_YET),
   // The harbour's own tune, and one more in it as they come down (`audio/music/tunes/home.ts`).
   music: (told) => [{ atMs: LANDS_FROM, theme: 'home', state: { home: (told?.bank ?? 0) + 1 } }],
-  needs: [...BASE_TILESET.sources.map(({ textureKey }) => ({ kind: 'tiles', textureKey }) as const), ...RING_SHEETS, PIKACHU_SHEET, GIRL_SHEET],
+  needs: [...BASE_TILESET.sources.map(({ textureKey }) => ({ kind: 'tiles', textureKey }) as const), ...RING_SHEETS, PIKACHU_SHEET],
   sounds: [
     { atMs: TEARS, effect: 'cloudBreath' },
     { atMs: IN_THE_CLOUD[1] - 20, effect: 'diveWind' },
@@ -447,7 +445,7 @@ function placeOf({ width, height, sheet }: FilmSetting, { bank, progress }: Home
       }
     }
     if (bank === RING_CHUNKS - 1) {
-      togetherAgain(screen, sheet, { x: PIKACHU_LANDS.x * TILE + 8 - left, y: PIKACHU_LANDS.y * TILE + 13 - top - eyeY }, ms - PIKACHU_LANDS.at);
+      letGo(screen, sheet, PIKACHU_FALLS.x * TILE + 8 - left, share(ms, PIKACHU_FALLS.from, HOMECOMING_MS));
     }
     // The last of it, still coming down like embers over a place that is awake.
     for (let index = 0; index < 26; index += 1) {
@@ -492,25 +490,19 @@ function heartOf(bank: number, width: number, height: number): { readonly x: num
 
 /**
  * The last thing off the ring is the little girl's PIKACHU, who was the first
- * thing anybody saw go. He comes down with the light, and she is running before
- * he lands. `ms` is from when he does.
+ * thing anybody saw go. He comes down in the last of the light, `gone` of the way
+ * through the film's end, and is still in the air as it is over: where he lands is
+ * for the harbour to show, on the player's head (`base/pikachuHome.ts`).
  */
-function togetherAgain(to: Picture, sheet: FilmSetting['sheet'], { x, y }: { readonly x: number; readonly y: number }, ms: number): void {
-  const pikachu = sheet(PIKACHU_SHEET);
-  const girl = sheet(GIRL_SHEET);
-  const falls = Math.max(0, -ms);
-  const bounce = ms > 0 && ms < 260 ? Math.sin((ms / 260) * Math.PI) * 7 : 0;
-  const reached = clamp((ms + 320) / 620);
-  const hop = ms > 340 ? Math.abs(Math.sin((ms - 340) / 105)) * 7 : 0;
-  standPerson(to, girl, x + lerp(-92, -17, reached), y, { facing: 'right', step: reached > 0 && reached < 1 ? stepping(ms + 1000, 60) : 0, up: hop });
-  standFollower(to, pikachu, x, y, { facing: ms < 0 ? 'down' : 'left', step: ms > 300 ? stepping(ms, 90) % 2 : 0, up: falls * 0.42 + bounce + (ms > 340 ? Math.abs(Math.sin((ms - 290) / 105)) * 6 : 0), shadow: falls < 300 });
-  if (falls > 0) {
-    glow(to, x, y - 12 - falls * 0.42, 26, LAMP, 1);
+function letGo(to: Picture, sheet: FilmSetting['sheet'], x: number, gone: number): void {
+  if (gone <= 0) {
+    return;
   }
-  if (ms > 420) {
-    heartOver(to, x - 8, y - 30 - Math.min(7, (ms - 420) / 28));
+  const feet = Math.round(lerp(-6, to.height * 0.62, gone));
+  glow(to, x, feet - 12, 34, LAMP, 1);
+  for (let tail = 0; tail < 14; tail += 1) {
+    const side = Math.round(chance(tail, 98) * 14) - 7;
+    bar(to, x + side, feet - 30 - tail * 5, tail < 5 ? 2 : 1, 5, GOLD[Math.max(0, 3 - Math.floor(tail / 4))]);
   }
+  standFollower(to, sheet(PIKACHU_SHEET), x, feet, { facing: 'down', step: stepping(gone * 1300, 80) % 2, shadow: false });
 }
-
-const HEART = drawn(['.kk...kk.', 'kppk.kppk', 'kpwpkpppk', 'kpppppppk', '.kpppppk.', '..kpppk..', '...kpk...', '....k....'], { k: '#3a1428', p: '#f0609a', w: '#ffe4f0' });
-const heartOver = (to: Picture, x: number, y: number): void => lay(to, HEART, x - 4, y - 8);
