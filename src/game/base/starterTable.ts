@@ -2,16 +2,16 @@ import type { GridPosition } from '../movement/gridMovement';
 import type { PokemonBase } from '../pokemon';
 import { STARTER_SPECIES, getStarterSpecies, type StarterSpeciesId } from '../stash';
 import { fireRedCaps } from '../ui/fireRedCaps';
-import { STARTER_NOTES } from '../ui/starterPicker';
 
 /**
  * The three Poké Balls Oak brings to THE RAID ARENA's rail, which is where a new
  * game chooses its partner (the captain's pick of 30 Nov 2026, the first-hour
  * plan's NEW GAME): Oak at the rail with three balls on its ledge, the portal
  * below and people in the stands. It is FireRed's own choice
- * (`PalletTown_ProfessorOaksLab`) - walk up to a ball, press, see what is in
- * it, and say yes - at the edge of the pit, because the town it used to be
- * made in is the town a raid wins back.
+ * (`PalletTown_ProfessorOaksLab`) - walk up to a ball, see who is in it, press,
+ * and say yes - at the edge of the pit, because the town it used to be made in is
+ * the town a raid wins back. Who is in it is out of it, stood on the rail and
+ * looking at you (`feel/partnerWaits.ts`), so nobody picks by reading.
  * It used to be a screen of three cards, and the captain's word for the menu
  * screens was disengaging. Three rules came across from that screen, each paid
  * for by a playtest (47, and the new-game test of 31 Oct):
@@ -66,6 +66,16 @@ export function ballTiles(starter: StarterSpeciesId): readonly GridPosition[] {
 export function ballAt(tile: GridPosition): StarterSpeciesId | null {
   const under = STARTER_SPECIES.find(({ id }) => ballTiles(id).some((each) => each.x === tile.x && each.y === tile.y));
   return under?.id ?? null;
+}
+
+/**
+ * The ball a thumb was after: they are a tile across, which on a phone is a
+ * third of a thumb, so the tiles over and under them and one to the left are
+ * theirs too. Not to the right, where OAK stands.
+ */
+export function ballByAThumb(tile: GridPosition): StarterSpeciesId | null {
+  const near = Math.abs(tile.y - RAIL_BALLS.y) <= 1 && tile.x >= RAIL_BALLS.x - 1 && tile.x < RAIL_BALLS.x + RAIL_BALLS.width;
+  return near ? ballAt({ x: Math.max(tile.x, RAIL_BALLS.x), y: RAIL_BALLS.y }) : null;
 }
 
 /**
@@ -134,22 +144,6 @@ export function ballsLeftFor(partner: StarterSpeciesId | null): readonly Starter
  */
 export function typeWords(species: PokemonBase): string {
   return fireRedCaps(species.secondaryType ? `${species.primaryType} · ${species.secondaryType}` : species.primaryType);
-}
-
-/**
- * What the preview says of a ball, beside its picture: the three lines the card
- * used to. The moves are one line where `fits` says it fits the card, and
- * otherwise go under "Lv 5:" whole: wrapped where it ran out, SQUIRTLE's card
- * broke TAIL WHIP in two, "Tail" ending one line and "Whip" alone on the next
- * (missions first-hour playtest, 6 Dec 2026, a keen gamer at 1280x720).
- */
-export function ballPreviewLines(species: PokemonBase, fits: (line: string) => boolean = () => true): readonly string[] {
-  const moves = species.learnset
-    .filter(({ level }) => level <= 5)
-    .map(({ move }) => fireRedCaps(move.name))
-    .join(', ');
-  const together = `Lv 5: ${moves}`;
-  return [typeWords(species), STARTER_NOTES[species.id], ...(fits(together) ? [together] : ['Lv 5:', moves])];
 }
 
 /**

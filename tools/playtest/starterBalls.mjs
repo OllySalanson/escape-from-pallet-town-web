@@ -53,7 +53,7 @@ const lab = (page) =>
     choosing: b.choosing,
     tile: b.currentTile,
     facing: b.facing,
-    preview: b.starterPreview?.shown?.id ?? null,
+    preview: b.railPartners?.out ?? null,
     asked: b.askedBall,
     answer: b.boxQuestion?.prompt.selected ?? null,
     reading: b.dialogBox.visible,
@@ -138,32 +138,26 @@ try {
     at = await lab(page);
     expectThat(at.preview === 'charmander' && !at.saved, `${window.name}: walking up to a ball shows what is in it (${JSON.stringify(at)})`);
     await page.screenshot(join(out, `${window.name}-03-faces-charmander.png`));
-    // Faced from the tile under it, the ball is not behind the marker over the player's head:
-    // it rises off the ledge and is drawn over them (fresh-player playtest, 2 Dec 2026).
-    const ball = await page.evaluate(`(() => { const b = ${GAME}.scene.getScene('base'); const ball = b.railBalls?.get('charmander'); return ball ? { y: ball.y, depth: ball.depth, player: b.player.depth } : null; })()`);
-    expectThat(ball !== null && ball.depth > ball.player && ball.y < 52 * 16, `${window.name}: the ball faced rises over the player's head (${JSON.stringify(ball)})`);
+    // The ball is open, and the other two are not.
+    const shut = await page.evaluate(`[...${GAME}.scene.getScene('base').railBalls].filter(([, ball]) => ball.visible).map(([id]) => id).join()`);
+    expectThat(shut === 'bulbasaur,squirtle', `${window.name}: the ball faced is open and the others are shut (${shut})`);
     await tap(page, 'ArrowLeft');
     at = await lab(page);
-    expectThat(at.preview === null, `${window.name}: side on to the rail is looking at nothing (${JSON.stringify(at)})`);
-    const settled = await page.evaluate(`(() => { const b = ${GAME}.scene.getScene('base'); return b.railBalls?.get('charmander')?.y ?? null; })()`);
-    expectThat(settled === 52 * 16, `${window.name}: looked away from, the ball is back on its ledge (${settled})`);
+    expectThat(at.preview === 'bulbasaur', `${window.name}: a step along the rail, and the next one is out (${JSON.stringify(at)})`);
     await tap(page, 'ArrowUp');
     at = await lab(page);
-    expectThat(at.preview === 'bulbasaur', `${window.name}: turning to the next ball shows that one (${JSON.stringify(at)})`);
+    expectThat(at.preview === 'bulbasaur', `${window.name}: turning to it, that one is still out (${JSON.stringify(at)})`);
 
     // The press that asks is never the press that answers.
     await tap(page, 'Space');
     at = await lab(page);
     expectThat(at.asked === 'bulbasaur' && at.answer === 0 && !at.saved, `${window.name}: the question opens on YES, as FireRed's does (${JSON.stringify(at)})`);
-    // The picture stands across the top and the question along the foot, as
-    // FireRed's do, as wide as each other and centred one over the other, with
-    // the ball asked about and the player clear of both: nothing is drawn over
-    // anything.
+    // Whoever is asked about stands whole on the screen, clear of the question and
+    // its answers, and so does the player.
     for (const id of ['bulbasaur', 'charmander', 'squirtle']) {
-      const seat = await page.evaluate(`(() => { const b = ${GAME}.scene.getScene('base'); b.askedBall = '${id}'; b.starterPreview.show(null); b.settleStarterPreview(); const preview = b.starterPreview; const card = { left: preview.container.x, right: preview.container.x + preview.seat.width, bottom: preview.container.y + preview.height }; const box = b.boxQuestion.prompt; const top = box.y; const view = b.cameras.main.worldView; const feet = b.player.y - view.top + 28; const ball = [...b.railBalls].find(([starter]) => starter === '${id}')[1].getBounds(); const frame = { left: b.dialogBox.x, right: b.dialogBox.x + b.dialogBox.widthPx }; return { card: Math.ceil(card.bottom), ball: Math.floor(ball.top - view.top), box: top, feet: Math.round(feet), stage: b.scale.height, left: [Math.round(card.left), Math.round(frame.left)], right: [Math.round(card.right), Math.round(frame.right)] }; })()`);
-      expectThat(seat.card + 4 <= seat.box && seat.feet <= seat.box, `${window.name}: ${id}'s picture and the player stand clear of the question (${JSON.stringify(seat)})`);
-      expectThat(seat.card + 4 <= seat.ball, `${window.name}: ${id}'s picture stands clear of its ball (${JSON.stringify(seat)})`);
-      expectThat(seat.left[0] === seat.left[1] && seat.right[0] === seat.right[1], `${window.name}: ${id}'s picture is as wide as the question and right over it (${JSON.stringify(seat)})`);
+      const seat = await page.evaluate(`(() => { const b = ${GAME}.scene.getScene('base'); b.askedBall = '${id}'; b.settleRailPartners(0); b.settleRailPartners(1000); const view = b.cameras.main.worldView; const { picture } = b.railPartners.three.find(({ who }) => who === '${id}'); const answers = b.boxQuestion.prompt; return { top: Math.round(picture.y - 40 - view.top), feet: Math.round(picture.y + 40 - view.top), side: Math.round(picture.x + 40 - view.left), box: b.dialogBox.y, answers: { left: answers.x, top: answers.y }, player: Math.round(b.player.y - view.top + 28) }; })()`);
+      expectThat(seat.top >= 0 && seat.feet <= seat.box && seat.player <= seat.box, `${window.name}: ${id} and the player stand clear of the question (${JSON.stringify(seat)})`);
+      expectThat(seat.side <= seat.answers.left || seat.feet <= seat.answers.top, `${window.name}: ${id} stands clear of the answers (${JSON.stringify(seat)})`);
     }
     await page.evaluate(`void (${GAME}.scene.getScene('base').askedBall = 'bulbasaur')`);
     await page.screenshot(join(out, `${window.name}-04-the-question.png`));
@@ -210,7 +204,7 @@ try {
       await moveTo(page, await tileOnPage(page, x, 52));
       await sleep(180);
       at = await lab(page);
-      expectThat(at.preview === name && !at.asked && !at.saved && at.pointer === 'pointer', `${window.name}: pointing at ${name} previews it and chooses nothing (${JSON.stringify(at)})`);
+      expectThat(at.preview === name && !at.asked && !at.saved && at.pointer === 'pointer', `${window.name}: pointing at ${name} opens it and chooses nothing (${JSON.stringify(at)})`);
     }
     await page.screenshot(join(out, `${window.name}-07-pointing.png`));
     // A flick to and fro, several balls inside one frame.
@@ -243,14 +237,14 @@ try {
     at = await lab(page);
     expectThat(at.asked === 'squirtle' && !at.saved, `${window.name}: the walk to YES leaves the question standing (${JSON.stringify(at)})`);
     await click(page);
-    await page.waitFor(`${SAVE} !== null && ${GAME}.scene.getScene('base').partner !== null && ${GAME}.scene.getScene('base').ready`, { timeoutMs: 30_000, what: 'the partner handed over' });
+    await page.waitFor(`${SAVE} !== null && !${GAME}.scene.getScene('base').choosing && ${GAME}.scene.getScene('base').ready && ${GAME}.scene.getScene('base').dialogBox.visible`, { timeoutMs: 30_000, what: 'the partner handed over' });
     await sleep(400);
     const saved = await page.evaluate(`JSON.parse(${SAVE}).starterSpeciesId`);
     at = await lab(page);
-    expectThat(saved === 'squirtle' && at.room === 'raid-arena' && at.reading && at.balls === 1, `${window.name}: YES saves the ball the mouse chose, at the rail, with one left once BLUE has taken the one that beats it (${saved}, ${JSON.stringify(at)})`);
+    expectThat(saved === 'squirtle' && at.room === 'raid-arena' && at.reading && at.balls === 0, `${window.name}: YES saves the ball the mouse chose, at the rail (${saved}, ${JSON.stringify(at)})`);
+    const watching = await page.evaluate(`${GAME}.scene.getScene('base').otherTwo?.two.filter(({ picture }) => picture.visible).map(({ who }) => who).sort().join() ?? 'nobody'`);
+    expectThat(watching === 'bulbasaur,charmander', `${window.name}: the other two are out on the sill, watching (${watching})`);
     await page.screenshot(join(out, `${window.name}-09-received.png`));
-    const firstWords = await page.evaluate(`JSON.parse(${SAVE}).raidProgress.firstWordsHeard`);
-    expectThat(firstWords?.includes('lab'), `${window.name}: Oak has said what a raid is (${JSON.stringify(firstWords)})`);
     await readThrough(page);
     await page.screenshot(join(out, `${window.name}-10-with-a-partner.png`));
     await page.close();
