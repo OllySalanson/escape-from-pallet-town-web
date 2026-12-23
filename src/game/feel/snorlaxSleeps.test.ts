@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { SOUND_EFFECTS } from '../audio/soundEffects';
-import { BREATH_MS, breathAt, dustAt, JUMPS_MS, LANDS_MS, LEAVES_MS, leavesAt, notesAt, NOTES_MS, STIRS_MS, wakingAt, wobbleAt, zedsAt } from './snorlaxSleeps';
+import { BREATH_MS, breathAt, dustAt, JUMPS_MS, LANDS_MS, LEAVES_MS, leavesAt, notesAt, NOTES_MS, STIRS_MS, STOMPS, thrownAt, wakingAt, wobbleAt, zedsAt } from './snorlaxSleeps';
 
 const every = (from: number, to: number, step = 10): number[] => Array.from({ length: Math.ceil((to - from) / step) }, (_, index) => from + index * step);
 
@@ -29,28 +29,44 @@ describe('SNORLAX asleep', () => {
 });
 
 describe('the flute waking him', () => {
-  it('sends a note over for each one of the tune, and he does not stir until it has been played', () => {
+  it('puts a note in the air for each one of the tune, and he does not stir until it has been played', () => {
     const blown = SOUND_EFFECTS.pokeFlute.tones.map(({ delay = 0 }) => Math.round(delay * 1000));
     expect(NOTES_MS).toEqual(blown);
     expect(STIRS_MS).toBeGreaterThanOrEqual(Math.max(...SOUND_EFFECTS.pokeFlute.tones.map(({ delay = 0, duration }) => Math.round((delay + duration) * 1000))));
     for (const ms of every(0, STIRS_MS)) {
       expect(wakingAt(ms)).toEqual({ isUp: false, dx: 0, lift: 0, pose: 0 });
     }
-    expect(notesAt(Math.max(...NOTES_MS) + 200)).toHaveLength(2);
-    expect(notesAt(STIRS_MS + 80)).toEqual([]);
+    // On both sides of whoever is playing.
+    expect(new Set(notesAt(500).map(({ x }) => Math.sign(x)))).toEqual(new Set([-1, 1]));
+    expect(notesAt(JUMPS_MS)).toEqual([]);
   });
 
-  it('has him shake harder, leap and come down on his feet, and stamp until the fight', () => {
+  it('has him shake harder, leap and come down on his feet, and twice more, each lower than the last', () => {
     const shakes = every(STIRS_MS, JUMPS_MS).map(wakingAt);
     expect(shakes.every(({ isUp, dx }) => !isUp && dx !== 0)).toBe(true);
     expect(Math.abs(shakes[0].dx)).toBeLessThan(Math.abs(shakes[shakes.length - 1].dx));
     const leap = every(JUMPS_MS, LANDS_MS).map(wakingAt);
     expect(leap.every(({ isUp }) => isUp)).toBe(true);
-    expect(Math.max(...leap.map(({ lift }) => lift))).toBe(20);
-    expect(wakingAt(LANDS_MS).lift).toBe(0);
-    const stamps = every(LANDS_MS, LANDS_MS + 2000).map(wakingAt);
+    expect(Math.max(...leap.map(({ lift }) => lift))).toBe(STOMPS[0].high);
+    const [first, second, third] = STOMPS.map(({ at, ms }) => Math.max(...every(at, at + ms).map((each) => wakingAt(each).lift)));
+    expect(first > second && second > third).toBe(true);
+    STOMPS.forEach(({ at, ms }) => expect(wakingAt(at + ms).lift).toBe(0));
+    const stamps = every(LANDS_MS, LANDS_MS + 4000).map(wakingAt);
     expect(new Set(stamps.map(({ pose }) => pose))).toEqual(new Set([0, 1]));
-    expect(Math.max(...stamps.map(({ lift }) => lift))).toBeLessThanOrEqual(2);
+  });
+
+  it('puts everybody in the air as he comes down, the nearest first and furthest, and back on the ground before he does it again', () => {
+    const highest = (tiles: number, { at, ms }: (typeof STOMPS)[number]): number => Math.max(...every(at + ms, at + ms + 700, 5).map((each) => thrownAt(each, tiles)));
+    expect(thrownAt(LANDS_MS, 1)).toBe(0);
+    expect(highest(1, STOMPS[0])).toBe(STOMPS[0].throws);
+    expect(highest(6, STOMPS[0])).toBeLessThan(highest(2, STOMPS[0]));
+    expect(highest(6, STOMPS[0])).toBeGreaterThan(3);
+    expect(highest(30, STOMPS[0])).toBe(0);
+    // The jolt gets to them later the further off they are.
+    expect(thrownAt(LANDS_MS + 60, 1)).toBeGreaterThan(0);
+    expect(thrownAt(LANDS_MS + 60, 8)).toBe(0);
+    STOMPS.slice(1).forEach(({ at }) => expect(thrownAt(at, 1)).toBe(0));
+    expect(thrownAt(4000, 1)).toBe(0);
   });
 
   it('throws dust out both ways and shakes leaves out of the trees there are, and leaves nothing behind', () => {

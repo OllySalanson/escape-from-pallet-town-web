@@ -4,10 +4,10 @@
  * CORNER, was a line about a tune with a fight after it.
  *
  * He lies on his back now with his belly going up and down, and snores. A press
- * gets a wobble and a louder one. To the flute the notes go over to him one by
- * one, the snoring stops, he shakes, and up he leaps, half as big again as
- * anybody in the wood: the ground jumps, the leaves come down and the birds go
- * up, and he stamps.
+ * gets a wobble and a louder one. To the flute the snoring stops, he shakes, and
+ * up he leaps - and comes down so hard that everybody in the wood goes up in the
+ * air: the player, whoever is at heel, the woodsman, the bees. The leaves come
+ * down, the birds go up, and he does it twice more.
  *
  * It is all under the words the meeting always had, and holds nobody: a press
  * has him up at once, and the fight starts when the words are read, as before.
@@ -30,12 +30,15 @@ export function wobbleAt(ms: number): number {
   return ms < 0 ? 0 : (WOBBLE[Math.floor(ms / WOBBLE_STEP_MS)] ?? 0);
 }
 
-export type ZedSize = 0 | 1 | 2;
-
-export interface Zed {
-  /** From his head, up being less. */
+export interface Bit {
   readonly x: number;
   readonly y: number;
+}
+
+export type ZedSize = 0 | 1 | 2;
+
+/** From his head, up being less. */
+export interface Zed extends Bit {
   readonly size: ZedSize;
   readonly alpha: number;
 }
@@ -43,7 +46,7 @@ export interface Zed {
 const ZEDS = 3;
 const ZED_LIVES_MS = 2100;
 /** The first goes as he starts to breathe out, and the others after it. */
-const ZED_EVERY_MS = 380;
+const ZED_EVERY_MS = 640;
 
 /** The Zs over him: they go on up after the breath they came with, so the last ones of a breath are still there in the next. */
 export function zedsAt(ms: number): readonly Zed[] {
@@ -57,8 +60,8 @@ export function zedsAt(ms: number): readonly Zed[] {
       }
       const share = since / ZED_LIVES_MS;
       zeds.push({
-        x: Math.round(4 + 12 * share + 2 * Math.sin(share * 9 + index)),
-        y: Math.round(-24 * share) + 0,
+        x: Math.round(4 + 14 * share + 3 * Math.sin(share * 7 + index * 2)),
+        y: Math.round(-34 * share) + 0,
         size: share < 0.25 ? 0 : share < 0.6 ? 1 : 2,
         alpha: share < 0.8 ? 1 : 0.5,
       });
@@ -69,25 +72,55 @@ export function zedsAt(ms: number): readonly Zed[] {
 
 /** The tune's own notes (`SOUND_EFFECTS.pokeFlute`): when each is blown. */
 export const NOTES_MS = [0, 120, 240, 360, 480, 600] as const;
-const NOTE_FLIES_MS = 440;
+const NOTE_FLIES_MS = 760;
 /** The tune is over: he has heard it. */
 export const STIRS_MS = 980;
-export const JUMPS_MS = 1360;
-export const LANDS_MS = 1660;
-const JUMP_HIGH = 20;
-const STAMP_MS = 170;
 
-export interface Note {
-  /** From whoever blew it (0) to him (1), and over the straight way there. */
-  readonly along: number;
-  readonly over: number;
+/** One jump of his. */
+export interface Stomp {
+  readonly at: number;
+  readonly ms: number;
+  readonly high: number;
+  /** How far up whoever is beside him goes as he comes down, in pixels. */
+  readonly throws: number;
+  /** How hard the screen shakes, as Phaser's camera takes it. */
+  readonly shakes: number;
+}
+
+export const STOMPS: readonly Stomp[] = [
+  { at: 1360, ms: 340, high: 30, throws: 11, shakes: 0.007 },
+  { at: 2020, ms: 260, high: 14, throws: 7, shakes: 0.004 },
+  { at: 2560, ms: 220, high: 9, throws: 4, shakes: 0.0025 },
+];
+export const JUMPS_MS = STOMPS[0].at;
+export const LANDS_MS = STOMPS[0].at + STOMPS[0].ms;
+const STAMP_MS = 170;
+/** The jolt goes out from him this long to a tile, and is so much less at every one. */
+const JOLT_TILE_MS = 28;
+const LESS_A_TILE = 0.75;
+const THROWN_MS = 280;
+
+/** How far off the ground somebody `tiles` from him is. */
+export function thrownAt(ms: number, tiles: number): number {
+  return Math.max(...STOMPS.map(({ at, ms: long, throws }) => {
+    const share = (ms - at - long - Math.max(0, tiles - 1) * JOLT_TILE_MS) / THROWN_MS;
+    const high = throws - Math.max(0, tiles - 1) * LESS_A_TILE;
+    return share <= 0 || share >= 1 || high < 1 ? 0 : Math.round(high * 4 * share * (1 - share));
+  }));
+}
+
+export interface Note extends Bit {
   readonly isTwo: boolean;
 }
 
+/** The tune in the air, from the top of the head of whoever is playing: a note goes up on one side of it, and the next on the other. */
 export function notesAt(ms: number): readonly Note[] {
   return NOTES_MS.flatMap((from, index) => {
     const share = (ms - from) / NOTE_FLIES_MS;
-    return share < 0 || share >= 1 ? [] : [{ along: share, over: Math.round(10 * Math.sin(Math.PI * share) + 2 * Math.sin(share * 12)) + 0, isTwo: index % 2 === 1 }];
+    const side = index % 2 === 0 ? -1 : 1;
+    return share < 0 || share >= 1
+      ? []
+      : [{ x: Math.round(side * (7 + 9 * share + 2 * Math.sin(share * 11))) + 0, y: Math.round(2 - 26 * share) + 0, isTwo: index % 3 === 1 }];
   });
 }
 
@@ -109,17 +142,13 @@ export function wakingAt(ms: number): Waking {
     const hard = ms < (STIRS_MS + JUMPS_MS) / 2 ? 1 : 2;
     return { isUp: false, dx: Math.floor((ms - STIRS_MS) / 45) % 2 === 0 ? hard : -hard, lift: 0, pose: 0 };
   }
-  if (ms < LANDS_MS) {
-    const share = (ms - JUMPS_MS) / (LANDS_MS - JUMPS_MS);
-    return { isUp: true, dx: 0, lift: Math.round(JUMP_HIGH * 4 * share * (1 - share)), pose: 0 };
+  const jump = STOMPS.find(({ at, ms: long }) => ms >= at && ms < at + long);
+  if (jump) {
+    const share = (ms - jump.at) / jump.ms;
+    return { isUp: true, dx: 0, lift: Math.round(jump.high * 4 * share * (1 - share)), pose: 0 };
   }
-  const stamp = (ms - LANDS_MS) / STAMP_MS;
-  return { isUp: true, dx: 0, lift: stamp >= 1 && stamp % 1 < 0.4 ? 2 : 0, pose: Math.floor(stamp) % 2 === 0 ? 0 : 1 };
-}
-
-export interface Bit {
-  readonly x: number;
-  readonly y: number;
+  // One foot and then the other in between, and for as long as he is left to it.
+  return { isUp: true, dx: 0, lift: 0, pose: Math.floor((ms - LANDS_MS) / STAMP_MS) % 2 === 0 ? 1 : 0 };
 }
 
 const DUST_MS = 380;

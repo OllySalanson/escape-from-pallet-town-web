@@ -481,7 +481,7 @@ import { FIRST_SIGHT } from '../feel/firstSight';
 import { FarAir } from '../ui/FarAir';
 import { WAY_OPENS } from '../feel/wayOpens';
 import { SNORLAX_SLEEPS } from '../feel/snorlaxSleeps';
-import { SnorlaxSleeps } from '../ui/SnorlaxSleeps';
+import { SnorlaxSleeps, type Bystander } from '../ui/SnorlaxSleeps';
 import { WaysOpening } from '../world/wayOpening';
 import { HandedOver } from '../ui/HandedOver';
 import { TalkingFigure } from '../ui/TalkingFigure';
@@ -818,6 +818,8 @@ import { withArticle } from '../ui/article';
 import { topRightCornerReserved } from '../display/cornerReserve';
 
 const CAMERA_ZOOM = 1;
+/** Nobody further than this from SNORLAX goes up in the air as he comes down, in tiles. */
+const THROWN_WITHIN = 14;
 /** Layer chunks of ground near the camera made a frame, beyond what is on screen (`streamGround`). */
 const GROUND_MADE_A_FRAME = 1;
 /** How long after the world is built THE MAP's picture of it starts being painted: past the jump in's own work. */
@@ -5805,22 +5807,58 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
 
   /** The flute has been played to him: he cries as he comes down on his feet, and whoever is at heel knows about it. */
   private playToSnorlax({ position }: WorldEntity, cry: number | undefined): void {
+    let hasCried = false;
     this.snorlax?.wakes({
       facing: OPPOSITE_DIRECTION[this.facing],
-      from: { x: this.player.x + TILE_SIZE / 2, y: this.player.y + TILE_SIZE / 2 },
+      from: { x: this.player.x + TILE_SIZE / 2, y: this.player.y + this.headDrop() },
       crowns: this.crownsRound(position),
-      landed: () => {
+      bystanders: this.everybodyRound(position),
+      stomped: ({ shakes }) => {
         audioManager.play('landThud');
+        if (!this.reducedMotion) {
+          this.cameras.main.shake(220, shakes);
+        }
+        if (hasCried) {
+          return;
+        }
+        hasCried = true;
         if (cry !== undefined) {
           audioManager.play('cry', { species: cry });
-        }
-        if (!this.reducedMotion) {
-          this.cameras.main.shake(260, 0.006);
-          this.partner?.hop();
         }
         this.partner?.showBubble('exclaim');
       },
     });
+  }
+
+  /** Everybody near enough to a tile to be thrown in the air from it, the player and whoever is at heel among them. */
+  private everybodyRound({ x, y }: GridPosition): readonly Bystander[] {
+    const { player, partner } = this;
+    const camera = this.cameras.main;
+    const away = (sprite: Phaser.GameObjects.Sprite): number => Math.hypot(sprite.x / TILE_SIZE - x - 0.5, sprite.y / TILE_SIZE - y - 1);
+    // Put where they were by whatever moves them, and lifted from there.
+    const lifts = (sprite: { y: number }): ((pixels: number) => void) => {
+      let [rest, put] = [sprite.y, Number.NaN];
+      return (pixels) => {
+        rest = sprite.y === put ? rest : sprite.y;
+        put = rest - pixels;
+        sprite.y = put;
+      };
+    };
+    const him = this.currentMap.entities.find((entity) => entity.position.x === x && entity.position.y === y)?.id;
+    const others = [...this.npcSprites].flatMap(([id, sprite]) => (id === him || away(sprite) > THROWN_WITHIN ? [] : [{ tiles: away(sprite), lift: lifts(sprite) }]));
+    const [liftPlayer, follows] = [lifts(player), camera.followOffset.y];
+    return [
+      ...others,
+      ...(partner ? [{ tiles: 1.5, lift: (pixels: number) => partner.setDropHeight(pixels) }] : []),
+      {
+        tiles: 1,
+        lift: (pixels) => {
+          liftPlayer(pixels);
+          // The view is on the ground, and stays there.
+          camera.setFollowOffset(camera.followOffset.x, follows - pixels);
+        },
+      },
+    ];
   }
 
   /** The feet of the trees round a tile, for what falls out of them: each the last of its crown down that column. */
@@ -9215,15 +9253,22 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     if (!this.player || !this.playerHeadMark) {
       return;
     }
-    const figures: Phaser.GameObjects.Sprite[] = [];
+    const figures: { readonly x: number; readonly y: number }[] = [];
     for (const id of this.npcAppearances.keys()) {
       const sprite = this.npcSprites.get(id);
       if (sprite?.visible) {
         figures.push(sprite);
       }
     }
+    // A Pokemon stood there has a face too, and its icon hangs from its feet rather than from its head.
+    this.pokemonSoles?.forEach((sole, id) => {
+      const sprite = this.npcSprites.get(id);
+      if (sprite?.visible) {
+        figures.push({ x: sprite.x - TILE_SIZE / 2, y: sprite.y - sole - TILE_SIZE + PLAYER_SPRITE_Y_OFFSET });
+      }
+    });
     // And to what is held up over their head, which it was drawn over the foot of.
-    this.playerHeadMark.setAlpha(this.heldUp || this.badgeWon || headMarkCoversSomebody(this.player, figures, TILE_SIZE) ? 0 : 1);
+    this.playerHeadMark.setAlpha(this.snorlax?.isWaking || this.heldUp || this.badgeWon || headMarkCoversSomebody(this.player, figures, TILE_SIZE) ? 0 : 1);
   }
 
   // -- the partner -----------------------------------------------------------
