@@ -151,13 +151,13 @@ describe('THE SLEEPER IN THE PINES', () => {
 
   it('rocks and snores to a prod, and is not woken by it', () => {
     const { internals } = beside(sleeper.id, 'pokemon', { conditions: CONDITIONS, secrets: [], sleeping: [sleeper.id] });
-    const snorlax = { prodded: vi.fn(), wakes: vi.fn() };
-    internals.snorlax = snorlax;
+    const figure = { prodded: vi.fn(), wakes: vi.fn() };
+    internals.snorlax = figure;
 
     internals.tryInteract();
 
-    expect(snorlax.prodded).toHaveBeenCalledOnce();
-    expect(snorlax.wakes).not.toHaveBeenCalled();
+    expect(figure.prodded).toHaveBeenCalledOnce();
+    expect(figure.wakes).not.toHaveBeenCalled();
   });
 
   it('is asleep until the flute has been played, and only cries once he has come down on his feet', () => {
