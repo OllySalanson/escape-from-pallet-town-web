@@ -551,6 +551,7 @@ export class GameCornerScene extends Phaser.Scene implements ProvidesFeedbackCon
       good: won.length > 0,
       ladder: payLadder({ kind: 'pokemon-jump' }, today(record, new Date()).best['pokemon-jump']),
       tickets: record.tickets,
+      paid: written?.payout.tickets ?? 0,
       canPick: this.lineups.length > 1,
     });
   }
