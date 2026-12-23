@@ -1553,8 +1553,8 @@ export class BaseScene extends Phaser.Scene {
   private teamOnTheMachine = false;
   /** Whoever is speaking, moving as they do (`feel/talking.ts`). */
   private speaking: TalkingFigure | null = null;
-  /** The new partner up in its light, from its ball opening until it is down at the player's heel (`feel/partnerArrives.ts`). */
-  private arrival: { readonly shown: PartnerArrival; readonly place: PartnerPlace; readonly greeting: PartnerEmote | null } | null = null;
+  /** The new partner up in its light, from YES until it is down at the player's heel (`feel/partnerArrives.ts`). */
+  private arrival: { readonly shown: PartnerArrival; readonly place: PartnerPlace } | null = null;
   /**
    * From YES until the player's first step: the hall's view stays lifted for
    * the box along the foot, as it was while choosing, so the box Oak hands the
@@ -1564,8 +1564,8 @@ export class BaseScene extends Phaser.Scene {
    * again (`beginStep`).
    */
   private handingOver = false;
-  /** Where the partner just chosen will stand once it is out of its ball, and what it says as it comes out. */
-  private partnerInBall: { readonly place: PartnerPlace; readonly greeting: PartnerEmote | null } | null = null;
+  /** Where the partner just chosen will stand, once it has leapt up at the player. */
+  private partnerChosen: PartnerPlace | null = null;
   /**
    * Through a door with the partner still behind it: how long the player has
    * stood still since, until it comes out beside them by itself
@@ -2149,7 +2149,7 @@ export class BaseScene extends Phaser.Scene {
     this.joysBall = null;
     this.teamOnTheMachine = false;
     this.handingOver = false;
-    this.partnerInBall = null;
+    this.partnerChosen = null;
     this.harbourMarks = new Map();
     this.thoughts = new Map();
     this.afterSaid = null;
@@ -12135,7 +12135,7 @@ export class BaseScene extends Phaser.Scene {
     // Just chosen at the rail, it is on its way up at the player (`sendOutPartner`). That is hello enough: its
     // smile stood over one of the two on the sill watching it.
     if (data.chose && data.heldView) {
-      this.partnerInBall = { place, greeting: null };
+      this.partnerChosen = place;
       return;
     }
     // Home from a raid the house has the floor, and the chirp would talk over it.
@@ -12180,7 +12180,7 @@ export class BaseScene extends Phaser.Scene {
    * while no partner is out, so no way of healing it can forget to.
    */
   private partnerOutOfItsBall(greeting: PartnerEmote | null = 'happy'): void {
-    if (this.partner || this.leaving || this.jump || this.sendOut || this.arrival || this.partnerInBall || this.teamOnTheMachine) {
+    if (this.partner || this.leaving || this.jump || this.sendOut || this.arrival || this.partnerChosen || this.teamOnTheMachine) {
       return;
     }
     const partner = partnerOf(this.savedGame.stash);
@@ -14717,20 +14717,20 @@ export class BaseScene extends Phaser.Scene {
    * partner with nowhere to stand is simply out.
    */
   private sendOutPartner(starter: StarterSpeciesId, then: () => void): void {
-    const due = this.partnerInBall;
-    this.partnerInBall = null;
+    const due = this.partnerChosen;
+    this.partnerChosen = null;
     if (!this.still) {
       const [left] = ballsLeftFor(starter);
       const hands = { x: OAK_AT_THE_RAIL.x * TILE_SIZE + TILE_SIZE / 2, y: (OAK_AT_THE_RAIL.y + 1) * TILE_SIZE - 4 };
       this.otherTwo = new TheOtherTwo(this, [rivalStarterFor(starter), left], { who: left, to: hands });
     }
     const partner = partnerOf(this.savedGame.stash);
-    if (due?.place.out && partner && this.partnerLeapsUp(starter, due.place, due.greeting)) {
+    if (due?.out && partner && this.partnerLeapsUp(starter, due)) {
       this.sendOut = { elapsedMs: 0, then };
       return;
     }
     if (due && partner) {
-      this.partner = new PartnerFigure(this, this.partnerHost(), partner, due.place, { greeting: due.greeting });
+      this.partner = new PartnerFigure(this, this.partnerHost(), partner, due);
     }
     then();
   }
@@ -14749,7 +14749,7 @@ export class BaseScene extends Phaser.Scene {
   }
 
   /** Off the rail and up at the player, in its own light (`feel/partnerArrives.ts`). False where it is simply there. */
-  private partnerLeapsUp(starter: StarterSpeciesId, place: PartnerPlace, greeting: PartnerEmote | null): boolean {
+  private partnerLeapsUp(starter: StarterSpeciesId, place: PartnerPlace): boolean {
     const texture = `pokemon-front-${getStarterSpecies(starter).dexId}`;
     if (!PARTNER_ARRIVES || this.still || !this.textures.exists(texture)) {
       return false;
@@ -14763,19 +14763,19 @@ export class BaseScene extends Phaser.Scene {
     const heel = ballMiddle({ x: place.tile.x * TILE_SIZE, y: place.tile.y * TILE_SIZE });
     const box = speechBox(this.scale);
     const stood = { at: onScreen(standsOnTheRail(starter)), scale: STANDS_AT };
-    this.arrival = { shown: new PartnerArrival(this, starter, texture, box.height + box.margin * 2, stood, onScreen(heel)), place, greeting };
+    this.arrival = { shown: new PartnerArrival(this, starter, texture, box.height + box.margin * 2, stood, onScreen(heel)), place };
     audioManager.play('partnerAppear');
     return true;
   }
 
   /** Its line read, it drops to the player's heel, and is the one that follows them from there. */
-  private partnerDropsToHeel({ shown, place, greeting }: NonNullable<BaseScene['arrival']>): void {
+  private partnerDropsToHeel({ shown, place }: NonNullable<BaseScene['arrival']>): void {
     const partner = partnerOf(this.savedGame.stash);
     shown.sendDown();
     if (!partner || this.partner) {
       return;
     }
-    this.partner = new PartnerFigure(this, this.partnerHost(), partner, place, { greeting, outOfItsBall: true, inMs: GOES_DOWN_MS });
+    this.partner = new PartnerFigure(this, this.partnerHost(), partner, place, { outOfItsBall: true, inMs: GOES_DOWN_MS });
   }
 
   /**
