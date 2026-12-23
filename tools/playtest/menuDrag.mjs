@@ -248,7 +248,8 @@ try {
       check(/is-drag-target/.test(lit) && (await team()).includes('spearow-80'), `Spearow, let go on an empty place, comes along (${await team()})`);
       await offer(on('rattata-80'), `${menu} [data-seat]`);
       check(!(await team()).includes('rattata-80'), 'the fainted Rattata stays home');
-      check(/fainted/i.test(await page.evaluate(`document.querySelector('${menu} .kit-foot')?.textContent ?? ''`)), 'and the foot says why');
+      const told = await page.evaluate(`(document.querySelector('${menu} .kit-foot')?.textContent ?? 'no foot').replace(/\\s+/g, ' ').trim()`);
+      check(/fainted/i.test(told), `and the foot says why: "${told}"`);
       const [leader, second] = (await team()).split(',');
       await offer(on(second), on(leader));
       check((await team()).split(',')[0] === second, `${second} dragged onto the gold place leads (${await team()})`);
