@@ -1,7 +1,7 @@
 import type Phaser from 'phaser';
 import { TapeAcross, tapePixels, TIED_AT, type Runner } from '../feel/finishTape';
-import { TILE_SIZE } from '../movement/gridMovement';
 import { atRow, FIGURE_BAND, MARKER_BAND } from '../world/depths';
+import { TILE_SIZE } from '../worldMap';
 import { prefersReducedMotion } from './reducedMotion';
 
 const EDGE = 0x781018;
