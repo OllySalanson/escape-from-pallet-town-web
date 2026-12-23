@@ -42,7 +42,7 @@ class MemoryStorage implements StorageLike {
   }
 }
 
-/** The first chapter home and MISSION 6 in hand, in Oak's Lab with his signposts not yet heard of. */
+/** The first chapter home and the next mission in hand, in Oak's Lab with his signposts not yet heard of. */
 function inTheLab() {
   const saves = new SaveManager(new MemoryStorage());
   saves.save({

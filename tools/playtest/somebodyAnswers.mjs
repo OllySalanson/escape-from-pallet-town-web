@@ -255,7 +255,7 @@ try {
       }
     },
     async job() {
-      await comeBackTo(saved(5, ({ raidProgress }) => {
+      await comeBackTo(saved(4, ({ raidProgress }) => {
         raidProgress.firstWordsHeard = ['lab', 'replay', 'freeToExplore', 'oaksBoard'];
       }));
       await untilFree();
@@ -297,7 +297,7 @@ try {
     },
     async bag() {
       await open({ 'escape-from-pallet-town.player.name': 'PIP' });
-      await deploy(page, url, { press, until, wait, click: async () => undefined, paused: true, raids: 12, missions: 10, level: 30, starter: 'Charmander' });
+      await deploy(page, url, { press, until, wait, click: async () => undefined, paused: true, raids: 11, missions: 9, level: 30, starter: 'Charmander' });
       await until(sceneIs('world'), 'the raid');
       const clear = async () => {
         await wait(900);
@@ -309,7 +309,7 @@ try {
       await clear();
       // Every square full, as the player's was, and the raid taken up again a step from the sack.
       const FULL = { 'poke-ball': 3, 'super-potion': 1, potion: 1, antidote: 1, 'oran-berry': 3, 'pecha-berry': 2 };
-      const start = await page.evaluate(`(() => { const w = ${W}, map = w.currentMap, sack = w.runSession.plan.loot.find((each) => each.itemId === 'feed-sack')?.position;
+      const start = await page.evaluate(`(() => { const w = ${W}, map = w.currentMap, sack = (w.runSession.plan.loot[map.id] ?? []).find((each) => each.itemId === 'feed-sack')?.position;
         if (!sack) return null;
         for (const [id, count] of Object.entries(w.bag.toJSON())) w.bag.remove(id, count);
         for (const [id, count] of Object.entries(${JSON.stringify(FULL)})) w.bag.add(id, count);
