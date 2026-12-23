@@ -283,7 +283,7 @@ export const HUNTER_RIVALS: readonly OrdinaryHunterRival[] = [
     // curls up twice before it scratches, so TACKLE and SCRATCH do a third less
     // and then half; DEFENSE CURL is only DEFENSE, and the partner's other move
     // (EMBER, BUBBLE, LEECH SEED, and VINE WHIP after it) goes straight through
-    // the ball. Measured over 720 fights a starter at Lv 7 to 9: the first move
+    // the ball. Measured over 240 fights a starter at Lv 7 to 9: the first move
     // all through wins every one, in 4.9, 3.7 and 4.9 turns for BULBASAUR,
     // CHARMANDER and SQUIRTLE, from 5.6, 4.8 and 5.6; the other move wins in
     // 4.5, 1.6 and 1.5. At its lead's own level it was a loss: a Lv 10
@@ -326,7 +326,7 @@ export const HUNTER_RIVALS: readonly OrdinaryHunterRival[] = [
     // One ray, because a second would catch PIDGEY. LEECH LIFE behind it and
     // not ASTONISH, a Ghost's move that cannot touch PIDGEY: that is LORELEI's
     // answer. Held to under a third of the partner's level, because the
-    // partner is the one doing the damage. Measured over 720 fights a starter
+    // partner is the one doing the damage. Measured over 240 fights a starter
     // at Lv 7 to 9: the first move all through wins every one, in 3.4, 2.8 and
     // 3.4 turns for BULBASAUR, CHARMANDER and SQUIRTLE, from 6.8, 5.4 and 6.8,
     // and the partner is down at the end of one in ten; calling it back, none.
