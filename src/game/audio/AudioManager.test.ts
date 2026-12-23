@@ -541,6 +541,43 @@ describe('the music', () => {
     expect(sounding()).toBe(0);
   });
 
+  it('goes while the console has a tune of its own on, whatever is asked for meanwhile, and comes back after', async () => {
+    const { audio, stub, sounding, settle } = playing();
+    await audio.startTheme('title');
+    audio.lendTheRoom();
+    stub.advance(5);
+    expect(sounding()).toBe(0);
+
+    // M pressed in the game and pressed again, the volume touched, another tune asked for: still the game's.
+    audio.toggleMute();
+    audio.toggleMute();
+    audio.setMusicVolume(4);
+    await audio.startTheme('raid');
+    await settle();
+    expect(sounding()).toBe(0);
+    expect(audio.play('confirm')).toBe(true);
+    stub.advance(5);
+
+    audio.takeTheRoomBack();
+    await settle();
+    expect(sounding()).toBeGreaterThan(0);
+    expect(audio.currentTheme).toBe('raid');
+  });
+
+  it('does not come back from the console to a house that was muted there', async () => {
+    const { audio, stub, sounding, settle } = playing();
+    await audio.startTheme('title');
+    audio.lendTheRoom();
+    audio.toggleMute();
+    audio.takeTheRoomBack();
+    await settle();
+    stub.advance(5);
+    expect(sounding()).toBe(0);
+    audio.toggleMute();
+    await settle();
+    expect(sounding()).toBeGreaterThan(0);
+  });
+
   it('stops while nobody is looking at the page, and comes back when they are', async () => {
     const { audio, stub, sounding, settle, look } = playing();
     await audio.startTheme('title');

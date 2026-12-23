@@ -34,6 +34,18 @@ export interface ConsoleGameResult {
   readonly name?: string | null;
 }
 
+/**
+ * The one sound setting the player has, as a game with sounds of its own is
+ * handed it: what it is set to as they sit down, and where to say it was
+ * changed in the game.
+ */
+export interface ConsoleSound {
+  readonly muted: boolean;
+  /** The music's own level (`settings/musicVolume.ts`): 0 is none, 1 the ordinary one. */
+  readonly musicVolume: number;
+  readonly onMutedChange: (muted: boolean) => void;
+}
+
 /** What the console hands a game it starts. */
 export interface ConsoleGameHost {
   /**
@@ -53,6 +65,8 @@ export interface ConsoleGameHost {
    * asks for from them.
    */
   readonly touch: boolean;
+  /** The player's sound setting, which rules the game's. */
+  readonly sound: ConsoleSound;
 }
 
 /** A running game, as the console holds it. */
@@ -100,6 +114,9 @@ export const CONSOLE_GAMES: readonly ConsoleGame[] = [
         loadLeaderboard: host.loadLeaderboard,
         onExit: host.onExit,
         touch: host.touch,
+        muted: host.sound.muted,
+        musicVolume: host.sound.musicVolume,
+        onMutedChange: host.sound.onMutedChange,
         // Its own high-score table is kept under a key of ours: the standalone
         // game is served from the same origin (ollysalanson.github.io) and
         // would otherwise share one table with this console.

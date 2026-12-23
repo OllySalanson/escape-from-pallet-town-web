@@ -17,6 +17,7 @@ import { nameClaimLine } from '../names/nameScreen';
 import { nameService } from '../names/nameService';
 import { recordAction } from '../feedback/actionLog';
 import type { FeedbackDetail, ProvidesFeedbackContext } from '../feedback/feedbackContext';
+import { musicGainAt } from '../settings/musicVolume';
 import { MenuOverlay } from '../ui/MenuOverlay';
 import { isOverlayDismissKey } from '../ui/overlayKeyboard';
 import { onTouchPlayChange, touchPlay } from '../input/touchPlay';
@@ -128,6 +129,21 @@ export class ConsoleScene extends Phaser.Scene implements ProvidesFeedbackContex
       later: (run) => window.setTimeout(run, 0),
       record: recordAction,
       touch: touchPlay,
+      sound: {
+        lend: () => {
+          audioManager.lendTheRoom();
+          return {
+            muted: audioManager.isMuted,
+            musicVolume: musicGainAt(audioManager.musicVolume),
+            onMutedChange: (muted) => {
+              if (muted !== audioManager.isMuted) {
+                audioManager.toggleMute();
+              }
+            },
+          };
+        },
+        takeBack: () => audioManager.takeTheRoomBack(),
+      },
       claimName: (typed) => this.claimTypedName(typed),
       scoreUnnamed: (_game, score, typed, kept) => {
         const line = unnamedScoreLine(score, typed, kept);

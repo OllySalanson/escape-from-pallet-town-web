@@ -185,6 +185,8 @@ export class AudioManager {
   private theme: AudioTheme = 'title';
   /** Whether a scene wants its theme, whatever the mute or the volume says about hearing it. */
   private themeWanted = false;
+  /** Whether a game with a tune of its own is being played (`lendTheRoom`). */
+  private roomLent = false;
   private themeState: TuneState = {};
   /** The theme the player was last asked for: the one the dials belong to. */
   private themeAskedFor: AudioTheme | null = null;
@@ -390,6 +392,26 @@ export class AudioManager {
     this.hushMusic(dead ? MUSIC_DEAD_S : MUSIC_STOP_S);
   }
 
+  /**
+   * Somebody else has a tune on in here: the console's game, for as long as it
+   * is played (`console/consoleSession.ts`). The music goes, and is kept off
+   * whatever is asked for meanwhile, the mute key let go of included. The
+   * game's own sounds are not touched.
+   */
+  public lendTheRoom(): void {
+    this.roomLent = true;
+    this.hushMusic(MUSIC_STOP_S);
+  }
+
+  /** They are done, and what is wanted by now comes back. */
+  public takeTheRoomBack(): void {
+    if (!this.roomLent) {
+      return;
+    }
+    this.roomLent = false;
+    void this.soundTheme();
+  }
+
   /** Sounds the theme that is wanted, if there is anybody to hear it. */
   private async soundTheme(): Promise<void> {
     this.musicAsked += 1;
@@ -417,7 +439,7 @@ export class AudioManager {
   }
 
   private musicHeard(): boolean {
-    return this.themeWanted && !this.muted && this.musicOffered && this.musicStep > 0 && !this.music.page?.hidden;
+    return this.themeWanted && !this.roomLent && !this.muted && this.musicOffered && this.musicStep > 0 && !this.music.page?.hidden;
   }
 
   /**

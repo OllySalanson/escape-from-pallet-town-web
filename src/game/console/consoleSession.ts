@@ -1,6 +1,17 @@
 import { countPlay } from '../analytics/playCounter';
-import type { ConsoleGame, ConsoleGameHandle } from './consoleGames';
+import type { ConsoleGame, ConsoleGameHandle, ConsoleSound } from './consoleGames';
 import type { Board, Leaderboards, Posted } from './leaderboard';
+
+/**
+ * The house's sound, lent to a game for as long as it is played: a game has a
+ * tune of its own, and two at once is a noise.
+ */
+export interface LentSound {
+  /** The house's music goes, and this is what the game is to be set to. */
+  readonly lend: () => ConsoleSound;
+  /** The game is down: the house's music comes back. */
+  readonly takeBack: () => void;
+}
 
 /** What the session asks of whoever hosts it - the scene, or a test. */
 export interface ConsoleSessionHooks {
@@ -21,6 +32,7 @@ export interface ConsoleSessionHooks {
   readonly record?: (line: string) => void;
   /** Whether the game is played by touch now (`input/touchPlay.ts`). */
   readonly touch: () => boolean;
+  readonly sound: LentSound;
   /** Where a finished game's score went, so the player can be told if it did not reach Pallet Town. */
   readonly scoreWent?: (game: ConsoleGame, score: number, posted: Posted) => void;
   /**
@@ -82,6 +94,7 @@ export class ConsoleSession {
     const host = this.hooks.makeHost(game);
     const sitting: NonNullable<ConsoleSession['current']> = { game, host, handle: undefined };
     this.current = sitting;
+    const sound = this.hooks.sound.lend();
     try {
       const handle = await game.mount(host, {
         playerName,
@@ -108,6 +121,7 @@ export class ConsoleSession {
         // asked to leave, never in the middle of it.
         onExit: () => this.hooks.later(() => this.leave()),
         touch: this.hooks.touch(),
+        sound,
       });
       if (this.current === sitting) {
         sitting.handle = handle;
@@ -139,7 +153,11 @@ export class ConsoleSession {
   public takeDown(): void {
     const sitting = this.current;
     this.current = undefined;
-    sitting?.handle?.destroy();
-    sitting?.host.remove();
+    if (!sitting) {
+      return;
+    }
+    sitting.handle?.destroy();
+    sitting.host.remove();
+    this.hooks.sound.takeBack();
   }
 }
