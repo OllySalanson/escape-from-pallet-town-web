@@ -119,9 +119,13 @@ const moveThem = `(b) => { b.focus(); document.querySelector('.team-menu [data-h
 export const takePokemon = (name = null) =>
   `(() => { const wanted = ${JSON.stringify(name?.toLowerCase() ?? '')}; const rows = [...document.querySelectorAll(${JSON.stringify(BENCH_ROW)})].filter((b) => (b.getAttribute('aria-label') ?? '').toLowerCase().includes(wanted)); if (rows.length === 0) return false; if (rows.some(${going})) return true; const row = rows.find((b) => !b.classList.contains('is-fainted') && !b.classList.contains('is-away')); if (!row) return false; (${moveThem})(row); return true; })()`;
 
-/** An expression that has one of those going stay at home, and is true once they do: asked once, because the row is drawn again a frame after it is. */
+/**
+ * An expression that has one of those going stay at home, and is true once they
+ * do. Asked every so often rather than every time: the row is drawn again a
+ * frame after it is, and a second press has them along again.
+ */
 const staysHome = (name) =>
-  `(() => { const b = [...document.querySelectorAll('.team-one.is-coming')].find((each) => (each.getAttribute('aria-label') ?? '').toLowerCase().includes(${JSON.stringify(name.toLowerCase())})); if (!b) return true; const asked = (window.__staysHome ??= []); if (!asked.includes(${JSON.stringify(name)})) { asked.push(${JSON.stringify(name)}); (${moveThem})(b); } return false; })()`;
+  `(() => { const b = [...document.querySelectorAll('.team-one.is-coming')].find((each) => (each.getAttribute('aria-label') ?? '').toLowerCase().includes(${JSON.stringify(name.toLowerCase())})); if (!b) return true; const asked = (window.__staysHome = (window.__staysHome ?? -1) + 1); if (asked % 12 === 0) { (${moveThem})(b); } return false; })()`;
 
 /** An expression that puts one of those going in front, and is true once they lead. The last one going cannot be stood down, so this is how the lead changes. */
 export const leadWith = (name) =>
