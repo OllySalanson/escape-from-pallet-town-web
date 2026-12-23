@@ -35,8 +35,15 @@ Twelve fights with each partner, six at level 8 and six at level 10, with a leve
 | SQUIRTLE | one button | 43 to **15** | 37 to **15** | 8 to **3** | 0 to 0 |
 | | answers | 45 to **20** | 38 to **20** | 8 to **4** | 8 to **12** |
 
-- All 144 fights were won, before and after. Over 240 more with each partner at levels 7 to 9, played out without the pictures, pressing FIGHT all through won 98 in a hundred with BULBASAUR, 99 with CHARMANDER and 99 with SQUIRTLE. Before, it was 100, 100 and 95.
-- In those, one button ends with half of the partner's health left, and a POTION in the breath with nine tenths.
+- All 144 fights were won, before and after. Many more were played out without the pictures, 1,200 with each partner at levels 7 to 9 and 1,200 at 10 to 12, pressing FIGHT all through. These are how many in a hundred were won:
+
+| Partner | Levels 7 to 9 | Levels 10 to 12 |
+| --- | --- | --- |
+| BULBASAUR | 100 to **98** | 100 to **96** |
+| CHARMANDER | 99 to **99** | 99 to **98** |
+| SQUIRTLE | 96 to **99** | 92 to **99** |
+
+- In those, one button ends with half of the partner's health left, and a POTION in the breath with four fifths or more. Before, a CHARMANDER or a SQUIRTLE at levels 7 to 9 fainted in four or five fights in ten; now it is one or two in a hundred.
 - The longest fight went from 62 seconds to 25.
 
 It is only the first time he catches you. From then on he has EKANS and the rest again, and past 0:00 he always does.
