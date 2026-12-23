@@ -99,6 +99,50 @@ const HEADROOM = [
 const CLOSE: Headroom = { bench: 50, second: 44, row: 33, lawn: 30 };
 type Headroom = (typeof HEADROOM)[number];
 
+/** A lawn with people stood about on it: one place across, how many along and down, and each of them. */
+export type LawnGrid = Pick<TeamRoom, 'pitch' | 'columns' | 'rows' | 'crowded' | 'places'>;
+
+export interface LawnAsk {
+  readonly width: number;
+  readonly touch: boolean;
+  /** A fingertip, in game pixels. */
+  readonly tip: number;
+  /** Where the back row has its feet, and where the front row does. */
+  readonly furthest: number;
+  readonly nearest: number;
+  readonly others: number;
+  readonly home?: number;
+}
+
+/** Everybody's place on a lawn, or nothing where there is no room for one row. TEAM's, and the one THE DAY-CARE's fence stands on. */
+export function lawnGrid({ width, touch, tip, furthest, nearest, others, home }: LawnAsk, head: Pick<Headroom, 'row' | 'lawn'>): LawnGrid | null {
+  const columns = Math.max(3, Math.floor((width - 14) / (touch ? Math.max(41, tip + 4) : 47)));
+  const pitch = Math.min(56, Math.floor((width - 14) / columns));
+  if (nearest < furthest) {
+    return null;
+  }
+  // A row is a fingertip deep, and nobody stands further off their place than that leaves.
+  const most = 1 + Math.floor((nearest - furthest) / Math.max(head.row, touch ? tip + 6 : 0));
+  const rows = Math.min(most, Math.max(1, Math.ceil((home ?? others) / columns)));
+  const apart = rows > 1 ? Math.min(62, Math.floor((nearest - furthest) / (rows - 1))) : 0;
+  // What room is left over is shared behind them and in front of them.
+  const back = furthest + Math.round((nearest - furthest - apart * (rows - 1)) * 0.6);
+  const lawnLeft = Math.round((width - columns * pitch) / 2);
+  const places = Array.from({ length: columns * rows }, (_, at) => {
+    const column = at % columns;
+    const row = Math.floor(at / columns);
+    // Nobody lines up to be looked at: each stands a little off their place, and
+    // whoever is at either end a little in from it, or a wide one goes off the glass.
+    const end = column === 0 ? 2 : column === columns - 1 ? -2 : 0;
+    return {
+      x: lawnLeft + Math.round(pitch * (column + 0.5)) + (end || Math.round((scatter(column + 3, row + 11) - 0.5) * 4)),
+      y: back + row * apart + Math.round((scatter(column * 7 + 1, row + 5) - 0.5) * 6),
+      tall: Math.min(52, row === 0 ? head.lawn + 6 : apart - UNDERFOOT - 6),
+    };
+  });
+  return { pitch, columns, rows, crowded: rows === most && others > columns * rows, places };
+}
+
 function fitted(ask: TeamRoomAsk, unit: number, head: Headroom): TeamRoom | null {
   const width = Math.floor(ask.width / unit / 2) * 2;
   const height = Math.floor(ask.height / unit);
@@ -134,32 +178,10 @@ function fitted(ask: TeamRoomAsk, unit: number, head: Headroom): TeamRoom | null
   const wallFoot = last.y + last.height + 3;
   const lawnTop = last.y + last.height + LEGS + 2;
 
-  const columns = Math.max(3, Math.floor((width - 14) / (ask.touch ? Math.max(41, tip + 4) : 47)));
-  const pitch = Math.min(56, Math.floor((width - 14) / columns));
-  const furthest = lawnTop + head.lawn;
-  const nearest = floor - 7;
-  if (nearest < furthest) {
+  const grid = lawnGrid({ width, touch: ask.touch, tip, furthest: lawnTop + head.lawn, nearest: floor - 7, others: ask.others, home: ask.home }, head);
+  if (!grid) {
     return null;
   }
-  // A row is a fingertip deep, and nobody stands further off their place than that leaves.
-  const most = 1 + Math.floor((nearest - furthest) / Math.max(head.row, ask.touch ? tip + 6 : 0));
-  const rows = Math.min(most, Math.max(1, Math.ceil((ask.home ?? ask.others) / columns)));
-  const apart = rows > 1 ? Math.min(62, Math.floor((nearest - furthest) / (rows - 1))) : 0;
-  // What room is left over is shared behind them and in front of them.
-  const back = furthest + Math.round((nearest - furthest - apart * (rows - 1)) * 0.6);
-  const lawnLeft = Math.round((width - columns * pitch) / 2);
-  const places = Array.from({ length: columns * rows }, (_, at) => {
-    const column = at % columns;
-    const row = Math.floor(at / columns);
-    // Nobody lines up to be looked at: each stands a little off their place, and
-    // whoever is at either end a little in from it, or a wide one goes off the glass.
-    const end = column === 0 ? 2 : column === columns - 1 ? -2 : 0;
-    return {
-      x: lawnLeft + Math.round(pitch * (column + 0.5)) + (end || Math.round((scatter(column + 3, row + 11) - 0.5) * 4)),
-      y: back + row * apart + Math.round((scatter(column * 7 + 1, row + 5) - 0.5) * 6),
-      tall: Math.min(52, row === 0 ? head.lawn + 6 : apart - UNDERFOOT - 6),
-    };
-  });
   const half = 25;
   const top = Math.max(over + 2, wallFoot - 84);
   return {
@@ -173,11 +195,7 @@ function fitted(ask: TeamRoomAsk, unit: number, head: Headroom): TeamRoom | null
     seats,
     gate: gated ? { middle: Math.round((benchLeft + benchWide + width) / 2), half, top, spring: top + half } : null,
     lawn: { x: 0, y: lawnTop, width, height: floor - lawnTop },
-    pitch,
-    columns,
-    rows,
-    crowded: rows === most && ask.others > columns * rows,
-    places,
+    ...grid,
     foot,
     stackedFoot,
   };
@@ -323,7 +341,7 @@ export function paintWayDown(gate: NonNullable<TeamRoom['gate']>, wallFoot: numb
 }
 
 /** The lawn, kerbed in the hall's stone: mown in stripes, lit where the bench is, tufts and a few flowers in it. */
-function paintLawn(room: TeamRoom, put: Put): void {
+export function paintLawn(room: Pick<TeamRoom, 'lawn' | 'width'>, put: Put): void {
   const { lawn, width } = room;
   const foot = lawn.y + lawn.height;
   for (let y = lawn.y - 3; y < foot + 4; y += 1) {

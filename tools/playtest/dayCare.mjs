@@ -25,6 +25,8 @@ const [width, height] = (option('window') ?? '1200x768').split('x').map(Number);
 mkdirSync(out, { recursive: true });
 
 const BASE = `${GAME}.scene.getScene('base')`;
+/** Everybody up to his fence (`ui/DayCarePage.ts`). */
+const YARD_UP = `document.querySelector('.day-care [data-mon]') !== null`;
 const state = () =>
   `(() => { const b = ${BASE}; const live = b && b.sys.isActive() && b.ready && !b.leaving;
     return { live: !!live, room: live && b.room ? b.room.id : null, tile: live ? b.currentTile : null,
@@ -152,7 +154,7 @@ try {
     await sleep(300);
   }
   await sleep(1500);
-  if (await page.evaluate(sceneIs('hub'))) throw new Error('alone, his list opened anyway');
+  if (await page.evaluate(YARD_UP)) throw new Error('alone, his yard opened anyway');
   if (!(await page.evaluate(`${state()}.live && !${BASE}.dialogBox.visible`))) throw new Error('alone, the yard was not handed back');
   // A level-4 Pidgey beside the starter, so there is somebody to leave.
   await editSave(`(save) => {
@@ -165,23 +167,24 @@ try {
   if (!offer.includes('I run the DAY-CARE service')) throw new Error(`he opens with ${JSON.stringify(offer)}`);
   await page.screenshot(`${out}/offer.png`);
   await press('Escape');
-  await page.waitFor(sceneIs('hub'), { what: 'his list' });
+  await page.waitFor(YARD_UP, { what: 'his yard' });
   await sleep(1500);
   await page.screenshot(`${out}/choose.png`);
-  // His screen is his paddock over a row of tiles, headed WHO STAYS? (`hub/dayCareView.ts`).
-  const heading = await text('.dc-who .px-heading span');
-  if (!heading.includes('Who stays?')) throw new Error(`his screen is headed ${JSON.stringify(heading)}`);
   // A fainted one is sent to the Pokémon Center: he heals nothing, so it would be raised fainted.
-  const fainted = await page.evaluate(
-    `(() => { const b = document.querySelector('.dc-tile[data-shows="rattata-1"]'); return b && { leave: b.hasAttribute('data-day-care-leave'), help: b.dataset.help }; })()`,
-  );
-  if (!fainted || fainted.leave || !fainted.help.includes('NURSE JOY can')) {
-    throw new Error(`the fainted Rattata's row is ${JSON.stringify(fainted)}`);
-  }
-  console.log(`fainted: ${fainted.help}`);
-  await click('.dc-tile[data-day-care-leave="pidgey-1"]', 'the Pidgey');
-  await page.waitFor(sceneIs('base'));
-  await page.waitFor(`${state()}.live && ${BASE}.dialogBox.visible`, { what: 'his answer, back in the yard' });
+  const lookAt = async (id) => {
+    await page.evaluate(`document.querySelector('.day-care [data-mon="${id}"]').focus()`);
+    await sleep(300);
+    return (await text('.day-care .kit-foot'))[0];
+  };
+  const fainted = await lookAt('rattata-1');
+  await press('Enter');
+  if (!fainted.includes('NURSE JOY can help') || !(await page.evaluate(YARD_UP))) throw new Error(`of the fainted Rattata the foot says ${JSON.stringify(fainted)}`);
+  if (await page.evaluate(`Boolean(JSON.parse(localStorage.getItem('${SAVE_KEY}')).stash.dayCare)`)) throw new Error('he took the fainted Rattata');
+  console.log(`fainted: ${fainted}`);
+  const offered = await lookAt('pidgey-1');
+  if (!offered.includes('Lv 5 after')) throw new Error(`of the Pidgey the foot says ${JSON.stringify(offered)}`);
+  await press('Enter');
+  await page.waitFor(`!${YARD_UP} && ${state()}.live && ${BASE}.dialogBox.visible`, { what: 'his answer, back in the yard' });
   const left = await boxText();
   if (!left.startsWith('Fine, I’ll look after your PIDGEY')) throw new Error(`he says ${JSON.stringify(left)}`);
   await page.screenshot(`${out}/left.png`);
