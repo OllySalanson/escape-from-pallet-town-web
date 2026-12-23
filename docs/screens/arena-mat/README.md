@@ -25,6 +25,13 @@ the bout.
 | --- | --- | --- |
 | ![](after-1024x768.png) | ![](after-915x360.png) | ![](after-1920x1080.png) |
 
+TEAM, put right in the same change: RATTATA has fainted, and SAM drags it to the bench all the same. It went
+home and nothing was said. `tools/playtest/menuDrag.mjs` drags it there and takes both pictures.
+
+| Before | After |
+| --- | --- |
+| ![](before-1280x720-team-fainted.png) | ![](after-1280x720-team-fainted.png) |
+
 Made on GitHub's machines from this branch, the before pictures from the `main` it was joined with:
 
 ```
