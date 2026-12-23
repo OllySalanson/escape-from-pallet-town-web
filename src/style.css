@@ -151,6 +151,12 @@ body {
     transform: translateX(var(--u));
   }
 }
+/* RAID WITH A FRIEND: where the next letter goes. */
+@keyframes friend-next {
+  50% {
+    opacity: 0;
+  }
+}
 /* TEAM: the one the cursor is on, up and down as FireRed's party does it. */
 @keyframes team-bob {
   to {
@@ -9932,11 +9938,6 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   height: calc(var(--u) * 2);
   background: var(--kit-cream);
   animation: friend-next 1s steps(1, end) infinite;
-}
-@keyframes friend-next {
-  50% {
-    opacity: 0;
-  }
 }
 /* The line a phone types in is over the blocks and is never seen. */
 .pixel-ui .kit-room .friend-line {

@@ -294,13 +294,16 @@ describe('raiding with a friend', () => {
   it('sees a friend hop from block to block at the lab, dressed as they are and with whoever is with them', async () => {
     const { room, wire } = await inRoom();
     room.atLab({ look: null, pack: null, honours: [], partner: { species: 'gengar', shiny: true } });
+    // Alone, there is nobody to say it to.
     room.hop(0);
-    expect(wire.signals.at(-1)).toEqual({ k: 'h', u: ME, b: 0 });
+    expect(wire.signals).toEqual([]);
     wire.present([[ME, 'lab'], [ASH, 'lab']]);
     await settle();
     room.tick(1_000, 16);
     // Somebody new is told which block this player is on, without a hop.
     expect(wire.signals.at(-1)).toEqual({ k: 'h', u: ME, b: 0, q: 1 });
+    room.hop(1);
+    expect(wire.signals.at(-1)).toEqual({ k: 'h', u: ME, b: 1 });
     expect(wire.sent.at(-1)).toMatchObject({ place: 'lab', partner: 'gengar', partnerShiny: true });
     wire.move({ from: ASH, place: 'lab', path: [{ x: 0, y: 0 }], facing: 'down', partner: 'pikachu' });
     wire.signalFromFriend({ k: 'h', u: ASH, b: 2 });
@@ -309,7 +312,7 @@ describe('raiding with a friend', () => {
     expect([room.blocks.of(ASH), room.blocks.hops(ASH)]).toEqual([2, 1]);
     // Nobody hops for anybody else, and an echo of your own is nothing.
     wire.signalFromFriend({ k: 'h', u: ME, b: 3 });
-    expect(room.blocks.of(ME)).toBe(0);
+    expect(room.blocks.of(ME)).toBe(1);
     // Gone, and so is their block.
     wire.present([[ME, 'lab']]);
     room.tick(1_200, 16);
