@@ -8,6 +8,7 @@ vi.mock('phaser', () => ({
   },
 }));
 
+import { audioManager } from '../audio/AudioManager';
 import { Bag } from '../items';
 import type { GridPosition } from '../movement/gridMovement';
 import type { OpenSecret } from '../run/runGeneration';
@@ -19,6 +20,7 @@ import { HERON_STILL_MS, secretById, type RaidConditions } from '../world/secret
 import { MISTY_BOSS_ID } from '../world/valeQuarters';
 import { MAX_PENDING_RECOVERY_MS } from '../hub/recovery';
 import { GLINT_FIRST_MS, ShinyGlints } from '../base/shinyGlint';
+import type { Woken } from '../ui/SnorlaxSleeps';
 import { WorldScene } from './WorldScene';
 
 /**
@@ -110,6 +112,7 @@ function beside(secretId: string, kind: 'pokemon' | 'sign', plan: Plan, elapsedM
     wasMet(entity: WorldEntity): boolean;
     pendingWildBattle: unknown;
     runSession: { pokemonMet: string[] };
+    snorlax?: unknown;
   };
   return { internals, dialogBox, entity };
 }
@@ -144,6 +147,42 @@ describe('THE SLEEPER IN THE PINES', () => {
     expect(dialogBox.shownMessages[0]).toBe(sleeper.foundLine);
     expect(internals.pendingWildBattle).toEqual({ speciesId: 'snorlax', level: 25, secret: 'the-sleeper-in-the-pines/snorlax' });
     expect(internals.wasMet(entity)).toBe(true);
+  });
+
+  it('rocks and snores to a prod, and is not woken by it', () => {
+    const { internals } = beside(sleeper.id, 'pokemon', { conditions: CONDITIONS, secrets: [], sleeping: [sleeper.id] });
+    const snorlax = { prodded: vi.fn(), wakes: vi.fn() };
+    internals.snorlax = snorlax;
+
+    internals.tryInteract();
+
+    expect(snorlax.prodded).toHaveBeenCalledOnce();
+    expect(snorlax.wakes).not.toHaveBeenCalled();
+  });
+
+  it('is asleep until the flute has been played, and only cries once he has come down on his feet', () => {
+    const { internals } = beside(sleeper.id, 'pokemon', {
+      conditions: { ...CONDITIONS, carried: ['poke-flute'] },
+      secrets: [{ id: sleeper.id, reward: snorlax }],
+    });
+    const showBubble = vi.fn();
+    const shake = vi.fn();
+    const figure = { wakes: vi.fn<(by: Woken) => void>() };
+    Object.assign(internals, { snorlax: figure, player: { x: 0, y: 0 }, partner: { hop: vi.fn(), showBubble }, cameras: { main: { shake } } });
+    const play = vi.spyOn(audioManager, 'play').mockImplementation(() => true);
+
+    internals.tryInteract();
+
+    expect(play.mock.calls.map(([name]) => name)).toContain('pokeFlute');
+    expect(play.mock.calls.map(([name]) => name)).not.toContain('cry');
+    const [woken] = figure.wakes.mock.calls[0];
+    // The glade is a clearing in the pines: there are trees round it to shake.
+    expect(woken.crowns.length).toBeGreaterThan(4);
+    woken.landed();
+    expect(play.mock.calls.map(([name]) => name)).toContain('cry');
+    expect(shake).toHaveBeenCalledOnce();
+    expect(showBubble).toHaveBeenCalledWith('exclaim');
+    play.mockRestore();
   });
 
   it('is not there at all once he has been had', () => {
