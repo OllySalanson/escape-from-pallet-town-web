@@ -1,5 +1,6 @@
 import type { StarterSpeciesId } from '../stash';
 import type { MoveBit, Spot } from './moveMotion';
+import { arrivalScale } from './partnerArrives';
 
 /**
  * Choosing a partner by who you like. Walk up to a ball on THE RAID ARENA's
@@ -21,8 +22,13 @@ import type { MoveBit, Spot } from './moveMotion';
  * and gone at once. Pure: `ui/PartnersAtTheRail.ts` draws it.
  */
 
-/** How many times its own size each stands: whole, and small enough that the three share a rail on the smallest phone. */
-export const STANDS_AT = 2;
+/**
+ * How many times its own size each stands, in a space this big: whole, and one
+ * short of what it will leap up at the player at, where there is room for that. A
+ * laptop's and a small phone's is two, which fills the gate between its torches;
+ * a tall phone's hall is twice as high, and there it is three.
+ */
+export const standsAt = (width: number, height: number): number => Math.max(2, arrivalScale(width, height) - 1);
 /** Out of its ball and up to its own size, white and then its own colours. */
 export const OPENS_MS = 200;
 /** Back into it, as the player walks on: over before the next step ends. */

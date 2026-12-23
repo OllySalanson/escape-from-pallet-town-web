@@ -74,7 +74,7 @@ import {
 } from '../base/starterTable';
 import { PartnersAtTheRail, standsOnTheRail } from '../ui/PartnersAtTheRail';
 import { TheOtherTwo } from '../ui/TheOtherTwo';
-import { STANDS_AT } from '../feel/partnerWaits';
+import { standsAt } from '../feel/partnerWaits';
 import { JOYS_BALL, ON_THE_MACHINE_MS, OPENS_MS } from '../feel/joysBall';
 import { GOES_DOWN_MS, LINE_AFTER_MS, PARTNER_ARRIVES } from '../feel/partnerArrives';
 import { PartnerArrival } from '../ui/PartnerArrival';
@@ -2457,7 +2457,7 @@ export class BaseScene extends Phaser.Scene {
     this.createCaptions();
     this.createDialogBox();
     this.createHint();
-    this.railPartners = this.choosing ? new PartnersAtTheRail(this, this.still) : null;
+    this.railPartners = this.choosing ? new PartnersAtTheRail(this, this.still, () => this.railPartnersStandAt()) : null;
     this.bindControls();
     // A direction still held from the step that came through the door is not
     // a step in here: it has to be let go and pressed again. That is what
@@ -14762,7 +14762,8 @@ export class BaseScene extends Phaser.Scene {
     };
     const heel = ballMiddle({ x: place.tile.x * TILE_SIZE, y: place.tile.y * TILE_SIZE });
     const box = speechBox(this.scale);
-    const stood = { at: onScreen(standsOnTheRail(starter)), scale: STANDS_AT };
+    const scale = this.railPartnersStandAt();
+    const stood = { at: onScreen(standsOnTheRail(starter, scale)), scale };
     this.arrival = { shown: new PartnerArrival(this, starter, texture, box.height + box.margin * 2, stood, onScreen(heel)), place };
     audioManager.play('partnerAppear');
     return true;
@@ -14957,6 +14958,12 @@ export class BaseScene extends Phaser.Scene {
       walk.push(at);
     }
     return walk;
+  }
+
+  /** How many times its own size a partner stands on the rail, in what the box along the foot leaves of the screen. */
+  private railPartnersStandAt(): number {
+    const box = speechBox(this.scale);
+    return standsAt(this.scale.width, this.scale.height - (box.height + box.margin * 2));
   }
 
   /** Whoever is in the ball looked at, out of it and looking back: the one asked about, else pointed at, else faced. */

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { MOVE_ART } from './moveArt';
-import { GOES_IN_MS, HABIT_MS, OPENS_MS, SHUT, ballLater, waitingAt, type BallOnTheRail } from './partnerWaits';
+import { GOES_IN_MS, HABIT_MS, OPENS_MS, SHUT, ballLater, standsAt, waitingAt, type BallOnTheRail } from './partnerWaits';
 
 const THREE = Object.keys(HABIT_MS);
 const open = (ms: number): BallOnTheRail => ({ out: 1, ms: OPENS_MS + ms });
@@ -59,6 +59,13 @@ describe.each(THREE)('%s stood on the rail', (who) => {
     expect(cycle.slice(0, 50).some(({ x, up, bits }) => x !== 0 || up > 0 || bits.some(({ art }) => art !== 'flame'))).toBe(true);
     expect(cycle.at(-1)).toMatchObject({ x: 0, up: 0, wide: 1, tall: 1 });
   });
+});
+
+it('they stand at a whole size, as big as the hall has room for', () => {
+  // The hall's own stage less the box along its foot: a laptop's, a tall phone's, the smallest phone's.
+  expect(standsAt(402, 168)).toBe(2);
+  expect(standsAt(412, 408)).toBe(3);
+  expect(standsAt(375, 213)).toBe(2);
 });
 
 it('no two of them do the same thing', () => {

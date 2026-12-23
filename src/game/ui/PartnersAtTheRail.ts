@@ -3,7 +3,7 @@ import { audioManager } from '../audio/AudioManager';
 import { ballMiddle, SPARK_INKS, sparksAt, type Point } from '../base/partnerSendOut';
 import { ballTile, RAIL_BALLS } from '../base/starterTable';
 import { MovePictures } from '../feel/MovePictures';
-import { SHUT, STANDS_AT, ballLater, feetBelow, waitingAt, type BallOnTheRail } from '../feel/partnerWaits';
+import { SHUT, ballLater, feetBelow, waitingAt, type BallOnTheRail } from '../feel/partnerWaits';
 import { STARTER_SPECIES, getStarterSpecies, type StarterSpeciesId } from '../stash';
 import { FIGURE_BAND, atRow } from '../world/depths';
 import { TILE_SIZE } from '../worldMap';
@@ -16,16 +16,15 @@ const LEDGE = 11;
 const SPARKS_BIGGER = 2;
 const PICTURE = 64;
 
-/** Where the middle of `who`'s picture is, in the hall's pixels, stood on its ball's ledge. */
-export function standsOnTheRail(who: StarterSpeciesId): Point {
+/** Where the middle of `who`'s picture is, in the hall's pixels, stood on its ball's ledge at `scale` times its own size. */
+export function standsOnTheRail(who: StarterSpeciesId, scale: number): Point {
   const { x, y } = ballTile(who);
-  return { x: x * TILE_SIZE + TILE_SIZE / 2, y: y * TILE_SIZE + LEDGE - feetBelow(who) * STANDS_AT };
+  return { x: x * TILE_SIZE + TILE_SIZE / 2, y: y * TILE_SIZE + LEDGE - feetBelow(who) * scale };
 }
 
 interface One {
   readonly who: StarterSpeciesId;
   readonly picture: Phaser.GameObjects.Image;
-  readonly at: Point;
   ball: BallOnTheRail;
 }
 
@@ -39,14 +38,16 @@ export class PartnersAtTheRail {
   private readonly bits: MovePictures;
   private readonly sparks: Phaser.GameObjects.Graphics;
   private readonly still: boolean;
+  /** How many times their own size they stand (`standsAt`), as the screen is now: a phone may be turned round. */
+  private readonly stands: () => number;
   private looked: StarterSpeciesId | null = null;
 
-  public constructor(scene: Phaser.Scene, still: boolean) {
+  public constructor(scene: Phaser.Scene, still: boolean, stands: () => number) {
     this.still = still;
+    this.stands = stands;
     this.three = STARTER_SPECIES.map(({ id }) => {
-      const at = standsOnTheRail(id);
-      const picture = scene.add.image(at.x, at.y, `pokemon-front-${getStarterSpecies(id).dexId}`).setDepth(DEPTH).setVisible(false);
-      return { who: id, picture, at, ball: SHUT };
+      const picture = scene.add.image(0, 0, `pokemon-front-${getStarterSpecies(id).dexId}`).setDepth(DEPTH).setVisible(false);
+      return { who: id, picture, ball: SHUT };
     });
     this.bits = new MovePictures(scene, { depth: DEPTH + 0.0002 });
     this.sparks = scene.add.graphics().setDepth(DEPTH + 0.0003);
@@ -65,9 +66,13 @@ export class PartnersAtTheRail {
 
   /** Whoever is out and drawn over this spot of the hall: a thumb goes to them, not to the ball they came out of. */
   public over(spot: Point): StarterSpeciesId | null {
-    const reach = (PICTURE * STANDS_AT) / 4;
-    const one = this.three.find(({ who }) => who === this.looked);
-    return one && Math.abs(spot.x - one.at.x) <= reach && Math.abs(spot.y - one.at.y) <= reach ? one.who : null;
+    if (!this.looked) {
+      return null;
+    }
+    const scale = this.stands();
+    const reach = (PICTURE * scale) / 4;
+    const at = standsOnTheRail(this.looked, scale);
+    return Math.abs(spot.x - at.x) <= reach && Math.abs(spot.y - at.y) <= reach ? this.looked : null;
   }
 
   /** A frame of it, with `looked` the ball being looked at. */
@@ -77,6 +82,7 @@ export class PartnersAtTheRail {
     }
     this.looked = looked;
     this.sparks.clear();
+    const scale = this.stands();
     let anybody = false;
     for (const one of this.three) {
       const isLooked = one.who === looked;
@@ -90,11 +96,12 @@ export class PartnersAtTheRail {
       if (!now) {
         continue;
       }
-      const size = STANDS_AT * now.size;
+      const at = standsOnTheRail(one.who, scale);
+      const size = scale * now.size;
       // Out of the ball at its feet, and bent onto them.
-      const feet = one.at.y + feetBelow(one.who) * STANDS_AT;
+      const feet = at.y + feetBelow(one.who) * scale;
       one.picture
-        .setPosition(one.at.x + now.x * STANDS_AT, Math.round(feet - feetBelow(one.who) * size * now.tall) - now.up * STANDS_AT)
+        .setPosition(at.x + now.x * scale, Math.round(feet - feetBelow(one.who) * size * now.tall) - now.up * scale)
         .setScale(size * now.wide, size * now.tall);
       if (now.lit) {
         one.picture.setTintFill(0xffffff);
@@ -103,12 +110,12 @@ export class PartnersAtTheRail {
       }
       if (isLooked) {
         anybody = true;
-        this.bits.show(now.bits, one.at, STANDS_AT);
+        this.bits.show(now.bits, at, scale);
         this.spark(one);
       }
     }
     if (!anybody) {
-      this.bits.show([], { x: 0, y: 0 }, STANDS_AT);
+      this.bits.show([], { x: 0, y: 0 }, scale);
     }
   }
 
