@@ -167,7 +167,7 @@ function outAt(ms: number): ChestNow['it'] {
   }
   if (ms < LANDS_MS) {
     const share = (ms - CROUCH_MS) / (LANDS_MS - CROUCH_MS);
-    return { feet: between(IT_HIGH, FRONT_HIGH, share) - Math.round(LEAP_PX * Math.sin(Math.PI * share)), wide: 0.92, isOut: share >= 0.5 };
+    return { feet: Math.round(IT_HIGH + (FRONT_HIGH - IT_HIGH) * share - LEAP_PX * Math.sin(Math.PI * share)), wide: 0.92, isOut: share >= 0.5 };
   }
   const since = ms - LANDS_MS;
   const hops = ms - HOPS_FROM_MS;
