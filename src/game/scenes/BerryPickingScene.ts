@@ -375,6 +375,7 @@ export class BerryPickingScene extends Phaser.Scene implements ProvidesFeedbackC
       good: won.length > 0,
       ladder: payLadder({ kind: 'berry-picking' }, today(record, new Date()).best['berry-picking']),
       tickets: record.tickets,
+      paid: written?.payout.tickets ?? 0,
       canPick: this.lineups.length > 1,
     });
   }
