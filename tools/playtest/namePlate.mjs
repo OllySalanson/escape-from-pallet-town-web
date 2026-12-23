@@ -5,13 +5,15 @@
 // a thumb's size, when the plate or a button is off the glass or under a phone's
 // own keyboard, when it is asked twice, or when what is typed is not what is up.
 //
-//   node tools/playtest/namePlate.mjs <test-mode build url> <out dir> [--window=1280x720 | --device=portrait|small|landscape] [--film]
+//   node tools/playtest/namePlate.mjs <test-mode build url> <out dir> [--window=1280x720 | --device=portrait|small|landscape] [--film | --before]
 //
 // ASH is somebody else's here (`?harbour=local`, which never reaches the live
 // project). A headless browser has no keyboard to bring up, so on a phone one is
 // stood in for: `window.visualViewport` is told the rows it takes, as a phone's
 // own browser is, and a grey block is laid where it would be. `--film` steps the
 // game 40ms at a time through SAM going up, for a film of 25 pictures a second.
+//
+// `--before` only pictures the form an older build brings down as a raid comes home.
 //
 // OAK's own handover, where a new game is asked, is `oaksTour.mjs --mission=2 --name=SAM`.
 import { mkdirSync } from 'node:fs';
@@ -25,6 +27,7 @@ const option = (name) => args.find((arg) => arg.startsWith(`--${name}=`))?.slice
 const phone = DEVICES[option('device')];
 const [width, height] = phone ? [phone.width, phone.height] : (option('window') ?? '1280x720').split('x').map(Number);
 const filming = args.includes('--film');
+const before = args.includes('--before');
 mkdirSync(out, { recursive: true });
 
 const url = new URL(given);
@@ -175,6 +178,18 @@ try {
   await until(sceneIs('base'), 'the hall');
   await until(`${base}?.takeStarterForDriver?.('charmander') === true`, 'a starter');
   await until(`localStorage.getItem('${SAVE_KEY}') !== null`, 'the save');
+  if (before) {
+    await page.evaluate(`localStorage.setItem('${NAME_KEY}', 'RED')`);
+    await reload();
+    await page.evaluate(`(() => { localStorage.removeItem('${NAME_KEY}'); const save = JSON.parse(localStorage.getItem('${SAVE_KEY}'));
+      delete save.raidProgress.nameLaterAt; save.raidProgress.raidRecord = { 'greystone-vale': { deployed: 1, extracted: 1, wiped: 0 } };
+      localStorage.setItem('${SAVE_KEY}', JSON.stringify(save));
+      const b = ${base}; b.scene.start('base', { savedGame: b.savedGame, arrival: 'raid', room: 'raid-arena' }); return true; })()`);
+    await until(`Boolean(${base}.namePrompt)`, 'YOUR NAME?, as it was');
+    await sleep(600);
+    await shot('before');
+    throw Object.assign(new Error('pictured'), { filmed: true });
+  }
   const wholeHarbour = `(() => { const save = JSON.parse(localStorage.getItem('${SAVE_KEY}')); save.raidProgress = ${WHOLE_HARBOUR}(save.raidProgress); const p = save.raidProgress; delete p.nameLaterAt;
     // Home from many a raid with its regular gym beaten, so CONTINUE is out in the yard and nobody is owed a word.
     p.raidRecord = { 'greystone-vale': { deployed: 20, extracted: 20, wiped: 0 } }; p.standingContractsBanked = 1; p.defeatedBosses = [...(p.defeatedBosses ?? []), 'vale-gym-koga']; localStorage.setItem('${SAVE_KEY}', JSON.stringify(save)); return true; })()`;

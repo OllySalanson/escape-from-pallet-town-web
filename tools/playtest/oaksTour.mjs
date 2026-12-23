@@ -456,6 +456,8 @@ try {
       if (heard.at(-1) !== NAME_ASKED) {
         heard.push(NAME_ASKED);
         console.log(`     asked: ${NAME_ASKED}`);
+        // The view goes in close on the plate first.
+        await wait(1200);
         await shot('your-name', true);
       }
       await page.evaluate(
