@@ -69,6 +69,18 @@ describe('where everybody stands round you', () => {
     expect(faults).toEqual([]);
   });
 
+  it('has what somebody holds up over nobody’s face on either phone, however many there are', () => {
+    const faults: string[] = [];
+    for (const [name, ask] of EVERY.filter(([window]) => /^a (tall|small) phone,/.test(window))) {
+      const { helped } = favourRoom(ask);
+      for (const { x, y } of helped) {
+        const held: Box = { x: x - 8, y: y - 21 - HELD, width: 16, height: 16 };
+        helped.filter((other) => other.y < y && meet(held, { ...body(other), height: 13 })).forEach((other) => faults.push(`${name}: ${x}, ${y} over ${other.x}, ${other.y}`));
+      }
+    }
+    expect(faults).toEqual([]);
+  });
+
   it('draws them all as big as the harbour does on a laptop and on either phone, however many there are', () => {
     for (const crowd of CROWDS) {
       expect(favourRoom({ ...LAPTOP, ...crowd }).unit).toBe(3);

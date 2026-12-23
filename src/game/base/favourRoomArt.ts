@@ -70,8 +70,9 @@ const TALL = 21;
 const ASKING_APART = 40;
 /** The nearest a crowd of them comes on a narrow phone: what they are thinking of side by side, and still a fingertip each. */
 const ASKING_CLOSE = 32;
-/** How far behind one row the next stands. */
+/** How far behind one row the next stands: a wide screen's looks out between them, and a tall one's is clear of what is held up in front of it while there is the height. */
 const ROW = 26;
+const ROWS: readonly number[] = [40, 33, ROW];
 /** You, in front of them all with your back to us. */
 const YOU_FRONT = 32;
 const EDGE = 5;
@@ -103,7 +104,7 @@ function horseshoe(reach: number, helped: number): readonly Feet[] {
 }
 
 /** Over them on a tall one: as many beside them as there is room for, and the rest in rows behind, the outer ones nearer. */
-function gathered(reach: number, helped: number, width: number): readonly Feet[] {
+function gathered(reach: number, helped: number, width: number, back: number): readonly Feet[] {
   const half = width / 2 - HALF_WIDE - 2;
   const wings = Array.from({ length: 4 }, (_wing, at) => beside(reach, at)).filter(({ x }) => x <= half);
   const near = Array.from({ length: Math.min(helped, wings.length * 2) }, (_one, at): Feet => ({ x: (at % 2 ? 1 : -1) * wings[at >> 1].x, y: wings[at >> 1].y }));
@@ -114,7 +115,7 @@ function gathered(reach: number, helped: number, width: number): readonly Feet[]
     const here = Math.floor(rest / rows) + (row < rest % rows ? 1 : 0);
     return Array.from({ length: here }, (_one, at): Feet => {
       const across = (at - (here - 1) / 2) * APART;
-      return { x: Math.round(across), y: -(THOUGHT_UP + THOUGHT / 2 + SHINE + 4) - row * ROW + Math.round((across / APART) ** 2 * 0.7) - 6 };
+      return { x: Math.round(across), y: -(THOUGHT_UP + THOUGHT / 2 + SHINE + 4) - row * back + Math.round((across / APART) ** 2 * 0.7) - 6 };
     });
   }).flat();
   return [...near, ...behind];
@@ -127,9 +128,9 @@ function fitted(ask: FavourRoomAsk, unit: number): FavourRoom | null {
   const stackedFoot = ask.touch && width < 260;
   const said = stackedFoot ? WORDS_OVER : SAID.beside;
   const foot: Box = { x: EDGE, y: height - said - 3, width: width - EDGE * 2, height: said };
-  const crowdAt = (apart: number): readonly Feet[] => {
+  const crowdAt = (apart: number, back = ROW): readonly Feet[] => {
     const out = reachOf(ask.asking, apart);
-    return stackedFoot ? gathered(out, ask.helped, width) : horseshoe(out, ask.helped);
+    return stackedFoot ? gathered(out, ask.helped, width, back) : horseshoe(out, ask.helped);
   };
   const acrossAt = (apart: number): number => Math.max(reachOf(ask.asking, apart) + THOUGHT / 2 + 1, ...crowdAt(apart).map(({ x }) => Math.abs(x) + HALF_WIDE));
   const apart = APARTS.find((each) => acrossAt(each) <= width / 2);
@@ -137,14 +138,16 @@ function fitted(ask: FavourRoomAsk, unit: number): FavourRoom | null {
     return null;
   }
   const waiting = reachOf(ask.asking, apart);
-  const crowd = crowdAt(apart);
   // All of it from the ground whoever is waiting stands on: the highest, and the lowest.
-  const top = Math.min(-(THOUGHT_UP + THOUGHT / 2 + SHINE), ...crowd.map(({ y }) => y - TALL - HELD));
+  const topOf = (crowd: readonly Feet[]): number => Math.min(-(THOUGHT_UP + THOUGHT / 2 + SHINE), ...crowd.map(({ y }) => y - TALL - HELD));
   const bottom = YOU_FRONT + 4;
-  const slack = foot.y - 3 - (bottom - top) - 2;
-  if (slack < 0 || tip > APART) {
+  const slackOf = (crowd: readonly Feet[]): number => foot.y - 3 - (bottom - topOf(crowd)) - 2;
+  const crowd = ROWS.map((back) => crowdAt(apart, back)).find((each) => slackOf(each) >= 0);
+  if (!crowd || tip > APART) {
     return null;
   }
+  const top = topOf(crowd);
+  const slack = slackOf(crowd);
   const middle = width / 2;
   const ground = 2 + Math.floor(slack / 2) - top;
   const at = ({ x, y }: Feet): Feet => ({ x: middle + x, y: ground + y });

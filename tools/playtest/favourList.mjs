@@ -136,7 +136,8 @@ const FITS = `(() => {
     for (const el of document.querySelectorAll('.favour-room ' + each)) {
       const letters = document.createRange();
       letters.selectNodeContents(el);
-      const box = el.matches('img') ? el.getBoundingClientRect() : letters.getBoundingClientRect();
+      // Two short lines are their own box: their letters are measured with air over and under them.
+      const box = el.matches('img, small') ? el.getBoundingClientRect() : letters.getBoundingClientRect();
       const frame = el.closest(of).getBoundingClientRect();
       const name = (el.innerText || el.closest('span')?.innerText || each).replace(/\\s+/g, ' ').trim();
       if (el.matches('.kit-does') && el.scrollHeight > el.clientHeight + 3) faults.push('cut off: ' + name);
