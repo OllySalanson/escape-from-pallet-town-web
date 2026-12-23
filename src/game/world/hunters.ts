@@ -59,7 +59,8 @@ import type { CastCharacterDesignId } from './characterDesigns';
  * may bring something else to it (`firstMeeting`), because a fight that asks
  * nothing teaches a new player that fights ask nothing. Each asks one thing,
  * never the same one, and the answer is something the player already has:
- * LORELEI's is their PIDGEY, and BRUNO's their partner's other move.
+ * LORELEI's is their PIDGEY, BRUNO's their partner's other move, and AGATHA's
+ * calling the partner back.
  *
  * The other field that changes a fight is `temperament`: the five are
  * `ordinary`, and `GIOVANNI` below is the one `hard` hunter, who fights on a
@@ -319,6 +320,21 @@ export const HUNTER_RIVALS: readonly OrdinaryHunterRival[] = [
     // Her FireRed Arbok's Ekans, then poison and ghosts: the Gastly late,
     // because a Ghost is no fight for a team whose Pokemon only Tackle.
     escorts: ['ekans', 'koffing', 'grimer', 'gastly', 'venonat'],
+    // ZUBAT and an EKANS were six turns of the same button. Now one ZUBAT
+    // drains a little and then uses CONFUSE RAY, which never misses, and from
+    // there the partner hits itself every other time it is told to fight.
+    // Calling a Pokemon back clears its head: PIDGEY goes out, and the partner
+    // comes in again as good as new. One ray, because a second would catch
+    // PIDGEY, and second and not first, because a muddle at the start of a
+    // fight has time to run. BITE after it: with LEECH LIFE it heals while the
+    // partner hits itself, and the unluckiest fights outlasted today's; ASTONISH
+    // cannot touch PIDGEY, which is LORELEI's answer. Two fifths of the
+    // partner's level, as BRUNO's is. Measured over 1,200 fights a starter at Lv
+    // 7 to 9: the first move all through wins 99, 100 and 99 in a hundred for
+    // BULBASAUR, CHARMANDER and SQUIRTLE, from 100, in 3.7, 2.3 and 3.7 turns
+    // from 6.9, 5.4 and 6.9, with 50, 71 and 52% of the partner's health left;
+    // calling it back leaves 73, 76 and 64%, and it never faints.
+    firstMeeting: { species: 'zubat', opens: ['leech-life', 'confuse-ray'], then: ['bite'], most: 0.4 },
     caught: ['AGATHA: "Hehehe! Is that pack for me? How kind!"', 'AGATHA: "That old duff OAK sent you out here alone? Hah!"'],
     lateCaught: ['AGATHA: "Hehehe! Out of time, child. Now you meet my nasty ones."', 'AGATHA: "Should\'ve gone home when the clock said so!"'],
     caughtAgain: ['AGATHA: "There you are, child! I wasn\'t finished. Hehehe!"'],

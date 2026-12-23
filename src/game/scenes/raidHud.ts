@@ -323,7 +323,9 @@ export function friendChipLines(input: FriendChipInput): readonly string[] {
   if (input.looking) {
     return [`FINDING ${input.looking}`];
   }
-  return [input.standing === 'closed' ? 'ROOM CLOSED' : input.standing === 'offline' ? 'NO CONNECTION' : `ROOM ${input.code}`];
+  // The code alone read as "we are in it together", while a friend not in it
+  // walked the same squares unseen (two friends on their first night, 23 Dec 2026).
+  return [input.standing === 'closed' ? 'ROOM CLOSED' : input.standing === 'offline' ? 'NO CONNECTION' : `ROOM ${input.code}: JUST YOU`];
 }
 
 function friendLine(friend: FriendChipFriend): string {

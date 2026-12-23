@@ -10,6 +10,7 @@ import { CLASS_BALL_SIZE, classBallPixels } from '../arena/classBall';
 import type { DojoClassId } from '../arena/dojoRecord';
 import { WINDOW_PAPER, WINDOW_INK, drawPixelWindow } from '../ui/pixelWindow';
 import { CHIP_FONT_SIZE } from '../ui/screenType';
+import { speaksBig } from '../ui/speechBox';
 import { CAPTION_BAND, FIGURE_BAND, atRow } from '../world/depths';
 import { TILE_SIZE } from '../worldMap';
 import { FOLLOWER_ART } from './generated/followerArt';
@@ -116,13 +117,11 @@ const BALL_GAP = 2;
 const HEAD_MARK_CLEARANCE = 8;
 
 /**
- * A figure to draw, whether its plate is carrying something it is saying, how
- * far through a door it is, 0 (not there) to 1, how far above its tile it
- * and its partner are, coming down into a raid or lifted out of one, and
- * whether it is asleep on its feet - absent for everybody else.
+ * A figure to draw, how far through a door it is, 0 (not there) to 1, how far
+ * above its tile it and its partner are, coming down into a raid or lifted out
+ * of one, and whether it is asleep on its feet - absent for everybody else.
  */
 export type PlateFigure = NamedFigure<string> & {
-  readonly speaking?: boolean;
   readonly fade?: number;
   readonly lift?: number;
   readonly heelLift?: number;
@@ -173,6 +172,13 @@ export class HarbourFigures {
    * name is part of what was said.
    */
   public namesShown = true;
+  /**
+   * Whether a name is drawn twice the size on a phone, as the raid's clock and
+   * anybody talking are there: a raid has three friends at most, and their
+   * names were the smallest letters on the screen (two friends on their first
+   * night, 23 Dec 2026). The harbour's are left alone, with a crowd's to seat.
+   */
+  public bigOnAPhone = false;
   private readonly plateDepth: (row: number) => number;
   private readonly canStand: ((tile: GridPosition) => boolean) | null;
   private readonly placeWidth: (() => number) | null;
@@ -217,9 +223,7 @@ export class HarbourFigures {
    * over the head they share, read as this player's own name (playtest 48,
    * finding 6: AMY's first sight of the harbour was herself labelled PIP). A
    * plate is not drawn while its figure is under this player's, and comes back
-   * once either has walked half a tile away - unless the plate is carrying
-   * something its figure is saying (`speaking`, a raid room's quick phrase):
-   * "AMY: OVER HERE!" names its speaker, and hiding it would lose what was said.
+   * once either has walked half a tile away.
    *
    * A speech bubble takes the place of the name (the captain, 30 Oct: "a speech
    * bubble pops up above their head and replaces their name"): the speaker's
@@ -325,7 +329,7 @@ export class HarbourFigures {
         self !== null &&
         ((Math.abs(x - self.x) < TILE_SIZE / 2 && Math.abs(y - self.y) < TILE_SIZE / 2) ||
           plateCrossesSelf({ x: plateX, y: plateY, width: plateWidth, height: plateHeight }, self));
-      const named = figure.speaking === true || (this.namesShown && !underSelf && figure.saying === undefined);
+      const named = this.namesShown && !underSelf && figure.saying === undefined;
       drawn.plate.setVisible(named);
       drawn.name.setVisible(named);
       const over = named ? plateY : y + headOf(drawn) - 1;
@@ -463,7 +467,8 @@ export class HarbourFigures {
    * drawn twice over, so a name is the size a caption is.
    */
   private get unit(): number {
-    return 1 / (this.scene.cameras?.main?.zoom ?? 1);
+    const big = this.bigOnAPhone && speaksBig(this.scene.scale?.zoom) ? 2 : 1;
+    return big / (this.scene.cameras?.main?.zoom ?? 1);
   }
 
   /** How many are on screen, for a playtest to read. */
