@@ -231,6 +231,9 @@ export function shockwaveAt(sinceLanding: number): { readonly across: number; re
 
 /** How long the dust from a landing hangs, how many puffs, and how far they go. */
 export const DUST_MS = 320;
+/** Its two colours, the ground's own. */
+export const DUST_LIGHT_INK = 0xb8a880;
+export const DUST_DARK_INK = 0x806848;
 const DUST_PUFFS = 14;
 const DUST_REACH_ACROSS = 30;
 const DUST_REACH_UP = 13;
