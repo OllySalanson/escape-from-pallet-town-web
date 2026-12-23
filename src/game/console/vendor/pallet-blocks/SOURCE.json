@@ -1,7 +1,7 @@
 {
   "id": "pallet-blocks",
   "repo": "https://github.com/OllySalanson/pallet-blocks.git",
-  "commit": "83bc9d359d8dda0cdc2d04500d30728de40b80c3",
+  "commit": "ea67d9a23a20fcb4e4266e7279ed792860300594",
   "module": "dist-lib/pallet-blocks.js",
   "sha256": "2379dce526024b6b5588eb58ec259e71eee773ee70445ec2397b20540f34007d"
 }
