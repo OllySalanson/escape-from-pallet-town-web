@@ -97,17 +97,17 @@ try {
     await step(page, 20);
   }
 
-  // --- The favours list ------------------------------------------------------
+  // --- FAVOURS --------------------------------------------------------------
   await page.evaluate(`${GAME}.resumeLoop()`);
   await page.tap('KeyO');
-  await page.waitFor(`Boolean(document.querySelector('.favour-list'))`, { timeoutMs: 30_000, what: 'the favours list' });
+  await page.waitFor(`Boolean(document.querySelector('.favour-room, .favour-list'))`, { timeoutMs: 30_000, what: 'FAVOURS' });
   await sleep(1200);
   await page.screenshot(join(out, before ? 'before-favours.png' : 'after-favours.png'));
-  const text = await page.evaluate(`document.querySelector('.favour-list').innerText`);
-  console.log('     the list says:', JSON.stringify(text.replace(/\s+/g, ' ').slice(0, 300)));
+  const text = await page.evaluate(`document.querySelector('.favour-room .kit-foot, .favour-list').innerText`);
+  console.log('     its foot says:', JSON.stringify(text.replace(/\s+/g, ' ').slice(0, 300)));
   if (!before) {
-    check(!/squares? of your pack/.test(text) && !/Greystone Vale/i.test(text), 'the list says neither the map nor the squares in words');
-    check(await page.evaluate(`Boolean(document.querySelector('.favour-list .px-pin')) && Boolean(document.querySelector('.favour-list .px-footprint'))`), 'it shows the place on its pin and the squares as squares');
+    check(!/squares? of your pack/.test(text) && !/Greystone Vale/i.test(text), 'it says neither the map nor the squares in words');
+    check(await page.evaluate(`Boolean(document.querySelector('.favour-room .px-pin')) && Boolean(document.querySelector('.favour-room .px-footprint'))`), 'it shows the place on its pin and the squares as squares');
   }
 } finally {
   await browser.close();

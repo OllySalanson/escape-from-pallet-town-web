@@ -65,7 +65,7 @@ import {
   type StashedPokemon,
 } from '../stash';
 import { hunterThreatFor, type HunterThreat } from '../world/hunterThreat';
-import { hardHunterForRaid, rivalForRaid } from '../world/hunters';
+import { hardHunterForRaid, isFirstTurnRound, rivalForRaid } from '../world/hunters';
 import { isNightRaid } from '../world/nightRaids';
 import { type WindowLight } from '../base/homeClock';
 import type { GridPosition } from '../movement/gridMovement';
@@ -550,6 +550,7 @@ export class HubScene extends Phaser.Scene {
       friendRoom()?.room ? undefined : hardHunterForRaid(raidsDeployed(this.savedGame.raidProgress)),
       // BLUE's own starter, the one that beats the partner, for his best team.
       this.savedGame.starterSpeciesId ? rivalStarterFor(this.savedGame.starterSpeciesId) : undefined,
+      isFirstTurnRound(raidsDeployed(this.savedGame.raidProgress)),
     );
   }
 

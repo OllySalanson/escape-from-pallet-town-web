@@ -1,3 +1,4 @@
+import { type MusicType } from '../audio/tunes';
 /** Where the game is: which screen is up, and that screen's own state. */
 export type Screen = {
     readonly kind: 'title';
@@ -18,6 +19,8 @@ export type Screen = {
 } | {
     readonly kind: 'nameEntry';
     readonly name: string;
+    /** The game was ended by RESTART, so a new one starts once this is done with. */
+    readonly again?: boolean;
 } | {
     readonly kind: 'results';
     readonly cursor: number;
@@ -29,7 +32,7 @@ export declare const GO_MS = 500;
 /** The grey curtain rises one row this often, then holds before the results. */
 export declare const CURTAIN_ROW_MS = 40;
 export declare const CURTAIN_HOLD_MS = 600;
-export type TitleItem = 'play' | 'level' | 'sound' | 'exit';
+export type TitleItem = 'play' | 'level' | 'music' | 'sound' | 'exit';
 export declare const PAUSE_ITEMS: readonly ["RESUME", "RESTART", "QUIT"];
 export declare const RESULT_ITEMS: readonly ["PLAY AGAIN", "TITLE"];
 export declare const MAX_START_LEVEL = 15;
@@ -43,6 +46,11 @@ export declare function pauseOver(screen: Screen): Screen;
 export declare function resumeFrom(paused: Extract<Screen, {
     kind: 'paused';
 }>): Screen;
+/**
+ * Whether QUIT and RESTART end the game as losing does, with its score kept
+ * and reported. One left before anything was scored has nothing to keep.
+ */
+export declare function hasScoreToKeep(score: number): boolean;
 /**
  * The clock that callouts, banners and drop effects keep time by: it stands
  * still while the game is paused, so a callout raised just before a pause is
@@ -59,3 +67,9 @@ export declare function stepLevel(level: number, by: number): number;
  * is not a whole level in range is ignored or clamped.
  */
 export declare function initialStartLevel(option: number | undefined, saved: string | null): number;
+/** The tune a game opens with: the one this browser last picked, else the first. */
+export declare function initialMusicType(saved: string | null): MusicType;
+/** Steps the choice of tune, stopping at both ends of the list as the level does. */
+export declare function stepMusicType(type: MusicType, by: number): MusicType;
+/** The next tune in the list, and the first again after OFF: what confirming on MUSIC does. */
+export declare function nextMusicType(type: MusicType): MusicType;

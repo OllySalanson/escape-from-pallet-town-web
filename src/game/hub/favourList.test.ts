@@ -7,7 +7,6 @@ import {
   declineErrand,
   ERRANDS,
   errandOf,
-  errandThing,
   forgetDeclinedErrands,
   harbourGiver,
   withErrandAsked,
@@ -17,7 +16,7 @@ import {
 import { askedFor } from './errands.testkit';
 import { isUnderCloud } from '../base/harbourCloud';
 import { missionTitle } from '../base/bankMissions';
-import { favourEntries, favourGiverTile, favourGiverWhere, favourListMarkup } from './favourList';
+import { favourEntries, favourGiverTile, favourGiverWhere } from './favourList';
 
 const nothing = (): number => 0;
 
@@ -26,12 +25,8 @@ const BEEN_OUT = { ...DEFAULT_RAID_PROGRESS, raidRecord: { 'greystone-vale': { d
 /** The same, with both gyms beaten: the Marsh's two favours are asked once Koga's doors are open. */
 const GYMS_BEATEN = { ...BEEN_OUT, defeatedBosses: [MISTY_BOSS_ID, KOGA_BOSS_ID] };
 
-/**
- * The quiet place a favour's detail is read: every favour, where it stands,
- * grouped, with the whole of the one the cursor is on - opened with O at base
- * rather than laid over anybody's screen.
- */
-describe('the favours list', () => {
+/** Every favour and where it stands: who comes up round you in FAVOURS (`ui/favourRoom.test.ts` is what is said of them). */
+describe('where every favour stands', () => {
   // The roster as shipped: Greystone Vale alone, which a new save can drop into.
   beforeEach(() => {
     retireMapsForTests(RETIRED_MAPS);
@@ -86,23 +81,6 @@ describe('the favours list', () => {
     expect(favourEntries(GYMS_BEATEN, nothing, 0, () => true).map((entry) => entry.errand.id)).toContain(captain);
   });
 
-  it('names where it was opened: the room it is opened in, else the harbour', () => {
-    const place = (markup: string) => /<span class="px-place">([^<]*)<\/span>/.exec(markup)?.[1];
-    const entries = favourEntries(GYMS_BEATEN, nothing, 0);
-    expect(place(favourListMarkup(entries))).toBe('The harbour');
-    // Opened at THE RAID ARENA's rail it said THE HARBOUR (the first-missions hunt, 6 Dec 2026).
-    expect(place(favourListMarkup(entries, 'RAID ARENA'))).toBe('RAID ARENA');
-  });
-
-  it('never names a favour nobody has asked yet: the giver says what it is', () => {
-    const markup = favourListMarkup(favourEntries(GYMS_BEATEN, nothing, 0));
-    for (const errand of ERRANDS.filter((each) => each.mission === undefined)) {
-      expect(markup, errand.id).toContain(errand.name);
-      expect(markup, errand.id).not.toContain(errandThing(errand));
-    }
-    expect(markup).toContain('Somebody wants a word');
-  });
-
   it('orders what to hand over first, then what is in hand, who wants a word, and what is done', () => {
     const [oak, joy, brock] = ['lab', 'stash', 'workshop'].map((giver) => errandOf(giver as never)!);
     const bill = errandOf(harbourGiver('ss-anne-captain'))!;
@@ -118,53 +96,6 @@ describe('the favours list', () => {
     expect(standing[bill.id]).toBe('ask-later');
     expect(entries[0].errand).toBe(joy);
     expect(entries.at(-1)!.errand).toBe(brock);
-
-    const markup = favourListMarkup(entries);
-    // In hand: where it lies on its pin and what it takes of the pack as squares,
-    // shown rather than said (the captain, 1 Dec 2026: "In Millbrook, Greystone
-    // Vale, two squares of your pack ... It's just not very human, is it?").
-    expect(markup).toContain('<span class="px-pin">HIGH MOOR</span>');
-    expect(markup).toContain('role="img" aria-label="2 squares of your pack"');
-    expect(markup).not.toContain('Greystone Vale');
-    expect(markup).not.toMatch(/>[^<]*squares? of your pack/);
-    expect(markup).not.toContain('Lost with the pack if you wipe.');
-    // And below, the giver's own words and what it pays.
-    expect(markup).toContain(`“${oak.asks[0]}” Reward: ${oak.reward.summary}.`);
-    // Home: where its giver is, on the pin, and to take it to them.
-    expect(markup).toContain('<span class="px-pin">POKÉMON CENTER</span>');
-    expect(markup).toContain(`Take it to Joy. Reward: ${joy.reward.summary}.`);
-    // Done: what it paid.
-    expect(markup).toContain(`<span class="px-wrap">${brock.reward.summary}</span>`);
-    expect(markup).toContain("You brought Brock BROCK'S CRATE.");
-    expect(markup).toContain('2 in hand · 1 done');
-    // A NOT NOW, with nothing in hand, is still on the list and says when it comes round again.
-    const declined = favourListMarkup(favourEntries({ ...GYMS_BEATEN, errands: withErrandCompleted(withErrandAsked(undefined, brock.id), brock.id) }, nothing, 0));
-    expect(declined).toContain('Asked again after your next raid');
-    // The first row is where the cursor starts, and its pane is the one shown.
-    expect(markup.match(/data-cursor-start/g)).toHaveLength(1);
-    expect(markup).toContain(`data-shown-by="favour-${joy.id}">`);
-  });
-
-  // The captain, 4 Dec 2026: a mission is Oak's red ribbon wherever it appears.
-  it("names a mission on Oak's ribbon, with its number in a coin, and a favour in plain ink", () => {
-    const joy = errandOf('stash')!;
-    // A favour that is no harbour piece's mission.
-    const favour = ERRANDS.find((errand) => errand.mission === undefined)!;
-    const markup = favourListMarkup(favourEntries({ ...GYMS_BEATEN, errands: askedFor(favour.id, joy.id) }, nothing, 0));
-    const rowOf = (id: string) => new RegExp(`<button[^>]*data-shows="favour-${id}"[^>]*>(.*?)</button>`).exec(markup)![1];
-    expect(rowOf(joy.id)).toContain('<span class="mission-ribbon-coin" aria-hidden="true">2</span>');
-    expect(rowOf(joy.id)).toContain("JOY'S MEDICINE BAG");
-    expect(rowOf(favour.id)).not.toContain('mission-ribbon');
-    expect(rowOf(favour.id)).toContain(`<strong class="px-name">${errandThing(favour)}</strong>`);
-  });
-
-  it('says whose a favour is once: JOY\'S MEDICINE BAG is not also for Joy, the BOLTHOLE KEY is for the Policeman', () => {
-    const joy = errandOf('stash')!;
-    const key = ERRANDS.find((errand) => errand.id === 'bolthole-key')!;
-    const markup = favourListMarkup(favourEntries({ ...GYMS_BEATEN, errands: askedFor(key.id, joy.id) }, nothing, 0));
-    const rowOf = (id: string) => new RegExp(`<button[^>]*data-shows="favour-${id}"[^>]*>(.*?)</button>`).exec(markup)![1];
-    expect(rowOf(joy.id)).not.toContain('<small>for');
-    expect(rowOf(key.id)).toContain(`<small>for ${key.name}</small>`);
   });
 
   it('lists the missions under each heading by their number, and the other favours after them', () => {
@@ -185,12 +116,11 @@ describe('the favours list', () => {
     expect(others).toEqual(ERRANDS.filter((errand) => missionTitle(errand) === undefined).map((errand) => errand.id));
   });
 
-  it('says so when there is nothing to list', () => {
+  it('has every one of them down as done once they are', () => {
     const everyDone = ERRANDS.reduce(
       (records, errand) => withErrandCompleted(withErrandAsked(records, errand.id), errand.id),
       withErrandAsked(undefined, ERRANDS[0].id),
     );
     expect(favourEntries({ ...BEEN_OUT, errands: everyDone }, nothing, 0).every((entry) => entry.standing === 'done')).toBe(true);
-    expect(favourListMarkup([])).toContain('Nobody has a favour to ask yet.');
   });
 });

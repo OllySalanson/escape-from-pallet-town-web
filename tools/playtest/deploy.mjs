@@ -508,10 +508,10 @@ export async function deploy(page, url, { press, click, until, wait, paused = fa
     // is Strength: a disc's id is its number and its move, `machines.ts`).
     return enterRaid(page, { press, click, until, wait, insertion, starter: 'Charizard', team: [], pack, secure: [] });
   }
-  // A plain build asks a save with no name for one on the way in (YOUR NAME?,
-  // the names service; test mode never asks), and the harbour does not open
-  // until it is answered: LATER, which sends nothing. Pressed for again while
-  // the title is still what is up, because the question arrives after it.
+  // A plain build asks at CONTINUE for another name where a device's own turned
+  // out to be somebody else's (YOUR NAME?, the names service; test mode never
+  // asks), and the harbour does not open until it is answered: LATER, which
+  // sends nothing. Pressed for again while the title is still what is up.
   const intoTheHarbour = async () => {
     const later = `(() => { const b = [...document.querySelectorAll('button')].find((each) => each.innerText.trim() === 'LATER'); if (!b) return false; b.click(); return true; })()`;
     for (let tries = 0; tries < 20 && !(await page.evaluate(sceneIs('base'))); tries += 1) {

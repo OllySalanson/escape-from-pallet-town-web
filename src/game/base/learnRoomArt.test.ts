@@ -110,16 +110,16 @@ describe('what it is painted as', () => {
   });
 
   it('gives every type a bubble of its own colour, and one that is looked at a gold rim', () => {
-    const bubbles = Object.values(PokemonType).map((type) => [...pixelsOf(BUBBLE, BUBBLE, (put) => paintBubble(put, type, false))].join('|'));
+    const bubbles = Object.values(PokemonType).map((type) => [...pixelsOf(BUBBLE, BUBBLE, (put) => paintBubble(put, TYPE_INK[type], false))].join('|'));
     expect(new Set(bubbles).size).toBe(Object.keys(TYPE_INK).length);
-    const [plain, lit] = [false, true].map((looked) => pixelsOf(BUBBLE, BUBBLE, (put) => paintBubble(put, PokemonType.Fire, looked)));
+    const [plain, lit] = [false, true].map((looked) => pixelsOf(BUBBLE, BUBBLE, (put) => paintBubble(put, TYPE_INK[PokemonType.Fire], looked)));
     expect(plain.get('18,0')).not.toBe(lit.get('18,0'));
     // The same shape, so nothing jumps as the cursor comes to it.
     expect([...plain.keys()]).toEqual([...lit.keys()]);
   });
 
   it('shines two ways by turns, and only out from behind the bubble', () => {
-    const shine = pixelsOf(SHINES * 2, SHINES, paintShine);
+    const shine = pixelsOf(SHINES * 2, SHINES, (put) => paintShine(put));
     const beats = [0, 1].map((beat) => [...shine.keys()].map((at) => at.split(',').map(Number)).filter(([x]) => Math.floor(x / SHINES) === beat).map(([x, y]) => `${x % SHINES},${y}`));
     expect(beats[0]).not.toEqual(beats[1]);
     expect(beats[0].length).toBeGreaterThan(100);

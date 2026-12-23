@@ -53,9 +53,13 @@ export function closeUpFrame(was: CloseUp | null, on: Point | null, deltaMs: num
   return { share: Math.min(1, (was?.share ?? 0) + deltaMs / COMES_IN_MS), at };
 }
 
-/** What that looks like, from the hall's own view of the same frame. Moved in whole pixels of the stage, so nothing in it shakes. */
-export function closeUpView({ share, at }: CloseUp, hall: Point, closest: number): CloseView {
+/**
+ * What that looks like, from the place's own view of the same frame, which is
+ * `own` times over (a phone's yard is twice, `harbourZoom.ts`). Moved in whole
+ * pixels of the stage, so nothing in it shakes.
+ */
+export function closeUpView({ share, at }: CloseUp, hall: Point, closest: number, own = 1): CloseView {
   const eased = share * share * (3 - 2 * share);
   const whole = (from: number, to: number): number => Math.round((from + (to - from) * eased) * closest) / closest;
-  return { zoom: 1 + (closest - 1) * eased, middle: { x: whole(hall.x, at.x), y: whole(hall.y, at.y) } };
+  return { zoom: own + (closest - own) * eased, middle: { x: whole(hall.x, at.x), y: whole(hall.y, at.y) } };
 }

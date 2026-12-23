@@ -3,12 +3,15 @@ import { CONSOLE_GAMES } from '../console/consoleGames';
 import { gamesMenuMarkup } from '../console/gamesMenu';
 import { PLAYER_NAME_MAX_LENGTH, typedPlayerName } from '../console/playerName';
 import {
+  PLATE_LINE,
   YOUR_NAME_TITLE,
   nameClaimLine,
   nameCountLine,
+  namePlateMarkup,
   nameProblemLine,
   nameScreenHints,
   nameScreenMarkup,
+  plateLine,
   takenNameLead,
 } from './nameScreen';
 
@@ -41,7 +44,7 @@ describe('YOUR NAME?', () => {
   });
 
   it("asks in FireRed's words, with one line of ten letters and OK, wherever it is asked", () => {
-    for (const where of ['first-raid', 'continue', 'home', 'friend'] as const) {
+    for (const where of ['continue', 'friend'] as const) {
       const markup = nameScreenMarkup({ where, value: '' });
       expect(markup).toContain(YOUR_NAME_TITLE);
       expect(markup).toContain(`maxlength="${PLAYER_NAME_MAX_LENGTH}"`);
@@ -60,9 +63,26 @@ describe('YOUR NAME?', () => {
     expect(nameScreenMarkup({ where: 'continue', value: '' })).not.toContain('already called');
   });
 
-  it('lets the first homecoming and CONTINUE put it off', () => {
-    expect(nameScreenMarkup({ where: 'first-raid', value: '' })).toContain('>Later<');
+  it('lets it be put off at CONTINUE and at the board', () => {
     expect(nameScreenMarkup({ where: 'continue', value: '' })).toContain('>Later<');
+    expect(nameScreenMarkup({ where: 'friend', value: '' })).toContain('>Later<');
+  });
+
+  it('is two buttons and one short line over the plate, and the line it is typed in has no words of its own', () => {
+    const markup = namePlateMarkup('');
+    expect(markup).toContain(YOUR_NAME_TITLE);
+    expect(markup.match(/<button/g)).toHaveLength(2);
+    expect(markup).toContain('type="button" class="px-window px-button" data-name-away>LATER<');
+    expect(markup).toContain('type="submit" class="px-window px-button is-primary" data-name-ok>OK<');
+    expect(markup).toContain(`maxlength="${PLAYER_NAME_MAX_LENGTH}"`);
+    expect(markup).toContain(PLATE_LINE);
+    for (const said of [PLATE_LINE, ...(['empty', 'unkind', 'refused', 'taken', 'offline'] as const).map(plateLine)]) {
+      expect(said.length).toBeLessThanOrEqual(22);
+    }
+  });
+
+  it('starts the plate from a name out of storage as words, never as markup', () => {
+    expect(namePlateMarkup('"><b>')).toContain('value="&quot;>&lt;b>"');
   });
 
   it('says under the line whether anybody else has the name, once there is a name to ask about', () => {
@@ -75,7 +95,7 @@ describe('YOUR NAME?', () => {
   });
 
   it('says plainly why a name could not be had', () => {
-    expect(nameClaimLine('taken', 'first-raid')).toBe('Somebody already has that name. Pick another.');
+    expect(nameClaimLine('taken', 'friend')).toBe('Somebody already has that name. Pick another.');
     expect(nameClaimLine('refused', 'console')).toBe(nameProblemLine('unkind'));
     expect(nameClaimLine('offline', 'continue')).toMatch(/LATER/);
     expect(nameClaimLine('offline', 'console')).not.toMatch(/LATER/);

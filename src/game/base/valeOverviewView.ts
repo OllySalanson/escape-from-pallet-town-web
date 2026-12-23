@@ -93,7 +93,7 @@ export interface OverviewSource {
   readonly trailShade: number;
 }
 
-export type OverviewEnding = { readonly kind: 'back' } | { readonly kind: 'go'; readonly landing: RimLanding };
+export type OverviewEnding = { readonly kind: 'back' } | { readonly kind: 'go'; readonly landing: RimLanding; readonly forTheGym: boolean };
 
 /** What the card beside a way in says: its name, then a line or two. */
 export interface OverviewCard {
@@ -218,6 +218,8 @@ export class ValeOverviewView {
   /** The next gym's badge on its door, over everything but the lights' own cursor. */
   private readonly gymLayer: Phaser.GameObjects.Graphics;
   private readonly gym: GymOnTheGlass | null;
+  /** The way in OK on the gym's badge went to, until another is chosen: gone down from there, the raid is for the gym. */
+  private wayToTheGym: string | null = null;
   /** How long the badge has been down, once the glass has swung to it; past every step of it when it was there all along. */
   private gymMs = Number.POSITIVE_INFINITY;
   private gymKey = '';
@@ -527,11 +529,12 @@ export class ValeOverviewView {
   private goOrRefuse(): void {
     const landing = this.wayIn;
     if (landing) {
-      this.leave({ kind: 'go', landing });
+      this.leave({ kind: 'go', landing, forTheGym: landing.id === this.wayToTheGym });
     } else if (this.gym && this.onGym) {
       // Nobody lands on a gym's roof: the way in nearest it, and OK again jumps there.
       const nearest = wayInNearest(this.source.landings, this.gym.door);
       if (nearest) {
+        this.wayToTheGym = nearest.id;
         this.view.hop(nearest.id);
         audioManager.play('select');
       }
@@ -554,6 +557,7 @@ export class ValeOverviewView {
   private hopWay(by: number): void {
     const next = nextWayIn(this.source.landings, this.view.wayIn, by);
     if (next) {
+      this.wayToTheGym = null;
       this.view.hop(next.id);
       audioManager.play('select');
     }

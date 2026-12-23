@@ -65,17 +65,20 @@ export interface PaintedRoom {
   readonly unit: number;
   readonly width: number;
   readonly height: number;
+  /** It is ground from edge to edge of the glass, which is seldom a whole number of its pixels across. */
+  readonly whole?: boolean;
 }
 
-type Paint = (into: Uint8ClampedArray) => void;
+/** Four bytes a pixel, of a picture this big: the room, or a little over when its ground goes to the edges. */
+type Paint = (into: Uint8ClampedArray, over: Pick<PaintedRoom, 'width' | 'height'>) => void;
 
-function paintOn(canvas: HTMLCanvasElement, { width, height }: PaintedRoom, paint: Paint): void {
+function paintOn(canvas: HTMLCanvasElement, { width, height }: Pick<PaintedRoom, 'width' | 'height'>, paint: Paint): void {
   canvas.width = width;
   canvas.height = height;
   const context = canvas.getContext('2d');
   const image = context?.createImageData(width, height);
   if (context && image) {
-    paint(image.data);
+    paint(image.data, { width, height });
     context.putImageData(image, 0, 0);
   }
 }
@@ -115,20 +118,22 @@ export class KitRoomStage {
     if (laid) {
       this.laidDown ??= Object.assign(document.createElement('canvas'), { className: 'kit-painted kit-laid' });
     }
+    // A black hair was left down the right of a phone, where its glass is not a whole number of these across.
+    const over = room.whole ? { width: room.width + 2, height: room.height + 1 } : { width: room.width, height: room.height };
     if (picture !== this.painted) {
       this.painted = picture;
-      paintOn(this.backdrop, room, paint);
+      paintOn(this.backdrop, over, paint);
       if (laid && this.laidDown) {
-        paintOn(this.laidDown, room, laid);
+        paintOn(this.laidDown, over, laid);
       }
     }
-    const place = `width:${room.width * room.unit}px;height:${room.height * room.unit}px`;
-    this.backdrop.style.cssText = place;
-    this.airValue.style.cssText = place;
+    const sized = ({ width, height }: typeof over): string => `width:${width * room.unit}px;height:${height * room.unit}px`;
+    this.backdrop.style.cssText = sized(over);
+    this.airValue.style.cssText = sized(room);
     root.classList.add('is-kit');
     root.style.setProperty('--px', `${room.unit}px`);
     if (this.laidDown) {
-      this.laidDown.style.cssText = place;
+      this.laidDown.style.cssText = sized(over);
       root.prepend(this.laidDown);
     }
     root.prepend(this.backdrop);
@@ -275,10 +280,10 @@ export class KitRoomStage {
     root.querySelectorAll<HTMLElement>('.px-grid-block.is-safe').forEach((safe) => moves(safe, HOPS, { ...hops, pseudoElement: '::after' }));
   }
 
-  /** It is worked with a finger on the things themselves, so on a phone it has all of it. */
-  public takePhone(take: boolean): void {
+  /** It is worked with a finger on the things themselves, so on a phone it has all of it: all but OK and BACK, if it `keepsKeys`. */
+  public takePhone(take: boolean, keepsKeys = false): void {
     if (take && !this.givePhoneBack && touchPlay()) {
-      this.givePhoneBack = takeWholePhone();
+      this.givePhoneBack = takeWholePhone({ keepsKeys });
     } else if (!take && this.givePhoneBack) {
       const giveBack = this.givePhoneBack;
       this.givePhoneBack = undefined;

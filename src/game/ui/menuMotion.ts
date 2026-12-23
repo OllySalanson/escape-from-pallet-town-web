@@ -160,6 +160,28 @@ export function playRefusal(element: HTMLElement | null | undefined): void {
   element.animate(frames, { duration: REFUSAL_MS });
 }
 
+/** How high a piece jumps, in game pixels, a frame of it at a time: up, down, and a smaller one after it. */
+const JUMP = [0, 5, 8, 9, 8, 5, 0, 3, 4, 3, 0] as const;
+const JUMP_MS = 440;
+
+/**
+ * What a press is waiting for jumps where it stands, twice, so the eye goes to
+ * it: the part a machine of BROCK's is short of, at a press of BUILD (the
+ * ten-minute judge, 22 Dec 2026: the button said no and nothing said why).
+ * Reduced motion blinks it, as `playRefusal` does.
+ */
+export function playJump(element: HTMLElement | null | undefined): void {
+  if (prefersReducedMotion()) {
+    playRefusal(element);
+    return;
+  }
+  if (!element || typeof element.animate !== 'function' || !screensMove()) {
+    return;
+  }
+  const frames = JUMP.map((up) => ({ transform: `translateY(${-up * unitOf(element)}px)`, easing: 'steps(1, end)' }));
+  element.animate(frames, { duration: JUMP_MS });
+}
+
 /**
  * A sheet slid up over what it covers - MAKE A MAP's tabs on a phone, each a
  * panel brought up over the map: it rises from the foot of the screen in

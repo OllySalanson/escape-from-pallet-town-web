@@ -55,6 +55,10 @@ import type { CastCharacterDesignId } from './characterDesigns';
  * Each rival's ladder is measured on its own, and `hunter.test.ts` holds every
  * one to the floor a lone starter must clear on the last ordinary rung.
  *
+ * A new save's first turn round the five is its first hour, and a rival may
+ * bring something else to it (`firstTurn`): LORELEI does, because a fight that
+ * asks nothing teaches a new player that fights ask nothing.
+ *
  * The other field that changes a fight is `temperament`: the five are
  * `ordinary`, and `GIOVANNI` below is the one `hard` hunter, who fights on a
  * ladder of his own (`HARD_HUNTER_TIERS` in `hunter.ts`) and is the one
@@ -70,6 +74,19 @@ import type { CastCharacterDesignId } from './characterDesigns';
 export type HunterTemperament = 'ordinary' | 'hard';
 
 /** A hunter: one of the five who take turns, or `GIOVANNI`. */
+/**
+ * What a hunter brings to their first turn of a save, instead of the signature
+ * and its escorts: one Pokemon, whoever the player has with them, at the level
+ * the ladder has for its lead. `opens` is the first thing it does and it has
+ * one of it in it; `then` is all it knows after that. Moves are FireRed's own
+ * for that Pokemon at any level, by their identifiers.
+ */
+export interface HunterFirstTurn {
+  readonly species: string;
+  readonly opens: string;
+  readonly then: readonly string[];
+}
+
 export interface HunterRival {
   readonly id: HunterRivalId;
   /** As the dialogue prints it, in the games' own capitals. */
@@ -97,6 +114,8 @@ export interface HunterRival {
    * `HUNTER_STONE_EVOLUTION_LEVELS` has no row for (`hunter.test.ts`).
    */
   readonly escorts: readonly string[];
+  /** What they bring instead the first time they come round in a save (`isFirstTurnRound`); never past 0:00. */
+  readonly firstTurn?: HunterFirstTurn;
   /**
    * Said as they catch you, before the fight: always two lines, like the beat
    * it replaced, and the first of them is about your loot. Nothing else a rival
@@ -213,6 +232,17 @@ export const HUNTER_RIVALS: readonly OrdinaryHunterRival[] = [
     // The rest of her FireRed team's first stages - Slowpoke, Seel, Jynx and
     // Lapras - then the sea she keeps them in.
     escorts: ['slowpoke', 'seel', 'jynx', 'lapras', 'krabby'],
+    // SHELLDER's armour and a SLOWPOKE behind it were 33 to 57 seconds of one
+    // button (22 Dec 2026). JYNX, the league's own and hers, falls in half the
+    // hits and asks something first: LOVELY KISS puts the partner to sleep, and
+    // from there every answer in the menu is a real one. Wait it out and LICK
+    // costs health, which is what the POTION is for; send PIDGEY and LICK, a
+    // Ghost's move, cannot touch it. Measured over 1,400 fights a starter:
+    // pressing FIGHT all through still wins every one, in 5.3, 3.6 and 5.8
+    // turns for BULBASAUR, CHARMANDER and SQUIRTLE, from 6.6, 7.6 and 9.5. One
+    // kiss, because a second would put PIDGEY to sleep as well; and no POUND,
+    // because a Lv 2 PIDGEY lost to that more often than not.
+    firstTurn: { species: 'jynx', opens: 'lovely-kiss', then: ['lick'] },
     caught: ['LORELEI: "A full pack. I\'ll take that."', 'LORELEI: "Your POKéMON will be at my mercy when they are frozen solid!"'],
     lateCaught: ['LORELEI: "Your time ran out. I\'ve brought my coldest now."', 'LORELEI: "You should have left before the frost set in."'],
     caughtAgain: ['LORELEI: "Leaving halfway through? How cold of you."'],
@@ -455,6 +485,9 @@ export const warnsOfAce = (rival: HunterRival, enraged: boolean, rivalStarter?: 
  */
 export const rivalForRaid = (raidsDeployed: number): OrdinaryRivalId =>
   HUNTER_RIVALS[Math.max(0, Math.floor(raidsDeployed) - 1) % HUNTER_RIVALS.length].id;
+
+/** Whether the next raid is still the save's first turn round the five, when each may bring their `firstTurn`. */
+export const isFirstTurnRound = (raidsDeployed: number): boolean => raidsDeployed <= HUNTER_RIVALS.length;
 
 /**
  * The four hunters after Blue were MISTY, LT. SURGE, KOGA and SABRINA until

@@ -201,53 +201,57 @@ export function paintLearnRoom(into: Uint8ClampedArray, room: LearnRoom, tile?: 
 }
 
 /**
- * A thought: an ink rim, its type's colour lit from the top left, and cream
- * inside, with the light on the skin of it as on a soap bubble's. `lit` is the
- * one that is looked at, rimmed in gold.
+ * A thought: an ink rim, its own colour lit from the top left - a move's type,
+ * here - and cream inside, with the light on the skin of it as on a soap
+ * bubble's. `lit` is the one that is looked at, rimmed in gold.
  */
-export function paintBubble(put: Put, type: PokemonType, lit: boolean): void {
-  const hue = TYPE_INK[type];
-  const centre = (BUBBLE - 1) / 2;
-  for (let y = 0; y < BUBBLE; y += 1) {
-    for (let x = 0; x < BUBBLE; x += 1) {
+export function paintBubble(put: Put, hue: Rgb, lit: boolean, across = BUBBLE): void {
+  const half = across / 2;
+  const centre = (across - 1) / 2;
+  for (let y = 0; y < across; y += 1) {
+    for (let x = 0; x < across; x += 1) {
       const [dx, dy] = [x - centre, y - centre];
       const out = Math.hypot(dx, dy);
-      if (out > HALF - 0.4) {
+      if (out > half - 0.4) {
         continue;
       }
       // How much of the light, from the top left, this way out of the middle has.
       const facing = -(dx + dy) / (Math.max(out, 0.1) * Math.SQRT2);
-      const deep = HALF - 0.4 - out;
+      const deep = half - 0.4 - out;
       if (lit ? deep < 2 : deep < 1) {
         put(x, y, lit ? GOLD[facing > 0.5 ? 2 : facing < -0.5 ? 0 : 1] : INK);
       } else if (lit && deep < 3) {
         put(x, y, INK);
       } else if (deep < 4) {
         put(x, y, facing > 0.35 ? mixed(hue, WHITE, 0.4) : facing < -0.45 ? mixed(hue, INK, 0.3) : hue);
-      } else if ((out > 10.2 && out < 12.6 && facing > 0.9) || (out > 11.2 && out < 12.6 && facing < -0.96)) {
+      } else if (deep > 5 && ((deep < 7.4 && facing > 0.9) || (deep < 6.4 && facing < -0.96))) {
         put(x, y, WHITE);
       } else {
-        const share = Math.min(1, (out / 14) ** 3 * (0.62 - facing * 0.3));
+        const share = Math.min(1, (out / (half - 4)) ** 3 * (0.62 - facing * 0.3));
         put(x, y, dithered(share, x, y) ? mixed(CREAM, hue, 0.38) : CREAM);
       }
     }
   }
 }
 
+/** How wide a picture of what shines out from behind a bubble this wide is. */
+export const shineAcross = (bubble: number): number => bubble + SHINE * 2 + 4;
+export const SHINES = shineAcross(BUBBLE);
 /** What shines out from behind the new one: two pictures of it, side by side, a beat apart. */
-export const SHINES = BUBBLE + SHINE * 2 + 4;
-export function paintShine(put: Put): void {
-  const centre = (SHINES - 1) / 2;
+export function paintShine(put: Put, bubble = BUBBLE): void {
+  const across = shineAcross(bubble);
+  const half = bubble / 2;
+  const centre = (across - 1) / 2;
   for (let beat = 0; beat < 2; beat += 1) {
-    for (let y = 0; y < SHINES; y += 1) {
-      for (let x = 0; x < SHINES; x += 1) {
+    for (let y = 0; y < across; y += 1) {
+      for (let x = 0; x < across; x += 1) {
         const [dx, dy] = [x - centre, y - centre];
         const out = Math.hypot(dx, dy);
         const turn = ((Math.atan2(dy, dx) / (Math.PI * 2)) * 12 + 12 + beat / 2) % 1;
         // Out along twelve rays, each to a point.
-        const point = HALF + SHINE + 1.5 - Math.abs(turn - 0.5) * 14;
-        if (out > HALF - 1 && out < point) {
-          put(x + beat * SHINES, y, out < HALF + 2.5 ? GOLD[2] : GOLD[1]);
+        const point = half + SHINE + 1.5 - Math.abs(turn - 0.5) * 14;
+        if (out > half - 1 && out < point) {
+          put(x + beat * across, y, out < half + 2.5 ? GOLD[2] : GOLD[1]);
         }
       }
     }

@@ -1,11 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { ConsoleGame, ConsoleGameHost } from './consoleGames';
+import type { ConsoleGame, ConsoleGameHost, ConsoleSound } from './consoleGames';
 import { ConsoleSession } from './consoleSession';
 import type { Board, ConsoleScore, Posted } from './leaderboard';
 
 /** A stand-in game that remembers what the console handed it. */
 function fakeGame(options: { fails?: boolean } = {}) {
-  const seen: { element?: HTMLElement; host?: ConsoleGameHost; destroyed: number; touch: boolean[] } = { destroyed: 0, touch: [] };
+  const seen: { element?: HTMLElement; host?: ConsoleGameHost; destroyed: number; touch: boolean[]; muted: boolean[] } = { destroyed: 0, touch: [], muted: [] };
   const game: ConsoleGame = {
     id: 'pallet-blocks',
     name: 'PALLET BLOCKS',
@@ -18,7 +18,11 @@ function fakeGame(options: { fails?: boolean } = {}) {
       }
       seen.element = element;
       seen.host = host;
-      return Promise.resolve({ setTouch: (on: boolean) => void seen.touch.push(on), destroy: () => void (seen.destroyed += 1) });
+      return Promise.resolve({
+        setTouch: (on: boolean) => void seen.touch.push(on),
+        setMuted: (muted: boolean) => void seen.muted.push(muted),
+        destroy: () => void (seen.destroyed += 1),
+      });
     },
   };
   return { game, seen };
@@ -34,6 +38,9 @@ function harness(
   const hosts: { removed: boolean }[] = [];
   const queued: (() => void)[] = [];
   const touch = { playing: false };
+  /** Whose tune is on, each time it changes hands. */
+  const lent: string[] = [];
+  const sound: ConsoleSound = { muted: true, musicVolume: 0.6, onMutedChange: () => {} };
   const session = new ConsoleSession({
     leaderboards: {
       load: () => Promise.resolve(board),
@@ -57,10 +64,17 @@ function harness(
     leave: () => log.push('back to the house'),
     later: (run) => void queued.push(run),
     touch: () => touch.playing,
+    sound: {
+      lend: () => {
+        lent.push('the game');
+        return sound;
+      },
+      takeBack: () => lent.push('the house'),
+    },
     claimName: (typed) => Promise.resolve(typed in claims ? claims[typed] : typed),
     scoreUnnamed: (game, score, typed, kept) => log.push(`unnamed ${game.id} ${score} ${typed}${kept ? ' kept' : ''}`),
   });
-  return { session, log, posted, keptUnnamed, hosts, queued, touch };
+  return { session, log, posted, keptUnnamed, hosts, queued, touch, sound, lent };
 }
 
 describe('handing a game over from the console and back', () => {
@@ -86,6 +100,39 @@ describe('handing a game over from the console and back', () => {
     session.leave();
     session.setTouch(false);
     expect(seen.touch).toEqual([false, true]);
+  });
+
+  it('lends the game the sound of the house, set as the player has it, until they leave', async () => {
+    const { game, seen } = fakeGame();
+    const { session, sound, lent } = harness();
+    await session.play(game, 'ASH');
+    expect(seen.host?.sound).toBe(sound);
+    expect(lent).toEqual(['the game']);
+    session.leave();
+    expect(lent).toEqual(['the game', 'the house']);
+    // The scene shutting down takes down whatever is up: nothing, by now.
+    session.takeDown();
+    expect(lent).toEqual(['the game', 'the house']);
+  });
+
+  it('tells the game when the sound is turned off or on over it, while it is played', async () => {
+    const { game, seen } = fakeGame();
+    const { session } = harness();
+    await session.play(game, 'ASH');
+    session.setMuted(true);
+    session.setMuted(false);
+    expect(seen.muted).toEqual([true, false]);
+    session.leave();
+    session.setMuted(true);
+    expect(seen.muted).toEqual([true, false]);
+  });
+
+  it('gives the house its sound back when the game would not start', async () => {
+    const { game } = fakeGame({ fails: true });
+    const { session, lent } = harness();
+    vi.spyOn(console, 'error').mockImplementationOnce(() => {});
+    await session.play(game, 'ASH');
+    expect(lent).toEqual(['the game', 'the house']);
   });
 
   it('puts every finished game on the boards under that name', async () => {
@@ -178,7 +225,7 @@ describe('handing a game over from the console and back', () => {
       ...fakeGame().game,
       mount: () =>
         new Promise((resolve) => {
-          release = () => resolve({ setTouch: () => undefined, destroy: () => void destroyed.push('destroyed') });
+          release = () => resolve({ setTouch: () => undefined, setMuted: () => undefined, destroy: () => void destroyed.push('destroyed') });
         }),
     };
     const { session, hosts } = harness();

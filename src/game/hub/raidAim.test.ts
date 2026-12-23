@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { RaidContract } from '../objectives/contracts';
 import { STANDING_ID_PREFIX } from '../objectives/contracts';
-import { MISSION_AIM, NO_AIM, aimChoiceOf, aimChoices, aimChosen, type AimMission } from './raidAim';
+import { MISSION_AIM, NO_AIM, aimChoiceOf, aimChoices, aimChosen, type AimGym, type AimMission } from './raidAim';
 
 // Two of the standing board's jobs, as the rim is offered them: the board's own, which may be turned down, and a second.
 const job = (id: string): RaidContract => ({ id, name: id.toUpperCase() }) as unknown as RaidContract;
@@ -53,5 +53,35 @@ describe('what a raid is out for, chosen at the rim', () => {
     for (const choice of choices) {
       expect(aimChoiceOf(aimChosen(free, jobs, choice), free, jobs)).toBe(choice);
     }
+  });
+
+  // MISTY picked at the telescope, and the pit still said THREE POSTS (playtest, 22 Dec 2026).
+  describe('with a gym to go to', () => {
+    const gym = (leads: boolean): AimGym => ({ gym: { building: 'Cerulean Gym' }, door: { x: 1, y: 2 }, leads }) as unknown as AimGym;
+    // THREE POSTS is the ladder's own, which the board never let anybody turn down.
+    const authored = [job('three-posts')];
+
+    it('is the gym by itself while Oak has just shown it to them, and their job is one step away', () => {
+      for (const offered of [jobs, authored, []]) {
+        expect(aimChosen(undefined, offered, undefined, gym(true))).toEqual({ kind: 'gym', gym: gym(true) });
+        expect(aimChoices(undefined, offered, gym(true))).toHaveLength(offered.length + 1);
+      }
+      expect(aimChosen(undefined, authored, 'three-posts', gym(true))).toEqual({ kind: 'job', contract: authored[0] });
+    });
+
+    it('is the job again once a gym is beaten, and the next gym whenever it is picked', () => {
+      expect(aimChosen(undefined, authored, undefined, gym(false))).toEqual({ kind: 'job', contract: authored[0] });
+      for (const offered of [jobs, authored, []]) {
+        expect(aimChosen(undefined, offered, NO_AIM, gym(false)), 'as the telescope picks it').toEqual({ kind: 'gym', gym: gym(false) });
+        for (const choice of aimChoices(undefined, offered, gym(false))) {
+          expect(aimChoiceOf(aimChosen(undefined, offered, choice, gym(false)), undefined, offered)).toBe(choice);
+        }
+      }
+    });
+
+    it('is never in the way of a mission', () => {
+      expect(aimChosen(held, jobs, NO_AIM, gym(true))).toEqual({ kind: 'mission', mission: held });
+      expect(aimChosen(free, jobs, undefined, gym(true))).toEqual({ kind: 'mission', mission: free });
+    });
   });
 });

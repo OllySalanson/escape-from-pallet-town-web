@@ -159,8 +159,8 @@ is a 1920x1080 laptop at Windows' 125%, and `--window=1093x490 --dpr=1.25` a 136
 `--live` plays the same walk on a plain build (`npx vite build --base=/`, served by
 `vite preview`) at real speed, nothing paused or stepped, so its seconds are roughly
 the wall clock's: the one real-speed pass of the first hour. A plain build has a
-names service, so the first raid home asks YOUR NAME?, which test mode never does;
-`--home` pictures it and answers LATER, which sends nothing. A plain build is the
+names service, so the first time the key turns in THE BOLTHOLE's door asks YOUR NAME?,
+which test mode never does; `--home` pictures it and answers LATER, which sends nothing. A plain build is the
 live project, wherever it is served (`harbourMode` is `live` for any production
 build): its harbour channel and names service are the ones players use. A nameless
 save only watches the harbour, sending no place and no steps (`HarbourLink.join`),
@@ -396,7 +396,7 @@ on a throttled line with the cache off and photographs the first load until the
 title is up, for what a friend on poor wifi sees before the game can draw
 (`docs/screens/slow-load/`).
 
-`fightLength.mjs <test-mode build url> <dir> [--trainers=HIKER PELL,SCOUT TAM | --wild=meowth:3 | --hunter=blue] [--film] [--read=900] [--starter=] [--level=] [--partner=machop] [--foes=diglett:5] [--rounds=3 | --only=N] [--device=laptop|phone|small]`
+`fightLength.mjs <test-mode build url> <dir> [--trainers=HIKER PELL,SCOUT TAM | --wild=meowth:3 | --hunter=blue] [--film] [--read=900] [--starter=] [--level=] [--health=0.65] [--partner=machop] [--foes=diglett:5] [--rounds=3 | --only=N] [--answers | --one-button] [--raids=2] [--device=laptop|phone|small]`
 plays whole fights, a trainer's or a wild one's, as a newcomer does, best hit every turn and a POTION
 when hurt, and prints each one's turns, taps and seconds and where the seconds
 went: typing, reading, choosing or watching. The dice are seeded by the round, so
@@ -494,12 +494,14 @@ of a save that never has (`errandOpen`). `raid.mjs --errands=brocks-crate
 (`--errands=id,..` writes those errands into the save as asked, so the raid lays
 their things) - `docs/screens/errands/`.
 
-`favourList.mjs <url> <dir> [--window=1200x768] [--port=N]` plays the favours
-list: a new save's yard names no `[O] FAVOURS`, home from the first raid with
-Joy's bag in hand it does until it has been used, and the list is read for that
-save, for one with every mission home and Koga beaten (the Captain and the Safari
-Warden want a word) and for one with a favour in every state, failing on any row,
-heading or key that is not what it promises (`docs/screens/favours-list/`).
+`favourList.mjs <url> <dir> [--window=1280x720 | --device=portrait|small|landscape] [--moves] [--before]`
+plays FAVOURS: a new save's yard names no `[O] FAVOURS`, home from the first raid with
+Joy's bag in hand it does until it has been used, and everybody is looked at, by the
+arrows alone or by finger, for that save, for one with every mission home and Koga
+beaten (the Captain and the Safari Warden want a word) and for one with a favour in
+every state. It fails on anybody who cannot be reached, is off the glass, under
+somebody else or smaller than a fingertip, and on a word or a picture over its frame.
+`--moves` films them coming up round the player (`docs/screens/favours-round-you/`).
 
 `treasureHunt.mjs <cdp port> <url> <dir> [--save-out=path.json]` plays THE
 TREASURE MAP's harbour half (`src/game/treasure/`): the bottle on THE BEACH,
@@ -827,6 +829,12 @@ every URL, `?testmode=pixels` or not.
 walks a save with every mission done into THE RAID ARENA's hall, and Oak takes it
 to the telescope and the first gym (`base/firstGym.ts`).
 
+`somebodyAnswers.mjs <test-mode build url> <dir> [--window=1280x720 | --phone=portrait|small] [--only=cloud,thanks,rod,gym,joy] [--before]`
+presses and closes what nobody used to answer, or the wrong person did: the
+DAY-CARE MAN through the cloud, a thank you closed on, water with no rod in the
+pack, the gym picked through the telescope, and JOY told NOT NOW with everybody
+fainted (`docs/screens/somebody-answers/`).
+
 `oaksTour.mjs <test-mode build url> <dir> --mission=1..14 [--told=N] [--reload] [--names | --name=ASH] [--live] [--port=N [--tab=ID]] [--before] [--phone=portrait|narrow|small|landscape [--dpr=1] | --window=WxH]`
 plays Oak's tour after a mission from a raid's result (missions 1 to 3 and the
 last; from 4 to 13 they wait at the rail and `wayHome.mjs` plays it, so those are
@@ -859,10 +867,10 @@ are laid out as `strip.png`, and it fails on a line out of order; `--before`
 only photographs (`docs/screens/guided-ladder/oaks-tour/`,
 `docs/screens/guided-ladder/short-tour/`). `--names` plays it over the local
 harbour stand-in (`?harbour=local`), which gives test mode the names service a
-plain build has, so the nameless save is asked YOUR NAME? as the raid comes home:
-it is pictured, answered LATER (or with `--name=ASH`, kept on the stand-in only),
-and must come once the hall has finished, BLUE's reading of the replay included,
-with Oak's first line straight after it. Out of Joy's Center and THE BOLTHOLE
+plain build has, so on `--mission=2` the nameless save is asked YOUR NAME? on the plate
+over its own front door, between the key turning and Oak sending them in, and on any
+other mission never: it is pictured, and answered LATER (or with `--name=SAM`, kept
+on the stand-in only). Out of Joy's Center and THE BOLTHOLE
 the player walks out by keys, as a player does, never lifted out of the room.
 `--live` plays the same homecoming at real speed on a plain build, as
 `firstRaid.mjs --live` does: the live project's names service asks, so the name
@@ -1096,10 +1104,16 @@ tab forgets where it stands until it steps. Keep a tab in front for a second
 after walking it, and step it once before asking what the other tab sees
 (playtest 49).
 `names.mjs <url> <dir>` plays names one each over the local stand-in with ASH
-taken: NEW GAME asks YOUR NAME?, *ash* is said to be taken and refused, MISTY
-is free and kept, CONTINUE does not ask again, CONTINUE with no name asks and
-LATER goes in without one, and a new map in MAKE A MAP is named in the world's
+taken: neither NEW GAME nor CONTINUE asks somebody with no name; a device under ASH is
+asked for another at CONTINUE, *ash* is said to be taken and refused, MISTY is free and
+kept, CONTINUE does not ask again, LATER goes in without one, and a new map in MAKE A MAP is named in the world's
 words and REROLL draws another - `docs/screens/player-names/`.
+`namePlate.mjs <test-mode build url> <dir> [--window= | --device=portrait|small|landscape] [--film]`
+puts a name up on the plate over the player's own front door: asked the first time a
+nameless game walks up to it, ASH refused, MISTY up and there another day, LATER once and
+never asked again, and SPACE or a finger on the plate asking for it. On a phone it stands
+in for the phone's own keyboard and fails if the plate or a button is under it
+(`docs/screens/name-plate/`).
 `houseName.mjs <url> <dir> [--look]` plays THE BOLTHOLE's name as a new player
 (THE BOLTHOLE, nothing asked at the door) and as a save already named MISTY
 (MISTY’S BOLTHOLE from the first look) - `docs/screens/house-name/`.
@@ -1128,6 +1142,14 @@ hand, and DONE leaves the chair where it was shown - `docs/screens/decorate-done
 SPACE throws its lid back and opens the bag's screen headed CHEST, B opens
 the same screen headed BAG, and decorating moves it while X is refused -
 `docs/screens/vault-makeover/`.
+
+`consoleFilm.mjs <test-mode build url> <live build url> <dir> [--phone] [--only-film]`
+films a go on the console in THE BOLTHOLE as it happens, with its sound: walks up
+to the machine, plays PALLET BLOCKS, turns its sound off and on, leaves by QUIT
+and walks away. It listens to the house and the game apart, and exits 1 if both
+have a tune on at once, if the house's does not come back, or if their sound
+settings part company. The live build wants `VITE_EPTW_MUSIC=on` while the
+harbour's own music ships switched off.
 
 `gameClip.mjs <cdp port> <url> <save.json> <dir> --room=game-corner --opens=pokemon-jump`
 (or `--at=x:y --facing=dir` for a yard game: THE DIG, a board on THE PROMENADE)
@@ -1427,7 +1449,7 @@ out for the wide one; take a phone picture in its own run.
 
 `rescue.mjs <test-mode build url> <dir> [after|before] [--at=lone,second,third,twentieth,full] [--sizes=1280x720,portrait,small] [--hop]` stands at RESCUE in the Arena's kit room on a save that far on and chooses who comes home whatever happens, by key or - on a phone - by finger alone: everything to press is a fingertip big and on the screen, one press puts a friend up on the cap and it is written down, another takes its place, somebody too big slides off, a friend is dragged up and down, TEAM and BAG open and come back with the X and the big button still under the same thumb (and nothing in the frame of the three moved by a pixel, but on a phone on its side), and it is all there after a reload. `--at=lone` has no RESCUE to open, and `--at=second` photographs its board being hung up, a step at a time (`docs/screens/second-friend/`). `--hop` films a friend going up. The saves are quickest side by side, one `--at` each (`docs/screens/rescue/`).
 
-`workshop.mjs <test-mode build url> <dir> [after|before] [--at=nothing,partway,ready,standing,all] [--sizes=1280x720,portrait,small] [--knocks]` stands before BROCK'S PLANS in his room with that many parts and machines and opens his workshop, by key or - on a phone - by finger alone: all seven can be turned to, a fingertip big, over no other and with no word cut; one that cannot be built goes nowhere and spends nothing; one that can goes out into the yard, spends nothing until it is put down, and with BACK is come back to; it hangs in its colours after, with MOVE for its press; the way out is his room where they stood; and the X and the big button are where BAG has them. `--knocks` films BROCK coming over and knocking parts in (`docs/screens/workshop/`).
+`workshop.mjs <test-mode build url> <dir> [after|before] [--at=first,nothing,partway,ready,standing,all] [--sizes=1280x720,portrait,small] [--knocks]` stands before BROCK'S PLANS in his room with that many parts and machines and opens his workshop, by key or - on a phone - by finger alone: all seven can be turned to, a fingertip big, over no other and with no word cut; one that cannot be built goes nowhere and spends nothing, and what it is short of jumps; one that can goes out into the yard, spends nothing until it is put down, and with BACK is come back to; it hangs in its colours after, with MOVE for its press; the way out is his room where they stood; and the X, and on a laptop the big button, are where BAG has them. A phone keeps OK and BACK on the glass, with nothing under them. `first` is the day BROCK's crate comes home: full, built by one press, and never full again. `--knocks` films BROCK coming over and knocking parts in (`docs/screens/workshop/`).
 
 `billShop.mjs <test-mode build url> <dir> [after|before] [--at=first,short,full] [--sizes=1280x720,portrait,small] [--moves]` stands before BILL'S LIST with that much money and opens his shop, by key or - on a phone - by finger alone: every thing on his counter can be turned to and is in his hands, a fingertip big, over nothing else and with no word cut; what there is no money for spends nothing; BUY only holds it out, a double press buys nothing, BACK spends nothing, and PAY buys one that is in the bag; a trade is asked twice too and is off the counter once struck; and the way out is his room where they stood. `--moves` films a thing going up into his hands and down into the bag, on a page opened with `menumotion` (`docs/screens/bill-shop/`).
 

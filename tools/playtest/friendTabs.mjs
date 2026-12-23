@@ -7,8 +7,8 @@
 // the second tab and types OLLY's code: she is told the room is on OLLY's map
 // and that he is already there, walks to the Raid Arena and drops in. Each tab
 // is named by the driver, as the local stand-in names a tab (`raidName()`):
-// NEW GAME asks no name (`TitleScene.startGame`), and CONTINUE's YOUR NAME? is
-// put off with LATER, since the room goes by the tab's name either way.
+// neither NEW GAME nor CONTINUE asks for one (`TitleScene.startGame`), and the
+// room goes by the tab's name.
 // Both tabs share one browser's storage and so one save. Two players are two
 // devices; here the second tab steps round the first's raid-in-flight mark
 // (`run/raidInFlight.ts`) so it may deploy at all, which is the one thing these
@@ -160,8 +160,8 @@ export async function twoInARoom(browser, url, out) {
 export const nameTab = (name) => `sessionStorage.setItem('eptw-harbour-local-name', ${JSON.stringify(name)});`;
 
 /**
- * CONTINUE on the title, into the harbour. A save with no name yet is asked
- * YOUR NAME? on the way (`TitleScene.askName`), and LATER goes on without one.
+ * CONTINUE on the title, into the harbour. A device whose name is somebody
+ * else's is asked YOUR NAME? on the way (`TitleScene.askName`), and LATER goes on without one.
  */
 export async function continueGame(tab, press) {
   // A press the title was not yet listening for is lost, so it is pressed again

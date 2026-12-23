@@ -16,6 +16,7 @@ vi.mock('phaser', () => ({
 vi.mock('../audio/AudioManager', () => ({ audioManager: { play: vi.fn() } }));
 vi.mock('../look/lookTexture', async (original) => ({ ...(await original<object>()), lookTexture: () => 'them' }));
 
+import { STANDS_BY_ITSELF_MS } from '../base/fixturePlacing';
 import { BROCK_HOME } from '../base/oakEscort';
 import { roomNamed } from '../base/rooms';
 import { Stash } from '../stash';
@@ -23,7 +24,7 @@ import { BaseScene } from './BaseScene';
 import type { WorkshopSceneData } from './WorkshopScene';
 
 /** Stood in BROCK's room, with his workshop opened over it. */
-function inHisRoom(build?: string, { built = ['beacon'], shown = true }: { readonly built?: readonly string[]; readonly shown?: boolean } = {}) {
+function inHisRoom(build?: string, { built = ['beacon'], shown = true, crate = false }: { readonly built?: readonly string[]; readonly shown?: boolean; readonly crate?: boolean } = {}) {
   const game = { stash: new Stash(), raidProgress: { workshopUpgrades: built } };
   const resumed: (() => void)[] = [];
   const launched: { readonly key: string; readonly data: WorkshopSceneData }[] = [];
@@ -32,7 +33,7 @@ function inHisRoom(build?: string, { built = ['beacon'], shown = true }: { reado
   Object.assign(scene, {
     leaving: false,
     savedGame: game,
-    saveManager: { workshopHasBeenShown: () => !shown, load: () => game },
+    saveManager: { workshopHasBeenShown: () => !shown, openBrocksCrate: () => crate, load: () => game },
     place: { room: { room: roomNamed(BROCK_HOME) } },
     player: { stop: vi.fn() },
     showHint: vi.fn(),
@@ -87,5 +88,90 @@ describe("BROCK'S WORKSHOP, over his room", () => {
     Object.assign(scene, { placing: { upgradeId: 'radio-mast' } });
     (scene.leavePlacing as () => void).call(scene);
     expect(goTo).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ room: BROCK_HOME, build: 'radio-mast' }), 'interiorEnter');
+  });
+
+  it('opens on the machine in his crate when it is this that opens it', () => {
+    expect(inHisRoom('radio-mast', { built: [], shown: false, crate: true }).data.build).toBe('secure-locker-1');
+  });
+
+  it('closed by BUILD on the first of all, takes it out to go in by itself: one press built it', () => {
+    const { data, closes, goTo } = inHisRoom('secure-locker-1', { built: [] });
+    data.places({ upgradeId: 'secure-locker-1', mode: 'build' });
+    closes();
+    expect(goTo).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ placing: { upgradeId: 'secure-locker-1', mode: 'build', byItself: true } }), 'interiorLeave');
+
+    const later = inHisRoom('secure-locker-1', { built: ['beacon'] });
+    later.data.places({ upgradeId: 'secure-locker-1', mode: 'build' });
+    later.closes();
+    expect(later.goTo).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ placing: { upgradeId: 'secure-locker-1', mode: 'build' } }), 'interiorLeave');
+  });
+});
+
+describe('the first machine, going in by itself', () => {
+  /** Out in the yard with RESCUE I to go in by itself, and nothing pressed until `presses` says so. */
+  const inTheYard = () => {
+    const [buildWorkshopUpgrade, goTo, listens, hints] = [vi.fn(() => ({ ok: true, saved: true })), vi.fn(), vi.fn(), vi.fn()];
+    const game = { raidProgress: { workshopUpgrades: [], defeatedBosses: [] } };
+    const later: { readonly ms: number; readonly then: () => void }[] = [];
+    let press: 'ok' | 'back' | null = null;
+    const back = {};
+    const scene = Object.create(BaseScene.prototype) as Record<string, unknown>;
+    Object.assign(scene, {
+      leaving: false,
+      placing: null,
+      savedGame: game,
+      saveManager: { buildWorkshopUpgrade, load: () => game },
+      player: { stop: vi.fn() },
+      cameras: { main: { stopFollow: vi.fn() } },
+      time: { delayedCall: (ms: number, then: () => void) => later.push({ ms, then }) },
+      controls: { back },
+      keyPresses: { justPressed: (key: unknown) => press === 'back' && key === back },
+      isInteractionPressed: () => press === 'ok',
+      showPlacing: vi.fn(),
+      showHint: hints,
+      listenToPlacingPointer: listens,
+      goTo: (data: unknown, sound: string) => {
+        scene.leaving = true;
+        goTo(data, sound);
+      },
+    });
+    (scene.beginPlacing as (ask: unknown) => void).call(scene, { upgradeId: 'secure-locker-1', mode: 'build', byItself: true });
+    return {
+      buildWorkshopUpgrade,
+      goTo,
+      listens,
+      presses: (key: 'ok' | 'back') => {
+        press = key;
+        (scene.handlePlacingInput as () => void).call(scene);
+        press = null;
+      },
+      waits: () => later.filter(({ ms }) => ms === STANDS_BY_ITSELF_MS).forEach(({ then }) => then()),
+    };
+  };
+  const stands = expect.objectContaining({ said: [expect.stringContaining('RESCUE I stands')], putDown: true }) as unknown;
+
+  it('is seen where it will stand, and then stands there with nothing more pressed', () => {
+    const { buildWorkshopUpgrade, goTo, listens, waits } = inTheYard();
+    expect(listens, 'nothing to drag').not.toHaveBeenCalled();
+    expect(buildWorkshopUpgrade).not.toHaveBeenCalled();
+    waits();
+    expect(buildWorkshopUpgrade).toHaveBeenCalledExactlyOnceWith('secure-locker-1', 0);
+    expect(goTo).toHaveBeenCalledExactlyOnceWith(stands, 'confirm');
+  });
+
+  it('is there at once for an OK, and only once', () => {
+    const { buildWorkshopUpgrade, goTo, presses, waits } = inTheYard();
+    presses('ok');
+    waits();
+    expect(buildWorkshopUpgrade).toHaveBeenCalledOnce();
+    expect(goTo).toHaveBeenCalledExactlyOnceWith(stands, 'confirm');
+  });
+
+  it('is taken back in by BACK, with its parts', () => {
+    const { buildWorkshopUpgrade, goTo, presses, waits } = inTheYard();
+    presses('back');
+    waits();
+    expect(buildWorkshopUpgrade).not.toHaveBeenCalled();
+    expect(goTo).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ room: BROCK_HOME, build: 'secure-locker-1' }), 'interiorEnter');
   });
 });

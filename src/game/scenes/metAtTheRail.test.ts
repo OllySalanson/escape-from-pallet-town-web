@@ -213,7 +213,7 @@ describe('met at the rail', () => {
 });
 
 /** The hall's own walking frame, home from a raid the house roars at, with somebody waiting to speak or nobody. */
-function homeToARoar(due: { readonly railMeeting?: 'home'; readonly escortDue?: 'center'; readonly nameDue?: true }) {
+function homeToARoar(due: { readonly railMeeting?: 'home'; readonly escortDue?: 'center' }) {
   const happened: string[] = [];
   let pressed = false;
   const scene = Object.create(BaseScene.prototype) as Record<string, unknown>;
@@ -267,16 +267,6 @@ describe('a press while the crowd has the view', () => {
   it('is the same from a click on the pit', () => {
     const { happened, frame, click } = homeToARoar({ railMeeting: 'home' });
     click();
-    frame();
-    expect(happened).toEqual(['they speak']);
-  });
-
-  it('waits for the name as well, where there is none yet', () => {
-    const { scene, happened, frame } = homeToARoar({ railMeeting: 'home', nameDue: true });
-    frame(true);
-    frame(true);
-    expect(happened).toEqual([]);
-    scene.nameDue = false;
     frame();
     expect(happened).toEqual(['they speak']);
   });

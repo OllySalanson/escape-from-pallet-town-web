@@ -75,7 +75,7 @@ function comeBackTo(progress: Partial<RaidProgress>, holding: readonly ItemId[] 
   const placed: GridPosition[] = [];
   vi.spyOn(ScriptedWalker, 'standing').mockImplementation(((_scene: unknown, _design: unknown, tile: GridPosition) => {
     placed.push(tile);
-    const oak = { tile, facing: 'left', standing: true, gone: false, patient: false, holds: () => false, face: vi.fn(), walk: vi.fn(), halt: vi.fn() };
+    const oak = { tile, facing: 'left', standing: true, gone: false, patient: false, holds: () => false, face: vi.fn(), walk: vi.fn(), halt: vi.fn(), fadeOut: vi.fn(), destroy: vi.fn() };
     return oak as unknown as ScriptedWalker;
   }));
   const said: string[] = [];
@@ -99,6 +99,9 @@ function comeBackTo(progress: Partial<RaidProgress>, holding: readonly ItemId[] 
     partner: { standsOn: (tile: GridPosition) => tile.x === BASE_SPAWN.x - 1 && tile.y === BASE_SPAWN.y },
     player: { stop: () => undefined, setFrame: () => undefined },
     walkers: [],
+    place: { room: null },
+    offTheirBeat: new Set<string>(),
+    restockHarbourLife: () => undefined,
     shoreKeeper: mission ? { mission, sprite: { setVisible: () => undefined }, bubble: { setVisible: () => undefined } } : null,
     isBlocked: () => false,
     standStill: () => undefined,
@@ -479,6 +482,64 @@ describe('closed part way through', () => {
     expect(goOn).toHaveBeenCalledOnce();
     expect(yard.giftToTell()).toEqual([]);
     expect(bag.saves.load()!.raidProgress.giftUntold).toBeUndefined();
+  });
+
+  // Closed on "Her bell!", it was said outside THE RAID ARENA on CONTINUE with nobody there (playtest, 22 Dec 2026).
+  describe('whoever was thanking them when the tab closed', () => {
+    const closedOnTheThanks = (index: number, standIns: Record<string, unknown> = {}) => {
+      const offTheirBeat = new Set<string>();
+      const about: unknown[] = [];
+      const back = comeBackTo(
+        { cloudEarned: index + 1, cloudLifted: index + 1, errands: [...done(index + 1), ...(index + 1 < BANK_MISSIONS.length ? [wanted(index + 1)] : [])], giftUntold: { errand: BANK_MISSIONS[index].errand.id, as: 'held' } },
+        [],
+        { offTheirBeat, walkBackToTheirBeat: vi.fn(), oakGoesHome: vi.fn(), ...standIns },
+      );
+      Object.assign(back.scene as object, {
+        say: (lines: readonly string[], beside: unknown, then?: () => void) => {
+          back.said.push(...lines);
+          about.push(beside);
+          then?.();
+        },
+      });
+      const yard = back.scene as unknown as { giftToTell(): readonly string[]; tellTheGift(lines: readonly string[], then: () => void): void; walkers: { tile: GridPosition }[] };
+      return { ...back, yard, about, offTheirBeat };
+    };
+
+    it.each(BANK_MISSIONS.map((mission, index) => [mission.errand.id, index] as const))('is stood beside them to say it: %s', (_title, index) => {
+      const { yard, placed, about, scene, saves } = closedOnTheThanks(index);
+      const lines = yard.giftToTell();
+      expect(lines.length).toBeGreaterThan(0);
+
+      yard.tellTheGift(lines, () => undefined);
+
+      const [at] = placed;
+      expect(Math.abs(at.x - BASE_SPAWN.x) + Math.abs(at.y - BASE_SPAWN.y), 'beside them').toBe(1);
+      expect(at, 'not on their partner').not.toEqual({ x: BASE_SPAWN.x - 1, y: BASE_SPAWN.y });
+      expect(about).toEqual([[at]]);
+      expect(scene.facing, 'and they look at whoever it is').toBe('right');
+      // The gift itself was given when it was handed over: only the telling is over.
+      expect(saves.load()!.raidProgress.giftUntold).toBeUndefined();
+    });
+
+    it('is not also at the end of their own street, and goes home when it is said', () => {
+      const bell = BANK_MISSIONS.findIndex(({ errand }) => errand.speaker === 'worker');
+      const goesHome = vi.fn();
+      const { yard, offTheirBeat } = closedOnTheThanks(bell, { walkBackToTheirBeat: goesHome });
+      yard.tellTheGift(yard.giftToTell(), () => undefined);
+      expect([...offTheirBeat]).toEqual(['dock-worker']);
+      expect(goesHome).toHaveBeenCalledOnce();
+    });
+
+    it('is one OAK and not two, thanked by him with a walk of his still to come', () => {
+      const parcel = BANK_MISSIONS.findIndex(({ errand }) => errand.id === 'oaks-parcel');
+      const { yard, scene, placed } = closedOnTheThanks(parcel);
+      yard.tellTheGift(yard.giftToTell(), () => {
+        expect(yard.walkers, 'he has made way for himself').toEqual([]);
+        yard.walkers.push({ tile: placed[0] });
+        scene.escort = { pause: null, phase: 'farewell' };
+      });
+      expect(yard.walkers).toHaveLength(1);
+    });
   });
 
   it('the cloud rolling back is written down once it is off the ground, not before a pixel of it has gone', () => {

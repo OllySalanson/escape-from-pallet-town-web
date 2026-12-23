@@ -232,6 +232,14 @@ export interface TrainerBattle {
    * it as a designed combo needs (`trainerAi.ts`).
    */
   readonly ai?: TrainerAi;
+  /**
+   * The move their Pokemon uses on the fight's first turn, by its name, if it
+   * knows it and it would do anything. Absent is their usual choice. LORELEI's
+   * first turn of a save is the one that has it (`HunterFirstTurn`): the fight
+   * is about her JYNX's LOVELY KISS, and left to chance a CHARMANDER won more
+   * than half of them without ever seeing it.
+   */
+  readonly opensWith?: string;
 }
 
 /**
@@ -1045,6 +1053,10 @@ const enemyAction = (
     return { moveIndex: locked };
   }
   const struggling = mustStruggle(combatant) ? { moveIndex: STRUGGLE_MOVE_INDEX } : null;
+  const opener = (state.turnsPlayed ?? 0) === 0 ? combatant.moves.findIndex((move) => move.base.name === state.trainer?.opensWith) : -1;
+  if (opener >= 0 && movesWorthATurn(state, ref).includes(opener)) {
+    return { moveIndex: opener };
+  }
   // A trainer that plays its combo chooses the move and the foe together; every
   // other enemy chooses a move here and then who it is for.
   if (state.trainer?.ai === 'gym') {

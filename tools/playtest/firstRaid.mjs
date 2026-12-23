@@ -925,13 +925,13 @@ try {
           await wait(100);
           continue;
         }
-        // A plain build asks a nameless save's name once its first raid is home
-        // (`BaseScene.askTheNameOnceHome`; test mode has nobody to ask): read and
-        // pictured, and put off with LATER, which sends nothing.
+        // A plain build asks a nameless save's name on the plate over its own front
+        // door, as the key turns in it (`BaseScene.askOnThePlate`; test mode has
+        // nobody to ask): read and pictured, and put off with LATER, which sends nothing.
         if (at.naming) {
           await wait(800);
           await shot('home-your-name');
-          say(`home asks: ${(await page.evaluate(`(() => { const screen = document.querySelector('.naming-screen'); return (screen?.closest('.pixel-ui') ?? screen)?.innerText ?? ''; })()`)).replace(/\s+/g, ' ').trim()}`);
+          say(`home asks: ${(await page.evaluate(`(() => { const screen = document.querySelector('.naming-screen, .plate-box'); return (screen?.closest('.pixel-ui') ?? screen)?.innerText ?? ''; })()`)).replace(/\s+/g, ' ').trim()}`);
           await wait(REACTION_MS);
           presses += 1;
           await page.evaluate(`document.querySelector('[data-name-away]')?.click()`);

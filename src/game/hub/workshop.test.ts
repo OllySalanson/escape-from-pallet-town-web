@@ -4,9 +4,12 @@ import { CHARMANDER, Pokemon } from '../pokemon';
 import { MINIMUM_SUPPLIES, Stash } from '../stash';
 import {
   beaconUnlockAtMs,
+  BROCKS_FIRST,
   checkPayment,
   hasBeacon,
   hasHunterIntel,
+  nearestBuild,
+  partsInHisCrate,
   WORKSHOP_UPGRADES,
   workshopOffers,
   workshopSecureItemStacks,
@@ -251,5 +254,22 @@ describe('what may be spent', () => {
     expect(states).toContainEqual(['secure-locker-1', 'built']);
     expect(states).toContainEqual(['secure-locker-2', 'open']);
     expect(states).toContainEqual(['recovery-bay-2', 'locked']);
+  });
+});
+
+// Its parts hopped out of his crate into its bay, and his screen then said "0 of 4" (the ten-minute judge, 22 Dec 2026).
+describe("the parts in BROCK's own crate", () => {
+  it('are all of one machine: the first and smallest there is to somebody who has found nothing', () => {
+    const vault: WorkshopVault = { stash: new Stash({ items: {} }) };
+    expect(nearestBuild(workshopOffers(vault, []))?.upgrade.id).toBe(BROCKS_FIRST);
+    const parts = partsInHisCrate([], false);
+    expect(parts).toEqual([{ itemId: 'parts-crate', quantity: 4 }]);
+    parts.forEach(({ itemId, quantity }) => vault.stash.addItem(itemId, quantity));
+    expect(checkPayment(vault, [], BROCKS_FIRST)).toMatchObject({ ok: true });
+  });
+
+  it('are in it until it is opened, and there were none for anybody with a machine of his already', () => {
+    expect(partsInHisCrate([], true)).toEqual([]);
+    expect(partsInHisCrate(['radio-mast'], false)).toEqual([]);
   });
 });
