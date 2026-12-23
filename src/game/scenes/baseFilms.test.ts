@@ -98,9 +98,8 @@ describe('a piece of the harbour come home', () => {
     const breathed: (readonly number[])[] = [];
     const said: string[] = [];
     const cloud = {
-      clear: (banks: readonly number[], { opened, awake }: { opened: (banks: readonly number[]) => void; awake: (banks: readonly number[]) => void }, wakesAfterMs = 0) => {
+      clear: (banks: readonly number[], { opened, awake }: { opened: (banks: readonly number[]) => void; awake: (banks: readonly number[]) => void }) => {
         cleared.push(banks);
-        if (wakesAfterMs > 0) said.push('wakes as the camera gets there');
         opened(banks);
         awake(banks);
       },
@@ -138,12 +137,9 @@ describe('a piece of the harbour come home', () => {
     expect(launched, 'and the next piece home has its own').toHaveLength(2);
   });
 
-  // An upright phone sees 12 tiles across: the house, the lab and the ANGLER's
-  // shop were half off the edge of it (the new phone player of 22 Dec 2026, finding 7).
-  it('is gone and looked at where it is not all in the picture, and nobody goes on until the camera is back', () => {
-    const { scene, breathe, launched, said } = clouded(2, 1);
+  /** The camera of a tall phone on a player at the POLICEMAN's side, half of the place come home off the edge of it. */
+  const besideThePoliceman = (scene: Record<string, unknown>, said: string[]) => {
     const pans: { x: number; y: number; arrived: () => void }[] = [];
-    // A tall phone's view, on a player at the POLICEMAN's side.
     const camera = {
       worldView: { x: 33.5 * 16 - 97, y: 37.5 * 16 - 120, width: 194, height: 240 },
       midPoint: { x: 33.5 * 16, y: 37.5 * 16 },
@@ -152,56 +148,50 @@ describe('a piece of the harbour come home', () => {
       startFollow: () => said.push('back on the player'),
       setFollowOffset: () => undefined,
       fadeIn: () => undefined,
+      shake: () => undefined,
       pan: (x: number, y: number, _ms: number, _ease: string, _force?: boolean, done?: (camera: unknown, progress: number) => void) => pans.push({ x, y, arrived: () => done?.(camera, 1) }),
     };
-    const place = { room: null, width: BASE_MAP_WIDTH, height: BASE_MAP_HEIGHT };
-    const player = { ...(scene as unknown as { player: object }).player, x: 33 * 16, y: 36.75 * 16 };
-    Object.assign(scene, { cameras: { main: camera }, place, player, still: false, standStill: () => undefined });
-    delete (scene).lookAtThePlace;
+    const player = { ...(scene.player as object), x: 33 * 16, y: 36.75 * 16 };
+    Object.assign(scene, { cameras: { main: camera }, place: { room: null, width: BASE_MAP_WIDTH, height: BASE_MAP_HEIGHT }, player, still: false, standStill: () => undefined });
+    delete scene.lookAtThePlace;
+    return { pans, camera };
+  };
+
+  // The film shows it come out of the cloud: the view slid over to the same building again, three
+  // seconds every time with nothing to press (the judge of the first ten minutes, 22 Dec 2026).
+  it('once its film is over is theirs at once, wherever it stands: the view never leaves them for it', () => {
+    const { scene, breathe, launched, said } = clouded(2, 1);
+    const { pans } = besideThePoliceman(scene, said);
     const woke = vi.fn();
     breathe(woke);
     launched[0].then({ scene: { stop: () => undefined } } as never);
-
-    const { stands } = CLOUD_BANKS[1];
-    expect(pans[0]).toMatchObject({ x: (stands.x + stands.width / 2) * 16, y: (stands.y + stands.height / 2) * 16 });
-    expect(said).toEqual(['leaves the player', 'wakes as the camera gets there', 'written down 2', 'open 2', 'awake 1']);
-    expect(pans[1], 'and home to where they stand').toMatchObject(camera.midPoint);
-    expect(woke).not.toHaveBeenCalled();
-    pans[1].arrived();
-    expect(said.filter((each) => each === 'back on the player')).toHaveLength(1);
-    expect(said.slice(-2)).toEqual(['back on the player', 'theirs again']);
+    expect(pans).toEqual([]);
+    expect(scene.cloudLook).toBeNull();
+    expect(said).toEqual(['written down 2', 'open 2', 'awake 1', 'theirs again']);
     expect(woke).toHaveBeenCalledOnce();
   });
 
-  it('is looked at from where they stand when it is all in the picture, with somebody or a film waiting to go on', () => {
-    // BROCK's, on a tall phone and a laptop: TEAM PLANET's film came up over it as it began to sparkle.
-    const seen = (waits: boolean) => {
-      const { scene, breathe, launched, said } = clouded(2, 1);
-      const { stands } = CLOUD_BANKS[1];
-      const middle = { x: (stands.x + stands.width / 2) * 16, y: (stands.y + stands.height / 2) * 16 };
-      const camera = {
-        worldView: { x: middle.x - 200, y: middle.y - 120, width: 400, height: 240 },
-        midPoint: middle,
-        followOffset: { x: -8, y: -12 },
-        stopFollow: () => said.push('leaves the player'),
-        startFollow: () => said.push('back on the player'),
-        setFollowOffset: () => undefined,
-        centerOn: () => undefined,
-        fadeIn: () => undefined,
-        pan: () => said.push('slides'),
-      };
-      const held: (() => void)[] = [];
-      Object.assign(scene, { cameras: { main: camera }, place: { room: null, width: BASE_MAP_WIDTH, height: BASE_MAP_HEIGHT }, still: false, standStill: () => undefined, oakAfterTheLook: false });
-      delete (scene).lookAtThePlace;
-      breathe(undefined as never);
-      Object.assign(scene, { oakAfterTheLook: waits, time: { delayedCall: (_ms: number, then: () => void) => held.push(then) } });
-      launched[0].then({ scene: { stop: () => undefined } } as never);
-      const before = [...said];
-      held.forEach((then) => then());
-      return { before, after: said.slice(before.length) };
-    };
-    expect(seen(false).before, 'nothing waits: theirs at once, under its sparkle').toEqual(['written down 2', 'open 2', 'awake 1', 'theirs again']);
-    expect(seen(true)).toEqual({ before: ['written down 2', 'open 2', 'leaves the player', 'awake 1'], after: ['back on the player', 'theirs again'] });
+  // An upright phone sees 12 tiles across: the house, the lab and the ANGLER's
+  // shop were half off the edge of it (the new phone player of 22 Dec 2026, finding 7).
+  it('with no film of it is gone and looked at where it is not all in the picture, and nobody goes on until the camera is back', () => {
+    const { scene, breathe, launched, said } = clouded(2, 1, false);
+    const { pans, camera } = besideThePoliceman(scene, said);
+    const breaths: { opened(banks: readonly number[]): void; awake(banks: readonly number[]): void }[] = [];
+    Object.assign(scene.cloud as object, { breathe: (_banks: readonly number[], callbacks: (typeof breaths)[number]) => breaths.push(callbacks) });
+    const woke = vi.fn();
+    breathe(woke);
+    expect(launched).toEqual([]);
+
+    const { stands } = CLOUD_BANKS[1];
+    expect(pans[0]).toMatchObject({ x: (stands.x + stands.width / 2) * 16, y: (stands.y + stands.height / 2) * 16 });
+    breaths[0].opened([1]);
+    breaths[0].awake([1]);
+    expect(said).toEqual(['leaves the player', 'written down 2', 'open 2', 'awake 1']);
+    expect(pans[1], 'and home to where they stand').toMatchObject(camera.midPoint);
+    expect(woke).not.toHaveBeenCalled();
+    pans[1].arrived();
+    expect(said.slice(-2)).toEqual(['back on the player', 'theirs again']);
+    expect(woke).toHaveBeenCalledOnce();
   });
 
   it('is still looked at when the stage is measured again, as a phone has it the moment the film is over', () => {
@@ -238,7 +228,6 @@ describe('a piece of the harbour come home', () => {
     expect(measure({ to: { x: 616, y: 536 }, back: false }), 'there, and in the middle of the new size').toEqual(['on 616,536']);
     expect(measure({ to: { x: 616, y: 536 }, back: false }, true), 'on its way there').toEqual([]);
     expect(measure({ to: { x: 616, y: 536 }, back: true }, true), 'on its way home').toEqual([]);
-    expect(measure({ to: null, back: false }), 'going with Oak').toEqual([]);
   });
 
   it('is the breath as it was when its pictures have not come', () => {

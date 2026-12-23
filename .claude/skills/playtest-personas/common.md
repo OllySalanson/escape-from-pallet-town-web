@@ -31,7 +31,7 @@ $A stop                             # always: closes the tab, the server and the
 - **To reload at this exact moment:** `$A stop`, then `$A start --resume=<run-id>`. **To come back to a state later:** copy the run's `storage.json` and start with `--storage=<file>`.
 - **To get somewhere slow:** `tools/playtest/README.md`, "Any map, any ending" (`--insertion=`, `--beaten=`, `--level=`), or a save seeded with `--save=<file>`. Say in the finding which parts were seeded.
 - `EPTW_WINDOW=1280x800` plays in a laptop's window; the default is the 400x256 logic window.
-- **Colour and looks need a pixels build.** `act`'s own build is the cheap logic mode, whose Canvas renderer draws no tints: water shows as grass, and a fainted chip's grey may not show at all. A persona that judges colour, contrast or looks makes a build that keeps them, once, and plays it:
+- **Colour and looks need a pixels build.** `act`'s own build is the cheap logic mode, whose Canvas renderer has no shaders: the colour draining out of the last seconds, for one, never shows. A persona that judges colour, contrast or looks makes a build that keeps them, once, and plays it:
 
   ```bash
   VITE_EPTW_TEST_MODE=pixels nice -n 19 npx vite build --outDir <dir>/escape-from-pallet-town-web --emptyOutDir

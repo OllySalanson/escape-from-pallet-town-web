@@ -49,10 +49,19 @@ the generator over many seeds with no browser.
 | `?testmode=pixels` | WebGL | timer, 10fps | a screenshot that will be judged by eye |
 
 Canvas is the cheap one because a headless browser here has no GPU and runs
-WebGL in software. It is not for screenshots: Phaser's Canvas renderer draws no
-tints, and this game's water, trees and tall grass are tints, so a `?testmode=1`
-frame of the Floodplain shows a lawn where the river is. The rules of the game
-are identical in all three - see the numbers below.
+WebGL in software. Phaser's Canvas renderer draws no tints of its own, and this
+game's water and its nights are tints; `src/game/display/canvasTints.ts` draws
+them there, for a player whose browser has no WebGL. It still has no shaders, so
+a screenshot to be judged is a WebGL one. The rules of the game are identical in
+all three - see the numbers below.
+
+**A browser shown on a screen can lose WebGL without a word.** `--headless=new`
+with `--disable-gpu` draws WebGL in software; take the first away and keep the
+second, to film a display, and there is none, so the game falls back to Canvas.
+`--enable-unsafe-swiftshader` beside them gives it back (22 Dec 2026: a film of a
+night in MILLBROOK had every tree top in daylight). `--disable-3d-apis` is the
+other way about: a player with no WebGL, on purpose. `feel/moments/nightTops.mjs`
+and `everyTop.mjs` hold the two to the same colours.
 
 The plain pass is a player's game, live harbour and all, where a test-mode page
 is on none unless it asks (`?harbour=local`). So only a plain page asks YOUR
@@ -812,14 +821,13 @@ on to the POLICEMAN, keys mashed against it - failing on any of it, with a pictu
 the same raid on a build from before the walk and photographs coming home and
 walking out (`docs/screens/oak-to-joy/`). Build it with
 `VITE_EPTW_TEST_MODE=pixels`: a build made with `=1` is in the Canvas mode at
-every URL, `?testmode=pixels` or not, and Canvas draws no tints - the frozen
-square comes out white and the partner never shines.
+every URL, `?testmode=pixels` or not.
 
 `firstGym.mjs <test-mode build url> <dir> <name> [--phone=portrait|small] [--before]`
 walks a save with every mission done into THE RAID ARENA's hall, and Oak takes it
 to the telescope and the first gym (`base/firstGym.ts`).
 
-`oaksTour.mjs <test-mode build url> <dir> --mission=1..14 [--told=N] [--run | --reload] [--names | --name=ASH] [--live] [--port=N [--tab=ID]] [--before] [--phone=portrait|narrow|small|landscape [--dpr=1] | --window=WxH]`
+`oaksTour.mjs <test-mode build url> <dir> --mission=1..14 [--told=N] [--reload] [--names | --name=ASH] [--live] [--port=N [--tab=ID]] [--before] [--phone=portrait|narrow|small|landscape [--dpr=1] | --window=WxH]`
 plays Oak's tour after a mission from a raid's result (missions 1 to 3 and the
 last; from 4 to 13 they wait at the rail and `wayHome.mjs` plays it, so those are
 only for an older build, with `--before`), with the mission's thing
@@ -835,18 +843,15 @@ every walk (`oak-a-step-ahead` pictures it once). Oak walks them on every walk
 of his (`docs/agents/harbour.md`): the driver holds an arrow against each frame
 of it and fails a step that was not onto the trail's next tile, and prints and
 pictures each line of his tale of THE RAID ARENA as it comes up over his head
-(`oak-tells-N`), failing a line said twice, out of order, not saved, or a first
-mission whose four walks do not end on why they jump; `--told=N` seeds a save
+(`oak-tells-N`), failing a line said twice, out of order or not saved; `--told=N` seeds a save
 that has heard N lines, as the missions before this one's walks told them; mission 2 is the key handed to the POLICEMAN,
-the house waking, its door going up, in and out, Oak saying the harbour is theirs
-as the camera looks along the cloud to his lab, and walked up to at his lab's
-cloud, his parcel said and MISSION 3's ribbon stamped. From
+the house waking, its door going up, in and out, Oak saying to come and find him,
+and walked up to at his lab's cloud, his parcel said and MISSION 3's ribbon stamped. From
 mission 3 on it is his short walk ("Come on, this way!"): to the keeper, the piece
 waking, on to the next keeper with the next ribbon stamped, and Oak home to his
 lab (with `--mission=4`, Brock first leads them into his workshop, shows the parts
 of his next build hopping into its chalked bay and opens his screen on it, and the
-driver fails a tour that never went in, `docs/screens/brock-shows-his-workshop/`); `--run` presses ESC on the walk out and checks that Oak and they run it, with
-everything else as it was, and `--reload` reloads the page out in the yard
+driver fails a tour that never went in, `docs/screens/brock-shows-his-workshop/`); `--reload` reloads the page out in the yard
 with Oak and presses CONTINUE, and checks he is waiting by the keeper with the
 floor arrow on their spot and the cloud still owed
 (`docs/screens/short-walk-reload/`). Every line said is printed and pictured, eight
@@ -1490,9 +1495,9 @@ through every window size without reloading, and `--scrollbars` gives Chromium
 its scrollbars back so a pane's own track can be seen.
 
 `cameHome.mjs <url> <dir> [--phone=portrait|small|laptop] [--missions=1,2] [--reward]` comes home with each
-mission's thing and says how much of the place won back was in the picture, and for how long
-(`docs/screens/won-back-in-view/`); `--reward` pictures the line that says what
-whoever wanted it gave, on the walk before the piece comes home (`docs/screens/paid-every-time/`).
+mission's thing and says how much of the place won back was in the picture as they got their
+feet back, and fails where the view leaves the player (`docs/screens/feet-at-once/`); `--reward` pictures
+the line that says what whoever wanted it gave, on the walk before the piece comes home (`docs/screens/paid-every-time/`).
 
 `newPhoneThree.mjs <url> <dir> [--device=portrait|small|laptop]` plays three things a new
 phone player tripped on: BROCK's screen with nothing put by, TEAM at the pit while the team is

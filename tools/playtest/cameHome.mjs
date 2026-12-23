@@ -1,20 +1,20 @@
-// Every piece of the town, on the day it comes home, on a phone: is the whole
-// of it in the picture before the player is let go (`whereToSeeIt` in
-// `src/game/base/harbourCloud.ts`)?
+// Every piece of the town, on the day it comes home, on a phone: once its film
+// is over, is the view on the player and never away from them
+// (`BaseScene.breatheTheCloudIn`)?
 //
 //   node tools/playtest/cameHome.mjs <pixels build url> <out dir> [--phone=portrait|small|laptop] [--missions=1,2,...] [--clip=2] [--reward] [--before]
 //
 // For each mission a save with its thing home is come back to with CONTINUE.
 // OAK's walk and every box on it are played, the film of the piece coming home
 // is skipped once it has begun, and the camera is read every 50ms from then
-// until the player has it back. Prints how much of the place was seen, and for
+// until its sparkle is over. Prints how much of the place was seen, and for
 // how long, and keeps a picture of the harbour as the film ends (`-a`), with the
-// place a moment into its sparkle (`-b`), and given back (`-c`).
+// place a moment into its sparkle (`-b`), and at the end of it (`-c`).
 // `--clip` keeps every frame of those missions as well, in a folder each.
 // `--reward` keeps the line that says what whoever wanted the thing gave for it
 // (`-paid`), which is said on OAK's walk before the piece comes home, and prints it.
-// Fails on a place that is never all in the picture, or a camera that does not
-// come back; `--before` is an older build, looked at and not judged.
+// Fails on a view that leaves the player; `--before` is an older build, looked at
+// and not judged.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { launchBrowser, sleep } from './browser.mjs';
@@ -123,7 +123,7 @@ try {
     await until(`!${sceneIs('film')} && ${BASE}.scene.isActive()`, 'the harbour after it', 60);
 
     const [x, y, width, height] = STANDS[mission - 1].map((tiles) => tiles * TILE);
-    const look = () => page.evaluate(`(() => { const b = ${BASE}; const v = b.cameras.main.worldView; const across = Math.min(${x + width}, v.right) - Math.max(${x}, v.x); const down = Math.min(${y + height}, v.bottom) - Math.max(${y}, v.y); const film = ${sceneIs('film')}; return { film, seen: film ? 0 : Math.max(0, across) * Math.max(0, down) / ${width * height}, view: [Math.round(v.x), Math.round(v.y)], away: Boolean(b.cloudLook), sparkles: Boolean(b.cloud?.sparkle), waking: Boolean(b.cloud?.waking), player: b.player.x > v.x && b.player.x + 16 < v.right && b.player.y > v.y && b.player.y + 16 < v.bottom }; })()`);
+    const look = () => page.evaluate(`(() => { const b = ${BASE}; const v = b.cameras.main.worldView; const across = Math.min(${x + width}, v.right) - Math.max(${x}, v.x); const down = Math.min(${y + height}, v.bottom) - Math.max(${y}, v.y); const film = ${sceneIs('film')}; return { film, seen: film ? 0 : Math.max(0, across) * Math.max(0, down) / ${width * height}, view: [Math.round(v.x), Math.round(v.y)], away: Boolean(b.cloudLook), sparkles: Boolean(b.cloud?.sparkle), player: b.player.x > v.x && b.player.x + 16 < v.right && b.player.y > v.y && b.player.y + 16 < v.bottom }; })()`);
     const clip = clips.includes(mission) ? join(out, name) : null;
     if (clip) mkdirSync(clip, { recursive: true });
     await shoot(join(out, `${name}-a.png`));
@@ -133,10 +133,12 @@ try {
     let sparkling = 0;
     let at = 0;
     let last = first;
+    let awayMs = 0;
     for (let done = 0; at < 6000 && done < 6; at += FRAME_MS) {
       if (clip) await shoot(join(clip, `${String(at / FRAME_MS).padStart(4, '0')}.png`));
       await step(FRAME_MS);
       last = await look();
+      if (!last.film && (last.away || !last.player)) awayMs += FRAME_MS;
       if (last.seen > 0.97 && last.sparkles && !last.film) wholeMs += FRAME_MS;
       if (last.sparkles && !last.film) {
         best = last.seen > best.seen ? last : best;
@@ -144,12 +146,11 @@ try {
         // A moment in: the last of the film's fade lies over the first of it.
         if (sparkling === 600) await shoot(join(out, `${name}-b.png`));
       }
-      done = !last.film && (last.away || last.waking || last.sparkles) ? 0 : done + 1;
+      done = !last.film && (last.away || last.sparkles) ? 0 : done + 1;
     }
     await shoot(join(out, `${name}-c.png`));
-    console.log(`${name}: ${Math.round(first.seen * 100)}% of it in the picture as the film ends, ${Math.round(Math.max(0, best.seen) * 100)}% as it sparkles, all of it for ${wholeMs}ms, given back after ${at}ms${last.player ? '' : ' WITHOUT THE PLAYER'}`);
-    if (wholeMs < 700) failures.push(`${name} is all in the picture for ${wholeMs}ms`);
-    if (!last.player || last.away) failures.push(`${name}: the camera does not come back to the player`);
+    console.log(`${name}: ${Math.round(first.seen * 100)}% of it in the picture as the film ends, ${Math.round(Math.max(0, best.seen) * 100)}% as it sparkles, all of it for ${wholeMs}ms, the view away from the player for ${awayMs}ms`);
+    if (awayMs > 0) failures.push(`${name}: the view is away from the player for ${awayMs}ms`);
   }
 } finally {
   await browser.close();

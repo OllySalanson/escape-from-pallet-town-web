@@ -39,7 +39,7 @@ interface Escorting {
 interface Driven {
   oakWalksYouOn(escort: unknown, oak: unknown): void;
   walkToJoy(short?: boolean): void;
-  oakWaitsThere(leg: 'tour' | 'on' | 'door', short?: boolean): void;
+  oakWaitsThere(leg: 'tour' | 'on' | 'door'): void;
   walkOnInTheYard(data: { escort?: true | 'center' | 'tour' }): void;
   oakTakesYouTo(data: { arrival?: string }): string | null;
   oakTakesYouToJoy(to: string): void;
@@ -59,13 +59,15 @@ const policeman = BANK_MISSIONS.find((mission) => mission.bank === 'bolthole')!;
 const spot = { x: policeman.shore.x, y: policeman.shore.y - 1 };
 
 function oakWalking() {
-  return { tile: { x: spot.x + 6, y: spot.y - 4 }, facing: 'left', standing: false, held: false, gone: false, patient: false, walk: vi.fn(), halt: vi.fn(), face: vi.fn(), holds: () => false };
+  return { tile: { x: spot.x + 6, y: spot.y - 4 }, facing: 'left', standing: false, held: false, gone: false, patient: false, walk: vi.fn(), halt: vi.fn(), pace: vi.fn(), face: vi.fn(), holds: () => false };
 }
 
 function aScene(fields: Record<string, unknown>) {
   const scene = Object.create(BaseScene.prototype) as BaseScene;
   Object.assign(scene as object, {
     escort: null,
+    // The town awake from JOY's square on: every walk but the first.
+    savedGame: { raidProgress: { cloudEarned: 1, cloudLifted: 1 } },
     toJoysDoor: null,
     atJoysCounter: false,
     targetTile: null,
@@ -120,7 +122,7 @@ describe("Oak's walks home, walked by him", () => {
       walkWithOak: (walk: { trail: GridPosition[] }) => walked.push(walk.trail),
     });
 
-    scene.oakWalksYouOn({ short: false, mission: BANK_MISSIONS[0] }, oak);
+    scene.oakWalksYouOn({ mission: BANK_MISSIONS[0] }, oak);
 
     expect(said).toEqual([oakTakesYouOn(policeman.errand)]);
     expect(scene.escort).toMatchObject({ phase: 'walking', pause: null, spot, heel: plan.beside, mission: policeman, from: { x: spot.x + 5, y: spot.y - 4 } });
@@ -163,7 +165,7 @@ describe("Oak's walks home, walked by him", () => {
       say: (_lines: readonly string[], _about: unknown, then: () => void) => then(),
       showTheWayTo: () => undefined,
     });
-    scene.oakWalksYouOn({ short: false, mission: BANK_MISSIONS[0] }, oak);
+    scene.oakWalksYouOn({ mission: BANK_MISSIONS[0] }, oak);
     const leads = (oak as unknown as { leads: () => GridPosition | null }).leads;
     expect(leads()).not.toBeNull();
     scene.escort = null;
@@ -347,7 +349,7 @@ describe("Oak's walks home, walked by him", () => {
         },
         showTheWayTo: () => undefined,
       });
-      scene.oakWalksYouOn({ short: false, mission: BANK_MISSIONS[0] }, oak);
+      scene.oakWalksYouOn({ mission: BANK_MISSIONS[0] }, oak);
       // There: he stands on the last tile of his way out in front of them.
       const atTheFront = (): void => {
         oak.tile = lead.toTheFront.at(-1)!;
@@ -413,7 +415,7 @@ describe("Oak's walks home, walked by him", () => {
         say: (_lines: readonly string[], _about: unknown, then: () => void) => then(),
         showTheWayTo: () => undefined,
       });
-      scene.oakWalksYouOn({ short: false, mission: BANK_MISSIONS[0] }, oak);
+      scene.oakWalksYouOn({ mission: BANK_MISSIONS[0] }, oak);
       expect(oak.walk).toHaveBeenCalledWith(standsAside.oak);
       expect(oak.walk).not.toHaveBeenCalledWith(plan.oak);
     });
@@ -524,7 +526,7 @@ describe("Oak's walks home, walked by him", () => {
     expect(oak.patient).toBe(false);
   });
 
-  it("points the way clear of the hint's plate: on Oak's short walk it stood on the hint's own words", () => {
+  it("points the way clear of the hint's plate: it stood on the hint's own words", () => {
     const frame = vi.fn();
     const plate = { left: 200, top: 340, width: 170, height: 24 };
     const scene = aScene({
@@ -581,7 +583,7 @@ describe("Oak's walks home, walked by him", () => {
 
       scene.walkOnInTheYard({});
 
-      expect(oakWaitsThere).toHaveBeenCalledWith('tour', true);
+      expect(oakWaitsThere).toHaveBeenCalledWith('tour');
       expect(breatheTheCloudIn).not.toHaveBeenCalled();
       expect(walkToJoy).not.toHaveBeenCalled();
     });
@@ -613,10 +615,10 @@ describe("Oak's walks home, walked by him", () => {
         showTheWayTo: (tile: GridPosition) => shown.push(tile),
       });
 
-      scene.oakWaitsThere('tour', true);
+      scene.oakWaitsThere('tour');
 
       expect(shown).toEqual([spot]);
-      expect(scene.escort).toMatchObject({ short: true, phase: 'walking', spot, mission: reader });
+      expect(scene.escort).toMatchObject({ phase: 'walking', spot, mission: reader });
     });
   });
 });

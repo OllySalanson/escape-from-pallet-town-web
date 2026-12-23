@@ -43,6 +43,7 @@ function homeFainted(missionId: string) {
   const scene = Object.create(BaseScene.prototype) as BaseScene;
   Object.assign(scene as object, {
     shoreKeeper: keeper,
+    savedGame: { raidProgress: { cloudEarned: 3, cloudLifted: 2 } },
     walkers: [],
     still: true,
     facing: 'down',
