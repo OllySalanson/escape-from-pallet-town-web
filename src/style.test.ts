@@ -672,21 +672,17 @@ describe("the games' screens on the wood floor", () => {
 });
 
 /**
- * Bill's Cottage, Brock's Workshop and HELP went onto the wood floor on 27 Nov
+ * Bill's Cottage and Brock's Workshop went onto the wood floor on 27 Nov
  * 2026. Their blocks of ink lettered in white were drawn in `--ink` and
  * `--paper`, which that floor remaps, and came out white lettered in brown.
  */
-describe('the shops and HELP on the wood floor', () => {
+describe('the shops on the wood floor', () => {
   const plain = stylesheet.replace(/\/\*[\s\S]*?\*\//g, '');
   const body = (selector: string): string => {
     const found = [...plain.matchAll(/([^{}]+)\{([^{}]*)\}/g)].find(([, selectors]) => selectors.trim() === selector);
     if (!found) throw new Error(`no rule for ${selector}`);
     return found[2];
   };
-
-  it("draws a key's cap as ink lettered in white", () => {
-    expect(body(':where(.pixel-ui) .cs-cap')).toMatch(/background: var\(--plate-ink\);\s*color: var\(--plate\);/);
-  });
 
   it('letters a price in ink on its gold', () => {
     expect(body(':where(.pixel-ui) .price-tag')).toContain('color: var(--plate-ink);');
@@ -696,11 +692,6 @@ describe('the shops and HELP on the wood floor', () => {
     expect(body('.pixel-ui.wood-floor .px-body .part-tag')).toContain('color: var(--raised-ink);');
     expect(body('.pixel-ui.wood-floor .px-body .px-arming')).toContain('--ink: var(--raised-ink);');
     expect(body('.pixel-ui.wood-floor .px-body .px-arming .px-warning')).toContain('color: var(--wash-red-ink);');
-  });
-
-  it('HELP is on it', async () => {
-    const scene = await readFile(new URL('./game/scenes/ControlsScene.ts', import.meta.url), 'utf8');
-    expect(scene).toContain("overlay.root.classList.add('wood-floor');");
   });
 });
 
@@ -718,11 +709,6 @@ describe('a small window', () => {
     return found[2];
   };
   const small = ".pixel-ui:is([data-room='tight'], [data-short])";
-
-  it('keeps every card of HELP whole inside its pane, which scrolls', () => {
-    expect(body(':where(.pixel-ui) .cs-help')).toContain('grid-auto-rows: max-content;');
-    expect(body(':where(.pixel-ui) .cs-help-layout')).toContain('grid-template-rows: minmax(0, 1fr);');
-  });
 
   // The second pass, the same day: the Day-Care and the Trader.
   it("gives the Day-Care's and the Trader's list the height it asks for, and the stage the rest", () => {

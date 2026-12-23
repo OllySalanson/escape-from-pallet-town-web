@@ -389,8 +389,8 @@ export function installStageFrame(host: StageFrameHost): StageFrame {
   settings.setAttribute('aria-label', 'Settings');
   settings.title = 'Settings';
   const help = frameButton(document, 'help', 'cb-ask', () => host.openScreen('help'));
-  help.setAttribute('aria-label', 'Help: every key');
-  help.title = 'Help: every key';
+  help.setAttribute('aria-label', 'Help: the keys');
+  help.title = 'Help: the keys';
   // The lit key, Oak's or PACK, gold as the bar's tile for it is: its keycap,
   // the word, and his face or the pack; a click answers it as the key does.
   let lit: Pick<RingingKey, 'code' | 'label'> = { code: 'KeyO', label: 'OAK' };

@@ -12799,7 +12799,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       ground: this.groundUnderfoot(),
       player: this.walkingTexture(),
       partner: this.partner?.figureTexture,
-      partnerDex: this.partner ? getSpeciesById(this.partner.species)?.dexId : undefined,
+      partnerIs: this.partner ? getSpeciesById(this.partner.species) : undefined,
     };
   }
 

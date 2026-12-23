@@ -207,6 +207,12 @@ export const SOUND_EFFECTS = {
     moment: "Bag, party or Oak's wireless closes",
     tones: [tri(659, 0.05, 0.06), tri(440, 0.07, 0.06, 0.04)],
   },
+  floorKey: {
+    channel: 'ui',
+    moment: 'A key as big as a floorboard is jumped on in HELP: each has a note of its own (`noteOf`)',
+    // The lowest of them; the highest is ten times it, and still under the ceiling.
+    tones: [tri(131, 0.25, 0.09), sq(262, 0.12, 0.02)],
+  },
   pageTurn: {
     channel: 'ui',
     moment: 'A page of a book in THE GREAT LIBRARY turns over',

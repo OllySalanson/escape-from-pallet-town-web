@@ -9781,6 +9781,116 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   }
 }
 
+/* --- HELP (`ui/helpRoom.ts`, `ui/HelpRoomPage.ts`): a keyboard as big as a room
+   on the ground, the keys that do something here stood up out of it with what
+   they open sat on them, and your partner on the one that is pressed (Olly,
+   22 Dec 2026). ------------------------------------------------------------ */
+.menu-overlay.pixel-ui.is-kit.help-room {
+  background: rgb(16 12 18 / 66%);
+}
+.menu-overlay.pixel-ui.is-kit.help-room.is-crowded {
+  background: rgb(16 12 18 / 88%);
+}
+/* No box of its own: what sits on a key is behind whoever stands in front of it, and in front of whoever is behind. */
+.pixel-ui .kit-room .help-board {
+  display: contents;
+}
+.pixel-ui .kit-room .help-key,
+.pixel-ui .kit-room .help-thing {
+  position: absolute;
+  left: calc(var(--u) * (var(--left) + var(--x)));
+  top: calc(var(--u) * (var(--top) + var(--y)));
+}
+.pixel-ui .kit-room .help-key {
+  width: calc(var(--u) * var(--wide));
+  height: calc(var(--u) * 26);
+}
+.pixel-ui .kit-room .help-key,
+.pixel-ui .kit-room .help-key:is(:focus, :hover) {
+  background: none;
+  box-shadow: none;
+  outline: none;
+}
+.pixel-ui .kit-room .help-key > canvas,
+.pixel-ui .kit-room .help-thing > canvas,
+.pixel-ui .kit-room .help-thing img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  pointer-events: none;
+}
+/* Lettered in the middle of its face, or under what sits on it; and it goes down with the key. */
+.pixel-ui .kit-room .help-key > b {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(var(--u) * 8);
+  height: calc(var(--u) * 12);
+  font-weight: inherit;
+  line-height: calc(var(--u) * 12);
+  text-align: center;
+  color: #80788a;
+  pointer-events: none;
+}
+.pixel-ui .kit-room .help-key.is-live > b {
+  top: calc(var(--u) * 5);
+  color: #262028;
+}
+.pixel-ui .kit-room .help-key.is-live.carries > b {
+  top: calc(var(--u) * 10);
+}
+.pixel-ui .kit-room .help-key.is-down > b {
+  translate: 0 calc(var(--u) * 1);
+}
+/* What sat on it is over somebody's head, and they are stood on the middle of it. */
+.pixel-ui .kit-room .help-key.is-live.carries.is-down > b {
+  top: calc(var(--u) * 5);
+}
+.pixel-ui .kit-room .help-key.is-live.is-down > b {
+  translate: 0 calc(var(--u) * 3);
+}
+.pixel-ui .kit-room .help-thing {
+  z-index: calc(var(--top) + var(--z));
+  width: calc(var(--u) * 16);
+  height: calc(var(--u) * 16);
+  margin-top: calc(var(--u) * -5);
+  pointer-events: none;
+}
+/* Caught, on the head of whoever has just jumped on it. */
+.pixel-ui .kit-room .help-thing.is-held {
+  z-index: 901;
+  margin-top: calc(var(--u) * -24);
+}
+.pixel-ui .kit-room .help-shade {
+  left: calc(var(--u) * (var(--x) - 8));
+  top: calc(var(--u) * (var(--y) - 2));
+  width: calc(var(--u) * 16);
+  height: calc(var(--u) * 4);
+  background:
+    linear-gradient(rgb(30 22 40 / 40%), rgb(30 22 40 / 40%)) center / 100% calc(var(--u) * 2) no-repeat,
+    linear-gradient(rgb(30 22 40 / 40%), rgb(30 22 40 / 40%)) center top / calc(var(--u) * 12) var(--u) no-repeat,
+    linear-gradient(rgb(30 22 40 / 40%), rgb(30 22 40 / 40%)) center bottom / calc(var(--u) * 12) var(--u) no-repeat;
+}
+.pixel-ui .kit-room .kit-foot:has(> .help-said) {
+  justify-content: center;
+  grid-template-columns: auto;
+}
+.pixel-ui .kit-room .help-said,
+.pixel-ui .kit-room:not(.is-stacked) .help-said {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 4);
+  padding: 0 calc(var(--u) * 9);
+}
+.pixel-ui .kit-room .help-said > .kit-cap {
+  box-shadow: 0 0 0 var(--u) #5a4d3a;
+}
+.pixel-ui .kit-room .help-said > .kit-name {
+  margin-left: calc(var(--u) * 3);
+}
 /* --- SETTINGS (`ui/settingsRoom.ts`, `ui/SettingsRoomPage.ts`): what there is to
    change stood round you as things - a radio, a telly, a house with its name
    over it - and the one you are on, with its switch, along the foot (Olly,
@@ -11045,50 +11155,6 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
 .pixel-ui.controls-bar .cb-shrink {
   mask-image: var(--px-shrink);
   -webkit-mask-image: var(--px-shrink);
-}
-
-/* --- HELP and SETTINGS (`scenes/ControlsScene.ts`) ------------------------ */
-/* HELP is one pane of cards, read on with the arrows where a window is too
-   short for all of them. */
-:where(.pixel-ui) .cs-help-layout {
-  height: 100%;
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: minmax(0, 1fr);
-  align-content: stretch;
-}
-:where(.pixel-ui) .cs-help {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(calc(var(--u) * 150), 1fr));
-  align-items: start;
-  align-content: start;
-  /* As tall as its keys, whatever the pane: an `auto` row gave a card that
-     clips its own overflow no height it had to keep, and squeezed it. */
-  grid-auto-rows: max-content;
-  gap: calc(var(--u) * 4);
-  min-height: 0;
-}
-:where(.pixel-ui) .cs-keys {
-  display: grid;
-  gap: calc(var(--u) * 3);
-}
-:where(.pixel-ui) .cs-key {
-  display: flex;
-  align-items: center;
-  gap: calc(var(--u) * 2);
-}
-:where(.pixel-ui) .cs-cap {
-  flex: none;
-  display: inline-grid;
-  place-items: center;
-  min-width: calc(var(--u) * 12);
-  height: calc(var(--u) * 12);
-  padding: 0 calc(var(--u) * 2);
-  background: var(--plate-ink);
-  color: var(--plate);
-  text-transform: uppercase;
-}
-:where(.pixel-ui) .cs-does {
-  margin-left: calc(var(--u) * 2);
 }
 
 /* A level is "Lv 8" wherever it stands, a capitals heading included
