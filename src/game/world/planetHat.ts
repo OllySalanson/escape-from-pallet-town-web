@@ -9,7 +9,7 @@ import type { StandoffGround } from './planetStandoff';
  * that was the run up to the end of the story. Now it lies at THE LOST PICNIC, beside
  * the picnic, and there is a tail sticking out of the back of it. Somebody comes: the
  * hat gets up, has one look at them, drops down over its own eyes and is off round the
- * rug as fast as it can go.
+ * rug as fast as it can go - at once, if they walk straight up to it.
  *
  * It is far too big for a MEOWTH, and that is the joke and the rule. It runs from the
  * feet it can hear behind it and cannot see a thing in front. Go after it and it is
@@ -175,6 +175,10 @@ export class HatRun {
     }
     const before = this.ms;
     this.ms += deltaMs;
+    if (before < BOLTS_AT_MS && this.startledBy(around.player)) {
+      this.ms = Math.max(this.ms, BOLTS_AT_MS);
+      return;
+    }
     let left = this.ms - Math.max(before, BOLTS_AT_MS);
     if (left <= 0) {
       return;
@@ -194,6 +198,11 @@ export class HatRun {
         }
       }
     }
+  }
+
+  /** Whether somebody is on top of it before it is ready: they never slowed down, and see it go all the same. */
+  private startledBy({ at, to }: InTheWay['player']): boolean {
+    return this.ms > PEEPS_AT_MS && [at, to].some((tile) => tile !== null && Math.abs(tile.x - this.tile.x) + Math.abs(tile.y - this.tile.y) <= 1);
   }
 
   /** Whether it has run into somebody: stood on the tile it is stepping to, stepping to it from the other side, or on to its own. */

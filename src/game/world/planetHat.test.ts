@@ -101,6 +101,29 @@ describe('MEOWTH in the SUN HAT, round the picnic (the last mission, 23 Dec 2026
     expect(longest(-1)).toBeLessThan(BOLTS_AT_MS + 900);
   });
 
+  // Filmed, 23 Dec 2026: whoever never slowed down was on the hat before it had set off, and had it without a run.
+  it('is seen to run by somebody who walks straight up to it and never slows down, and then has them', () => {
+    for (const [across, down] of [[1, 0], [-1, 0], [0, -1]] as const) {
+      for (const frame of [16, 50, 100]) {
+        // From out of its sight to where it was, and stood there.
+        const walk = Array.from({ length: 7 }, (_each, index) => ({ x: HAT.start.x + across * (6 - index), y: HAT.start.y + down * (6 - index) }));
+        const woke = walk.findIndex((tile) => getsUp(HAT, tile));
+        expect(woke).toBeGreaterThan(0);
+        const run = new HatRun(HAT, walk[woke]);
+        let [ms, ran] = [0, 0];
+        for (; !run.ended && ms < 9000; ms += frame) {
+          const on = Math.min(walk.length - 1, woke + Math.floor(ms / STEP_DURATION_MS));
+          run.update(frame, { player: { at: walk[on], to: walk[on + 1] ?? null }, partner: undefined });
+          ran += run.running ? frame : 0;
+        }
+        const from = `${across},${down} at ${frame}ms`;
+        expect(run.ended, from).toBe('you');
+        expect(ran, from).toBeGreaterThan(600);
+        expect(ms, from).toBeLessThan(2200);
+      }
+    }
+  });
+
   it('is not caught by being just behind it', () => {
     const run = new HatRun(HAT, { x: 14, y: 10 });
     run.update(BOLTS_AT_MS + HAT_STEP_MS * 0.7, nobody);

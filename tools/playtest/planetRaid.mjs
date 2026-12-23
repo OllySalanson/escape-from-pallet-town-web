@@ -198,6 +198,7 @@ export async function planetRaid({ url, out, mission, seed, level = 5, window: s
         if (now.away > near + FAR_OFF) await page.evaluate(`${GAME}.stepFrames(1, ${FRAME_MS * 3})`);
         else await frames(3);
         now = await look(to, keepOff);
+        if (guard % 400 === 399 && now.at) console.log(`still on the way: at ${now.at.x},${now.at.y}, ${Math.round(now.away)} tiles off, going ${now.way ?? 'nowhere'}${now.box ? ', reading' : ''}${now.scene ? ', watching' : ''}`);
         await each(now);
       }
       await hold(null);
