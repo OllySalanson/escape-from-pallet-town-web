@@ -82,6 +82,25 @@ export function flecksAt(ms: number): readonly Fleck[] {
   return FLECK_WAYS.map(([x, y]) => ({ x: Math.round(x * out) + 0, y: Math.round(y * out + 5 * share * share) + 0 }));
 }
 
+// -- the view -----------------------------------------------------------------
+
+/** How long the view takes up to the board, and back down. */
+export const LOOKS_UP_MS = 260;
+
+/**
+ * How far the view goes up, in the room's own pixels, for the whole of the
+ * board to be in it: stood before it on a wide window, its top is off the
+ * screen. Never so far that the words along the foot of it are over the player.
+ */
+export function boardLookUp({ viewTop, boardTop, feet, boxTop }: { readonly viewTop: number; readonly boardTop: number; readonly feet: number; readonly boxTop: number }): number {
+  return Math.max(0, Math.floor(Math.min(viewTop - boardTop, boxTop - feet - 1)));
+}
+
+/** Off gently, and there gently. */
+export function lookEase(share: number): number {
+  return share * share * (3 - 2 * share);
+}
+
 // -- the line -----------------------------------------------------------------
 
 /** The spark is at the X. */

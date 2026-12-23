@@ -33,8 +33,8 @@ export default async ({ page, GAME, press, until, wait, sceneIs, film }) => {
   for (let i = 0; i < 12 && (await base('b.dialogBox.visible')); i += 1) await press('Space', 300);
   // The piece is named, and then the question.
   await press('Space', 400);
-  for (let i = 0; i < 12 && !(await base('b.boxQuestion')); i += 1) await press('Space', 400);
-  if (!(await base('b.boxQuestion'))) throw new Error('chart: it was not asked whether to pin it');
+  for (let i = 0; i < 12 && !(await base('!!b.boxQuestion')); i += 1) await press('Space', 400);
+  if (!(await base('!!b.boxQuestion'))) throw new Error('chart: it was not asked whether to pin it');
   await wait(500);
   await film(300);
   if (SKIPS) {

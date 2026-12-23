@@ -39,7 +39,7 @@ import { getCharacterDesign, type CharacterDesignId } from '../world/characterDe
 import { DOORS_OPEN } from '../feel/doorOpens';
 import { BOOKCASE_GIVES } from '../feel/bookcaseGives';
 import { BookcaseGives } from '../ui/BookcaseGives';
-import { CHART_PINNED } from '../feel/chartPinned';
+import { boardLookUp, CHART_PINNED, lookEase, LOOKS_UP_MS } from '../feel/chartPinned';
 import { ChartPinned } from '../ui/ChartPinned';
 import { TILE_SIZE, type TileLayer } from '../worldMap';
 import { DialogBox } from '../ui/DialogBox';
@@ -1536,7 +1536,17 @@ export class BaseScene extends Phaser.Scene {
   private bookcase: { readonly shown: BookcaseGives; whenOpen: (() => void) | undefined } | undefined;
   private cameBack: CameBack | undefined;
   /** A piece of the treasure map going up on its board, and the line on it running once it is whole (`feel/chartPinned.ts`). */
-  private chartGoesUp: { readonly shown: ChartPinned; whenPinned: (() => void) | undefined } | undefined;
+  private chartGoesUp:
+    | {
+        readonly shown: ChartPinned;
+        /** Nothing more of it to see, and only the view to come back. */
+        isOver: boolean;
+        whenPinned: (() => void) | undefined;
+        /** How far up the board the view goes, and how much of the way it is. */
+        readonly up: number;
+        looking: number;
+      }
+    | undefined;
   /** The partner going on JOY's machine and coming off it, while her counter has the player (`feel/joysBall.ts`). */
   private joysBall: JoysBall | null = null;
   /** Whether Joy has the team, so nobody healed is let out before she hands them back. */
@@ -15044,17 +15054,24 @@ export class BaseScene extends Phaser.Scene {
     }
     if (chartGoesUp.shown.listens && (this.isInteractionPressed() || this.anyKeyPressed())) {
       chartGoesUp.shown.straightUp();
-    } else if (!chartGoesUp.shown.update(deltaMs)) {
+    } else if (!chartGoesUp.isOver && !chartGoesUp.shown.update(deltaMs)) {
+      chartGoesUp.isOver = true;
       chartGoesUp.shown.destroy();
+    }
+    const { isGoingUp } = chartGoesUp.shown;
+    const whenPinned = isGoingUp ? undefined : chartGoesUp.whenPinned;
+    if (whenPinned) {
+      chartGoesUp.whenPinned = undefined;
+      whenPinned();
+    }
+    // The whole of the board in view until MARLOW has said what he sees on it.
+    const looksUp = isGoingUp || this.dialogBox.visible;
+    chartGoesUp.looking = Math.min(1, Math.max(0, chartGoesUp.looking + (looksUp ? deltaMs : -deltaMs) / LOOKS_UP_MS));
+    this.cameras.main.setFollowOffset(FOLLOW_TILE.x, FOLLOW_TILE.y + Math.round(chartGoesUp.up * lookEase(chartGoesUp.looking)));
+    if (chartGoesUp.isOver && !looksUp && chartGoesUp.looking === 0) {
       this.chartGoesUp = undefined;
     }
-    if (chartGoesUp.shown.isGoingUp) {
-      return true;
-    }
-    const { whenPinned } = chartGoesUp;
-    chartGoesUp.whenPinned = undefined;
-    whenPinned?.();
-    return whenPinned !== undefined;
+    return isGoingUp || whenPinned !== undefined;
   }
 
   /**
@@ -15093,7 +15110,12 @@ export class BaseScene extends Phaser.Scene {
       const said = lines.slice(1);
       const isWhole = said.length - wholeChartLines(coastOpen).length;
       this.chartGoesUp?.shown.destroy();
+      const { worldView, zoom, followOffset } = this.cameras.main;
+      const viewTop = worldView.y + followOffset.y - FOLLOW_TILE.y;
       this.chartGoesUp = {
+        isOver: false,
+        up: boardLookUp({ viewTop, boardTop: CHART_WALL.y * TILE_SIZE, feet: (this.currentTile.y + 1) * TILE_SIZE, boxTop: viewTop + speechBox(this.scale).y / zoom }),
+        looking: this.chartGoesUp?.looking ?? 0,
         shown: new ChartPinned(this, {
           board: CHART_WALL,
           hands: { x: this.player.x + TILE_SIZE / 2, y: this.player.y + TILE_SIZE },

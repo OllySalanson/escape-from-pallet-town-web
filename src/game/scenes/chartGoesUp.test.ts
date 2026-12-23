@@ -16,13 +16,14 @@ vi.mock('phaser', () => ({
 
 import { audioManager } from '../audio/AudioManager';
 import { getItemById } from '../items/items';
+import { CHARACTER_FEET_PIXEL_Y } from '../playerFrames';
 import { chartLeads } from '../treasure/chartTable';
 import { CHART_PIECES, pinnedLines, WHOLE_CHART_LINES, type TreasureHunt } from '../treasure/treasureMap';
 import type { ChartGoingUp } from '../ui/ChartPinned';
 import { BaseScene } from './BaseScene';
 
 /** What stands in for the chart that is drawn, with the scene's own calls on it counted. */
-const drawn = vi.hoisted(() => ({ up: undefined as unknown, straightUp: 0, runs: 0, destroyed: 0, goingUp: true, goesOn: true }));
+const drawn = vi.hoisted((): { up: unknown; straightUp: number; runs: number; destroyed: number; goingUp: boolean; goesOn: boolean } => ({ up: undefined, straightUp: 0, runs: 0, destroyed: 0, goingUp: true, goesOn: true }));
 vi.mock('../ui/ChartPinned', () => ({
   ChartPinned: class {
     public constructor(_scene: unknown, up: unknown) {
@@ -56,6 +57,8 @@ interface Driven {
   tendTheChart(deltaMs: number): boolean;
 }
 
+/** How the view follows the player when it is not looking anywhere else. */
+const FOLLOWS = 16 - CHARACTER_FEET_PIXEL_Y - 8;
 const every = CHART_PIECES.map(({ id }) => id);
 
 /** The player before the board with one piece to go up on it, and YES said. */
@@ -65,7 +68,8 @@ function pins(already: number, { still = false, saves = true, pressed = false } 
   const after: TreasureHunt = { ...before, pinned: every.slice(0, already + 1) };
   const piece = CHART_PIECES[already];
   const box: { said?: readonly string[]; shown?: (index: number) => void } = {};
-  const [goTo, redrawRoom] = [vi.fn(), vi.fn()];
+  const [goTo, redrawRoom, setFollowOffset] = [vi.fn(), vi.fn(), vi.fn()];
+  const dialogBox = { visible: false };
   Object.assign(scene as object, {
     still,
     currentTile: { x: 6, y: 5 },
@@ -73,6 +77,10 @@ function pins(already: number, { still = false, saves = true, pressed = false } 
     player: { x: 96, y: 72 },
     figures: new Map(),
     savedGame: { stash: { partner: () => undefined } },
+    scale: { width: 1280, height: 720 },
+    // Stood before the board on a laptop, the top of it is off the screen.
+    cameras: { main: { worldView: { x: 0, y: 24 }, zoom: 6, followOffset: { x: -8, y: FOLLOWS }, setFollowOffset } },
+    dialogBox,
     saveManager: { pinChartPiece: () => (saves ? after : null), load: () => null },
     treasureNow: () => ({ hunt: before, held: (id: string) => (id === piece.itemId ? 1 : 0), coastOpen: true }),
     isInteractionPressed: () => pressed,
@@ -80,6 +88,7 @@ function pins(already: number, { still = false, saves = true, pressed = false } 
     askInBox: (_question: string, answer: (yes: boolean) => void) => answer(true),
     say: (said: readonly string[], _about: unknown, read?: () => void, shown?: (index: number) => void) => {
       Object.assign(box, { said, shown });
+      dialogBox.visible = read === undefined;
       read?.();
     },
     goTo,
@@ -88,7 +97,7 @@ function pins(already: number, { still = false, saves = true, pressed = false } 
   const driven = scene as unknown as Driven;
   driven.workChartWall([{ x: 6, y: 4 }]);
   const name = getItemById(piece.itemId)?.displayName ?? piece.itemId;
-  return { scene: driven, box, goTo, redrawRoom, lines: pinnedLines(piece, after, name, undefined, true, chartLeads(after)) };
+  return { scene: driven, box, goTo, redrawRoom, setFollowOffset, dialogBox, lines: pinnedLines(piece, after, name, undefined, true, chartLeads(after)) };
 }
 
 describe("a piece going up on THE CHART ROOM's board", () => {
@@ -98,7 +107,8 @@ describe("a piece going up on THE CHART ROOM's board", () => {
   });
 
   it('is watched up, on to the board of the room it is in, and then talked about without being told it is there', () => {
-    const { scene, box, goTo, redrawRoom, lines } = pins(0);
+    const { scene, box, goTo, redrawRoom, setFollowOffset, dialogBox, lines } = pins(0);
+    const up = (): number => (setFollowOffset.mock.lastCall?.[1] as number) - FOLLOWS;
     expect(scene.tendTheChart(16)).toBe(true);
     (drawn.up as ChartGoingUp).pinned();
     expect(redrawRoom).toHaveBeenCalledOnce();
@@ -108,8 +118,14 @@ describe("a piece going up on THE CHART ROOM's board", () => {
     scene.tendTheChart(16);
     expect(box.said).toEqual(lines.slice(1));
     expect(drawn.destroyed).toBe(1);
+    // The view is up at the board for as long as he talks about it, and holds nobody.
+    expect(scene.tendTheChart(500)).toBe(false);
+    expect(up()).toBeGreaterThan(8);
+    dialogBox.visible = false;
+    scene.tendTheChart(500);
+    expect(up()).toBe(0);
     expect(scene.chartGoesUp).toBeUndefined();
-    expect(scene.tendTheChart(16)).toBe(false);
+    expect(drawn.destroyed).toBe(1);
     expect(goTo).not.toHaveBeenCalled();
     expect((drawn.up as ChartGoingUp).course).toBeNull();
   });

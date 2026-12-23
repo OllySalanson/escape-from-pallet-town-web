@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CROSS_LANDS_MS, flecksAt, heatAt, LINE_RUN_MS, LINE_RUNS_MS, lineAt, PIN_MS, pieceAt, pinAt, PINNED_MS, SLAPS_MS } from './chartPinned';
+import { boardLookUp, CROSS_LANDS_MS, flecksAt, heatAt, LINE_RUN_MS, LINE_RUNS_MS, lineAt, PIN_MS, pieceAt, pinAt, PINNED_MS, SLAPS_MS } from './chartPinned';
 
 describe('a piece of the chart going up', () => {
   it('leaves the hands small, comes over its place big, and is flat on it before the pin goes in', () => {
@@ -19,6 +19,15 @@ describe('a piece of the chart going up', () => {
     expect(flecksAt(PIN_MS + 40)).toHaveLength(5);
     expect(flecksAt(PINNED_MS + 100)).toEqual([]);
     expect(PINNED_MS).toBeLessThan(1_000);
+  });
+});
+
+describe('the view of the board', () => {
+  it('goes up for the top of the board, no further than keeps the words off the player, and not at all where it is all in view', () => {
+    expect(boardLookUp({ viewTop: 24, boardTop: 0, feet: 96, boxTop: 112 })).toBe(15);
+    expect(boardLookUp({ viewTop: 8, boardTop: 0, feet: 80, boxTop: 112 })).toBe(8);
+    expect(boardLookUp({ viewTop: -10, boardTop: 0, feet: 96, boxTop: 112 })).toBe(0);
+    expect(boardLookUp({ viewTop: 24, boardTop: 0, feet: 120, boxTop: 112 })).toBe(0);
   });
 });
 
