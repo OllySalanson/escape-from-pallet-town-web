@@ -1003,6 +1003,18 @@ map maker as possible" (the palette board, 2026-10-10).
   and run it again; never the picture.
 - **Licence.** This project's own work.
 
+### `hermit-hut.png` - HERMIT BRACKEN's hut coming to bits, and him in his bath
+
+- **What it is.** Seventeen cells of 48x56 for the raids out for MAUD's LIBRARY BOOK
+  (`world/hermitHut.ts`): the hut stood up on a stone and a book, dropped off it, its
+  front coming away and off, the lamp behind its door, the bath behind its front with
+  him in it and a curtain, and the front on its way over and flat on the grass.
+- **Who made it.** Written by `scripts/draw-hermit-hut.mjs`. The hut itself is the one the
+  maps already have, read off `Overworld.png` (ArMM1998, CC0, above) and moved a few
+  pixels; the bath, him, the curtain, the stone, the book and the inside of the front
+  are drawn in that script. Edit the script and run it again; never the picture.
+- **Licence.** CC0 for the hut's pixels, and this project's own work for the rest.
+
 ### `planet-hat.png` - the SUN HAT with TEAM PLANET's MEOWTH under it, and a picnic
 
 - **What it is.** Nine cells of 32x32 for the raids out for the little girl's SUN HAT

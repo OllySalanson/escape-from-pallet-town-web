@@ -72,6 +72,7 @@ import { PLANET_FISHING_CELL, PLANET_FISHING_PATH, PLANET_FISHING_TEXTURE } from
 import { PLANET_NET_CELL, PLANET_NET_PATH, PLANET_NET_TEXTURE } from '../world/planetNet';
 import { PLANET_TUG_CELL, PLANET_TUG_PATH, PLANET_TUG_TEXTURE } from '../world/planetTugView';
 import { PLANET_GRANNY_CELL, PLANET_GRANNY_PATH, PLANET_GRANNY_TEXTURE } from '../world/planetGranny';
+import { HERMIT_HUT_CELL, HERMIT_HUT_PATH, HERMIT_HUT_TEXTURE } from '../world/hermitHut';
 import { PLANET_HAT_CELL, PLANET_HAT_PATH, PLANET_HAT_TEXTURE } from '../world/planetHat';
 import { PLANET_HOLE_PATH, PLANET_HOLE_TEXTURE } from '../world/planetHoleView';
 import { PLANET_SCARECROWS_CELL, PLANET_SCARECROWS_PATH, PLANET_SCARECROWS_TEXTURE } from '../world/planetScarecrowsView';
@@ -144,6 +145,7 @@ export class BootScene extends Phaser.Scene {
     art.spritesheet(PLANET_NET_TEXTURE, PLANET_NET_PATH, { frameWidth: PLANET_NET_CELL, frameHeight: PLANET_NET_CELL });
     art.spritesheet(PLANET_TUG_TEXTURE, PLANET_TUG_PATH, { frameWidth: PLANET_TUG_CELL, frameHeight: PLANET_TUG_CELL });
     art.spritesheet(PLANET_GRANNY_TEXTURE, PLANET_GRANNY_PATH, { frameWidth: PLANET_GRANNY_CELL, frameHeight: PLANET_GRANNY_CELL });
+    art.spritesheet(HERMIT_HUT_TEXTURE, HERMIT_HUT_PATH, HERMIT_HUT_CELL);
     art.spritesheet(PLANET_HAT_TEXTURE, PLANET_HAT_PATH, { frameWidth: PLANET_HAT_CELL, frameHeight: PLANET_HAT_CELL });
     // THE RAID ARENA's stands, and its pit's podium and rings of steps: the
     // same for every save, so painted once by a script rather than by the hall
