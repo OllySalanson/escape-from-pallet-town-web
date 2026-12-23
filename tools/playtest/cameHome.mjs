@@ -11,8 +11,8 @@
 // how long, and keeps a picture of the harbour as the film ends (`-a`), with the
 // place a moment into its sparkle (`-b`), and given back (`-c`).
 // `--clip` keeps every frame of those missions as well, in a folder each.
-// `--reward` goes on through OAK's walk to whoever wanted the thing, and keeps the
-// line that says what they gave (`-d`), printed too.
+// `--reward` keeps the line that says what whoever wanted the thing gave for it
+// (`-paid`), which is said on OAK's walk before the piece comes home, and prints it.
 // Fails on a place that is never all in the picture, or a camera that does not
 // come back; `--before` is an older build, looked at and not judged.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -58,7 +58,7 @@ try {
   };
   const shoot = async (path) => {
     // A key takes a phone out of touch play; a touch puts it back, as the phone would show it.
-    await page.evaluate(`void window.dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'touch' }))`);
+    if (device.touch) await page.evaluate(`void window.dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'touch' }))`);
     const { data } = await page.send('Page.captureScreenshot', { format: 'png' });
     writeFileSync(path, Buffer.from(data, 'base64'));
   };
@@ -103,17 +103,27 @@ try {
     await until(`${sceneIs('base')} && ${BASE}.ready && !${BASE}.leaving && Boolean(${BASE}.cloud)`, 'the harbour');
     // OAK's walk and what is said on it, until the piece is coming home.
     const filmIsOn = `${GAME}.scene.getScenes(true).some((s) => s.scene.key === 'film' && s.describeForTest().film === 'homecoming')`;
+    const name = `${String(mission).padStart(2, '0')}-${thing}`;
+    let given = null;
     for (let guard = 0; guard < 900 && !(await page.evaluate(filmIsOn)); guard += 1) {
-      if (await page.evaluate(`${BASE}.dialogBox.visible`)) await press();
+      const box = await page.evaluate(`(() => { const box = ${BASE}.dialogBox; return box.visible ? { whole: box.isCurrentMessageComplete, text: box.textObject.text.replace(/\\s+/g, ' ').trim() } : null; })()`);
+      if (args.includes('--reward') && given === null && box?.text.startsWith('You received')) {
+        if (box.whole) {
+          given = box.text;
+          await step(600);
+          await shoot(join(out, `${name}-paid.png`));
+          console.log(`${name}: ${given}`);
+        } else await step(100);
+      } else if (box) await press();
       else await step(100);
     }
+    if (args.includes('--reward') && given === null) failures.push(`${name}: nobody said what they gave`);
     await until(`${GAME}.scene.getScene('film').describeForTest().skippable === true`, `the film of ${thing}`);
     await press('KeyQ');
     await until(`!${sceneIs('film')} && ${BASE}.scene.isActive()`, 'the harbour after it', 60);
 
     const [x, y, width, height] = STANDS[mission - 1].map((tiles) => tiles * TILE);
     const look = () => page.evaluate(`(() => { const b = ${BASE}; const v = b.cameras.main.worldView; const across = Math.min(${x + width}, v.right) - Math.max(${x}, v.x); const down = Math.min(${y + height}, v.bottom) - Math.max(${y}, v.y); const film = ${sceneIs('film')}; return { film, seen: film ? 0 : Math.max(0, across) * Math.max(0, down) / ${width * height}, view: [Math.round(v.x), Math.round(v.y)], away: Boolean(b.cloudLook), sparkles: Boolean(b.cloud?.sparkle), waking: Boolean(b.cloud?.waking), player: b.player.x > v.x && b.player.x + 16 < v.right && b.player.y > v.y && b.player.y + 16 < v.bottom }; })()`);
-    const name = `${String(mission).padStart(2, '0')}-${thing}`;
     const clip = clips.includes(mission) ? join(out, name) : null;
     if (clip) mkdirSync(clip, { recursive: true });
     await shoot(join(out, `${name}-a.png`));
@@ -138,23 +148,6 @@ try {
     }
     await shoot(join(out, `${name}-c.png`));
     console.log(`${name}: ${Math.round(first.seen * 100)}% of it in the picture as the film ends, ${Math.round(Math.max(0, best.seen) * 100)}% as it sparkles, all of it for ${wholeMs}ms, given back after ${at}ms${last.player ? '' : ' WITHOUT THE PLAYER'}`);
-    if (args.includes('--reward')) {
-      const box = () => page.evaluate(`(() => { const box = ${BASE}.dialogBox; return { up: box.visible, whole: box.isCurrentMessageComplete, text: box.visible ? box.textObject.text.replace(/\\s+/g, ' ').trim() : '' }; })()`);
-      let given = null;
-      for (let guard = 0; guard < 900 && given === null; guard += 1) {
-        const now = await box();
-        if (now.text.startsWith('You received')) {
-          if (now.whole) given = now.text;
-          else await step(100);
-        } else if (now.up) await press();
-        else await step(100);
-      }
-      // Across from them, caught and held up.
-      await step(1200);
-      await shoot(join(out, `${name}-d.png`));
-      console.log(`${name}: ${given ?? 'nothing was given'}`);
-      if (given === null) failures.push(`${name}: nobody said what they gave`);
-    }
     if (wholeMs < 700) failures.push(`${name} is all in the picture for ${wholeMs}ms`);
     if (!last.player || last.away) failures.push(`${name}: the camera does not come back to the player`);
   }
