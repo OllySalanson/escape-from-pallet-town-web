@@ -725,7 +725,7 @@ export const ERRANDS: readonly Errand[] = [
     called: 'Dock worker',
     itemId: 'ships-bell',
     mapId: 'greystone-vale',
-    landsAt: 'greystone-vale-the-strand',
+    landsAt: 'greystone-vale-farmhouse',
     place: 'GULL STRAND',
     oakOnward: 'The DOCK WORKER has a heavy job going!',
     // The ship as every box names her, THE S.S. ANNE, and her bell by the name
@@ -748,7 +748,7 @@ export const ERRANDS: readonly Errand[] = [
     called: 'Receptionist',
     itemId: 'champion-belt',
     mapId: 'greystone-vale',
-    landsAt: 'greystone-vale-moor-top',
+    landsAt: 'greystone-vale',
     place: 'THE GREY STONES',
     oakOnward: 'Trouble at the BATTLE ARENA. Come on!',
     // Run once, and the place on one row: "ran off with ..." then "He ran it
@@ -786,7 +786,7 @@ export const ERRANDS: readonly Errand[] = [
     called: 'Attendant',
     itemId: 'coin-case',
     mapId: 'greystone-vale',
-    landsAt: 'greystone-vale-farmhouse',
+    landsAt: 'greystone-vale-the-strand',
     place: 'THE HONESTY BOX',
     oakOnward: "The GAME CORNER's ATTENDANT needs us. Hurry!",
     asks: ['TEAM PLANET walked off with our COIN CASE!', 'Last seen at THE HONESTY BOX, of all places!'],

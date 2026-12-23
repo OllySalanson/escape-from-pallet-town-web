@@ -16,9 +16,9 @@ By the eighth mission it felt like the same raid. So each mission has a landing 
 | 8 | WATERING CAN | The Strand |
 | 9 | LIBRARY BOOK | Farmhouse |
 | 10 | FEED SACK | Heron Hide |
-| 11 | SHIP'S BELL | The Strand |
-| 12 | CHAMPION BELT | Moor Top |
-| 13 | COIN CASE | Farmhouse |
+| 11 | SHIP'S BELL | Farmhouse |
+| 12 | CHAMPION BELT | Millbrook |
+| 13 | COIN CASE | The Strand |
 | 14 | SUN HAT | The Quarry |
 
 Once you have come down on one it is yours to use again.

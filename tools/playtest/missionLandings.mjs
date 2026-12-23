@@ -12,8 +12,8 @@ const { option, raid } = planetArgs('missionLandings.mjs <pixels build url> <out
 const missions = (option('missions') ?? '3,4,5,6,7,8,9,10,11,12,13,14').split(',').map(Number);
 const landed = new Map();
 for (const mission of missions) {
-  // The first-catch lesson is not what is asked about: they have a PIDGEY.
-  const { goal, wait, world, shoot, close } = await planetRaid({ ...raid, seed: raid.seed ?? 1, mission, owned: [16] });
+  // The first-catch lesson is not what is asked about: they have a PIDGEY. And mission 2 came down on THE HERON HIDE, which is theirs since.
+  const { goal, wait, world, shoot, close } = await planetRaid({ ...raid, seed: raid.seed ?? 1, mission, owned: [16], reached: ['greystone-vale-stepping-stones'] });
   try {
     const { id, x, y } = await world('({ id: b.runSession.plan.insertion.id, ...b.currentTile })');
     await wait(1200);

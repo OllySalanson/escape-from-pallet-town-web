@@ -120,8 +120,6 @@ export const standoffOf = (encounter: Pick<RunTrainerEncounter, 'trainer'>): Pla
 export const STANDOFF_SIGHT = 3;
 /** How many steps short of the thing they stand, the best first: near enough to be at it, with the thing seen past them. */
 const STEPS_SHORT = [3, 2, 4, 5, 6, 7] as const;
-/** And where there is no room for the two of them in any of those, a bit further back up the walk. */
-const FURTHER_BACK = [8, 9, 10, 11, 12] as const;
 
 const WAYS: readonly Direction[] = ['down', 'left', 'right', 'up'];
 const step = (from: GridPosition, way: Direction, by = 1): GridPosition => ({ x: from.x + DIRECTION_DELTAS[way].x * by, y: from.y + DIRECTION_DELTAS[way].y * by });
@@ -186,14 +184,10 @@ export function canBeWalkedRound(held: readonly GridPosition[], ground: Pick<Sta
  * when that is along it.
  */
 export function standoffSeat(walk: readonly GridPosition[], ground: StandoffGround, inARow = false): StandoffSeat | undefined {
-  return seatShortOf(STEPS_SHORT, walk, ground, inARow) ?? seatShortOf(FURTHER_BACK, walk, ground, inARow);
-}
-
-function seatShortOf(steps: readonly number[], walk: readonly GridPosition[], ground: StandoffGround, inARow: boolean): StandoffSeat | undefined {
   const thing = walk.at(-1);
   let best: StandoffSeat | undefined;
   let bestScore = -Infinity;
-  steps.forEach((short, order) => {
+  STEPS_SHORT.forEach((short, order) => {
     const lead = walk[walk.length - 1 - short];
     const before = walk[walk.length - 2 - short];
     const facing = before && WAYS.find((way) => same(step(lead, way), before));
