@@ -1409,6 +1409,9 @@ export class BaseScene extends Phaser.Scene {
   private walkMarker: WalkMarker | null = null;
   private markedPlan: BaseScene['walkPlan'] = null;
   private roomTickMs = 0;
+  /** The friend's way in the hall was last opened on, and what of everybody's the edge has been shown (`landWithFriends`). */
+  private landingFollowed: string | null = null;
+  private landingsShown = '';
   /** The rod, its line and what is on it, and then what it was, held up (`feel/theCast.ts`, `feel/reeledIn.ts`). */
   private theCast: TheCast | undefined;
   private reeledIn: ReeledIn | undefined;
@@ -2235,6 +2238,8 @@ export class BaseScene extends Phaser.Scene {
     this.walkMarker = null;
     this.markedPlan = null;
     this.roomTickMs = 0;
+    this.landingFollowed = null;
+    this.landingsShown = '';
     this.pointedBall = null;
     this.railBalls = new Map();
     this.askedBall = null;
@@ -3657,6 +3662,38 @@ export class BaseScene extends Phaser.Scene {
     if (this.roomTickMs >= HALL_ROOM_TICK_MS) {
       friendRoom()?.tick(time, this.roomTickMs);
       this.roomTickMs = 0;
+      this.landWithFriends();
+    }
+  }
+
+  /**
+   * Friends come down side by side (`raidRoom/friendAims.ts`): the room is told
+   * which way in this player is stood over, and a player no mission sends
+   * anywhere opens on their friend's, each time that is another one. What they
+   * choose with the arrows after it is theirs.
+   */
+  private landWithFriends(): void {
+    const { kit } = this;
+    const rooms = friendRoom();
+    if (!kit || !rooms || this.jump) {
+      return;
+    }
+    const { raidProgress } = this.savedGame;
+    const sent = !isFreeRoam(raidProgress);
+    rooms.aimFor(kit.flow.insertionId, sent);
+    const there = rooms.landingToFollow;
+    if (there !== this.landingFollowed) {
+      this.landingFollowed = there;
+      const theirs = offeredInsertions(raidProgress).find(({ id }) => id === there);
+      if (theirs && theirs.id !== kit.flow.insertionId) {
+        kit.flow.chooseInsertion(theirs.id);
+        rooms.aimFor(theirs.id, sent);
+      }
+    }
+    const shown = JSON.stringify([kit.flow.insertionId, rooms.friendAims()]);
+    if (shown !== this.landingsShown) {
+      this.landingsShown = shown;
+      this.edge?.refresh();
     }
   }
 

@@ -288,6 +288,38 @@ describe('raiding with a friend', () => {
     expect(room.goingOn('route-1', quietAt + 600_000)).toMatchObject([{ how: 'asleep', figure: { tile: { x: 9, y: 9 } }, pose: { sleeping: true } }]);
   });
 
+  describe('which way in everybody is going by (two friends on their first night, 23 Dec 2026)', () => {
+    it('is said when it changes, and again to whoever comes', async () => {
+      const { room, wire } = await inRoom();
+      room.aimFor('mill-square', false);
+      room.aimFor('mill-square', false);
+      expect(wire.signals).toEqual([{ k: 'l', u: ME, i: 'mill-square', h: 'host' }]);
+      wire.present([[ME, 'lab'], [ASH, 'lab']]);
+      await settle();
+      room.tick(1_000, 16);
+      expect(wire.signals).toHaveLength(2);
+      room.aimFor('the-crossing', true);
+      expect(wire.signals.at(-1)).toEqual({ k: 'l', u: ME, i: 'the-crossing', h: 'sent' });
+    });
+
+    it('opens this player on the way in a friend is sent by, and names them there until they have gone', async () => {
+      const { room, wire } = await inRoom();
+      room.aimFor('mill-square', false);
+      // Heard before anybody has been seen to come: kept, and named once they are here.
+      wire.signalFromFriend({ k: 'l', u: ASH, i: 'the-crossing', h: 'sent' });
+      expect(room.landingToFollow).toBeNull();
+      wire.present([[ME, 'lab'], [ASH, 'lab']]);
+      await settle();
+      room.tick(1_000, 16);
+      expect(room.landingToFollow).toBe('the-crossing');
+      expect(room.friendAims()).toEqual([{ name: 'ASH', landing: 'the-crossing', hold: 'sent' }]);
+      wire.present([[ME, 'lab']]);
+      room.tick(2_000, 16);
+      expect(room.friendAims()).toEqual([]);
+      expect(room.landingToFollow).toBeNull();
+    });
+  });
+
   describe('how a friend goes (two friends on their first night, 23 Dec 2026)', () => {
     const together = async (): Promise<{ room: FriendRoom; wire: FakeWire }> => {
       const { room, wire } = await inRoom();
