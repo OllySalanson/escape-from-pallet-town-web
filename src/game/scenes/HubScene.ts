@@ -101,8 +101,6 @@ import { writeFallResume } from '../run/raidResume';
 import { isEarlyRaid, isFirstRaid } from '../hub/firstRaid';
 import { isPidgeyRaid, isTheFrightRaid } from '../hub/pidgeyMission';
 import { hasRaidStake } from '../world/raidStake';
-import { dayCareRefusal, leftLines, raidsCompleted } from '../hub/dayCare';
-import { dayCareBody } from '../hub/dayCareView';
 import { tradesBody } from '../hub/tradesView';
 import { tradeDealFor, tradeHelp, tradeQuestion, tradeRefusal } from '../hub/trades';
 import { TRADER_POSITION } from '../base/harbourLife';
@@ -158,17 +156,16 @@ export interface HubSceneData {
 export type ArenaPanel = 'bench' | 'rack' | 'locker' | 'rim';
 
 /** Every base screen, and the hall's rim. */
-type HubView = Extract<ArenaPanel, 'rim'> | 'reselect' | 'wallmap' | 'daycare' | 'trades' | 'friend';
+type HubView = Extract<ArenaPanel, 'rim'> | 'reselect' | 'wallmap' | 'trades' | 'friend';
 
 /**
  * The keepers' screens that stand on the wood floor (`wood-floor` in
- * `style.css`, `docs/screens/wood-floor/`): the Day-Care's and the
- * Trader's, whose field is a place already and whose list under it was a
- * sheet of white paper, the swap of a last Pokémon, three white cards on black, and RAID
+ * `style.css`, `docs/screens/wood-floor/`): the Trader's, whose
+ * field is a place already and whose list under it was a sheet of white paper, the swap of a last Pokémon, three white cards on black, and RAID
  * WITH A FRIEND, a white sheet of maps - or of one line asking for a name - on black. Oak's screens
  * and his map are not: they are drawn as his own.
  */
-const WOOD_FLOOR_VIEWS: readonly HubView[] = ['daycare', 'trades', 'reselect', 'friend'];
+const WOOD_FLOOR_VIEWS: readonly HubView[] = ['trades', 'reselect', 'friend'];
 
 export { RIM_REFUSED_TITLE };
 
@@ -367,7 +364,7 @@ export class HubScene extends Phaser.Scene {
     );
     this.hoverHelp = new ItemHoverHelp(this.overlay.root);
     // The one mouse rule (the captain, 28 Nov 2026): a Pokémon is handed to the
-    // Day-Care Man or the Trader by dragging it onto him, never by a click.
+    // Trader by dragging it onto him, never by a click.
     this.hubDrag?.forget();
     this.hubDrag = new MenuDrag({
       // A new drag is a new question: what was said of the last one goes.
@@ -1062,7 +1059,6 @@ export class HubScene extends Phaser.Scene {
   private get heading(): string {
     if (this.view === 'reselect') return 'Swap your partner';
     if (this.view === 'wallmap') return this.wallMapInspect ? worldMapName(this.wallMapInspect) : 'The wall map';
-    if (this.view === 'daycare') return 'Day-Care';
     if (this.view === 'trades') return 'The Trader';
     if (this.view === 'friend') return 'Raid with a friend';
     return '';
@@ -1129,7 +1125,7 @@ export class HubScene extends Phaser.Scene {
                   ? undefined
                   : // The list's own heading counts who is at base (and who is out
                     // on a raid): the title said it again (the cynic's row 17).
-                    this.view === 'daycare' || this.view === 'trades'
+                    this.view === 'trades'
                     ? undefined
                     // Kinds, as the Pokémon Center's own pane counts them:
                     // "7 items" over three Potions and three Poké Balls read
@@ -1204,12 +1200,6 @@ export class HubScene extends Phaser.Scene {
     on('[data-room-map]', (button) => this.makeRoom(button.dataset.roomMap!));
     on('[data-room-leave]', () => this.leaveRoom());
     this.wireRoomForm(root);
-    // To a mouse a Pokémon is left by dragging it into the pen: its tile is a
-    // drag source, so a click on it never gets here, and the card's ENTER key
-    // is the keyboard's, as THE CHEST's card keys are.
-    on('[data-day-care-leave]', (button, event) => {
-      if (!fromMouse(event)) this.leaveAtDayCare(button.dataset.dayCareLeave!);
-    });
     // A trade of his is for good, so the row asks before it is made: the first
     // press arms it, and the second is a different button.
     // The chip that asked stays on the card, so the cursor would stay on it,
@@ -1246,7 +1236,6 @@ export class HubScene extends Phaser.Scene {
   private content(): string {
     if (this.view === 'reselect') return this.reselectView();
     if (this.view === 'wallmap') return this.wallMapView();
-    if (this.view === 'daycare') return this.dayCareView();
     if (this.view === 'trades') return this.tradesView();
     if (this.view === 'friend') return this.friendView();
     return '';
@@ -1870,39 +1859,6 @@ export class HubScene extends Phaser.Scene {
     return `${conditionLine(incoming)} · ${incoming.moves.map((move) => move.base.name).join(', ')}`;
   }
 
-  /** Raids that have ended on this save: what the Day-Care's growth is counted in. */
-  private get raidsEnded(): number {
-    return raidsCompleted(this.savedGame.raidProgress, this.savedGame.raidInFlight);
-  }
-
-  /**
-   * THE DAY-CARE's pick list (`hub/dayCare.ts`). The man has said his piece in
-   * the yard before it opens (`BaseScene.speakToDayCareMan`) and says the rest
-   * there when it closes: every Pokémon at base, each saying whether he would
-   * take it and, when not, why.
-   */
-  private dayCareView(): string {
-    // Everybody at base, those he would take first (`ui/boxPicker.ts`'s promises).
-    const away = awayOnRaid(this.savedGame);
-    const takes = (stored: StashedPokemon): boolean => dayCareRefusal(this.stash, stored.id, away) === undefined;
-    const found = this.findablePokemon;
-    const shown = [...found.filter(takes), ...found.filter((stored) => !takes(stored))];
-    const partner = this.stash.partner()?.id;
-    return dayCareBody(
-      shown.map((stored) => {
-        const refusal = dayCareRefusal(this.stash, stored.id, away);
-        return {
-          id: stored.id,
-          pokemon: stored.pokemon,
-          ...(refusal === undefined ? {} : { refusal }),
-          away: away.has(stored.id),
-          partner: stored.id === partner,
-        };
-      }),
-      { browse: this.browseBar(), note: this.atBaseNote(away) },
-    );
-  }
-
   /**
    * THE TRADER's list (`hub/trades.ts`). He has said what he is after on the
    * lawn before it opens (`BaseScene`): every Pokémon at base, those he would
@@ -1965,13 +1921,9 @@ export class HubScene extends Phaser.Scene {
     this.overlay.focus('[data-deal-cancel]');
   }
 
-  /** What the pen or the Trader says to a Pokémon dragged over: lit, or greyed with his reason. */
+  /** What the Trader says to a Pokémon dragged over: lit, or greyed with his reason. */
   private hubDropAnswer(source: DragRef, target: DragRef): DropAnswer | null {
     const away = awayOnRaid(this.savedGame);
-    if (source.kind === 'daycare' && target.kind === 'pen' && this.view === 'daycare') {
-      const why = dayCareRefusal(this.stash, source.id, away);
-      return why === undefined ? { ok: true } : { ok: false, why };
-    }
     if (source.kind === 'trade' && target.kind === 'trader' && this.view === 'trades') {
       const why = tradeRefusal(this.stash, source.id, away, this.savedGame.raidProgress.tradesMade ?? []);
       return why === undefined ? { ok: true } : { ok: false, why };
@@ -1979,11 +1931,9 @@ export class HubScene extends Phaser.Scene {
     return null;
   }
 
-  /** Let go on him: what ENTER does. Leaving is undone at his gate; a trade is for good, so it is asked first. */
+  /** Let go on him: what ENTER does. A trade is for good, so it is asked first. */
   private hubDrop(source: DragRef, target: DragRef): void {
-    if (source.kind === 'daycare' && target.kind === 'pen') {
-      this.leaveAtDayCare(source.id);
-    } else if (source.kind === 'trade' && target.kind === 'trader') {
+    if (source.kind === 'trade' && target.kind === 'trader') {
       this.armTrade(source.id);
     }
   }
@@ -2015,35 +1965,10 @@ export class HubScene extends Phaser.Scene {
     });
   }
 
-  /** Hands one Pokémon to the Day-Care Man, if he will take it. */
-  private leaveAtDayCare(pokemonId: string): void {
-    if (this.movedOnElsewhere()) {
-      return;
-    }
-    const refusal = dayCareRefusal(this.stash, pokemonId, awayOnRaid(this.savedGame));
-    const name = this.stashPokemon.find((stored) => stored.id === pokemonId)?.pokemon.name;
-    if (refusal !== undefined || name === undefined) {
-      this.refuse(refusal ?? 'That Pokémon isn’t at base.');
-      return;
-    }
-    this.stash.leaveAtDayCare(pokemonId, this.raidsEnded);
-    if (!this.writeGame()) {
-      this.reloadAfterFailedWrite('He could not take it: the game could not be saved.');
-      return;
-    }
-    // He says so in the yard, where he and the pen it is walking about in are.
-    audioManager.play('confirm');
-    this.scene.start('base', {
-      savedGame: this.saveManager.load() ?? this.savedGame,
-      ...(this.enteredAt === undefined ? {} : { at: this.enteredAt }),
-      said: leftLines(name),
-    });
-  }
-
   /**
-   * Reads the game back out of storage onto this screen, staying on it. A
-   * Pokémon going to or coming back from the Day-Care changes who is at base,
-   * and the loadout this screen keeps was built against who was there before.
+   * Reads the game back out of storage onto this screen, staying on it: a trade
+   * the save would not take was refused for who is at base now, which is not who
+   * this screen was built against.
    */
   private readTheGameAgain(): void {
     const reloaded = this.saveManager.load();
@@ -2052,12 +1977,6 @@ export class HubScene extends Phaser.Scene {
       this.applyLoadedGame(reloaded);
       this.view = view;
     }
-  }
-
-  /** A write that did not land leaves this screen's copy ahead of storage, so it is read again. */
-  private reloadAfterFailedWrite(message: string): void {
-    this.readTheGameAgain();
-    this.refuse(message);
   }
 
   /**

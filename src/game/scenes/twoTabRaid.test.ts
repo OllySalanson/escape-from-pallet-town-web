@@ -53,7 +53,6 @@ class MemoryStorage implements StorageLike {
 interface HubInternals {
   init(): void;
   startRun(): void;
-  leaveAtDayCare(pokemonId: string): void;
   readonly flow: DeploymentFlow;
   readonly status: string | undefined;
 }
@@ -161,10 +160,7 @@ describe('a raid out in one tab, and the base open in another', () => {
     seedSave(storage);
     const raidId = deployFrom(storage);
 
-    // Tab B opens after the deploy, so its copy of the save is current.
-    const tabB = openBase(storage);
-    tabB.leaveAtDayCare('pidgey-1');
-    expect(tabB.status).toBe('Your PIDGEY is out on a raid in your other window. Bring it to me once it’s home.');
+    expect(new SaveManager(storage).leaveAtDayCare('pidgey-1')).toEqual({ refusal: 'Out on a raid in your other window.' });
     expect(stashOf(storage).dayCare()).toBeNull();
 
     // Nor can any screen get round him: the save itself refuses the write.
@@ -209,7 +205,7 @@ describe('a raid out in one tab, and the base open in another', () => {
     const pidgey = stashOf(storage).listPokemon().find((stored) => stored.id === 'pidgey-1')!.pokemon;
     const grown = pidgey.experience + 2_000;
 
-    openBase(storage).leaveAtDayCare('pidgey-1');
+    new SaveManager(storage).leaveAtDayCare('pidgey-1');
     expect(new SaveManager(storage).bankRun({ pokemon: [], items: [] }, { condition: cameHome(storage, { 'pidgey-1': { experience: grown } }), supplies: [] }, 120_000, raidId)).toBe(true);
 
     const home = stashOf(storage).listPokemon().find((stored) => stored.id === 'pidgey-1')?.pokemon;

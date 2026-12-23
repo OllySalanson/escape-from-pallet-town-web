@@ -22,6 +22,7 @@ import {
   dayCareReport,
   dayCareStatusLine,
   raidsCompleted,
+  raidsToNextLevel,
   takeBack,
 } from './dayCare';
 
@@ -78,6 +79,17 @@ describe('what the Day-Care pays', () => {
     }
   });
 
+  it('is two raids to the next level, one for somebody halfway there, and none at the top', () => {
+    for (const species of ['pidgey', 'charmander', 'geodude']) {
+      const pokemon = new Pokemon(getSpeciesById(species)!, 12);
+      expect(raidsToNextLevel(pokemon)).toBe(2);
+      pokemon.gainExperience(dayCareExperience(pokemon, 1));
+      expect(pokemon.level).toBe(12);
+      expect(raidsToNextLevel(pokemon)).toBe(1);
+    }
+    expect(raidsToNextLevel(new Pokemon(CHARMANDER, 100))).toBeUndefined();
+  });
+
   it('pays nothing for raids that have not ended, and nothing past level 100', () => {
     const fresh = new Pokemon(CHARMANDER, 12);
     expect(dayCareExperience(fresh, 0)).toBe(0);
@@ -124,7 +136,7 @@ describe('leaving a Pokémon with him', () => {
     const { stash, partner, pidgey, rattata } = vault();
     expect(dayCareRefusal(stash, pidgey)).toBeUndefined();
     stash.leaveAtDayCare(pidgey, 0);
-    expect(dayCareRefusal(stash, rattata)).toBe('I’m already raising your PIDGEY.');
+    expect(dayCareRefusal(stash, rattata)).toBe('He has your PIDGEY.');
     expect(stash.leaveAtDayCare(rattata, 0)).toBe(false);
 
     const one = createStartingStash(BULBASAUR);
@@ -135,11 +147,9 @@ describe('leaving a Pokémon with him', () => {
     hurt.stash.listPokemon().forEach((stored) => {
       if (stored.id !== hurt.partner) stored.pokemon.takeDamage(stored.pokemon.maxHp);
     });
-    expect(dayCareRefusal(hurt.stash, hurt.partner)).toBe(
-      'If you leave me that Pokémon, what will you battle with?',
-    );
+    expect(dayCareRefusal(hurt.stash, hurt.partner)).toBe('Nobody else can battle.');
     // The fainted ones are sent to the Pokémon Center rather than taken.
-    expect(dayCareRefusal(hurt.stash, hurt.pidgey)).toMatch(/has fainted!/);
+    expect(dayCareRefusal(hurt.stash, hurt.pidgey)).toBe('Fainted. NURSE JOY can help.');
     expect(partner).toBeTruthy();
   });
 
@@ -147,9 +157,7 @@ describe('leaving a Pokémon with him', () => {
     const { stash, pidgey, rattata } = vault();
     const fainted = stash.listPokemon().find((stored) => stored.id === pidgey)!.pokemon;
     fainted.takeDamage(fainted.maxHp);
-    expect(dayCareRefusal(stash, pidgey)).toBe(
-      'Your PIDGEY has fainted! I can raise it, but I can’t revive it. NURSE JOY can.',
-    );
+    expect(dayCareRefusal(stash, pidgey)).toBe('Fainted. NURSE JOY can help.');
 
     // Once Nurse Joy has it on its feet he takes it, as hurt as it is.
     expect(stash.recoverPokemon(pidgey)).toBe(true);

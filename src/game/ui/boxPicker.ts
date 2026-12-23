@@ -1,7 +1,7 @@
 /**
  * The one "from THE CHEST" list: every picker of the player's Pokémon outside
  * a raid - TEAM on P (`scenes/TeamScene.ts`), the chest's own POKéMON tab,
- * the Game Corner's cabinets, the Day-Care Man - lists from it, so no picker
+ * the Game Corner's cabinets - lists from it, so no picker
  * ever asks the player to walk to where a Pokémon is kept (the overnight plan:
  * "picked anywhere").
  *

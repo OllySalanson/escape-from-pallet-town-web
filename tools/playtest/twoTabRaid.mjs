@@ -208,7 +208,6 @@ const play = async () => {
     await tabB.waitFor(`${BASE}.dialogBox.isCurrentMessageComplete`, { what: 'the line to finish typing' });
     return tabB.evaluate(`${BASE}.dialogBox.textObject.text.replace(/\\s+/g, ' ').trim()`);
   };
-  const status = () => tabB.evaluate(`${GAME}.scene.getScene('hub')?.status ?? ''`);
   await throughTitle(tabB);
   await tabB.waitFor(`${BASE}.ready && !${BASE}.leaving`, { what: 'the yard' });
   await sleep(600);
@@ -219,20 +218,22 @@ const play = async () => {
   await tabB.waitFor(`${BASE}.dialogBox.visible`, { what: 'his words' });
   await boxText();
   await press('Escape');
-  await tabB.waitFor(sceneIs('hub'), { what: 'his list' });
+  const yardUp = `document.querySelector('.day-care [data-mon]') !== null`;
+  await tabB.waitFor(yardUp, { what: 'his yard' });
   await sleep(1500);
-  await tabB.evaluate(`document.querySelector('.dc-tile[data-shows="pidgey-1"]')?.focus()`);
+  await tabB.evaluate(`document.querySelector('.day-care [data-mon="pidgey-1"]')?.focus()`);
   await sleep(400);
-  await tabB.screenshot(`${out}/1-day-care-list.png`);
-  const pidgeyRow = await tabB.evaluate(
-    `(() => { const b = document.querySelector('.dc-tile[data-shows="pidgey-1"]'); return b && { leave: b.hasAttribute('data-day-care-leave'), text: b.textContent.replace(/\\s+/g, ' ').trim(), help: b.dataset.help ?? '' }; })()`,
+  await tabB.screenshot(`${out}/1-day-care-yard.png`);
+  const ofPidgey = () => tabB.evaluate(
+    `(() => { const foot = document.querySelector('.day-care .kit-foot'); return foot && { leave: foot.querySelector('[data-hand]:not([aria-disabled])') !== null, text: foot.textContent.replace(/\\s+/g, ' ').trim() }; })()`,
   );
-  console.log(`tab B's Day-Care list, Pidgey's row: ${JSON.stringify(pidgeyRow)}`);
+  const pidgeyRow = await ofPidgey();
+  console.log(`tab B's Day-Care, of the Pidgey: ${JSON.stringify(pidgeyRow)}`);
   expect(before || !pidgeyRow.leave, 'the Day-Care Man does not offer to take the Pidgey that is out');
-  await tabB.evaluate(`document.querySelector('.dc-tile[data-shows="pidgey-1"]').click()`);
+  await press('Enter');
   await sleep(900);
-  if (await tabB.evaluate(sceneIs('hub'))) {
-    console.log(`he says: ${await status()}`);
+  if (await tabB.evaluate(yardUp)) {
+    console.log(`it is said: ${(await ofPidgey()).text}`);
     await tabB.screenshot(`${out}/2-day-care-refuses.png`);
     await press('Escape');
   } else {

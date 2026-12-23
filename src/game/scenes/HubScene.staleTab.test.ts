@@ -53,7 +53,6 @@ interface CenterInternals {
   init(): void;
   setView(view: 'trades'): void;
   render(): void;
-  leaveAtDayCare(pokemonId: string): void;
   offerPendingMoves(): void;
   readonly view: string;
   readonly status: string;
@@ -188,7 +187,7 @@ function dayCareElsewhere(storage: MemoryStorage, deed: (stash: Stash) => void):
   expect(saves.save(game)).toBe(true);
 }
 
-describe('a Day-Care screen left open in another tab', () => {
+describe('the Day-Care in another tab', () => {
   // The partner is the Pokemon a player is most likely to hand him, and the
   // one whose absence is noticed: a stale screen that took it back a second
   // time, or left it a second time, would put two of it in the save or none.
@@ -213,13 +212,11 @@ describe('a Day-Care screen left open in another tab', () => {
     const storage = new MemoryStorage();
     seedSave(storage);
     const partnerId = new SaveManager(storage).load()!.stash.partnerId()!;
-    const screen = openCenter(storage);
     dayCareElsewhere(storage, (stash) => expect(stash.leaveAtDayCare(partnerId, 0)).toBe(true));
     const left = storage.getItem(SAVE_KEY);
 
-    screen.leaveAtDayCare(partnerId);
+    expect(new SaveManager(storage).leaveAtDayCare(partnerId)).toHaveProperty('refusal');
 
-    expect(screen.status).toBe(STALE_SAVE_REFUSAL);
     expect(storage.getItem(SAVE_KEY)).toBe(left);
     const saved = new SaveManager(storage).load()!.stash;
     expect(saved.dayCare()?.id).toBe(partnerId);
