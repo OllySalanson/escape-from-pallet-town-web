@@ -268,8 +268,12 @@ try {
           slept ||= seen.asleep;
           confused ||= seen.confused;
           if ((seen.asleep || seen.confused || seen.resting) && args.includes('--shoot-answer') && !shot.has('answer')) {
-            // The menu is up before a big hit has finished flashing and the bar has finished falling.
-            await step('choosing', SETTLE_MS);
+            // The menu is up before a big hit has finished flashing and the bar has finished falling,
+            // and both are tweens, which Phaser times by the real clock and not by the stepped one.
+            for (let waited = 0; waited < SETTLE_MS; waited += FRAME_MS) {
+              await new Promise((resolve) => setTimeout(resolve, FRAME_MS));
+              await step('choosing');
+            }
             await shoot('answer');
           }
           const other = seen.team.find((each) => each.able && !each.asleep && each.name !== seen.out)?.name ?? null;
