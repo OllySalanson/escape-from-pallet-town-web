@@ -11,7 +11,7 @@ vi.mock('phaser', () => ({
 const room = vi.hoisted(() => ({
   saying: null as string | null,
   carried: [] as unknown[],
-  landings: null as unknown,
+  landings: null as object | null,
   amy: { x: 10, y: 10 },
 }));
 
