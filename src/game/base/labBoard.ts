@@ -53,12 +53,17 @@ const withStakesExplained = <T extends { readonly firstWordsHeard?: readonly str
  * Oak's, so it is Oak who says what they are.
  */
 export function oakExplainsStakes(progress: StandingBoardProgress): boolean {
+  return surveyOakGives(progress) !== undefined;
+}
+
+/** The survey job he gives as he says it ("Touch each one, then come home."), by its id: the pit's edge offers it next (`JobGiven`). */
+export function surveyOakGives(progress: StandingBoardProgress): string | undefined {
   if (surveyStakesExplained(progress)) {
-    return false;
+    return undefined;
   }
   const told = withStakesExplained(progress);
   const pinned = new Set(buildContractBoard(told).rows.map(({ contractId }) => contractId));
-  return boardContracts(told).some((contract) => pinned.has(contract.id) && contract.standingTemplate === 'survey');
+  return boardContracts(told).find((contract) => pinned.has(contract.id) && contract.standingTemplate === 'survey')?.id;
 }
 
 function contractNotice(row: ContractBoardRow): BoardNotice {

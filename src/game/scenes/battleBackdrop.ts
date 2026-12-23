@@ -18,6 +18,7 @@
  * is pure so the copy is tested rather than looked at.
  */
 
+import { washedStrength, type HarbourWash } from '../base/harbourLight';
 import type { WindowLight } from '../base/homeClock';
 import { HOURS } from '../homeward/homewardInks';
 import { fadedInks } from '../moments/inks';
@@ -364,12 +365,11 @@ const sourceRow = (y: number, from: number, span: number, rows: number): number 
  * as the world's wash is blended over its art; the Pokémon are drawn over the
  * backdrop and never washed, as figures stand clear in the vale at night.
  */
-export const washedBackdrop = (art: RgbaImage, wash: { readonly colour: number; readonly alpha: number }): RgbaImage => {
-  const ink = [(wash.colour >> 16) & 0xff, (wash.colour >> 8) & 0xff, wash.colour & 0xff];
+export const washedBackdrop = (art: RgbaImage, wash: HarbourWash): RgbaImage => {
   const data = new Uint8ClampedArray(art.data);
   for (let i = 0; i < data.length; i += 4) {
     for (let channel = 0; channel < 3; channel += 1) {
-      data[i + channel] = Math.round(data[i + channel] * (1 - wash.alpha) + ink[channel] * wash.alpha);
+      data[i + channel] = Math.round(washedStrength(data[i + channel], wash, 16 - channel * 8));
     }
   }
   return { width: art.width, height: art.height, data };
@@ -384,11 +384,10 @@ export const HORIZON = FIELD_BEHIND.from;
  * hunter's big entrance). The wash alone was a thin orange that showed on the
  * grass and vanished on a pale blue sky, so the jump, the big shots and the
  * ride home were all sunset and every fight between them was noon (Olly,
- * 22 Dec 2026). The ground keeps what the hour leaves of a colour on that same
- * ride - at dusk; the night's wash has already taken more - and the far of it
- * goes into the sky's own colour at the horizon, as the land does in those
- * shots, and is clear of it by the tips of the foe's platform (`platform`, a
- * row of the art). `rows` is what `deepenedBackdrop` put in over that.
+ * 22 Dec 2026). The ground is in the valley's own light, which is all the wash
+ * is, and the far of it goes into the sky's own colour at the horizon, as the
+ * land does in those shots, and is clear of it by the tips of the foe's
+ * platform (`platform`, a row of the art). `rows` is what `deepenedBackdrop` put in over that.
  */
 export const openedToTheSky = (
   washed: RgbaImage,
@@ -399,15 +398,14 @@ export const openedToTheSky = (
   const data = new Uint8ClampedArray(washed.data);
   const horizon = BACKDROP_SKY + HORIZON;
   const clear = BACKDROP_SKY + platform + rows;
-  const { low, light: leaves } = HOURS[light];
+  const { low } = HOURS[light];
   data.fill(0, 0, horizon * washed.width * 4);
   for (let y = horizon; y < washed.height; y += 1) {
     // In eighths, so the haze is bands as the field is.
     const share = Math.max(0, Math.ceil((HAZE_MOST * 8 * (clear - y)) / (clear - horizon)) / 8);
     for (let i = y * washed.width * 4; i < (y + 1) * washed.width * 4; i += 4) {
       for (let channel = 0; channel < 3; channel += 1) {
-        const lit = data[i + channel] * (light === 'dusk' ? leaves[channel] : 1);
-        data[i + channel] = Math.round(lit * (1 - share) + low[channel] * share);
+        data[i + channel] = Math.round(data[i + channel] * (1 - share) + low[channel] * share);
       }
     }
   }

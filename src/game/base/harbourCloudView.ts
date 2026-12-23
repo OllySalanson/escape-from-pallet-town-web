@@ -6,6 +6,7 @@ import { PUFF_EVERY_MS, PUFF_LIFE_MS, puffAt, puffDrift, smokeTexture } from './
 import { CLOUD_BANKS, teasesShowing, type CloudTease } from './harbourCloud';
 import { cloudGridNow, cloudShape, paintCloudBank, spillRoundStanding, splitCloud, type CloudPicture } from './harbourCloudPaint';
 import { SEA_CLOUD_INKS } from './cloudSheet';
+import { washBlend, type HarbourWash } from './harbourLight';
 import { PlanetFlagsView } from './planetFlagsView';
 
 /**
@@ -174,7 +175,7 @@ export class HarbourCloudView {
   private lifted: number;
   private pictures: BankPicture[] = [];
   private teases: TeaseShown[] = [];
-  private readonly wash: { readonly colour: number; readonly alpha: number } | null;
+  private readonly wash: HarbourWash | null;
   private readonly still: boolean;
   /** TEAM PLANET's, one over each bank still shut. */
   private readonly flags: PlanetFlagsView;
@@ -190,7 +191,7 @@ export class HarbourCloudView {
     scene: Phaser.Scene,
     lifted: number,
     options: {
-      readonly wash: { readonly colour: number; readonly alpha: number } | null;
+      readonly wash: HarbourWash | null;
       readonly still: boolean;
       readonly standing?: StandingInTheSpill | null;
     },
@@ -267,6 +268,7 @@ export class HarbourCloudView {
               .setOrigin(0, 0)
               .setTintFill(this.wash.colour)
               .setAlpha(this.wash.alpha)
+              .setBlendMode(washBlend(this.wash))
               .setDepth(depth + 0.001)
           : null;
         return [{ key, image, wash }];
@@ -667,6 +669,7 @@ export class HarbourCloudView {
               .setOrigin(0, 0)
               .setTintFill(this.wash.colour)
               .setAlpha(this.wash.alpha)
+              .setBlendMode(washBlend(this.wash))
               .setDepth(HARBOUR_FREEZE_DEPTH + 0.006),
           );
         }

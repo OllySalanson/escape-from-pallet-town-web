@@ -3,7 +3,7 @@ import { CANOPY_BAND, CAPTION_BAND } from '../world/depths';
 import type { BaseProp } from './fixtures';
 import type { FloatingBoats } from './floatingBoats';
 import { BASE_TILESET } from './baseTileset';
-import { beamAngle, harbourWash, lightsAreOn, type HarbourWash } from './harbourLight';
+import { beamAngle, harbourWash, lightsAreOn, washBlend, type HarbourWash } from './harbourLight';
 import { findPortholes, findWindows, isPane, windowPanes, type PixelBox, type WindowBox } from './litWindows';
 
 /**
@@ -123,12 +123,13 @@ export class HarbourNight {
       .rectangle(0, 0, scene.scale.width * 4, scene.scale.height * 4, this.wash.colour, this.wash.alpha)
       .setOrigin(0, 0)
       .setScrollFactor(0)
+      .setBlendMode(washBlend(this.wash))
       .setDepth(WASH_DEPTH);
     // The crowns are drawn over the figures, so the wash under the captions
     // never reaches them: they get the same wash again, laid just over each
     // crown's own tile. Nobody can stand under a crown (`crowns.test.ts`), so
     // no figure is ever darkened by it.
-    const crowns = scene.add.graphics().setDepth(CANOPY_BAND + 0.001);
+    const crowns = scene.add.graphics().setBlendMode(washBlend(this.wash)).setDepth(CANOPY_BAND + 0.001);
     crowns.fillStyle(this.wash.colour, this.wash.alpha);
     for (const crown of options.crowns) {
       crowns.fillRect(crown.x, crown.y, crown.width, crown.height);
@@ -206,6 +207,7 @@ export class HarbourNight {
         .setFlipX(tile.flipX)
         .setTintFill(wash.colour)
         .setAlpha(wash.alpha)
+        .setBlendMode(washBlend(wash))
         .setDepth(CANOPY_BAND + 0.001);
     });
     return lanterns;
