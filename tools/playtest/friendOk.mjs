@@ -60,7 +60,8 @@ try {
   const jo = await open('JO', DEVICES[phone]);
   await continueGame(jo, press);
   await toTheBoard(jo);
-  await jo.evaluate(`(() => { const field = document.querySelector('[data-room-form] .px-field'); field.value = ${JSON.stringify(code)}; field.dispatchEvent(new Event('input', { bubbles: true })); field.form.requestSubmit(); })()`);
+  // Typed where the finger is, and sent with the phone's own GO, as a person does it.
+  await jo.evaluate(`(() => { const field = document.querySelector('[data-room-form] .px-field'); field.focus(); field.value = ${JSON.stringify(code)}; field.dispatchEvent(new Event('input', { bubbles: true })); field.form.requestSubmit(); })()`);
   await jo.waitFor(`document.querySelector('[data-room-friend]')?.textContent.includes('SAM')`, { what: 'SAM in the room' });
   await sleep(400);
   await jo.send('Page.bringToFront');
@@ -68,10 +69,13 @@ try {
   await touchTap(jo, 6, 6);
   await sleep(400);
   await jo.screenshot(`${out}/2-jo-is-in.png`);
-  console.log(`JO's OK is on "${await chosen(jo)}"`);
   const ok = await jo.waitFor(`(() => { const box = document.querySelector('[data-key="Space"]')?.getBoundingClientRect(); return box?.width > 0 ? { x: box.x + box.width / 2, y: box.y + box.height / 2 } : null; })()`, { what: 'the big OK' });
-  await touchTap(jo, ok.x, ok.y);
-  await sleep(1500);
+  // Twice while the screen is up: a first press may only put the cursor on its button.
+  for (let presses = 0; presses < 2 && (await jo.evaluate(`document.querySelector('.friend-room, [data-room-form]') !== null`)); presses += 1) {
+    console.log(`JO's OK is on "${(await chosen(jo)).slice(0, 40)}"`);
+    await touchTap(jo, ok.x, ok.y);
+    await sleep(1200);
+  }
   await jo.screenshot(`${out}/3-jo-pressed-ok.png`);
   check(await members(jo, code), 'JO presses OK and is still in the room');
 
