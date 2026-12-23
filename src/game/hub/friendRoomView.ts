@@ -88,6 +88,8 @@ function heldView(screen: FriendRoomScreen, room: NonNullable<FriendRoomScreen['
     { className: 'friend-room', heading: whose, note: room.mapName },
   )}${pixelCommitBar({
     title: `Raid ${room.mapName} together`,
-    actions: `<button class="px-window px-button" data-room-leave data-cursor-start data-help="Leave the room. Anybody else in it raids on without you.">Leave the room</button>`,
+    // The cursor waits on going, never on leaving: one press of OK after the code
+    // worked threw a friend straight back out (two friends on their first night, 23 Dec 2026).
+    actions: `<button class="px-window px-button is-primary" data-back data-cursor-start data-help="To the pit! The room waits for you.">Let’s go</button><button class="px-window px-button" data-room-leave data-help="Leave the room. Anybody else in it raids on without you.">Leave the room</button>`,
   })}</main>`;
 }
