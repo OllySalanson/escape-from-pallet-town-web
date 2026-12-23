@@ -1,6 +1,6 @@
 import type { Direction, GridPosition } from '../movement/gridMovement';
 import type { CastCharacterDesignId } from '../world/characterDesigns';
-import type { FigureSpeciesId } from '../world/pokemonFigures';
+import type { FollowerSpeciesId } from './partner';
 
 /**
  * THE DAY-CARE in the yard: a fenced pen on the lawn past THE BOLTHOLE, the
@@ -63,7 +63,7 @@ export const PEN_HOME: GridPosition = { x: DAY_CARE_PEN.x + 2, y: DAY_CARE_PEN.y
 
 /** One of the Day-Care Man's own Pokémon, and where it stands when the yard is first drawn. */
 export interface PenResident {
-  readonly species: FigureSpeciesId;
+  readonly species: FollowerSpeciesId;
   readonly home: GridPosition;
 }
 
