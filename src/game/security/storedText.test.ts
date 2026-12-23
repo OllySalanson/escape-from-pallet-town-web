@@ -13,6 +13,7 @@ import { PLAYTEST_SAVE_KEY, TRY_IT_SAVE_KEY } from '../dev/playtestMode';
 import { readHouseSnapshot } from '../home/houseSnapshot';
 import { loadMakerStore, MAKER_STORAGE_KEY } from '../maker/drafts';
 import { nameScreenMarkup } from '../names/nameScreen';
+import { FRIEND_LINK_KEY, FriendLink } from '../raidRoom/friendLink';
 import { RAID_RESUME_PLAN_SUFFIX, RAID_RESUME_SUFFIX, SAVE_KEY, SaveManager, serializeGame, type StorageLike } from '../save/SaveManager';
 import { HOSTILE_TEXT, mutations, type Json, UNSAFE_CHARACTERS } from './hostileText.testkit';
 
@@ -143,6 +144,21 @@ const READ: readonly StoredValue[] = [
       const store = loadMakerStore(storage);
       return { drafts: store.drafts, current: store.current, unreadable: store.unreadable?.length ?? 0 };
     },
+  },
+  {
+    key: FRIEND_LINK_KEY,
+    samples: [JSON.stringify({ side: 'opened', secret: 'abcdefghijklmnopqrstuv', from: 'SAM', at: 1 })],
+    json: true,
+    // Whose link it was is all of it that is ever on screen (`WAITING FOR SAM`).
+    read: (storage) =>
+      new FriendLink({
+        store: storage,
+        wireFor: () => ({ join: () => undefined, say: () => undefined, leave: () => undefined }),
+        mission: () => null,
+        room: () => null,
+        now: () => 2,
+        secret: () => '',
+      }).from,
   },
 ];
 

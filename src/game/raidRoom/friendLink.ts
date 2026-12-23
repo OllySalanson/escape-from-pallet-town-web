@@ -215,16 +215,20 @@ export class FriendLink {
   private kept(): HeldLink | null {
     try {
       const link = JSON.parse(this.host.store?.getItem(FRIEND_LINK_KEY) ?? 'null') as Partial<HeldLink> | null;
-      const good =
-        link !== null &&
-        (link.side === 'sent' || link.side === 'opened') &&
-        typeof link.secret === 'string' &&
-        SECRET.test(link.secret) &&
-        typeof link.from === 'string' &&
-        checkPlayerName(link.from).ok &&
-        typeof link.at === 'number' &&
-        this.host.now() - link.at <= LINK_KEPT_MS;
-      return good ? (link as HeldLink) : null;
+      if (
+        link === null ||
+        (link.side !== 'sent' && link.side !== 'opened') ||
+        typeof link.secret !== 'string' ||
+        !SECRET.test(link.secret) ||
+        typeof link.from !== 'string' ||
+        typeof link.at !== 'number' ||
+        !(this.host.now() - link.at <= LINK_KEPT_MS)
+      ) {
+        return null;
+      }
+      // Storage is shared with every other page on the site, so the name is held to the rule a typed one is.
+      const from = checkPlayerName(link.from);
+      return from.ok ? { side: link.side, secret: link.secret, from: from.name, at: link.at } : null;
     } catch {
       return null;
     }
