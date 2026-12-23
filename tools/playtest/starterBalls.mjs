@@ -192,7 +192,7 @@ try {
     expectThat(at.preview === 'squirtle' && at.tile.x === 36 && at.tile.y === 53, `${window.name}: a key held along the rail stops at the last of them (${JSON.stringify(at)})`);
 
     // Nobody leaves without a partner, and nothing else opens without a game.
-    await walkTo(page, 35, 64);
+    await walkTo(page, 35, 60);
     await page.keyDown('ArrowDown');
     await page.waitFor(`${GAME}.scene.getScene('base').dialogBox.visible`, { timeoutMs: 20_000, what: 'Oak calling them back' });
     await page.keyUp('ArrowDown');

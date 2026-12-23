@@ -1,15 +1,15 @@
 import type Phaser from 'phaser';
 import { audioManager } from '../audio/AudioManager';
+import { FLAME_DEPTH } from '../base/arenaView';
 import { ballMiddle, SPARK_INKS, sparksAt, type Point } from '../base/partnerSendOut';
-import { ballTile, RAIL_BALLS } from '../base/starterTable';
+import { ballTile } from '../base/starterTable';
 import { MovePictures } from '../feel/MovePictures';
 import { SHUT, ballLater, feetBelow, waitingAt, type BallOnTheRail } from '../feel/partnerWaits';
 import { STARTER_SPECIES, getStarterSpecies, type StarterSpeciesId } from '../stash';
-import { FIGURE_BAND, atRow } from '../world/depths';
 import { TILE_SIZE } from '../worldMap';
 
-/** On the rail's ledge: over everything along it, and behind whoever stands in front of it. */
-const DEPTH = atRow(FIGURE_BAND, RAIL_BALLS.y + 0.5);
+/** In front of the gate's two great posts and the fires on them, whose tops are over every figure: one stood in BULBASAUR's face. */
+const DEPTH = FLAME_DEPTH + 0.001;
 /** How far down its tile a ball's ledge is, which their feet are on. */
 const LEDGE = 11;
 /** How much bigger than a ball's own the sparks round one this size are. */
