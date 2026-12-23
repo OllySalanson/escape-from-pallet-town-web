@@ -14,6 +14,7 @@ import { LEAVE_TRY_PROMPT, currentTry, homeAfterRaid, tryClockLabel } from '../m
 import { BADGES, type Badge } from '../base/badgeCase';
 import { BADGE_COMES_MS, BADGE_WON } from '../feel/badgeWon';
 import { BadgeWon } from '../ui/BadgeWon';
+import { FinishTape } from '../ui/FinishTape';
 import { fallFacing } from '../base/arenaDive';
 import { JUMP_CLOUD_TEXTURE, cloudSheet } from '../base/cloudSheet';
 import { clockLine, closeCallLine, newWalk, noteWalked, outLine } from '../world/raidMemory';
@@ -485,6 +486,7 @@ import { FAR_AIR } from '../feel/farAir';
 import { FIRST_SIGHT } from '../feel/firstSight';
 import { FarAir } from '../ui/FarAir';
 import { WAY_OPENS } from '../feel/wayOpens';
+import { FINISH_TAPE, type Runner } from '../feel/finishTape';
 import { SNORLAX_SLEEPS } from '../feel/snorlaxSleeps';
 import { SnorlaxSleeps, type Bystander } from '../ui/SnorlaxSleeps';
 import { WaysOpening } from '../world/wayOpening';
@@ -868,6 +870,8 @@ const STANDS_SOUNDS: Readonly<Record<StandsCry, SoundEffectName | null>> = {
 const HUNTER_FIGURE_ID = 'rival-hunter';
 /** The racer's own figure once a race is agreed (`world/races.ts`). */
 const RACER_FIGURE_ID = 'race-racer';
+/** The feet of somebody on a tile, or part-way off it, in the map's pixels. */
+const feetOn = (x: number, y: number): Runner => ({ x: x * TILE_SIZE + TILE_SIZE / 2, y: y * TILE_SIZE + TILE_SIZE - 1 });
 /** The countdown's word: over the raid's chips, under nothing. */
 const RACE_WORD_DEPTH = 120;
 const RACE_WORD_TEXTURE = 'race-word';
@@ -1895,6 +1899,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   /** The best run on it, raced again as a see-through you (`world/raceGhost.ts`). */
   private raceGhost: RaceTrail | undefined;
   private raceGhostSprite: Phaser.GameObjects.Sprite | undefined;
+  /** The tape across the line, from the race being agreed until the raid is over (`ui/FinishTape.ts`). */
+  private finishTape: FinishTape | undefined;
   /**
    * The authored beat playing over the map: a watch catching the player, the
    * hunter running them down. Driven from `update()` by elapsed time - see
@@ -2276,6 +2282,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.raceBestMs = undefined;
     this.raceGhost = undefined;
     this.raceGhostSprite = undefined;
+    this.finishTape = undefined;
     this.raceRecordsSeen = undefined;
     this.raceMedalHeld = undefined;
     this.raceAsked = false;
@@ -2974,6 +2981,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.letThemHoldIt();
     this.raidCloudView?.update(deltaMs);
     this.drawRace();
+    this.tendFinishTape(deltaMs);
     this.animateExitRides();
     this.drawHunterPack();
     this.settleTheHat();
@@ -7645,6 +7653,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
 
   /** The racer's figure and the line on the planks, drawn as a world is built. */
   private createRaceFigures(): void {
+    this.finishTape = undefined;
     if (!this.racersStand()) {
       return;
     }
@@ -7656,6 +7665,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       this.readRaceRecord(here.course);
       if (here.race.phase === 'countdown' || here.race.phase === 'running') this.createRaceGhost();
       if (!this.raceStarted(here.race)) this.drawChalkMark(here.course);
+      this.hangFinishTape(here.course, here.race);
       const place = this.racerNow(here.race);
       // Gone home is gone: not stood back up at the line when a fight rebuilds the world.
       if (here.race.outcome !== 'late') {
@@ -7699,6 +7709,47 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       }
     }
     this.mapObjects.push(flag);
+  }
+
+  /** The tape across the line for this race: up, or on the ground if somebody has been through it. */
+  private hangFinishTape(course: RaceCourse, race: RaceState): void {
+    if (!FINISH_TAPE) {
+      return;
+    }
+    const down = race.phase === 'over' || race.clockMs >= race.racerMs;
+    const line = race.outcome === 'won' ? [ghostPlace(race.trail, trailTime(race.trail))] : race.line;
+    const through = down ? line.find((tile) => crossesLine(course, tile)) : undefined;
+    const comesFrom = course.racer.mark.x - course.finish.tiles[0].x;
+    this.finishTape = new FinishTape(this, course.finish.tiles, comesFrom, through && feetOn(through.x, through.y));
+    this.mapObjects.push(...this.finishTape.parts);
+  }
+
+  /** Every frame: the player and the racer at the tape, and it going with whoever is through it. */
+  private tendFinishTape(deltaMs: number): void {
+    const here = this.finishTape && this.raceHere();
+    if (!this.finishTape || !here) {
+      return;
+    }
+    if (this.finishTape.update(deltaMs, this.runnersInRace(here.race))) {
+      this.hearTheTape();
+    }
+  }
+
+  /** The player, then the racer: where their feet are, part-way through a step or not. */
+  private runnersInRace(race: RaceState): readonly Runner[] {
+    const { tile, next, between } = this.racerNow(race);
+    return [
+      feetOn(this.player.x / TILE_SIZE, (this.player.y - PLAYER_SPRITE_Y_OFFSET) / TILE_SIZE),
+      feetOn(tile.x + (next.x - tile.x) * between, tile.y + (next.y - tile.y) * between),
+    ];
+  }
+
+  /** It goes with a snap, for whoever is near enough to see it go. */
+  private hearTheTape(): void {
+    const line = this.raceHere()?.course.finish.tiles[0];
+    if (line && Math.abs(line.x - this.currentTile.x) + Math.abs(line.y - this.currentTile.y) <= RACER_EARSHOT_TILES * 2) {
+      audioManager.play('tapeBreaks');
+    }
   }
 
   /** Where the racer is now: at the start until GO, on their line after. */
@@ -7814,6 +7865,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.npcAppearances.delete(RACER_FIGURE_ID);
     this.raceGhostSprite?.destroy();
     this.raceGhostSprite = undefined;
+    this.finishTape?.destroy();
+    this.finishTape = undefined;
     this.drawChalkMark(null);
     const person = this.currentMap.entities.find((entity) => this.courseOfPerson(entity) === course);
     if (person && !this.npcSprites.has(person.id)) {
@@ -7930,6 +7983,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       this.runSession.race.phase = 'lining-up';
     }
     this.drawChalkMark(course);
+    this.hangFinishTape(course, this.runSession.race);
     // On the mark, the count starts at once - "ON YOUR MARKS" is its first word,
     // not a box to read, so a direction held through it goes on GO. Only a rider
     // is told first that the bike is going away.
@@ -8090,6 +8144,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     race.phase = 'over';
     race.outcome = outcome;
     race.playerMs = timeMs;
+    // First over it and it still up: they came at the line from behind it.
+    if (outcome === 'won' && this.finishTape?.takenBy(0, this.runnersInRace(race))) {
+      this.hearTheTape();
+    }
     race.purseToPick = prize.purse;
     audioManager.play(medal === 'gold' ? 'raceGold' : outcome === 'won' ? 'raceWon' : 'raceLost');
     recordAction(`Crossed ${course.finish.name} ${outcome === 'won' ? 'first' : 'second'} in ${formatRaceTime(timeMs)}`);
