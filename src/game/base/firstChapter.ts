@@ -1,7 +1,7 @@
 import { errandRecord, errandThingSaid, hasAsked } from '../hub/errands';
-import { pidgeyStep, type PidgeyProgress } from '../hub/pidgeyMission';
+import { PIDGEY_MISSION, pidgeyStep, type PidgeyProgress } from '../hub/pidgeyMission';
 import type { RaidProgress } from '../save/SaveManager';
-import { keeperAtTheShore, type BankMission } from './bankMissions';
+import { keeperAtTheShore, missionOfBank, missionTitle, type BankMission } from './bankMissions';
 import { cloudBanksEarned, cloudBanksLifted } from './harbourCloud';
 
 /**
@@ -75,6 +75,15 @@ export function whatComesFirst(progress: PidgeyProgress): string | null {
   const keeper = keeperAtTheShore(progress);
   const record = keeper && errandRecord(progress.errands, keeper.errand.id);
   return keeper && record && hasAsked(keeper.errand, record) ? errandThingSaid(keeper.errand) : null;
+}
+
+/** The number of the mission a save is on, as a friend waiting for them is shown it (`raidRoom/friendLink.ts`), or null with every one of them home. */
+export function missionInHand(progress: PidgeyProgress): number | null {
+  if (pidgeyStep(progress) === 'catch') {
+    return PIDGEY_MISSION.number;
+  }
+  const mission = missionOfBank(cloudBanksEarned(progress));
+  return mission ? (missionTitle(mission.errand)?.number ?? null) : null;
 }
 
 /** Whoever has to be seen before the next raid, or null with the way into the pit open. */

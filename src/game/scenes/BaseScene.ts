@@ -420,7 +420,7 @@ import { POKEMON_ICON_FRAME_MS } from '../world/pokemonFigures';
 import type { ConsoleSceneData } from './ConsoleScene';
 import type { HubSceneData } from './HubScene';
 import type { ArenaIntroSceneData } from './ArenaIntroScene';
-import { ARENA_DARK_BELOW, ARENA_DOOR_STEP, ARENA_MAT, ARENA_MAT_REACH, ARENA_STATIONS, ARENA_TELESCOPES, DOOR_OPENING, PIT_RIM, STATION_PLATE_RISE, acrossOval, arenaStationAt, arenaTelescopeAt, isOuterWall, isTunnel, railBeside, type ArenaStationId } from '../base/arenaHall';
+import { ARENA_DARK_BELOW, ARENA_DOOR_STEP, ARENA_FRIEND_BOARD, ARENA_MAT, ARENA_MAT_REACH, ARENA_STATIONS, ARENA_TELESCOPES, DOOR_OPENING, PIT_RIM, STATION_PLATE_RISE, acrossOval, arenaStationAt, arenaTelescopeAt, isOuterWall, isTunnel, railBeside, type ArenaStationId } from '../base/arenaHall';
 import { PEEK_AFTER_MS, PEEK_FIGURE_LEAN, drawnLean, hallFrame, hallViewAt, heldHallView, peekDepth, peekWay, withinReach, type HallView } from '../base/hallCamera';
 import { OPENING_MS, openingFrame, opensWithAFirstLook, type OpeningRest } from '../base/hallOpening';
 import { cloudPassLanded, cloudPassUp } from '../ui/cloudPass';
@@ -548,7 +548,10 @@ import { dueMilestone, milestoneWords, pokedexLookLines, pokedexOwned } from '..
 import { oakBeforeHisBoard, surveyOakGives } from '../base/labBoard';
 import { corkBoard } from '../base/corkBoard';
 import { openCorkBoard } from '../ui/CorkBoardOverlay';
+import { friendLink } from '../raidRoom/friendLinkPage';
 import { friendRoom, friendRoomsOffered, raidName } from '../raidRoom/friendRoom';
+import { FriendWaitingView } from '../raidRoom/friendWaitingView';
+import { prefersReducedMotion } from '../ui/reducedMotion';
 import { abandonedRaidLines, awayOnRaid, boutHeartbeat, raidHeartbeat } from '../run/raidInFlight';
 import { retryUnsavedEnding, settleAtBase } from '../run/unsavedEnding';
 import { takenUpStart, takeUpRaid } from '../run/raidResume';
@@ -1190,6 +1193,7 @@ export class BaseScene extends Phaser.Scene {
   /** Everybody else in the shared harbour, drawn where they walk (`harbour/`). */
   private harbourFigures: HarbourFigures | null = null;
   /** This player's own hand while it is up (`waveAt`). */
+  private friendWaits: FriendWaitingView | null = null;
   private ownWave: { readonly bubble: Phaser.GameObjects.Graphics; ms: number } | null = null;
   /** The quick-phrase list, while it is open (`ui/PhrasePicker.ts`). */
   private phrasePicker: PhrasePicker | null = null;
@@ -2136,6 +2140,7 @@ export class BaseScene extends Phaser.Scene {
     this.namePrompt = null;
     this.harbourFigures = null;
     this.ownWave = null;
+    this.friendWaits = null;
     this.phrasePicker = null;
     this.listAskedMidStep = null;
     this.mapScreen = null;
@@ -2837,6 +2842,7 @@ export class BaseScene extends Phaser.Scene {
     this.watchFrontDoor(time);
     this.watchVisit(time);
     this.tickHeldRoom(time, deltaMs);
+    this.friendWaitsAtTheBoard(time);
     if (this.jump) {
       this.advanceJump(deltaMs);
       this.animateTiles(deltaMs);
@@ -3488,7 +3494,7 @@ export class BaseScene extends Phaser.Scene {
         this.caughtUp();
         oak.face(facingToward(oak.tile, this.currentTile));
         this.turnToward(oak.tile);
-        this.say([oakNotYet(whatComesFirst(this.savedGame.raidProgress))], [oak.tile], () => {
+        this.say([oakNotYet(whatComesFirst(this.savedGame.raidProgress), friendLink()?.from)], [oak.tile], () => {
           oak.destroy();
           seated.setVisible(true);
           this.escort = null;
@@ -3652,6 +3658,18 @@ export class BaseScene extends Phaser.Scene {
     if (this.roomTickMs >= HALL_ROOM_TICK_MS) {
       friendRoom()?.tick(time, this.roomTickMs);
       this.roomTickMs = 0;
+    }
+  }
+
+  /** Whoever sent this player the link they came from, waiting in a room: their name and their hand, over the board that goes to them. */
+  private friendWaitsAtTheBoard(time: number): void {
+    if (!this.arena) {
+      return;
+    }
+    const waiting = friendRoom()?.room ? null : friendLink()?.waiting;
+    if (waiting || this.friendWaits) {
+      this.friendWaits ??= new FriendWaitingView(this, ARENA_FRIEND_BOARD);
+      this.friendWaits.update(waiting?.name ?? null, time, prefersReducedMotion());
     }
   }
 
@@ -4470,7 +4488,7 @@ export class BaseScene extends Phaser.Scene {
   /** Any of the keys a person would press to get on with it. */
   /** Oak at the rail, to a new game: the first thing anybody says. */
   private oakOpens(): void {
-    this.say(oakOpeningLines(), [OAK_AT_THE_RAIL]);
+    this.say(oakOpeningLines(friendLink()?.from), [OAK_AT_THE_RAIL]);
   }
 
   /** The first look coming down, a frame on; any key or a tap and it is at the rail. */
@@ -15875,8 +15893,10 @@ export class BaseScene extends Phaser.Scene {
     this.player.setFrame(getIdleFrame(this.facing));
     const held = friendRoom()?.room;
     const standing = { ...this.currentTile };
-    const signUp = (): void => this.openHub({ savedGame: this.savedGame, view: 'friend', from: room.id, at: standing });
-    this.askInBox(held ? heldRoomQuestion(held.code) : FRIEND_BOARD_QUESTION, (yes) => {
+    // Come from a friend's link, with the friend stood in their room: nothing to ask and no code to type.
+    const waiting = held ? null : friendLink()?.waiting;
+    const signUp = (): void => this.openHub({ savedGame: this.savedGame, view: 'friend', from: room.id, at: standing, ...(waiting ? { joining: waiting.room } : {}) });
+    const answered = (yes: boolean): void => {
       if (!yes || this.namePrompt) {
         return;
       }
@@ -15897,7 +15917,12 @@ export class BaseScene extends Phaser.Scene {
         }
         this.showMoment();
       });
-    });
+    };
+    if (waiting) {
+      answered(true);
+      return;
+    }
+    this.askInBox(held ? heldRoomQuestion(held.code) : FRIEND_BOARD_QUESTION, answered);
   }
 
   /**

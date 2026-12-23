@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { errandsInHand, errandsToLay, withErrandAsked, withErrandTold, type ErrandRecord } from '../hub/errands';
 import { nextStepCard } from '../hub/nextStep';
 import { BANK_MISSIONS, guidedMission, missionAskedFor, withMissionsGiven } from './bankMissions';
-import { CHAPTER_MISSIONS, comesIntoSight, isFreeRoam, mayGoOut, whatComesFirst, whoComesBeforeThePit, whoHasYetToAsk } from './firstChapter';
+import { CHAPTER_MISSIONS, comesIntoSight, isFreeRoam, mayGoOut, missionInHand, whatComesFirst, whoComesBeforeThePit, whoHasYetToAsk } from './firstChapter';
 import { CLOUD_BANK_COUNT } from './harbourCloud';
 
 const nothing = (): number => 0;
@@ -46,6 +46,13 @@ describe('one thing at a time, until free roam', () => {
     const asked = { ...caught, errands: withErrandTold(withErrandAsked(caught.errands, 'medicine-bag'), 'medicine-bag') };
     expect(whatComesFirst(asked)).toBe("JOY's MEDICINE BAG");
     expect([caught, asked].some(mayGoOut)).toBe(false);
+  });
+
+  it('counts the missions up one at a time for a friend who is waiting, and to nothing with every one home', () => {
+    expect(missionInHand(home(0))).toBe(1);
+    expect(missionInHand({ ...home(0), pokedexOwned: [16] })).toBe(2);
+    expect(EVERY_COUNT.slice(1, -1).map((lifted) => missionInHand(home(lifted)))).toEqual(EVERY_COUNT.slice(1, -1).map((lifted) => lifted + 2));
+    expect(missionInHand(home(CLOUD_BANK_COUNT))).toBeNull();
   });
 
   // An old save, or one in the middle of any of this, must never be stuck.

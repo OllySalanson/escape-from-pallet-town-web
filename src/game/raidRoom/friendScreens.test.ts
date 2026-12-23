@@ -122,6 +122,25 @@ describe('the lab’s raid-with-a-friend screen', () => {
     expect(html).toContain('data-room-leave');
   });
 
+  it('has a link to send only where there are links, and shows the friend who opened it on their way', () => {
+    const room = { code: 'BHRK', mapName: 'Route 1', hostName: null };
+    expect(friendRoomView({ ...base, room })).not.toContain('data-room-link');
+    const sent = friendRoomView({ ...base, room, link: { sent: true, mission: null } });
+    expect(sent).toContain('data-room-link');
+    expect(sent).not.toContain('YOUR FRIEND');
+    const coming = friendRoomView({ ...base, room, link: { sent: true, mission: { number: 2, title: "JOY'S MEDICINE BAG" } } });
+    expect(coming).toContain('YOUR FRIEND');
+    expect(coming).toContain('MISSION 2');
+    // Whoever walked into somebody else's room has none to send.
+    expect(friendRoomView({ ...base, room: { ...room, hostName: 'ASH' }, link: { sent: false, mission: null } })).not.toContain('data-room-link');
+  });
+
+  it('never says nobody is there of a friend who is coming', () => {
+    expect(friendStatusLine([], 'Route 1', { sent: true, mission: null })).toBe('Waiting for your friend.');
+    expect(friendStatusLine([], 'Route 1', { sent: true, mission: { number: 1, title: 'A PIDGEY' } })).toBe('');
+    expect(friendStatusLine([], 'Route 1', { sent: false, mission: null })).toBe('Nobody else is in yet.');
+  });
+
   it('says who else is in the room held', () => {
     expect(friendStatusLine([], 'Route 1')).toBe('Nobody else is in yet.');
     expect(friendStatusLine([{ name: 'ASH', place: 'map:route-1' }], 'Route 1')).toBe('ASH is already on Route 1.');

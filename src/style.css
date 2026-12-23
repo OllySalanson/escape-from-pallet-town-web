@@ -3958,6 +3958,19 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   margin: calc(var(--u) * 2) 0;
 }
 
+/* Whoever was sent the link, on their way: the mission they are on. */
+:where(.pixel-ui) .friend-way {
+  display: grid;
+  justify-items: center;
+  gap: calc(var(--u) * 3);
+}
+.pixel-ui .friend-way .mission-ribbon {
+  justify-self: center;
+}
+:where(.pixel-ui) .friend-way:empty {
+  display: none;
+}
+
 /* --- A deal asked again before it is struck ----------------------------- */
 /* The row becomes the question and two buttons, with the cursor on the one
    that changes nothing. It is not a screen of its own, because a modal over a

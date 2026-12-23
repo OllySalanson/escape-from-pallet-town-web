@@ -167,8 +167,9 @@ export const oakSays = (line: string): string => `OAK: "${line}"`;
  * ten fresh players in two tests jump with no idea who the baddies were or what
  * had been lost (the captain, 22 Dec 2026: the story first).
  */
-export function oakOpeningLines(): readonly string[] {
-  return [oakSays('TEAM PLANET robbed us! Pick a partner!')];
+export function oakOpeningLines(waiting: string | null = null): readonly string[] {
+  // Come from a friend's link, the first thing anybody says is who is waiting (`raidRoom/friendLink.ts`).
+  return [...(waiting === null ? [] : [oakSays(`${waiting}'s waiting for you!`)]), oakSays('TEAM PLANET robbed us! Pick a partner!')];
 }
 
 /**
@@ -185,7 +186,8 @@ export const OAK_DONT_GO = oakSays("Hey! Don't go away yet! Your partner is on t
  * for ever. With nothing asked for yet it is only which way: "the gate" is the shut
  * door they are standing at, and nobody has said the vale (a tester, 22 Dec 2026).
  */
-export const oakNotYet = (first: string | null): string => oakSays(first === null ? "Not that way! The pit's over here!" : `Not yet! ${first} first!`);
+export const oakNotYet = (first: string | null, waiting: string | null = null): string =>
+  oakSays(first === null ? "Not that way! The pit's over here!" : `${waiting === null ? 'Not yet' : `${waiting} can wait`}! ${first} first!`);
 /** Oak at the rail once the partner is handed over, spoken to again. */
 export const OAK_OVER_YOU_GO = oakSays("Go on, through the gate! The vale won't wait for you.");
 /**

@@ -1,6 +1,8 @@
 import { COLUMN_MEASURES, escapeAttribute, pixelColumns, pixelCommitBar, pixelWindow } from '../ui/pixelUi';
 import { ROOM_SIZE } from '../raidRoom/roomCode';
 import type { RaidPlace } from '../raidRoom/raidProtocol';
+import type { MissionTitle } from '../base/bankMissions';
+import { missionRibbonMarkup } from '../ui/missionRibbon';
 
 /**
  * RAID WITH A FRIEND, in Oak's Lab: what the screen says, Phaser-free.
@@ -16,6 +18,13 @@ import type { RaidPlace } from '../raidRoom/raidProtocol';
 export interface RoomMapChoice {
   readonly mapId: string;
   readonly name: string;
+}
+
+/** A link to this room, where links are to be had at all (`raidRoom/friendLink.ts`). */
+export interface LinkShown {
+  readonly sent: boolean;
+  /** The mission whoever opened it is on, or null while nobody has. */
+  readonly mission: MissionTitle | null;
 }
 
 export interface FriendRoomScreen {
@@ -35,15 +44,24 @@ export interface FriendRoomScreen {
   readonly busy: boolean;
   /** What is typed in the code field. */
   readonly typed: string;
+  /** The link, or null or left out where there is no such thing: no button and no gap. */
+  readonly link?: LinkShown | null;
+}
+
+/** Whoever opened the link, on their way: the mission they are on, on its own ribbon. */
+export function friendOnTheirWay(link: LinkShown | null | undefined): string {
+  return link?.mission ? `<p class="friend-way-who">YOUR FRIEND</p>${missionRibbonMarkup(link.mission, 'full')}` : '';
 }
 
 /** What the screen says about everybody else in the room, as the room's channel has them. */
 export function friendStatusLine(
   friends: readonly { readonly name: string; readonly place: RaidPlace }[],
   mapName: string,
+  link: LinkShown | null = null,
 ): string {
   if (friends.length === 0) {
-    return 'Nobody else is in yet.';
+    // Told nobody was there while a friend played two missions to get to them (23 Dec 2026).
+    return link?.mission ? '' : link?.sent ? 'Waiting for your friend.' : 'Nobody else is in yet.';
   }
   const each = friends
     .map((friend) => (friend.place === 'lab' ? `${friend.name} is getting ready.` : `${friend.name} is already on ${mapName}.`))
@@ -84,10 +102,10 @@ function choosingView(screen: FriendRoomScreen): string {
 function heldView(screen: FriendRoomScreen, room: NonNullable<FriendRoomScreen['room']>): string {
   const whose = room.hostName ? `${room.hostName}’s room` : 'Your room';
   return `<main class="px-body friend-layout is-held">${pixelWindow(
-    `<p class="friend-code" data-room-code>${room.code}</p>${room.hostName ? `<p class="px-wrap">You are in ${room.hostName}’s room.</p>` : ''}<p class="px-wrap" data-room-friend aria-live="polite">${screen.friendLine}</p>`,
+    `<p class="friend-code" data-room-code>${room.code}</p>${room.hostName ? `<p class="px-wrap">You are in ${room.hostName}’s room.</p>` : ''}<p class="px-wrap" data-room-friend aria-live="polite">${screen.friendLine}</p><div class="friend-way" data-room-way aria-live="polite">${friendOnTheirWay(screen.link)}</div>`,
     { className: 'friend-room', heading: whose, note: room.mapName },
   )}${pixelCommitBar({
     title: `Raid ${room.mapName} together`,
-    actions: `<button class="px-window px-button" data-room-leave data-cursor-start data-help="Leave the room. Anybody else in it raids on without you.">Leave the room</button>`,
+    actions: `${screen.link && !room.hostName ? '<button class="px-window px-button is-primary" data-room-link data-cursor-start data-help="Your friend opens it, and walks in to you.">Send a link</button>' : ''}<button class="px-window px-button" data-room-leave${screen.link && !room.hostName ? '' : ' data-cursor-start'} data-help="Leave the room. Anybody else in it raids on without you.">Leave the room</button>`,
   })}</main>`;
 }

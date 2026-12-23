@@ -108,9 +108,11 @@ import { tradeDealFor, tradeHelp, tradeQuestion, tradeRefusal } from '../hub/tra
 import { TRADER_POSITION } from '../base/harbourLife';
 import { TRADED_ACROSS } from '../feel/tradedAcross';
 import { isDawn } from '../base/homeClock';
+import { friendLink, linkAddress, shareLink } from '../raidRoom/friendLinkPage';
 import { friendRoom, friendRoomsOffered, raidName } from '../raidRoom/friendRoom';
 import { typedRoomCode } from '../raidRoom/roomCode';
-import { friendRoomView, friendStatusLine, type RoomMapChoice } from '../hub/friendRoomView';
+import { missionNumbered } from '../base/bankMissions';
+import { friendOnTheirWay, friendRoomView, friendStatusLine, type LinkShown, type RoomMapChoice } from '../hub/friendRoomView';
 
 
 export interface HubSceneData {
@@ -129,6 +131,8 @@ export interface HubSceneData {
    * player back there.
    */
   readonly at?: GridPosition;
+  /** The room of the friend whose link this player came from: walked straight into (`raidRoom/friendLink.ts`). */
+  readonly joining?: string;
   /**
    * What the player is getting ready with, when this is a panel over THE RAID
    * ARENA's hall rather than a screen of its own: the hall owns it, stays on
@@ -228,6 +232,8 @@ export class HubScene extends Phaser.Scene {
   private enteredFrom: string | undefined;
   /** Where in that room the player stood to open it, when it was not the mat. */
   private enteredAt: GridPosition | undefined;
+  /** The friend's room this screen was opened to walk into (`HubSceneData.joining`). */
+  private joining: string | undefined;
   /** The map on Oak's wall being read close up, or undefined while all four are. */
   private wallMapInspect: WorldMapId | undefined;
   /** What an item does, after the pointer or the cursor rests on it (`ui/itemHoverHelp.ts`). */
@@ -261,6 +267,8 @@ export class HubScene extends Phaser.Scene {
   private roomBusy = false;
   /** What is typed in the room code field. */
   private roomTyped = '';
+  /** How far the friend sent a link had got when it was last drawn. */
+  private friendSeenOn: number | null = null;
   /**
    * How the player is looking at their Pokemon: in what order, and for whom.
    * It is not saved - it is where the cursor is, not what is owned.
@@ -306,6 +314,7 @@ export class HubScene extends Phaser.Scene {
     this.view = data.view ?? 'wallmap';
     this.enteredFrom = data.from;
     this.enteredAt = data.at;
+    this.joining = data.joining;
     this.straightOver = data.straightOver === true;
     this.movesOnly = data.movesOnly === true;
     this.ownPicks = {};
@@ -416,6 +425,9 @@ export class HubScene extends Phaser.Scene {
           last = now;
         },
       });
+    }
+    if (this.joining !== undefined) {
+      this.joinRoom(this.joining);
     }
   }
 
@@ -1199,6 +1211,7 @@ export class HubScene extends Phaser.Scene {
     );
     on('[data-room-map]', (button) => this.makeRoom(button.dataset.roomMap!));
     on('[data-room-leave]', () => this.leaveRoom());
+    on('[data-room-link]', () => this.sendLink());
     this.wireRoomForm(root);
     // To a mouse a Pokémon is left by dragging it into the pen: its tile is a
     // drag source, so a click on it never gets here, and the card's ENTER key
@@ -1285,11 +1298,45 @@ export class HubScene extends Phaser.Scene {
     const mapName = room ? worldMapName(room.mapId) : '';
     return friendRoomView({
       room: room ? { code: room.code, mapName, hostName: room.hostName } : null,
-      friendLine: room ? friendStatusLine(friendRoom()?.friends() ?? [], mapName) : '',
+      friendLine: room ? friendStatusLine(friendRoom()?.friends() ?? [], mapName, this.linkShown()) : '',
       maps: this.roomMaps,
       name: raidName(),
       busy: this.roomBusy,
       typed: this.roomTyped,
+      link: this.linkShown(),
+    });
+  }
+
+  /** SEND A LINK, and who is on their way with it, for whoever made the room. */
+  private linkShown(): LinkShown | null {
+    const link = friendLink();
+    const mission = this.friendOnTheWay();
+    return link ? { sent: link.sent, mission: mission === null ? null : (missionNumbered(mission) ?? null) } : null;
+  }
+
+  /** The mission the friend with the link is on, while nobody is in the room yet. */
+  private friendOnTheWay(): number | null {
+    return friendRoom()?.friends().length ? null : (friendLink()?.friendsMission ?? null);
+  }
+
+  /** Hands the friend's link to the phone's own share sheet, or the clipboard. */
+  private sendLink(): void {
+    const name = raidName();
+    const link = friendLink();
+    if (!link || !name) {
+      return;
+    }
+    void shareLink(linkAddress(link.send(name))).then((went) => {
+      if (!this.sys.isActive() || this.view !== 'friend') {
+        return;
+      }
+      if (!went) {
+        this.refuse('That did not work. Try again.');
+        return;
+      }
+      audioManager.play('confirm');
+      this.render();
+      this.setStatus(went === 'copied' ? 'Copied! Paste it to your friend.' : 'Sent!');
     });
   }
 
@@ -1334,6 +1381,7 @@ export class HubScene extends Phaser.Scene {
             : 'That room is on a map this game does not have.',
         } as const;
       }
+      friendLink()?.done();
       return answer;
     }, 'You are in the room.');
   }
@@ -1360,6 +1408,7 @@ export class HubScene extends Phaser.Scene {
 
   private leaveRoom(): void {
     friendRoom()?.leave();
+    friendLink()?.done();
     this.render();
     this.setStatus('You left the room.');
   }
@@ -1406,9 +1455,21 @@ export class HubScene extends Phaser.Scene {
     const room = this.heldRoom;
     const line = this.overlay?.root.querySelector<HTMLElement>('[data-room-friend]');
     if (room && line) {
-      const said = friendStatusLine(rooms.friends(), worldMapName(room.mapId));
+      const said = friendStatusLine(rooms.friends(), worldMapName(room.mapId), this.linkShown());
       if (line.textContent !== said) {
         line.textContent = said;
+      }
+    }
+    // The friend with the link a mission nearer: heard, and drawn afresh.
+    const seenOn = this.friendOnTheWay();
+    if (room && this.view === 'friend' && seenOn !== this.friendSeenOn) {
+      this.friendSeenOn = seenOn;
+      const way = this.overlay?.root.querySelector<HTMLElement>('[data-room-way]');
+      if (way) {
+        way.innerHTML = friendOnTheirWay(this.linkShown());
+        if (seenOn !== null) {
+          audioManager.play('confirm');
+        }
       }
     }
   }

@@ -1417,6 +1417,12 @@ the browser for ten, so a friend can blink out between a read and a picture:
 give the drivers `EPTW_WAIT_MS=60000`, which `friendTabs.mjs`'s own waits now
 honour too.
 
+`friendLink.mjs <pixels test-mode build url> <out dir> [--jo=portrait|small] [--film]`
+plays SEND A LINK at both ends (a draft, switched off: `docs/agents/multiplayer.md`):
+SAM on a laptop sends it, JO on a phone opens it and plays the missions, and SAM's
+screen says which one. `--film` keeps every frame of both and `cuts.json`, the frame
+each scene starts at.
+
 `firstHour.mjs <url> [out dir]` prints the first lines a new player meets: where
 the starter screen's cursor starts (a card, never CONFIRM), and two trainer
 fights in the rain against a Splashing Swift Swim Magikarp - each weather
