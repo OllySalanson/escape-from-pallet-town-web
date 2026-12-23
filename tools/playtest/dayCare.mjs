@@ -99,8 +99,8 @@ try {
   };
   /** Up the lawn to the man, facing him, and the interact key: his words, in the yard. */
   const speakToHim = async () => {
-    const man = await page.evaluate(`${BASE}.figures.has('day-care-man')`);
-    if (!man) throw new Error('nobody is standing at the Day-Care');
+    const [man, cloud] = await page.evaluate(`[${BASE}.figures.has('day-care-man'), ${BASE}.cloudOpen]`);
+    if (!man) throw new Error(`nobody is standing at the Day-Care, with ${cloud} banks of the cloud gone`);
     await walkTo([{ x: DAY_CARE_KEEPER_X - 1, y: DAY_CARE_KEEPER.y }]);
     await press('ArrowRight');
     const facing = await page.evaluate(state());
@@ -122,6 +122,8 @@ try {
   );
   await page.waitFor(sceneIs('base'));
   await page.waitFor(`localStorage.getItem('${SAVE_KEY}') !== null`);
+  // The yard writes the save as it comes up with them in it, and over one put there any sooner.
+  await sleep(1500);
   // With only the starter, he says in the yard that he cannot take it, and no
   // list opens with nothing on it to choose.
   await editSave(`(save) => { save.raidProgress.keysLearned = ['walk', 'look']; }`);
