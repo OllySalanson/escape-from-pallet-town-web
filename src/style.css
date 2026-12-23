@@ -656,6 +656,14 @@ body {
   pointer-events: none;
 }
 
+/* Upright, a phone's game has PAUSE and BACK at the top of its own screen. */
+@media (orientation: portrait) {
+  .console-note {
+    top: auto;
+    bottom: calc(16px + env(safe-area-inset-bottom));
+  }
+}
+
 /* A house console game (`scenes/ConsoleScene.ts`), full-window over the whole page - the canvas, every menu and
    the FEEDBACK tab. The game fills it and centres its own screen in it. */
 .console-game {

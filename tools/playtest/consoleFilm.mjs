@@ -52,8 +52,8 @@ if (!device) throw new Error(`no such phone: ${named}`);
  * so its own places.
  */
 const SPOTS = {
-  small: { wide: 150, title: 86, paused: 140, back: [131, 8], menu: [119, 204], 'A-TYPE': [[29, 96]], 'B-TYPE': [[21, 96], [102, 96]], '2 PLAYER': [[20, 94], [87, 94], [73, 163]] },
-  tall: { wide: 135, title: 100, paused: 157, back: [116, 8], menu: [104, 221], 'A-TYPE': [[21, 96]], 'B-TYPE': [[13, 96], [94, 96]], '2 PLAYER': [[13, 94], [80, 94], [66, 163]] },
+  small: { wide: 150, title: 86, paused: 140, back: [131, 8], menu: [119, 204], 'A-TYPE': [[29, 96]], 'B-TYPE': [[21, 96], [102, 96]], '2 PLAYER': [[20, 94], [87, 94], [32, 163]] },
+  tall: { wide: 135, title: 100, paused: 157, back: [116, 8], menu: [104, 221], 'A-TYPE': [[21, 96]], 'B-TYPE': [[13, 96], [94, 96]], '2 PLAYER': [[13, 94], [80, 94], [25, 163]] },
 };
 const spots = SPOTS[named?.split('=')[1] ?? 'small'];
 const sharp = phone ? device.deviceScaleFactor : 1;
@@ -141,7 +141,9 @@ try {
   const listen = async (what, want, { forMs = 1200, afterMs = 900 } = {}) => {
     await sleep(afterMs);
     const most = { house: 0, game: 0 };
-    for (const until = Date.now() + forMs; Date.now() < until; ) {
+    // The house's tune has quiet moments longer than that, so it is waited for.
+    const patience = Date.now() + 6000;
+    for (const until = Date.now() + forMs; Date.now() < until || (want === 'house' && most.house <= HEARD && Date.now() < patience); ) {
       const now = await levels();
       for (const who of ['house', 'game']) most[who] = Math.max(most[who], now[who]);
       await sleep(120);
@@ -207,17 +209,19 @@ try {
     async tap([x, y]) {
       await touchTap(page, ...(await finger.at(x, y)), 45);
     },
+    /** From one place to another, in `ms` by its own account, however slow the browser is to take it: a flick is a quick one. */
     async drag(dx, dy, ms) {
       const [middleX, middleY] = await finger.at(spots.wide / 2, spots.paused);
       const [x, y] = [middleX - dx / 2, middleY - dy / 2];
       const steps = Math.max(2, Math.round(ms / 16));
-      const touch = (type, share) => page.send('Input.dispatchTouchEvent', { type, touchPoints: share === null ? [] : [{ x: x + dx * share, y: y + dy * share }] });
+      const began = Date.now();
+      const touch = (type, share) => page.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: x + dx * share, y: y + dy * share }], timestamp: (began + ms * share) / 1000 });
       await touch('touchStart', 0);
       for (let i = 1; i <= steps; i += 1) {
         await sleep(ms / steps);
         await touch('touchMove', i / steps);
       }
-      await touch('touchEnd', null);
+      await touch('touchEnd', 1);
     },
     /** So many squares across: a finger goes a square's own width for each, or 22 where that is less. */
     async slide(squares) {
