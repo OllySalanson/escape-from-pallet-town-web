@@ -211,7 +211,7 @@ export const SOUND_EFFECTS = {
     channel: 'ui',
     moment: 'A key as big as a floorboard is jumped on in HELP: each has a note of its own (`noteOf`)',
     // The lowest of them; the highest is ten times it, and still under the ceiling.
-    tones: [tri(131, 0.34, 0.09), sq(262, 0.12, 0.02)],
+    tones: [tri(131, 0.25, 0.09), sq(262, 0.12, 0.02)],
   },
   pageTurn: {
     channel: 'ui',
