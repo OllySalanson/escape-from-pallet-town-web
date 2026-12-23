@@ -334,7 +334,7 @@ export const HUNTER_RIVALS: readonly OrdinaryHunterRival[] = [
     // every one, in 3.7, 2.3 and 3.7 turns for BULBASAUR, CHARMANDER and
     // SQUIRTLE, from 6.8, 5.4 and 6.8, with 51, 72 and 52% of the partner's
     // health left; calling it back leaves 73, 76 and 63%, and it never faints.
-    firstMeeting: { species: 'zubat', opens: ['leech-life', 'confuse-ray'], then: ['leech-life'], most: 0.4 },
+    firstMeeting: { species: 'zubat', opens: ['leech-life', 'confuse-ray'], then: ['quick-attack'], most: 0.4 },
     caught: ['AGATHA: "Hehehe! Is that pack for me? How kind!"', 'AGATHA: "That old duff OAK sent you out here alone? Hah!"'],
     lateCaught: ['AGATHA: "Hehehe! Out of time, child. Now you meet my nasty ones."', 'AGATHA: "Should\'ve gone home when the clock said so!"'],
     caughtAgain: ['AGATHA: "There you are, child! I wasn\'t finished. Hehehe!"'],
