@@ -727,7 +727,7 @@ class FriendRoomPage {
     const many = this.host.maps.length;
     if (many > 1 && this.phase === 'choosing') {
       this.mapAt = (this.mapAt + by + many) % many;
-      audioManager.play('cursor');
+      audioManager.play('select');
       this.foot();
     }
   }
