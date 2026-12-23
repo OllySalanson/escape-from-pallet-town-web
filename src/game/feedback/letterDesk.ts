@@ -1,4 +1,3 @@
-import { menuLayer } from '../display/menuStage';
 import { publicAssetUrl } from '../publicAssetUrl';
 import { screensMove } from '../ui/menuMotion';
 import { prefersReducedMotion } from '../ui/reducedMotion';
@@ -45,13 +44,13 @@ export function flyAway(from: Element | null, unit: number): void {
   if (!from || !screensMove() || prefersReducedMotion()) {
     return;
   }
-  const layer = menuLayer();
-  const [start, stage] = [from.getBoundingClientRect(), layer.getBoundingClientRect()];
+  const start = from.getBoundingClientRect();
+  const wears = getComputedStyle(from);
   const flier = document.createElement('i');
   flier.className = 'letter-flier';
   flier.setAttribute('aria-hidden', 'true');
-  flier.style.cssText = `--u:${unit}px;--letter-pidgey:${getComputedStyle(from).getPropertyValue('--letter-pidgey')};--letter-envelope:${getComputedStyle(from).getPropertyValue('--letter-envelope')};left:${start.left - stage.left}px;top:${start.top - stage.top}px`;
-  layer.append(flier);
+  flier.style.cssText = `--u:${unit}px;--letter-pidgey:${wears.getPropertyValue('--letter-pidgey')};--letter-envelope:${wears.getPropertyValue('--letter-envelope')};left:${start.left}px;top:${start.top}px`;
+  document.body.append(flier);
   let beat = 0;
   const flying = setInterval(() => {
     beat += 1;

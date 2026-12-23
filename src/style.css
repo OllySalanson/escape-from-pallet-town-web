@@ -128,11 +128,11 @@ body {
    over every screen there is. */
 .letter-flier,
 .letter-flier::after {
-  position: absolute;
   display: block;
   image-rendering: pixelated;
 }
 .letter-flier {
+  position: fixed;
   z-index: 1000;
   width: calc(var(--u) * 32);
   height: calc(var(--u) * 32);
@@ -142,6 +142,7 @@ body {
 }
 .letter-flier::after {
   content: '';
+  position: absolute;
   left: calc(var(--u) * -9);
   top: calc(var(--u) * 14);
   width: calc(var(--u) * 24);
