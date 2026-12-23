@@ -124,23 +124,11 @@ try {
   await step(600);
   await shot('03-who-will-you-fight');
   const counter = () => page.evaluate(`${GAME}.scene.getScene('dojo-counter').counterState`);
-  // The counter opens on its three ways to fight (#477), the cursor on CLASS
-  // BOUTS: ENTER takes that, and the next ENTER the regular it lands on.
-  await press('Enter', 600);
-  expect(`ENTER at the counter takes CLASS BOUTS (${(await counter()).mode})`, (await counter()).mode === 'class');
-  await press('Enter', 600);
-  let state = await counter();
-  expect(`a regular is chosen (${state.opponent})`, Boolean(state.opponent));
-  // Fill the side to three from the boxes, top row down, as a player would.
-  for (let guard = 0; guard < 12 && (await counter()).team.length < 3; guard += 1) {
-    const next = await page.evaluate(`(() => { const row = [...document.querySelectorAll('.dojo-counter [data-member]:not(.is-selected):not([aria-disabled])')][0]; if (!row) return null; row.click(); return row.dataset.member; })()`);
-    if (!next) break;
-    await step(300);
-  }
-  state = await counter();
+  // The mat, with one of them stepped out already and the strongest three on it: ENTER is a bout.
+  const state = await counter();
+  expect(`somebody has stepped out to face you (${state.opponent})`, state.mode === 'class' && Boolean(state.opponent));
   expect(`three on the side (${state.team.join(', ')})`, state.team.length === 3);
-  await shot('04-your-three');
-  await page.evaluate(`document.querySelector('.dojo-counter [data-fight]').click()`);
+  await press('Enter', 0);
   await until(sceneIs('battle'), 'the bout');
   await step(1500);
 

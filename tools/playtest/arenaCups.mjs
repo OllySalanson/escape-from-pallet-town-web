@@ -13,6 +13,7 @@
 //
 // Exit code 1 is anything not where it should be.
 import { mkdirSync } from 'node:fs';
+import { chooseSide } from './arenaSide.mjs';
 import { PIXEL_WINDOW, attachBrowser, launchBrowser } from './browser.mjs';
 import { GAME, sceneIs } from './deploy.mjs';
 
@@ -114,7 +115,7 @@ try {
     return ok;
   };
   const fightAndCome = async () => {
-    await click('.dojo-counter [data-fight]', 200);
+    if (!(await click('.dojo-counter [data-fight]', 200))) await click('.dojo-counter [data-hand="fight"]', 200);
     await until(sceneIs('battle'), 'the bout');
     await step(1200);
     const bout = await page.evaluate(`(() => { const s = ${GAME}.scene.getScene('battle'); return { run: s.exhibition?.run, weather: s.state?.weather?.id ?? null, ours: s.state ? [s.state.player.pokemon.base.id, s.state.player.pokemon.level] : null, theirs: s.trainer.party.map((p) => p.base.id), trainer: s.trainer.name }; })()`);
@@ -161,25 +162,22 @@ try {
   // The counter: three ways to fight.
   await talkAtCounter();
   const modes = await page.evaluate(`[...document.querySelectorAll('.dojo-counter [data-mode]')].map((r) => r.dataset.mode)`);
-  expect(`the counter offers class, cup and rentals (${modes})`, JSON.stringify(modes) === '["class","cup","rental"]');
+  expect(`the cup and the balls on loan hang on the wall over the mat (${modes})`, JSON.stringify([...modes].sort()) === '["cup","rental"]');
   await shot('01-three-ways-to-fight');
 
   // A cup bout, with a side that keeps the rule.
   await click('.dojo-counter [data-mode="cup"]');
   await shot('02-the-cup-page');
-  // The cup's page is Champion Red; YOUR THREE opens the list of who goes.
-  await click('.dojo-counter [data-pick-team]');
-  await page.evaluate(`(() => { for (const row of document.querySelectorAll('.dojo-counter [data-member].is-selected')) row.click(); })()`);
-  await step(300);
-  await click('.dojo-counter [data-member="dugtrio-cup"]:not([aria-disabled])', 300);
-  for (let guard = 0; guard < 12 && (await counter()).team.length < 3; guard += 1) {
-    if (!(await click('.dojo-counter [data-member]:not(.is-selected):not([aria-disabled])', 300))) break;
-  }
-  const refused = await page.evaluate(`document.querySelectorAll('.dojo-counter [data-member][aria-disabled]').length`);
-  console.log(`     ${(await counter()).team.length} on the side; ${refused} rows refused by the rule or the clauses`);
-  await shot('02-the-cup-team');
-  // Back to the cup's page, which FIGHT and the tabs are on.
-  await press('Escape', 300);
+  // The cup's page is Champion Red; YOUR THREE opens the room where who goes is chosen.
+  let refused = 0;
+  const going = await chooseSide(page, step, {
+    first: ['dugtrio-cup'],
+    shown: async () => {
+      refused = await page.evaluate(`document.querySelectorAll('.dojo-counter [data-mon].is-no').length`);
+      await shot('02-the-cup-team');
+    },
+  });
+  console.log(`     ${going.length} on the side; ${refused} in the shade by the rule or the clauses`);
   await shot('02-the-cup-side-chosen');
   const ready = await page.evaluate(`!document.querySelector('.dojo-counter [data-fight]')?.hasAttribute('aria-disabled')`);
   if (ready) {
