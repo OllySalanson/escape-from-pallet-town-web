@@ -413,6 +413,7 @@ import {
   dayCareTurnedAway,
   dayCareReport,
   dayCareStatusLine,
+  leftLines,
   NOT_TAKEN_BACK_LINE,
   raidsCompleted,
   takeBackQuestion,
@@ -594,6 +595,7 @@ import { drawKitPlates } from '../ui/kitPlates';
 import { openChestMoment } from '../ui/ChestMoment';
 import { CameBack } from '../ui/CameBack';
 import { openFossilMoment } from '../ui/FossilMoment';
+import { openDayCare } from '../ui/DayCarePage';
 import { openFavourRoom } from '../ui/FavourRoomOverlay';
 import { openFriendRoom } from '../ui/FriendRoomPage';
 import { heelTexture } from '../base/heelTexture';
@@ -15987,8 +15989,8 @@ export class BaseScene extends Phaser.Scene {
 
   /**
    * The Day-Care Man at his fence (`hub/dayCare.ts`): somebody with nobody in
-   * his care is asked in his own words and then chooses who from a short list,
-   * unless there is only one Pokémon at base, when he says so in the yard
+   * his care is asked in his own words and then sends somebody over his fence
+   * (`openDayCare`), unless there is only one Pokémon at base, when he says so in the yard
    * (`dayCareTurnedAway`); somebody he is raising a Pokémon for is told how it
    * has grown, and asked.
    */
@@ -16009,9 +16011,7 @@ export class BaseScene extends Phaser.Scene {
       return;
     }
     if (!stay) {
-      this.say(DAY_CARE_OFFER_LINES, [at], () =>
-        this.openHub({ savedGame: this.savedGame, view: 'daycare', at: { ...this.currentTile } }),
-      );
+      this.say(DAY_CARE_OFFER_LINES, [at], () => this.openDayCare());
       return;
     }
     const report = dayCareReport(stay, raidsCompleted(game.raidProgress, game.raidInFlight));
@@ -16048,6 +16048,32 @@ export class BaseScene extends Phaser.Scene {
         );
       }),
     );
+  }
+
+  /**
+   * His yard, from in front of the fence (`ui/DayCarePage.ts`). He says he will
+   * look after whoever went over it out here, where they are walking about in
+   * the pen behind him by then.
+   */
+  private openDayCare(): void {
+    if (this.leaving || this.favoursScreen || this.choosing) {
+      return;
+    }
+    this.standStill();
+    this.placeSign?.takeDown();
+    audioManager.play('menuOpen');
+    this.favoursScreen = openDayCare(this, { saves: this.saveManager }, (left) => {
+      this.favoursScreen = null;
+      // As FAVOURS does: a key held as it opened never came back up here.
+      this.input.keyboard?.resetKeys();
+      this.spentPresses.spendHeld(this.directionKeys());
+      const now = this.saveManager.load();
+      if (left !== undefined && now) {
+        this.goTo({ savedGame: now, at: { ...this.currentTile }, said: leftLines(left) }, 'interiorLeave');
+        return;
+      }
+      this.showMoment();
+    });
   }
 
   /**

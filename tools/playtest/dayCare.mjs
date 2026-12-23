@@ -12,9 +12,9 @@
 // already running on that CDP port. Photographs the man's screen both ways,
 // the pen with the Pidgey in it, and what he says; fails loudly when a promise
 // is broken.
-import { mkdirSync, readFileSync } from 'node:fs';
+import { mkdirSync } from 'node:fs';
 import { attachBrowser, launchBrowser, sleep } from './browser.mjs';
-import { GAME, SAVE_KEY, sceneIs } from './deploy.mjs';
+import { AFTERNOON, DAY_CARE_KEEPER, GAME, SAVE_KEY, WHOLE_HARBOUR, sceneIs } from './deploy.mjs';
 
 const args = process.argv.slice(2);
 const [url = 'http://localhost:5173/', out = 'shots'] = args.filter((arg) => !arg.startsWith('--'));
@@ -25,6 +25,8 @@ const [width, height] = (option('window') ?? '1200x768').split('x').map(Number);
 mkdirSync(out, { recursive: true });
 
 const BASE = `${GAME}.scene.getScene('base')`;
+/** Everybody up to his fence (`ui/DayCarePage.ts`). */
+const YARD_UP = `document.querySelector('.day-care [data-mon]') !== null`;
 const state = () =>
   `(() => { const b = ${BASE}; const live = b && b.sys.isActive() && b.ready && !b.leaving;
     return { live: !!live, room: live && b.room ? b.room.id : null, tile: live ? b.currentTile : null,
@@ -45,18 +47,9 @@ const firstStep = (goals) => `(() => { const b = ${BASE}; if (!b.sys.isActive() 
   if (!found) return 'unreachable';
   let cur = found, key = null; for (;;) { const p = prev.get(idx(cur[0], cur[1])); if (!p) break; key = p[2]; cur = [p[0], p[1]]; } return key; })()`;
 
-// The man's own tile (`DAY_CARE_KEEPER`, `base/dayCarePen.ts`): he is faced
-// from the west. Read off the source, not typed here: the harbour moved 24 rows
-// on 30 Nov 2026 and a typed y walked to the sea wall.
-const DAY_CARE_KEEPER = (() => {
-  const source = readFileSync(new URL('../../src/game/base/dayCarePen.ts', import.meta.url), 'utf8');
-  const found = /export const DAY_CARE_KEEPER: DayCareKeeper = \{[^]*?position: \{ x: (\d+), y: (\d+) \}/.exec(source);
-  if (!found) throw new Error("DAY_CARE_KEEPER's position is not where dayCare.mjs reads it, in src/game/base/dayCarePen.ts");
-  return { x: Number(found[1]), y: Number(found[2]) };
-})();
 const DAY_CARE_KEEPER_X = DAY_CARE_KEEPER.x;
 const browser = port ? attachBrowser(Number(port), { window: { width, height } }) : await launchBrowser({ window: { width, height } });
-const page = await browser.openPage(`${url}?testmode=pixels`);
+const page = await browser.openPage(`${url}?testmode=pixels`, { init: AFTERNOON });
 try {
   const press = async (code) => {
     await page.tap(code);
@@ -91,13 +84,18 @@ try {
   const text = (selector) =>
     page.evaluate(`[...document.querySelectorAll(${JSON.stringify(selector)})].map((e) => e.textContent.replace(/\\s+/g, ' ').trim())`);
   const editSave = async (edit) => {
-    await page.evaluate(`(() => { const save = JSON.parse(localStorage.getItem('${SAVE_KEY}')); (${edit})(save);
+    await page.evaluate(`(() => { const save = JSON.parse(localStorage.getItem('${SAVE_KEY}')); save.raidProgress = ${WHOLE_HARBOUR}(save.raidProgress); (${edit})(save);
       localStorage.setItem('${SAVE_KEY}', JSON.stringify(save)); })()`);
     await page.send('Page.navigate', { url: `${url}?testmode=pixels` });
     await page.waitFor(sceneIs('title'));
     await press('Space');
     await page.waitFor(sceneIs('base'));
-    await page.waitFor(`${state()}.live`, { what: 'the yard' });
+    await page.waitFor(`${state()}.live`, { what: 'the base' });
+    // With the whole harbour awake a game carried on with starts in a room: out on to the lawn.
+    if (await page.evaluate(`${state()}.room`)) {
+      await page.evaluate(`(${BASE}.scene.start('base', { savedGame: ${BASE}.savedGame }), true)`);
+      await page.waitFor(`${state()}.live && !${state()}.room`, { what: 'the yard' });
+    }
     await sleep(400);
   };
   const boxText = async () => {
@@ -106,8 +104,8 @@ try {
   };
   /** Up the lawn to the man, facing him, and the interact key: his words, in the yard. */
   const speakToHim = async () => {
-    const man = await page.evaluate(`${BASE}.figures.has('day-care-man')`);
-    if (!man) throw new Error('nobody is standing at the Day-Care');
+    const [man, room] = await page.evaluate(`[${BASE}.figures.has('day-care-man'), ${state()}.room]`);
+    if (!man) throw new Error(`nobody is standing at the Day-Care${room ? `, seen from ${room}` : ''}`);
     await walkTo([{ x: DAY_CARE_KEEPER_X - 1, y: DAY_CARE_KEEPER.y }]);
     await press('ArrowRight');
     const facing = await page.evaluate(state());
@@ -129,6 +127,8 @@ try {
   );
   await page.waitFor(sceneIs('base'));
   await page.waitFor(`localStorage.getItem('${SAVE_KEY}') !== null`);
+  // The yard writes the save as it comes up with them in it, and over one put there any sooner.
+  await sleep(1500);
   // With only the starter, he says in the yard that he cannot take it, and no
   // list opens with nothing on it to choose.
   await editSave(`(save) => { save.raidProgress.keysLearned = ['walk', 'look']; }`);
@@ -152,7 +152,7 @@ try {
     await sleep(300);
   }
   await sleep(1500);
-  if (await page.evaluate(sceneIs('hub'))) throw new Error('alone, his list opened anyway');
+  if (await page.evaluate(YARD_UP)) throw new Error('alone, his yard opened anyway');
   if (!(await page.evaluate(`${state()}.live && !${BASE}.dialogBox.visible`))) throw new Error('alone, the yard was not handed back');
   // A level-4 Pidgey beside the starter, so there is somebody to leave.
   await editSave(`(save) => {
@@ -165,23 +165,24 @@ try {
   if (!offer.includes('I run the DAY-CARE service')) throw new Error(`he opens with ${JSON.stringify(offer)}`);
   await page.screenshot(`${out}/offer.png`);
   await press('Escape');
-  await page.waitFor(sceneIs('hub'), { what: 'his list' });
+  await page.waitFor(YARD_UP, { what: 'his yard' });
   await sleep(1500);
   await page.screenshot(`${out}/choose.png`);
-  // His screen is his paddock over a row of tiles, headed WHO STAYS? (`hub/dayCareView.ts`).
-  const heading = await text('.dc-who .px-heading span');
-  if (!heading.includes('Who stays?')) throw new Error(`his screen is headed ${JSON.stringify(heading)}`);
   // A fainted one is sent to the Pokémon Center: he heals nothing, so it would be raised fainted.
-  const fainted = await page.evaluate(
-    `(() => { const b = document.querySelector('.dc-tile[data-shows="rattata-1"]'); return b && { leave: b.hasAttribute('data-day-care-leave'), help: b.dataset.help }; })()`,
-  );
-  if (!fainted || fainted.leave || !fainted.help.includes('NURSE JOY can')) {
-    throw new Error(`the fainted Rattata's row is ${JSON.stringify(fainted)}`);
-  }
-  console.log(`fainted: ${fainted.help}`);
-  await click('.dc-tile[data-day-care-leave="pidgey-1"]', 'the Pidgey');
-  await page.waitFor(sceneIs('base'));
-  await page.waitFor(`${state()}.live && ${BASE}.dialogBox.visible`, { what: 'his answer, back in the yard' });
+  const lookAt = async (id) => {
+    await page.evaluate(`document.querySelector('.day-care [data-mon="${id}"]').focus()`);
+    await sleep(300);
+    return (await text('.day-care .kit-foot'))[0];
+  };
+  const fainted = await lookAt('rattata-1');
+  await press('Enter');
+  if (!fainted.includes('NURSE JOY can help') || !(await page.evaluate(YARD_UP))) throw new Error(`of the fainted Rattata the foot says ${JSON.stringify(fainted)}`);
+  if (await page.evaluate(`Boolean(JSON.parse(localStorage.getItem('${SAVE_KEY}')).stash.dayCare)`)) throw new Error('he took the fainted Rattata');
+  console.log(`fainted: ${fainted}`);
+  const offered = await lookAt('pidgey-1');
+  if (!offered.includes('Lv 5 after')) throw new Error(`of the Pidgey the foot says ${JSON.stringify(offered)}`);
+  await press('Enter');
+  await page.waitFor(`!${YARD_UP} && ${state()}.live && ${BASE}.dialogBox.visible`, { what: 'his answer, back in the yard' });
   const left = await boxText();
   if (!left.startsWith('Fine, I’ll look after your PIDGEY')) throw new Error(`he says ${JSON.stringify(left)}`);
   await page.screenshot(`${out}/left.png`);

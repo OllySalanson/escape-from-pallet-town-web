@@ -710,18 +710,18 @@ describe('a small window', () => {
   };
   const small = ".pixel-ui:is([data-room='tight'], [data-short])";
 
-  // The second pass, the same day: the Day-Care and the Trader.
-  it("gives the Day-Care's and the Trader's list the height it asks for, and the stage the rest", () => {
+  // The second pass, the same day: the Trader, and the Day-Care until it was his yard (23 Dec 2026).
+  it("gives the Trader's list the height it asks for, and the stage the rest", () => {
     // A stage that kept 150 left the tiles standing out of their pane, over the help line.
-    expect(body(`${small} :is(.dc-layout, .tr-layout)`)).toContain('grid-template-rows: minmax(0, 1fr) auto;');
-    expect(body(':where(.pixel-ui) .dc-layout')).toContain('grid-template-rows: minmax(calc(var(--u) * 150), 1fr) auto;');
+    expect(body(`${small} .tr-layout`)).toContain('grid-template-rows: minmax(0, 1fr) auto;');
+    expect(body(':where(.pixel-ui) .tr-layout')).toContain('grid-template-rows: minmax(calc(var(--u) * 150), 1fr) auto;');
   });
 
   it('gives that list room for its bar and one row of tiles, in any window', () => {
     // 18 and 58: at 62 a list of one row scrolled for nothing, and the MORE strip pushed the row under the cursor out of the top.
-    for (const who of ['dc', 'tr']) expect(body(`:where(.pixel-ui) .${who}-who .px-mon-tiles`)).toContain('max-height: calc(var(--u) * 76);');
+    expect(body(':where(.pixel-ui) .tr-who .px-mon-tiles')).toContain('max-height: calc(var(--u) * 76);');
     // Tall enough for that row; wide enough for CHARMANDER, 59.7 (the veteran hunt, 2 Dec 2026).
-    expect(body('.pixel-ui .px-mon-tile:is(.dc-tile, .is-named)')).toMatch(/width: calc\(var\(--u\) \* 62\);\s*height: calc\(var\(--u\) \* 58\);/);
+    expect(body('.pixel-ui .px-mon-tile.is-named')).toMatch(/width: calc\(var\(--u\) \* 62\);\s*height: calc\(var\(--u\) \* 58\);/);
   });
 
   it("stands who the Trader shows at the art's own size, and NEW IN THE POKéDEX on top of its plate", () => {
@@ -756,10 +756,8 @@ describe('the last white screens on the wood floor', () => {
     expect(await readFile(new URL(`./game/${file}.ts`, import.meta.url), 'utf8')).toContain(`'${classes}'`);
   });
 
-  it("draws the key on a green button as white lettered in ink, at the Day-Care and the Trader", () => {
-    for (const selector of ['.pixel-ui .dc-leave .px-keycap', '.pixel-ui .tr-go .px-keycap']) {
-      expect(body(selector)).toMatch(/background: var\(--plate\);\s*color: var\(--plate-ink\);/);
-    }
+  it('draws the key on a green button as white lettered in ink, at the Trader', () => {
+    expect(body('.pixel-ui .tr-go .px-keycap')).toMatch(/background: var\(--plate\);\s*color: var\(--plate-ink\);/);
   });
 
   it('letters a lit tile, a chosen one, one in hand and a field being typed in with the ink of the plate they are', () => {
@@ -786,7 +784,7 @@ describe('the last white screens on the wood floor', () => {
     // The swap of a last Pokémon and the stats page: the hub and the stats scene have nothing under them.
     const wall = body('.pixel-ui.wood-floor .px-body:is(.starter-shell, .stats-layout, .stats-message-layout)');
     expect(wall).toContain('background: repeating-linear-gradient(180deg, var(--paper-sunk) 0 calc(var(--u) * 15), var(--line) calc(var(--u) * 15) calc(var(--u) * 16));');
-    expect(await readFile(new URL('./game/scenes/HubScene.ts', import.meta.url), 'utf8')).toContain("const WOOD_FLOOR_VIEWS: readonly HubView[] = ['daycare', 'trades', 'reselect'];");
+    expect(await readFile(new URL('./game/scenes/HubScene.ts', import.meta.url), 'utf8')).toContain("const WOOD_FLOOR_VIEWS: readonly HubView[] = ['trades', 'reselect'];");
     // And the starter under the cursor or the pointer is lit: lettered in the plate's ink.
     expect(body('.pixel-ui.wood-floor .px-body .starter-card:is(.is-selected, :hover)')).toContain('--ink: var(--raised-ink);');
   });

@@ -196,7 +196,7 @@ try {
   expect('back in front of the PC', (await base('b.currentTile.x')) === pc.x && (await base('b.currentTile.y')) === pc.y + 1);
   await outOfRoom();
 
-  // The Day-Care: his words in the yard, a short pick list, and his words again in the yard.
+  // The Day-Care: his words in the yard, everybody up to his fence, and his words again in the yard.
   await editSave((save) => {
     save.stash.pokemon.push({ id: 'pidgey-1', pokemon: { speciesId: 'pidgey', level: 4, currentHp: 17, xp: 96, moves: ['Tackle'], primaryStatus: null } });
   });
@@ -209,12 +209,14 @@ try {
   expect('he speaks in the yard', (await said()).includes('DAY-CARE service'), await said());
   await shot('20-day-care-says');
   await press('Escape', 900);
-  await until(sceneIs('hub'), 'his list');
+  const yardUp = `document.querySelector('.day-care [data-mon]') !== null`;
+  await until(yardUp, 'his yard');
   await sleep(600);
-  await shot('21-day-care-list');
-  expect('his words are not on the list', !(await page.evaluate(`document.body.innerText.includes('I run the DAY-CARE')`)));
-  await until(`(() => { const b = document.querySelector('button[data-day-care-leave="pidgey-1"].px-row'); if (!b) return false; b.click(); return true; })()`, 'the Pidgey');
-  await until(sceneIs('base'), 'the yard again');
+  await shot('21-day-care-yard');
+  expect('his words are not on it', !(await page.evaluate(`document.body.innerText.includes('I run the DAY-CARE')`)));
+  await until(`(() => { const b = document.querySelector('.day-care [data-mon="pidgey-1"]'); if (!b) return false; b.focus(); return true; })()`, 'the Pidgey');
+  await press('Enter');
+  await until(`!(${yardUp})`, 'the harbour again');
   await until(`${GAME}.scene.getScene('base').ready && ${GAME}.scene.getScene('base').dialogBox.visible`, 'his answer');
   await sleep(700);
   expect('he answers in the yard', (await said()).includes('look after your PIDGEY'), await said());
