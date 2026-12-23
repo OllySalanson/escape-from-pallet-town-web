@@ -116,7 +116,8 @@ describe('a thing somebody holds (the missions phone test, 10 Dec 2026)', () => 
       for (let fight = 0; fight < 500; fight += 1) {
         const mine = new Pokemon(getSpeciesById('bulbasaur')!, level);
         const first = mine.moves.findIndex((move) => move.base.power > 0);
-        const random = createSeededRng(0x7011 + fight * 7919).next;
+        const rng = createSeededRng(0x7011 + fight * 7919);
+        const random = (): number => rng.next();
         let state = createTrainerBattleState(mine, { id: 'held', name: 'RUFUS', party: [...party()] });
         for (let turn = 0; state.outcome === 'active' && turn < 60; turn += 1) {
           state = resolveTurn(state, first, random).state;
