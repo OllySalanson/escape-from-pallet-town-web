@@ -3,7 +3,7 @@ import type { StarterSpeciesId } from '../stash';
 import { MOVE_ART } from './moveArt';
 import { ARRIVAL_INKS, GOES_DOWN_MS, LINE_AFTER_MS, SETTLED_MS, arrivalAt, arrivalScale, stampsAt } from './partnerArrives';
 
-const THREE = Object.keys(ARRIVAL_INKS) as StarterSpeciesId[];
+const THREE = Object.keys(ARRIVAL_INKS);
 /** What it stood at on the rail, as a share of its biggest: the same on a laptop, half of it on a tall phone. */
 const STOOD = 0.5;
 

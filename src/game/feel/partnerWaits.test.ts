@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import type { StarterSpeciesId } from '../stash';
 import { MOVE_ART } from './moveArt';
 import { GOES_IN_MS, HABIT_MS, OPENS_MS, SHUT, ballLater, waitingAt, type BallOnTheRail } from './partnerWaits';
 
-const THREE = Object.keys(HABIT_MS) as StarterSpeciesId[];
+const THREE = Object.keys(HABIT_MS);
 const open = (ms: number): BallOnTheRail => ({ out: 1, ms: OPENS_MS + ms });
 
 describe('a ball on the rail', () => {

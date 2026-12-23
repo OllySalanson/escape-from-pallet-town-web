@@ -68,12 +68,13 @@ describe("the ball looked at on THE RAID ARENA's rail", () => {
 
 describe('a finger on the rail', () => {
   const pointed = (tile: { x: number; y: number }, byTouch: boolean, over: StarterSpeciesId | null = null) => {
-    const scene = Object.create(BaseScene.prototype) as Record<string, unknown>;
+    const scene = BaseScene.prototype as unknown as { ballUnder: unknown; pointAtHall(this: object, pointer: object, byTouch: boolean): void };
     const walked: { tile: unknown; asked: unknown }[] = [];
     let asked: unknown = null;
-    Object.assign(scene, {
+    const stand = {
       choosing: true,
       somebodyIsDue: false,
+      ballUnder: scene.ballUnder,
       canTakeAPointer: () => true,
       stillTappingThrough: () => false,
       tileUnder: () => tile,
@@ -84,8 +85,8 @@ describe('a finger on the rail', () => {
         then();
         walked.push({ tile: to, asked });
       },
-    });
-    (scene as unknown as { pointAtHall(pointer: object, byTouch: boolean): void }).pointAtHall({ x: 0, y: 0 }, byTouch);
+    };
+    scene.pointAtHall.call(stand, { x: 0, y: 0 }, byTouch);
     return walked;
   };
 
