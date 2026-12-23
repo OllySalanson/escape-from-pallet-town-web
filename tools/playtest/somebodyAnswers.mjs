@@ -334,10 +334,17 @@ try {
       await wait(600);
       await press(start.key);
       for (let guard = 0; guard < 40 && !/FEED SACK/.test((await box()) ?? ''); guard += 1) await wait(100);
-      await wait(1200);
-      const said = await box();
+      // Read to its end, a page at a time: a wide box gives the sack a page to itself, and what went down the next.
+      const pages = [];
+      for (let guard = 0; guard < 8 && (await box()) !== null; guard += 1) {
+        await until(`${W}.dialogBox.isCurrentMessageComplete`, 'the end of a page');
+        pages.push(await page.evaluate(`${W}.dialogBox.boxText`));
+        if (/You put down/.test(pages.at(-1))) await shot('bag-the-sack');
+        await press('Space');
+        await wait(200);
+      }
+      const said = pages.join(' ');
       console.log(`     it says: ${JSON.stringify(said)}`);
-      await shot('bag-the-sack');
       await clear();
       await press('KeyB');
       await wait(900);
@@ -345,7 +352,7 @@ try {
       const left = await held();
       const berries = (bag) => (bag['oran-berry'] ?? 0) + (bag['pecha-berry'] ?? 0);
       const kept = Object.entries(had).filter(([id]) => !id.endsWith('-berry')).every(([id, count]) => (left[id] ?? 0) === count);
-      check('it says what went down', /You put down/.test(said ?? ''), said);
+      check('it says what went down', /You put down 3 ORAN BERRIES and the PECHA BERRY/.test(said.replaceAll('\n', ' ')), said);
       check('four berries went down for the sack, and nothing else', left['feed-sack'] === 1 && berries(had) - berries(left) === 4 && kept, left);
     },
     async gym() {

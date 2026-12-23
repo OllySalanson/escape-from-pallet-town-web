@@ -115,7 +115,8 @@ describe('the job Oak has just given', () => {
     const { saves, scene, said } = inTheLab();
     scene.readTheBoard([]);
     const given = saves.load()!.raidProgress.jobGiven;
-    expect(given).toEqual({ id: expect.any(String), raids: CHAPTER_MISSIONS });
+    expect(given?.id).toMatch(/./);
+    expect(given?.raids).toBe(CHAPTER_MISSIONS);
     said.length = 0;
     scene.readTheBoard([]);
     expect(said).toEqual([]);
