@@ -341,10 +341,10 @@ function usePress(item: ItemDefinition, team: readonly Pokemon[], riding: boolea
   return team.length > 0 && team.every((pokemon) => giveRefusal(item, pokemon) !== null) ? { ...press('Not needed'), off: true } : press(item.effect.type === 'evolution-stone' ? 'Use' : 'Give');
 }
 
-/** A thing in the bag: what it is, what it is for, and the presses for it. */
+/** A thing in the bag: what it is, what it is for, and the presses for it. One `kept` for somebody has no DROP. */
 export function thingFoot(
   item: ItemDefinition,
-  { count, team, riding = false, touch, said }: PackFootOptions & { readonly count: number; readonly team: readonly Pokemon[]; readonly riding?: boolean },
+  { count, team, riding = false, kept = false, touch, said }: PackFootOptions & { readonly count: number; readonly team: readonly Pokemon[]; readonly riding?: boolean; readonly kept?: boolean },
 ): string {
   const use = usePress(item, team, riding);
   const dropped = isCurrency(item.id) ? `Drop ${itemCountTag(item.id, lastBlockOf(item.id, count))}` : 'Drop';
@@ -353,7 +353,7 @@ export function thingFoot(
     said === undefined ? escapeAttribute(carriedFor(item) ?? whatItDoes(item)) : kitSaid(said),
     [
       ...(use ? [use] : []),
-      { deed: 'drop', key: 'X', word: dropped, quiet: true },
+      ...(kept ? [] : [{ deed: 'drop', key: 'X', word: dropped, quiet: true }]),
       ...(canRotate(footprintOf(item.id)) ? [{ deed: 'turn', key: 'R', word: 'Turn', quiet: true }] : []),
     ],
     touch,

@@ -756,6 +756,10 @@ the title with a mission's thing home and not yet given back.
 walks up to a Pokemon standing in the vale and presses SPACE: it cries, and then it must fight as a wild one
 (THE WIDE WATER's FARFETCH'D by default, which only ever said its name until 22 Dec 2026).
 
+`roadsideAway.mjs <pixels test-mode build url> <out dir> [--species=psyduck] [--at=162,171] [--level=20] [--phone=portrait|small] [--before]`
+plays three raids on one save past the same Pokemon by the road, and photographs each from the same spot: beaten on
+the first, away on the second and back for the third (`src/game/world/stayingAway.ts`, `docs/screens/beaten-by-the-road/`).
+
 `shiningPatch.mjs <pixels test-mode build url> <out dir> [--mission=5] [--seed=7] [--level=12] [--window=WxH | --phone=portrait|small]` walks a mission to its thing, picks it up and walks out as the compass leads, and photographs the shimmering patch the moment it comes into view and where the way home passes nearest. It says how long the patch was in sight and exits 1 if it never was: the check for `homewardSeats` in `src/game/world/shimmer.ts`.
 
 `closeEverywhere.mjs <test-mode build url> <out dir> [--missions=1,2] [--segments=new,raid,home,away] [--lose[=fight]] [--jobs=3] [--minutes=14] [--only=<words>] [--trace] [--shots] [--keep]`
@@ -817,7 +821,7 @@ square comes out white and the partner never shines.
 walks a save with every mission done into THE RAID ARENA's hall, and Oak takes it
 to the telescope and the first gym (`base/firstGym.ts`).
 
-`oaksTour.mjs <test-mode build url> <dir> --mission=1..14 [--told=N] [--run | --reload] [--names | --name=ASH] [--live] [--port=N [--tab=ID]] [--before] [--phone=portrait|narrow|small|landscape [--dpr=1] | --window=WxH]`
+`oaksTour.mjs <test-mode build url> <dir> --mission=1..14 [--told=N] [--reload] [--names | --name=ASH] [--live] [--port=N [--tab=ID]] [--before] [--phone=portrait|narrow|small|landscape [--dpr=1] | --window=WxH]`
 plays Oak's tour after a mission from a raid's result (missions 1 to 3 and the
 last; from 4 to 13 they wait at the rail and `wayHome.mjs` plays it, so those are
 only for an older build, with `--before`), with the mission's thing
@@ -833,18 +837,15 @@ every walk (`oak-a-step-ahead` pictures it once). Oak walks them on every walk
 of his (`docs/agents/harbour.md`): the driver holds an arrow against each frame
 of it and fails a step that was not onto the trail's next tile, and prints and
 pictures each line of his tale of THE RAID ARENA as it comes up over his head
-(`oak-tells-N`), failing a line said twice, out of order, not saved, or a first
-mission whose four walks do not end on why they jump; `--told=N` seeds a save
+(`oak-tells-N`), failing a line said twice, out of order or not saved; `--told=N` seeds a save
 that has heard N lines, as the missions before this one's walks told them; mission 2 is the key handed to the POLICEMAN,
-the house waking, its door going up, in and out, Oak saying the harbour is theirs
-as the camera looks along the cloud to his lab, and walked up to at his lab's
-cloud, his parcel said and MISSION 3's ribbon stamped. From
+the house waking, its door going up, in and out, Oak saying to come and find him,
+and walked up to at his lab's cloud, his parcel said and MISSION 3's ribbon stamped. From
 mission 3 on it is his short walk ("Come on, this way!"): to the keeper, the piece
 waking, on to the next keeper with the next ribbon stamped, and Oak home to his
 lab (with `--mission=4`, Brock first leads them into his workshop, shows the parts
 of his next build hopping into its chalked bay and opens his screen on it, and the
-driver fails a tour that never went in, `docs/screens/brock-shows-his-workshop/`); `--run` presses ESC on the walk out and checks that Oak and they run it, with
-everything else as it was, and `--reload` reloads the page out in the yard
+driver fails a tour that never went in, `docs/screens/brock-shows-his-workshop/`); `--reload` reloads the page out in the yard
 with Oak and presses CONTINUE, and checks he is waiting by the keeper with the
 floor arrow on their spot and the cloud still owed
 (`docs/screens/short-walk-reload/`). Every line said is printed and pictured, eight
@@ -1047,7 +1048,7 @@ the player on the mat, or if down off the mat does not leave the room -
 `docs/screens/base-rooms/` is what it photographs.
 `roomsUpright.mjs <test-mode build url> <dir> --save=<save.json> [--device=iphone|desktop|...] [--rooms=a,b]` photographs rooms as a `phone.mjs` device sees them, by finger and with no key: on the mat, three tiles up by the pad's arrow, and with the keeper tapped and talking. It logs the camera's zoom and view, so a phone held upright shows each room drawn twice over and any other window the room as it always was (`docs/screens/rooms-upright-2x/`).
 `platesAndPhrase.mjs <test-mode build url> <out.png> --save=<save.json> [--device=iphone|small|...] [--at=x:y]` stands the player on a harbour tile with the names up and says the first quick phrase - SAY and OK on the pad by finger on a phone, T and Space at a desk - then photographs the screen and logs each name plate's place and scale, so a plate and a bubble can be held against the captions beside them at any zoom (`docs/screens/plates-own-size/`).
-`huntedMission.mjs <test-mode build url> <out.png> --save=<save.json> [--seed=N] [--device=iphone [--dpr=1]] [--on] [--nearer | --lifted]` carries a save from THE RAID ARENA's rim into the guided mission's raid, follows the compass four steps at a time and runs from every wild fight, and at the first moment a hunter leads after the player prints what the compass points at, how far the thing is and the hunter, and the nearest way out, and takes the picture; `--nearer` waits until that hunter is as near as the thing, and `--lifted` for the one who heard the thing picked up (`docs/screens/every-lift-is-heard/`); `--on` plays the raid to its end and says whether the thing came home. Stepped and dealt by `--seed` from the harbour on, so a build before a change and one after it play the same raid until the change shows (`docs/screens/hunted-mission-compass/`).
+`huntedMission.mjs <test-mode build url> <out.png> --save=<save.json> [--seed=N] [--device=iphone [--dpr=1]] [--on] [--got] [--nearer | --lifted]` carries a save from THE RAID ARENA's rim into the guided mission's raid, follows the compass four steps at a time and runs from every wild fight, and at the first moment a hunter leads after the player prints what the compass points at, how far the thing is and the hunter, and the nearest way out, and takes the picture; `--nearer` waits until that hunter is as near as the thing, and `--lifted` for the one who heard the thing picked up (`docs/screens/every-lift-is-heard/`); `--got` takes another, named `-got`, on the first step with the thing in the pack, for which way out the compass turns to (`docs/screens/pattern-book-late-ride/`); `--on` plays the raid to its end and says whether the thing came home. Stepped and dealt by `--seed` from the harbour on, so a build before a change and one after it play the same raid until the change shows (`docs/screens/hunted-mission-compass/`).
 `roomName.mjs <test-mode build url> <dir> [--window=WxH] [--port=N]` walks through each keeper's door and fails if the room does not say its name on FireRed's board on the way in (`docs/screens/room-name/`). It starts from clean storage, so it can share an attached browser.
 
 `railCamera.mjs <test-mode build url> <dir> [--window=WxH] [--clip] [--only=ring,peek] [--raided] [--port=N]` walks THE RAID ARENA's rail with the keys held - up the runner, once round the fence, on and off it, standing, peeking over it, through the crowd's look and the portal - and logs the camera on every 60fps frame, failing any walk whose view snaps, turns round or loses the player (the rules `src/game/base/railWalk.testkit.ts` holds in unit tests); `--clip` films each walk (`encodeClip.mjs` makes the clips) and `--raided` plays a save with ground walked (`docs/screens/rail-peek/`).
@@ -1487,9 +1488,10 @@ the three screens only reachable inside a raid, `--resize` drags one screen
 through every window size without reloading, and `--scrollbars` gives Chromium
 its scrollbars back so a pane's own track can be seen.
 
-`cameHome.mjs <url> <dir> [--phone=portrait|small|desktop] [--missions=1,2]` comes home with each
-mission's thing and says how much of the place won back was in the picture, and for how long
-(`docs/screens/won-back-in-view/`).
+`cameHome.mjs <url> <dir> [--phone=portrait|small|laptop] [--missions=1,2] [--reward]` comes home with each
+mission's thing and says how much of the place won back was in the picture as they got their
+feet back, and fails where the view leaves the player (`docs/screens/feet-at-once/`); `--reward` pictures
+the line that says what whoever wanted it gave, on the walk before the piece comes home (`docs/screens/paid-every-time/`).
 
 `newPhoneThree.mjs <url> <dir> [--device=portrait|small|laptop]` plays three things a new
 phone player tripped on: BROCK's screen with nothing put by, TEAM at the pit while the team is

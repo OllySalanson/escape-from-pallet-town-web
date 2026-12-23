@@ -63,6 +63,7 @@ function aMashedScene(fields: Record<string, unknown>) {
   const vector = () => ({ x: 0, y: 0, set(x: number, y: number) { this.x = x; this.y = y; } });
   Object.assign(scene as object, {
     escort: null,
+    savedGame: { raidProgress: { cloudEarned: 1, cloudLifted: 1 } },
     toJoysDoor: null,
     atJoysCounter: false,
     targetTile: null,
@@ -116,7 +117,7 @@ describe('Oak walks the player: the keys do not', () => {
       keeperGivesTheMission: there,
     });
 
-    scene.oakWalksYouOn({ short: false, mission: BANK_MISSIONS[0] }, oak);
+    scene.oakWalksYouOn({ mission: BANK_MISSIONS[0] }, oak);
     const trail = [...scene.escort!.trail!];
     expect(trail.at(-1)).toEqual(spot);
 
@@ -143,7 +144,7 @@ describe('Oak walks the player: the keys do not', () => {
     const plan = { oak: [oak.tile], player: [spot], front: spot, beside: { x: spot.x + 1, y: spot.y }, aside: { x: spot.x + 2, y: spot.y } };
     const scene = aMashedScene({ currentTile: { ...from }, shoreKeeper: { mission: policeman }, escortPlan: () => plan, keeperGivesTheMission: vi.fn() });
 
-    scene.oakWalksYouOn({ short: false, mission: BANK_MISSIONS[0] }, oak);
+    scene.oakWalksYouOn({ mission: BANK_MISSIONS[0] }, oak);
     for (let frame = 0; frame < 60; frame += 1) {
       expect(scene.advanceEscort(16)).toBe(false);
     }
@@ -158,14 +159,21 @@ describe('Oak walks the player: the keys do not', () => {
     expect(scene.currentTile).not.toEqual(from);
   });
 
-  // Olly, 22 Dec 2026, on missions 4, 5 and 6 done with nobody asking: BACK had sent Oak home.
-  it('BACK on his short walk has the two of them run, and never gets out of it', () => {
-    const walked = (short: boolean) => {
+  // Seven walks were 28 seconds of the first ten minutes with nothing to press but BACK, which
+  // had them run and which nobody pressed (the judge of the first ten minutes, 22 Dec 2026).
+  it('is a walk the first time, and a run by itself every time after: BACK neither starts it nor gets out of it', () => {
+    const walked = (cloudLifted: number) => {
       const oak = anOak({ x: spot.x + 2, y: spot.y });
       const plan = { oak: [oak.tile], player: [spot], front: spot, beside: { x: spot.x + 1, y: spot.y }, aside: oak.tile };
       const there = vi.fn();
-      const scene = aMashedScene({ currentTile: { x: spot.x, y: spot.y - 8 }, shoreKeeper: { mission: policeman }, escortPlan: () => plan, keeperGivesTheMission: there });
-      scene.oakWalksYouOn({ short, mission: BANK_MISSIONS[0] }, oak);
+      const scene = aMashedScene({
+        savedGame: { raidProgress: { cloudEarned: cloudLifted + 1, cloudLifted } },
+        currentTile: { x: spot.x, y: spot.y - 8 },
+        shoreKeeper: { mission: policeman },
+        escortPlan: () => plan,
+        keeperGivesTheMission: there,
+      });
+      scene.oakWalksYouOn({ mission: BANK_MISSIONS[0] }, oak);
       let ms = 0;
       for (; ms < 6_000 && !there.mock.calls.length; ms += 15) {
         expect(scene.advanceEscort(15)).toBe(false);
@@ -175,11 +183,13 @@ describe('Oak walks the player: the keys do not', () => {
       expect(scene.currentTile).toEqual(spot);
       return { ms, paces: oak.pace.mock.calls.map(([stepMs]) => stepMs as number) };
     };
-    const tour = walked(false);
-    const run = walked(true);
-    expect(tour.paces).toEqual([]);
-    // Off at a run on the first press and no other, and back to a walk once they are there.
-    expect(run.paces).toEqual([ESCORT_RUN_MS, ESCORT_STEP_MS]);
-    expect(run.ms).toBeLessThan(tour.ms * 0.6);
+    const first = walked(0);
+    // Oak at the pace they are taken at, and back to a walk once they are there.
+    expect(first.paces).toEqual([ESCORT_STEP_MS, ESCORT_STEP_MS]);
+    for (const cloudLifted of [1, 2, 7]) {
+      const later = walked(cloudLifted);
+      expect(later.paces).toEqual([ESCORT_RUN_MS, ESCORT_STEP_MS]);
+      expect(later.ms).toBeLessThan(first.ms * 0.6);
+    }
   });
 });

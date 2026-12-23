@@ -41,6 +41,7 @@ import { planetStandoffFor, standoffEncounter, standoffSeat, type StandoffGround
 import { tugSeat } from '../world/planetTug';
 import { hasShimmer, homewardSeats, layShimmer, rarestOf, shimmerFor, shimmerSeats, type Shimmer, type ShimmerRarity } from '../world/shimmer';
 import { nearestOpenExit } from '../world/nearestExit';
+import { withTheRideLate } from '../world/lateRides';
 import { hasOmens, layOmen, type Omen } from '../world/omens';
 import {
   createRunTrainerEncounters,
@@ -741,6 +742,8 @@ export interface RunPlan {
    * Absent, nothing sleeps.
    */
   readonly sleeping?: readonly string[];
+  /** The Pokemon beaten by the road last raid, by entity id, which are not there on this one (`world/stayingAway.ts`). */
+  readonly stayingAway?: readonly string[];
   /**
    * This raid's patch of shimmering grass (`world/shimmer.ts`): one tile of
    * tall grass, a little off the walk to the stake, holding its place's rarest
@@ -814,6 +817,8 @@ export interface RunOutfitting {
    * a team weaker than it is not shown it (`shimmerFor`).
    */
   readonly strongestLevel?: number;
+  /** The Pokemon beaten by the road last raid (`world/stayingAway.ts`). Absent is nobody. */
+  readonly stayingAway?: readonly string[];
 }
 
 export const BEACON_EXIT_LABEL = 'BEACON';
@@ -969,7 +974,11 @@ export function generateRunPlan(
   const shortfallMs =
     outfitting.raidClockMs === undefined ? 0 : clockShortfallMs(outfitting.raidClockMs);
   const extractionPoints = [
-    ...generateExtractionPoints(content.extractionPoints, rng, insertion, content.maps, isReachable, shortfallMs),
+    ...withTheRideLate(
+      generateExtractionPoints(content.extractionPoints, rng, insertion, content.maps, isReachable, shortfallMs),
+      outfitting.guidedMission?.errandId,
+      carriedContract?.requiredExitLabel,
+    ),
     ...beaconExit(insertion, content.extractionPoints, outfitting),
   ];
   const reservedTiles = new Map<WorldMapId, Set<string>>();
@@ -1227,6 +1236,7 @@ export function generateRunPlan(
     ...(secrets ? { conditions: secrets.conditions } : {}),
     secrets: open,
     ...(sleeping.length > 0 ? { sleeping } : {}),
+    ...(outfitting.stayingAway?.length ? { stayingAway: [...outfitting.stayingAway] } : {}),
     ...(shimmer ? { shimmer } : {}),
     ...(omen ? { omen } : {}),
     ...(holeAt ? { planetHole: { mapId: insertion.mapId, ...holeAt } } : {}),

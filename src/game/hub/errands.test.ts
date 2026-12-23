@@ -31,6 +31,7 @@ import {
   errandOf,
   errandOpen,
   openErrandForItem,
+  somebodysThings,
   errandKeeperSaid,
   errandPlace,
   errandQuarter,
@@ -365,9 +366,23 @@ describe('errands', () => {
       // FireRed's own line does: "You received five Poké Balls." and "an Eevee"
       // stood beside "five GREAT BALLS" and "a MOON STONE" (the AI-stank hunt,
       // 7 Dec 2026). Only the counting word stays small.
-      const thing = errand.reward.received.replace(/^You received (an? |one |two |three |four |five )?/, '').replace(/ from .*|\.$/g, '');
-      expect(thing, errand.id).toBe(fireRedCaps(thing));
+      // Two things are joined by a small "and", as the CAPTAIN's "a LINEN ROLL and a PARTS CRATE" is.
+      const things = errand.reward.received.replace(/^You received /, '').replace(/ from .*|\.$/g, '').split(' and ');
+      for (const thing of things.map((each) => each.replace(/^(an? |one |two |three |four |five )/, ''))) {
+        expect(thing, errand.id).toBe(fireRedCaps(thing));
+      }
     }
+  });
+
+  // ₽1000 off the SHOPKEEPER and nothing for the three jobs after it left the
+  // next hat out of reach every time (the balance plan, 22 Dec 2026).
+  it('shares the shop’s first takings over four jobs, and the first of them buys a hat', () => {
+    const paid = ['pattern-book', 'watering-can', 'library-book', 'feed-sack'].map(
+      (id) => ERRANDS.find((errand) => errand.id === id)!.reward.items.find(({ itemId }) => itemId === 'money')?.quantity ?? 0,
+    );
+    expect(paid.every((money) => money > 0)).toBe(true);
+    expect(paid.reduce((sum, money) => sum + money, 0)).toBe(1000);
+    expect(paid[0]).toBeGreaterThanOrEqual(380);
   });
 
   it('names the move on a gift disc in the capitals the battle says it in', () => {
@@ -740,5 +755,12 @@ describe('a favour\'s thing found again once the favour is done', () => {
     expect(openErrandForItem('old-amber', [{ id: 'old-amber', status: 'started', found: 0, lossesHeard: 0 }])?.id).toBe('old-amber');
     expect(openErrandForItem('old-amber', [{ id: 'old-amber', status: 'completed', found: 1, lossesHeard: 0 }])).toBeUndefined();
     expect(openErrandForItem('potion', undefined)).toBeUndefined();
+  });
+
+  it('is not put down until it is home, and may be after', () => {
+    const key = (status: 'started' | 'completed') => somebodysThings([{ id: 'bolthole-key', status, found: 1, lossesHeard: 0 }]);
+    expect(key('started')('bolthole-key')).toBe(true);
+    expect(key('completed')('bolthole-key')).toBe(false);
+    expect(key('started')('potion')).toBe(false);
   });
 });

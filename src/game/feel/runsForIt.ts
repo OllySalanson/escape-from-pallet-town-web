@@ -18,7 +18,7 @@ export const RUNS_FOR_IT: boolean = true;
 
 /** Down out of sight of the turn, and up the other way round. */
 const DUCKS_MS = 70;
-const TURNED_MS = 150;
+export const TURNED_MS = 150;
 /** Long enough to see who it is looking at. */
 const LOOKS_MS = 330;
 /** Off the ground, on its way over you. */
@@ -51,7 +51,7 @@ export interface Running {
 
 const STOOD: Running = { facing: false, x: 0, up: 0, near: 1, wide: 1, tall: 1 };
 /** Its back is seen from right behind it, and its front from as near. */
-const TURNED: Running = { ...STOOD, facing: true, near: 1.25 };
+export const TURNED: Running = { ...STOOD, facing: true, near: 1.25 };
 /** How near the smallest comes: any nearer and it is squares. */
 const NEAREST = 3.6;
 
@@ -61,7 +61,7 @@ const between = (ms: number, from: number, to: number): number => Math.min(1, Ma
 const hop = (share: number, high: number): number => high * Math.sin(Math.PI * share);
 
 /** Down, round, and up again with a stretch: the back picture never leaves the ground, because it ends in a straight cut the box hides. */
-function turnsRound(ms: number): Running {
+export function turnsRound(ms: number): Running {
   if (ms < DUCKS_MS) {
     const down = between(ms, 0, DUCKS_MS);
     return { ...STOOD, up: whole(-16 * down), wide: 1 + 0.08 * down };

@@ -24,14 +24,28 @@ export const namingTitle = (speciesName: string): string => `${speciesName.toUpp
 /** How many of the ten letters a typed name uses, said under the line as it is typed. */
 export const namingCountLine = (typed: string): string => `${typed.length} of ${NICKNAME_LENGTH} letters`;
 
-export function namingScreenMarkup(view: NamingView): string {
-  const species = view.pokemon.base.name.toUpperCase();
-  const title = namingTitle(view.pokemon.base.name);
-  const field = `<input class="px-window px-field naming-field" data-naming-field name="nickname" value="" maxlength="${NICKNAME_LENGTH}" autocomplete="off" spellcheck="false" aria-label="${escapeAttribute(title)}" placeholder="${escapeAttribute(species)}" data-help="${escapeAttribute(
+/** The line it is typed in: ten letters, and its species name in it till then. */
+const namingField = (title: string, species: string): string =>
+  `<input class="px-window px-field naming-field" data-naming-field name="nickname" value="" maxlength="${NICKNAME_LENGTH}" autocomplete="off" spellcheck="false" aria-label="${escapeAttribute(title)}" placeholder="${escapeAttribute(species)}" data-help="${escapeAttribute(
     // How many letters is the count under the line, and a blank line the bar's
     // own title: said here as well, the screen said each twice (the cynic's row 17).
     'Type a nickname.',
   )}" />`;
+
+/**
+ * The same question where the one being named is standing in front of you
+ * (`feel/hearsItsName.ts`): the line and its two answers, in the box the fight
+ * is told in, and no picture of it, because there it is.
+ */
+export function namingInTheBoxMarkup({ pokemon }: NamingView): string {
+  const title = namingTitle(pokemon.base.name);
+  return `<form class="naming-in-the-box" data-naming-form><label class="naming-asks"><span>${title}</span>${namingField(title, pokemon.base.name.toUpperCase())}</label><div class="naming-answers"><button type="submit" class="px-window px-button is-primary" data-naming-ok>OK</button><button type="button" class="px-window px-button" data-naming-skip>No nickname</button></div></form>`;
+}
+
+export function namingScreenMarkup(view: NamingView): string {
+  const species = view.pokemon.base.name.toUpperCase();
+  const title = namingTitle(view.pokemon.base.name);
+  const field = namingField(title, species);
   const entry = `<form class="naming-body" data-naming-form>${pixelPortrait(view.pokemon.base.dexId, species, view.pokemon.shiny)}<div class="naming-entry">${field}<small data-naming-count aria-live="polite">${namingCountLine('')}</small></div></form>`;
   const bar = pixelCommitBar({
     title: `Left blank, it goes by ${species}`,

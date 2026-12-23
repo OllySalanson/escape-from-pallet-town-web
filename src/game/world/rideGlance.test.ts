@@ -83,7 +83,7 @@ describe("the glance at the ride Oak calls in", () => {
     const view = { width: 400, height: 240 };
     // At a laptop's window the bike stood on the screen's edge, half in the
     // cloud: a quarter of the screen off the middle is a glance.
-    const ride = { coming: true, distance: 61, view, samePlace: true, still: false };
+    const ride = { coming: true, distance: 61, view, samePlace: true, riddenBefore: false, still: false };
     expect(glancesAtTheRide(ride)).toBe(true);
     expect(glancesAtTheRide({ ...ride, distance: 1_000 })).toBe(true);
     // Near the middle already, it is watched coming in where it is.
@@ -92,5 +92,7 @@ describe("the glance at the ride Oak calls in", () => {
     expect(glancesAtTheRide({ ...ride, coming: false })).toBe(false);
     expect(glancesAtTheRide({ ...ride, samePlace: false })).toBe(false);
     expect(glancesAtTheRide({ ...ride, still: true })).toBe(false);
+    // Ridden home before, they know what it is, and the green arrow shows the way to it.
+    expect(glancesAtTheRide({ ...ride, riddenBefore: true })).toBe(false);
   });
 });

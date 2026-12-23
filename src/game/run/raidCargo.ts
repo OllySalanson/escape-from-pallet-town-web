@@ -152,12 +152,14 @@ export interface PackRoomChoice {
  * `keepOne` is the thing the room is being made *for* - the ball waiting to be
  * thrown. The last of it is never offered, because a list that invites the
  * player to put down the ball that would make the catch is a second trap in
- * the same breath as the first.
+ * the same breath as the first. Nor is what `keeps` says is somebody's: one
+ * press there threw a whole mission away (`hub/errands.ts`, `somebodysThings`).
  */
 export function packRoomChoices(
   bag: Bag,
   pokemon: Pokemon,
   keepOne?: string,
+  keeps: (itemId: string) => boolean = () => false,
 ): readonly PackRoomChoice[] {
   const incoming = pokemonCargo('incoming', pokemon);
   const contents = bag.toJSON();
@@ -165,7 +167,7 @@ export function packRoomChoices(
   const afterThrow = contentsOnceThrown(bag, keepOne);
   const capacity = bag.capacity;
   return ITEM_DEFINITIONS.filter(
-    (item) => (contents[item.id] ?? 0) > (item.id === keepOne ? 1 : 0),
+    (item) => (contents[item.id] ?? 0) > (item.id === keepOne ? 1 : 0) && !keeps(item.id),
   ).map((item) => {
     const carried = contents[item.id];
     const toGive = afterThrow[item.id] ?? 0;
@@ -231,18 +233,19 @@ export function packRoomOpening(choices: readonly PackRoomChoice[]): number {
 
 /**
  * Whether the pack could hold this Pokemon at all, with everything that can be
- * put down put down: only the Pokemon already carried and the one ball being
- * thrown gone, as it is by the time anything is caught. When it cannot, the make-room panel has nothing
+ * put down put down: only the Pokemon already carried and what is somebody's
+ * (`keeps`), and the one ball being thrown gone, as it is by the time anything is caught. When it cannot, the make-room panel has nothing
  * to offer - a 12-square Satchel carrying a 6-square Ivysaur can never seat a
  * 9-square Alakazam, and the panel took four items off a veteran one at a
  * time before the throw was given up (playtest, 20 Nov 2026).
  */
-export function packCouldEverHoldPokemon(bag: Bag, pokemon: Pokemon): boolean {
+export function packCouldEverHoldPokemon(bag: Bag, pokemon: Pokemon, keeps: (itemId: string) => boolean = () => false): boolean {
   const capacity = bag.capacity;
+  const kept = Object.fromEntries(Object.entries(bag.toJSON()).filter(([itemId]) => keeps(itemId)));
   return (
     capacity === null ||
     // The ball kept for the throw has left the pack by the time anything is caught.
-    fitsInGrid({}, capacity, [...bag.cargo, pokemonCargo('incoming', pokemon)])
+    fitsInGrid(kept, capacity, [...bag.cargo, pokemonCargo('incoming', pokemon)])
   );
 }
 

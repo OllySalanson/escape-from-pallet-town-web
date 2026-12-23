@@ -1314,6 +1314,18 @@ committed. They stand on the field while a hunter challenges, as FireRed's do
   one is that picture unchanged. The POKeDEX is drawn by the same script, every
   pixel, from no other picture. Edit the script and run it again; never the files.
 
+### `trainers/agatha-shadow.png` - AGATHA's shadow through her fight
+
+- **What it is.** Twelve pictures of the shadow AGATHA has, 96x64 each in a row: hers
+  on the grass, the same with its eyes open, on its way over the field, with its
+  mouth open, grinning, ducking, worried, on its feet with its hands up, on the
+  ends of its toes twice, looking back, and peeping round her (`src/game/feel/agathaStands.ts`).
+- **Who made it.** Drawn for this game on 22 Dec 2026 by
+  `scripts/draw-agatha-shadow.mjs`, from no other picture but for the first two, which
+  are the outline of `trainers/agatha.png` above laid over the ground, filled in: of
+  that **ripped** picture there is its shape and none of its pixels. Edit the
+  script and run it again; never the file.
+
 ### `trainers/bruno-unmoved.png` - BRUNO sitting down for his fight
 
 - **What it is.** Six pictures of BRUNO for the whole of his fight, 64x64 each in

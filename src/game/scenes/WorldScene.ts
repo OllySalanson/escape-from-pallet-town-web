@@ -17,6 +17,7 @@ import { BadgeWon } from '../ui/BadgeWon';
 import { fallFacing } from '../base/arenaDive';
 import { JUMP_CLOUD_TEXTURE, cloudSheet } from '../base/cloudSheet';
 import { clockLine, closeCallLine, newWalk, noteWalked, outLine } from '../world/raidMemory';
+import { stayingAwayNext } from '../world/stayingAway';
 import {
   ARRIVAL_CLOUD_MS,
   ARRIVAL_FALL_HEIGHT,
@@ -288,7 +289,7 @@ import {
   nextBump,
   nextHunterProximity,
 } from '../audio/worldSounds';
-import { DEFAULT_RAID_PROGRESS, SaveManager, deserializePokemon, raidsDeployed, serializePokemon, type RaidProgress, type RestoredGame } from '../save/SaveManager';
+import { DEFAULT_RAID_PROGRESS, SaveManager, deserializePokemon, raidsDeployed, riddenHome, serializePokemon, type RaidProgress, type RestoredGame } from '../save/SaveManager';
 import { haulLandingLine, LOST_HAUL_BAG_ID, lostHaulBag, lostHaulOf, lostHaulPoi, waitingLine } from '../run/lostHaul';
 import { gymOf, nextGym } from '../world/valeQuarters';
 import { FIRST_WORDS } from '../hub/firstWords';
@@ -676,6 +677,7 @@ import {
   favoursInHand,
   isTheGiversOwn,
   openErrandForItem,
+  somebodysThings,
 } from '../hub/errands';
 import { BEACON_EXIT_LABEL } from '../run/runGeneration';
 import { thingsToPutDown, thingsToPutDownForPokemon } from '../world/roomForErrand';
@@ -10000,6 +10002,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         trodden: this.runSession?.trodden ?? [],
       },
       {
+        beaten: stayingAwayNext(this.currentMap.entities, this.runSession?.pokemonMet),
         walk: this.runSession?.walk,
         ending: outcome === 'extracted' ? { kind: 'out', line: closeCall ?? outLine(exitLabel ?? 'the way out') } : { kind: 'fell', line: clockLine() },
         chased: {
@@ -12344,13 +12347,15 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   }
 
   /**
-   * Whether a standing Pokemon is not there: fought already this raid, or a
-   * legend this save has caught, which never stands again.
+   * Whether a standing Pokemon is not there: fought already this raid, beaten
+   * by the road on the last one (`world/stayingAway.ts`), or a legend this save
+   * has caught, which never stands again.
    */
   private wasMet(entity: WorldEntity): boolean {
     return (
       entity.pokemon !== undefined &&
       ((this.runSession?.pokemonMet ?? []).includes(entity.id) ||
+        (this.runSession?.plan?.stayingAway ?? []).includes(entity.id) ||
         this.heldBackForTheCatch(entity) ||
         legendCaught(entity, this.caughtLegends) ||
         // A secret's Pokemon stands only on a raid it is open, until it is had -
@@ -12650,6 +12655,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         this.saveGame();
       },
       onItemDropped: (itemId: string, quantity: number) => this.putDownHere(itemId as ItemId, quantity),
+      keeps: somebodysThings(new SaveManager().load()?.raidProgress?.errands),
       bike: { riding: this.riding, toggle: () => this.toggleBike() },
       repel: { spray: (item: ItemDefinition) => this.sprayRepel(item) },
       finds: this.findsUnderThePack(),
@@ -18735,6 +18741,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         distance,
         view,
         samePlace: !areas || placedAreaAt(areas, due.exit) === placedAreaAt(areas, this.currentTile),
+        riddenBefore: riddenHome(new SaveManager().load()?.raidProgress),
         still: this.reducedMotion,
       })
     ) {

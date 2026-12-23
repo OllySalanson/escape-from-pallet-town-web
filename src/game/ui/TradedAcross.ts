@@ -27,7 +27,8 @@ export function walkingPicture(scene: Phaser.Scene, { species, isShiny }: Pick<T
   return isShiny && scene.textures.exists(rare) ? rare : plain;
 }
 
-function sendForColours(scene: Phaser.Scene, { species, isShiny }: Trader): void {
+/** Asked for as it starts, and there from the first picture after they come. */
+export function sendForColours(scene: Phaser.Scene, { species, isShiny }: Pick<Trader, 'species' | 'isShiny'>): void {
   const rare = followerTextureKey(species, true);
   if (isShiny && !scene.textures.exists(rare)) {
     scene.load.spritesheet(rare, publicAssetUrl(followerAssetPath(species, true)), { frameWidth: PARTNER_FRAME, frameHeight: PARTNER_FRAME });

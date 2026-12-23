@@ -5,6 +5,7 @@ import { lightUnder, type HarbourWash } from '../base/harbourLight';
 import { chargeFight } from '../world/races';
 import { hunterCalled, type HunterRivalId } from '../world/hunters';
 import { fellLine } from '../world/raidMemory';
+import { stayingAwayNext } from '../world/stayingAway';
 import { fightTheme } from '../world/raidMusic';
 import { bossesBeatenOnRaid } from '../world/trainers';
 import { firstCatchWalks } from '../world/firstCatch';
@@ -91,6 +92,7 @@ import { AILMENTS_SHOW, SIGN_EVERY_MS, ailmentBits, ailmentMs, ailmentOn } from 
 import { HEAL_GLOW, HEAL_GLOW_MS, healBits, isCure } from '../feel/healGlow';
 import { joyAfter } from '../feel/partnerJoy';
 import { CAUGHT_JOINS } from '../feel/caughtJoins';
+import { HEARS_ITS_NAME, LOVES_IT_MS } from '../feel/hearsItsName';
 import { WILD_APPEARS, shakesAt, wayIn } from '../feel/wildAppears';
 import { BATTLE_PIC_COORDS } from '../pokemon/generated/battlePicCoords';
 import { FightTurns, type TeamsLeft } from '../feel/fightTurns';
@@ -153,7 +155,7 @@ import { goUp, type WayUp } from '../moments/riseView';
 import type { RaidFoe } from '../run/raidLog';
 import { paintSkyInto } from '../homeward/homewardInks';
 import { fadedInks } from '../moments/inks';
-import { favoursInHand } from '../hub/errands';
+import { favoursInHand, somebodysThings } from '../hub/errands';
 import { RunPhase } from '../run/RunManager';
 import { buildExtractionReport } from '../run/extractionReport';
 import { wipedContractReport } from '../objectives/contractReport';
@@ -1024,6 +1026,8 @@ export class BattleScene extends Phaser.Scene {
    * the one the player chose - or none at all.
    */
   private heldBallId: string | undefined;
+  /** Which things in the pack are somebody's, read off the save once a raid's fight (`keptForSomebody`). */
+  private keeps: ((itemId: string) => boolean) | undefined;
   /** Set while the refusal is being read, so the panel opens behind the line. */
   private pendingMakeRoom = false;
   /** Which page of the pack's kinds the make-room panel is showing. */
@@ -1120,6 +1124,8 @@ export class BattleScene extends Phaser.Scene {
   private turnBack: (() => void) | undefined;
   /** On its way out of the fight and not off the ground yet: pressed on from, it goes as the picture does. */
   private stillToJump = false;
+  /** The one just named is jumping for it (`feel/hearsItsName.ts`): how much longer the picture waits. */
+  private lovingIt: number | undefined;
   /** How long since a Pokemon of the player's own fell low (`feel/lowHealth.ts`). */
   private lowMs = 0;
   private spreadMove: string | undefined;
@@ -1305,6 +1311,7 @@ export class BattleScene extends Phaser.Scene {
     this.heldBallId = undefined;
     this.pendingMakeRoom = false;
     this.makeRoomPage = 0;
+    this.keeps = undefined;
     this.caughtPokemonStash = data.caughtPokemonStash ?? [];
     this.runSession = data.runSession;
     // The pack is told what the raid is already carrying home before its first
@@ -1368,6 +1375,7 @@ export class BattleScene extends Phaser.Scene {
     this.stillToJump = false;
     this.comingOn = undefined;
     this.joinsYou = undefined;
+    this.lovingIt = undefined;
     this.signMs = 0;
     this.lowMs = 0;
     this.moveOffer = null;
@@ -1774,6 +1782,15 @@ export class BattleScene extends Phaser.Scene {
     }
     // The naming screen owns the keyboard; the fight waits on its answer.
     if (this.mode === 'naming') {
+      if (this.lovingIt !== undefined) {
+        this.lovingIt -= delta;
+        const clicked = this.lineClicked;
+        this.lineClicked = false;
+        if (this.lovingIt <= 0 || clicked || this.okPressed() || this.keyPresses.justPressed(this.backKey)) {
+          this.lovingIt = undefined;
+          this.nicknameRead();
+        }
+      }
       return;
     }
     if (this.mode === 'evolving') {
@@ -3282,6 +3299,12 @@ export class BattleScene extends Phaser.Scene {
     return battlePanelFrame(this.screenSize);
   }
 
+  /** The same window from the corner of the screen, where the fight's camera has its composition's. */
+  private get panelOnScreen(): ReturnType<typeof battlePanelFrame> {
+    const [frame, offset] = [this.panelFrame, battleCompositionOffset(this.screenSize)];
+    return { ...frame, x: frame.x + offset.x, y: frame.y + offset.y };
+  }
+
   /** The screen what is said is set for: its size, and how big the browser draws a pixel of it. */
   private get speechStage(): Parameters<typeof battleSpeech>[0] {
     return { ...this.screenSize, zoom: this.scale?.zoom };
@@ -3703,9 +3726,17 @@ export class BattleScene extends Phaser.Scene {
     return packRoomOpening(this.makeRoomChoices(this.heldBallId));
   }
 
-  /** What the pack could put down, keeping the ball the throw is waiting on. */
+  /** What the pack could put down, keeping the ball the throw is waiting on and whatever is somebody's (`hub/errands.ts`, `somebodysThings`). */
   private makeRoomChoices(keepOne: string | undefined): readonly PackRoomChoice[] {
-    return packRoomChoices(this.bag, this.state.enemy.pokemon, keepOne);
+    return packRoomChoices(this.bag, this.state.enemy.pokemon, keepOne, this.keptForSomebody());
+  }
+
+  /** Read once, because the list asks as it is drawn; and never off a raid, where nothing is carried home to anybody. */
+  private keptForSomebody(): (itemId: string) => boolean {
+    if (!this.runSession) {
+      return () => false;
+    }
+    return (this.keeps ??= somebodysThings(new SaveManager().load()?.raidProgress?.errands));
   }
 
   /**
@@ -5149,7 +5180,7 @@ export class BattleScene extends Phaser.Scene {
     const held = carriedBalls(this.bag)[ballIndex]?.id;
     if (!this.firstCatchFits() && !packHasRoomOnceThrown(this.bag, this.state.enemy.pokemon, held) && !clearPackRoomForPokemon(this.bag, this.state.enemy.pokemon).fits) {
       // With things to put down that would never be enough, none is offered.
-      if (this.makeRoomChoices(held).length > 0 && !packCouldEverHoldPokemon(this.bag, this.state.enemy.pokemon)) {
+      if (this.makeRoomChoices(held).length > 0 && !packCouldEverHoldPokemon(this.bag, this.state.enemy.pokemon, this.keptForSomebody())) {
         // Said once, and the ball kept.
         this.mode = 'events';
         this.commandContainer.setVisible(false);
@@ -5729,22 +5760,72 @@ export class BattleScene extends Phaser.Scene {
   private answerNickname(naming: boolean): void {
     this.commandContainer.setVisible(false);
     const caught = this.state.enemy.pokemon;
-    const finish = (): void => {
+    const answered = (): void => {
       this.nicknameAnswered = true;
       // The name, or that it wants none, is in the raid written down from here.
       this.writeFightOver();
-      this.mode = 'finished';
-      this.returnToWorld();
     };
     if (!naming) {
-      finish();
+      answered();
+      this.nicknameRead();
       return;
     }
     this.mode = 'naming';
-    openNamingScreen(this, { pokemon: caught }, (typed) => {
-      caught.giveNickname(typed);
-      finish();
-    });
+    const friend = this.turnsToBeNamed(caught);
+    openNamingScreen(
+      this,
+      { pokemon: caught },
+      (typed) => {
+        caught.giveNickname(typed);
+        if (this.packedCatch) {
+          // Into the pack by the name it goes by now.
+          this.packedCatch = { ...this.packedCatch, name: caught.name.toUpperCase() };
+        }
+        answered();
+        if (friend && caught.nickname !== null) {
+          this.lovesItsName(caught, friend);
+          return;
+        }
+        this.nicknameRead();
+      },
+      friend && {
+        box: () => this.panelOnScreen,
+        letters: () => Number.parseInt(battleSpeech(this.speechStage).fontSize, 10),
+        heard: (more) => {
+          audioManager.play('select');
+          friend.hears(more);
+        },
+      },
+    );
+  }
+
+  /** The question has been answered, and with it the fight. */
+  private nicknameRead(): void {
+    this.mode = 'finished';
+    this.returnToWorld();
+  }
+
+  /** The one that came over to your side, turned round to you to be named there; nobody where it never came. */
+  private turnsToBeNamed(caught: PokemonInstance): JoinsYou | undefined {
+    const front = this.frontTexture(caught.base.dexId, caught.shiny);
+    if (!HEARS_ITS_NAME || !this.joinsYou || front === UNSEEN_TEXTURE) {
+      return undefined;
+    }
+    this.joinsYou.listens(front, seatedSpriteY(combatantSpot('player', 0, 1, this.fieldRise), 'enemy', caught.base.dexId));
+    // The box it was asked in, for the name to be typed in.
+    this.commandContainer.removeAll(true);
+    this.commandContainer.add(this.createPanelFrame());
+    this.commandContainer.setVisible(true);
+    return this.joinsYou;
+  }
+
+  /** It has a name: up in the box, and it jumps and calls. The picture goes dark on the second jump, or at a press. */
+  private lovesItsName(caught: PokemonInstance, friend: JoinsYou): void {
+    const said = battleSpeech(this.speechStage);
+    this.commandContainer.add(this.add.text(said.x + (said.paddingHorizontal ?? said.padding), said.y + said.padding, `${caught.name.toUpperCase()}!`, { fontFamily: BATTLE_FONT, fontSize: said.fontSize, color: WINDOW_INK }));
+    audioManager.play('cry', { species: caught.base.dexId });
+    friend.lovesIt();
+    this.lovingIt = prefersReducedMotion() ? 0 : LOVES_IT_MS;
   }
 
   /** Puts the panel back on the queue the question interrupted. */
@@ -8103,7 +8184,7 @@ export class BattleScene extends Phaser.Scene {
           walked: this.runSession.surveyed ?? [],
           trodden: this.runSession.trodden ?? [],
         },
-        { walk: this.runSession.walk, ending: { kind: 'fell', line: fellLine(this.state.player.pokemon.name) }, chased: { walk: this.runSession.chased, by: this.runSession.chasedBy, gasped: this.runSession.gasped } },
+        { beaten: stayingAwayNext(getWorldMap(raidMapId).entities, this.runSession.pokemonMet), walk: this.runSession.walk, ending: { kind: 'fell', line: fellLine(this.state.player.pokemon.name) }, chased: { walk: this.runSession.chased, by: this.runSession.chasedBy, gasped: this.runSession.gasped } },
         this.runSession.manager.snapshot().elapsedMs,
         this.runSession.raidId,
       );

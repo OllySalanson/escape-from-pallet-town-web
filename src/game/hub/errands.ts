@@ -605,9 +605,12 @@ export const ERRANDS: readonly Errand[] = [
     thanks: ["Now we can sew again! You've saved the shop.", "Here - the till's first takings, for you!"],
     lost: ["Our book, lost again? Oh, we'll manage.", 'Look again at THE LAST HOUSE, would you?'],
     reward: {
-      items: [{ itemId: 'money', quantity: 1000 }],
-      received: 'You received ₽1000.',
-      summary: '₽1000',
+      // The four jobs from here to the DAY-CARE's paid ₽1000, nothing, nothing and
+      // nothing: rich once, with the next hat always too dear after it. The same
+      // ₽1000 is shared among them (the balance plan's line 9, 22 Dec 2026).
+      items: [{ itemId: 'money', quantity: 400 }],
+      received: 'You received ₽400.',
+      summary: '₽400',
     },
   },
   {
@@ -628,9 +631,9 @@ export const ERRANDS: readonly Errand[] = [
     thanks: ['Forty years! And not a page torn.', 'This was pressed inside. Have it!'],
     lost: ['Gone again? Forty-one years overdue, then.', "THE HERMIT'S GLADE kept it forty years. It can wait."],
     reward: {
-      items: [{ itemId: 'moon-stone', quantity: 1 }],
-      received: 'You received a MOON STONE.',
-      summary: 'A MOON STONE',
+      items: [{ itemId: 'moon-stone', quantity: 1 }, { itemId: 'money', quantity: 200 }],
+      received: 'You received a MOON STONE and ₽200.',
+      summary: 'A MOON STONE, and ₽200',
     },
   },
   {
@@ -650,9 +653,9 @@ export const ERRANDS: readonly Errand[] = [
     thanks: ['The little ones will eat tonight, thanks to you.', "One of them dug this up. It's yours!"],
     lost: ['No sack? The little ones can graze a day longer.', "Too heavy to wander off. Try THE DROVERS' REST."],
     reward: {
-      items: [{ itemId: 'quick-claw', quantity: 1 }],
-      received: 'You received a QUICK CLAW.',
-      summary: 'A QUICK CLAW, to hold',
+      items: [{ itemId: 'quick-claw', quantity: 1 }, { itemId: 'money', quantity: 200 }],
+      received: 'You received a QUICK CLAW and ₽200.',
+      summary: 'A QUICK CLAW, to hold, and ₽200',
     },
   },
   {
@@ -692,9 +695,9 @@ export const ERRANDS: readonly Errand[] = [
     thanks: ['The library beds have been gasping for this!', 'Here, three SITRUS BERRIES off my own bush.'],
     lost: ['Lost my can? Never mind. The rain will do for now.', 'Look by the beans at THE KITCHEN GARDEN.'],
     reward: {
-      items: [{ itemId: 'sitrus-berry', quantity: 3 }],
-      received: 'You received three SITRUS BERRIES.',
-      summary: 'Three SITRUS BERRIES',
+      items: [{ itemId: 'sitrus-berry', quantity: 3 }, { itemId: 'money', quantity: 200 }],
+      received: 'You received three SITRUS BERRIES and ₽200.',
+      summary: 'Three SITRUS BERRIES, and ₽200',
     },
   },
   {
@@ -849,6 +852,18 @@ export function openErrandForItem(itemId: string, records: readonly ErrandRecord
   const errand = errandForItem(itemId);
   return errand && errandRecord(records, errand.id)?.status !== 'completed' ? errand : undefined;
 }
+
+/**
+ * Which things are somebody's and still to be carried home to them. Nothing puts
+ * one down: not X in the bag, not a hand, not a full pack in a fight. The BOLTHOLE
+ * KEY dropped by one press lay in the valley while the arrow went on pointing
+ * home and the bike took them, and the card said YOU GOT OUT (a tester, 22 Dec
+ * 2026). FireRed has no TOSS on a KEY ITEM either.
+ */
+export const somebodysThings =
+  (records: readonly ErrandRecord[] | undefined) =>
+  (itemId: string): boolean =>
+    openErrandForItem(itemId, records) !== undefined;
 
 export function errandOf(giver: ErrandGiver): Errand | undefined {
   return ERRANDS.find((errand) => errand.giver === giver);
