@@ -8,7 +8,6 @@ import {
   allLines,
   commitBar,
   countLine,
-  feedbackTabStep,
   outcomeMarkup,
   panelMarkup,
   pictureRow,
@@ -31,6 +30,7 @@ import { VoiceTape, tapeIsFull, tapeIsLow, tapeTime } from '../feedback/voiceTap
 import { packRecording, withoutStorage, type FlightRecording } from '../feedback/flightRecorder';
 import { canTryTheCheckAgain, outcomeAfterCheck, type FeedbackOutcome } from '../feedback/feedbackWords';
 import { dressTheDesk, flyAway } from '../feedback/letterDesk';
+import { FINGERTIP } from '../display/touchLayout';
 import { touchPlay } from '../input/touchPlay';
 import { signInAsPlayer } from '../maker/playerSignIn';
 import { MenuOverlay } from '../ui/MenuOverlay';
@@ -113,6 +113,8 @@ export class FeedbackScene extends Phaser.Scene {
     this.talkPending = false;
     this.overlay = new MenuOverlay(this, 'feedback-panel side-panel pixel-ui is-kit', (event) => this.onKey(event));
     dressTheDesk(this.overlay.root);
+    // What a fingertip needs, in game pixels.
+    this.overlay.onMeasure = (unit) => this.overlay.root.style.setProperty('--tip', String(Math.ceil(FINGERTIP / unit - 0.01)));
     this.overlay.root.setAttribute('aria-label', 'Send feedback');
     this.fitToWindow();
     window.addEventListener('resize', this.onResize);
@@ -195,9 +197,14 @@ export class FeedbackScene extends Phaser.Scene {
 
   /** SEE IT ALL: the receipt run out over the letter, and put away again. */
   private showAll(seeAll: boolean): void {
+    if (seeAll === this.seeAll) {
+      return;
+    }
     this.seeAll = seeAll;
     this.replaceRow('[data-see-all]', seeAllRow(this.view()));
     this.overlay.root.querySelector('[data-all]')!.outerHTML = allLines(this.view());
+    // It is over the letter, so the keys stay on it: Up reads it, and never lands on what it covers.
+    this.overlay.keepCursorIn(seeAll ? '.feedback-line, [data-see-all]' : null);
     // A pane that has just appeared is measured for its MORE strip here.
     this.overlay.refocus('[data-see-all]');
   }
@@ -409,30 +416,9 @@ export class FeedbackScene extends Phaser.Scene {
       this.back();
       return;
     }
-    if (event.key === 'Tab' && this.tabBesideTheBox(event)) {
-      event.preventDefault();
-      return;
-    }
     if (this.overlay.moveCursor(event.key)) {
       event.preventDefault();
     }
-  }
-
-  /**
-   * TAB from the box is TALK, as the line under it says ("TAB takes you on
-   * to TALK and the buttons"), and Shift+TAB from TALK is the box again. They
-   * share a window, and TAB hops window to window (`MenuOverlay.hopArea`), so
-   * it went from the box past TALK to the picture: TALK was only reached by
-   * arrowing back up to it (feedbackShots.mjs, 7 Dec 2026). Anywhere else
-   * TAB hops as it does on every screen.
-   */
-  private tabBesideTheBox(event: KeyboardEvent): boolean {
-    const box = this.overlay.root.querySelector<HTMLTextAreaElement>('.feedback-text');
-    const talk = this.overlay.root.querySelector<HTMLElement>('[data-talk]');
-    const step = feedbackTabStep(document.activeElement === box ? 'box' : document.activeElement === talk ? 'talk' : 'elsewhere', event.shiftKey);
-    const target = step === 'talk' ? talk : step === 'box' ? box : null;
-    target?.focus();
-    return target !== null;
   }
 
   /**
@@ -486,6 +472,7 @@ export class FeedbackScene extends Phaser.Scene {
       return;
     }
     this.phase = 'scrapping';
+    this.showAll(false);
     this.setCommit('scrapping');
     // The safe answer has the cursor, as every irreversible question here does.
     this.overlay.focus('[data-keep]');
@@ -512,6 +499,7 @@ export class FeedbackScene extends Phaser.Scene {
       return;
     }
     // It folds itself up, and whoever was waiting has it.
+    this.showAll(false);
     this.overlay.root.querySelector('.letter-desk')?.classList.add('is-folded');
     this.setCommit('sending');
     this.say(SENDING_LINE);

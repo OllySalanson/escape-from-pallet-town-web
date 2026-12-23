@@ -124,6 +124,30 @@ body {
 #screens .menu-overlay {
   pointer-events: auto;
 }
+/* The PIDGEY that is off across the game with a letter (`feedback/letterDesk.ts`),
+   over every screen there is. */
+.letter-flier,
+.letter-flier::after {
+  position: absolute;
+  display: block;
+  image-rendering: pixelated;
+}
+.letter-flier {
+  z-index: 1000;
+  width: calc(var(--u) * 32);
+  height: calc(var(--u) * 32);
+  pointer-events: none;
+  background: var(--letter-pidgey) 0 calc(var(--u) * -64) / calc(var(--u) * 64) auto no-repeat;
+  animation: letter-pidgey 160ms steps(2, jump-none) infinite;
+}
+.letter-flier::after {
+  content: '';
+  left: calc(var(--u) * -9);
+  top: calc(var(--u) * 14);
+  width: calc(var(--u) * 24);
+  height: calc(var(--u) * 16);
+  background: var(--letter-envelope) 0 0 / 100% 100% no-repeat;
+}
 /* They come in from the edge they stand on, a game pixel a step, rather than appearing over the hall. */
 /* The moment a disc is read (`teachMomentBody`); its rules are in the Pixel UI block. */
 /* The shiny MAGIKARP's two gold stars on THE PRIZE WINDOW's shelf, taking turns. */
@@ -1371,6 +1395,41 @@ button {
 
 /* The feedback panel's ON AIR dot (`feedback/feedbackPanel.ts`). Kept out of
    the pixel-ui block, whose every selector is a screen's: a keyframe is not. */
+@keyframes letter-reels {
+  from {
+    background-position: 0 0;
+  }
+  to {
+    background-position: 100% 0;
+  }
+}
+
+@keyframes letter-pidgey {
+  from {
+    background-position-x: 0;
+  }
+  to {
+    background-position-x: calc(var(--u) * -32);
+  }
+}
+
+@keyframes letter-printed {
+  from {
+    clip-path: inset(100% 0 0 0);
+  }
+  to {
+    clip-path: inset(calc(var(--u) * -2) calc(var(--u) * -6) calc(var(--u) * -6) calc(var(--u) * -2));
+  }
+}
+
+@keyframes letter-folded {
+  from {
+    clip-path: inset(calc(var(--u) * -14) calc(var(--u) * -6) calc(var(--u) * -6) calc(var(--u) * -2));
+  }
+  to {
+    clip-path: inset(50% 0 50% 0);
+  }
+}
 @keyframes feedback-on-air {
   50% {
     opacity: 0.25;
@@ -6506,7 +6565,7 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   padding: 0 calc(var(--u) * 7);
 }
 .pixel-ui .letter-room.is-touch .letter-desk {
-  grid-template-rows: calc(44px + var(--u) * 5) minmax(0, 1fr) auto auto auto;
+  grid-template-rows: calc(var(--u) * (var(--tip) + 5)) minmax(0, 1fr) auto auto auto;
 }
 .pixel-ui .letter-thing {
   flex: none;
@@ -6520,7 +6579,7 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   color: #e8cda4;
 }
 .pixel-ui .is-touch .letter-paused {
-  margin-left: calc(44px + var(--u) * 2);
+  margin-left: calc(var(--u) * (var(--tip) + 2));
 }
 /* The paper: lines ruled as far apart as they are written, and a margin. */
 .pixel-ui .letter-paper {
@@ -6662,14 +6721,6 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
 .pixel-ui :is(.is-recording, .is-playing) > .letter-reels {
   animation: letter-reels 360ms steps(3, jump-none) infinite;
 }
-@keyframes letter-reels {
-  from {
-    background-position: 0 0;
-  }
-  to {
-    background-position: 100% 0;
-  }
-}
 .pixel-ui .letter-room .kit-press {
   gap: calc(var(--u) * 3);
   padding: 0 calc(var(--u) * 5) 0 calc(var(--u) * 4);
@@ -6691,12 +6742,12 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   background-image: var(--letter-bin);
 }
 .pixel-ui .letter-room.is-touch .kit-press {
-  min-width: 44px;
-  height: 44px;
+  min-width: calc(var(--u) * var(--tip));
+  height: calc(var(--u) * var(--tip));
 }
 .pixel-ui .letter-room.is-touch .kit-close {
-  width: 44px;
-  height: 44px;
+  width: calc(var(--u) * var(--tip));
+  height: calc(var(--u) * var(--tip));
 }
 .pixel-ui .feedback-on-air {
   display: flex;
@@ -6818,7 +6869,7 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   gap: calc(var(--u) * 5);
 }
 .pixel-ui .letter-room.is-touch .letter-send {
-  height: max(44px, var(--u) * 24);
+  height: calc(var(--u) * max(var(--tip), 24));
 }
 .pixel-ui .letter-room .letter-send > .letter-thing {
   width: calc(var(--u) * 24);
@@ -6826,8 +6877,7 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   background-image: var(--letter-envelope);
 }
 /* PIDGEY: one picture and then the other of whichever way it is turned. */
-.pixel-ui .letter-pidgey,
-.letter-flier {
+.pixel-ui .letter-pidgey {
   flex: none;
   position: relative;
   display: block;
@@ -6837,23 +6887,13 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   background: var(--letter-pidgey) 0 calc(var(--u) * var(--row, 0) * -32) / calc(var(--u) * 64) auto no-repeat;
   animation: letter-pidgey 1s steps(2, jump-none) infinite;
 }
-@keyframes letter-pidgey {
-  from {
-    background-position-x: 0;
-  }
-  to {
-    background-position-x: calc(var(--u) * -32);
-  }
-}
 .pixel-ui .letter-pidgey {
   margin: 0 calc(var(--u) * -4) calc(var(--u) * -4) 0;
 }
-.pixel-ui .letter-pidgey.is-holding,
-.letter-flier {
+.pixel-ui .letter-pidgey.is-holding {
   --row: 2;
 }
-.pixel-ui .letter-pidgey.is-holding::after,
-.letter-flier::after {
+.pixel-ui .letter-pidgey.is-holding::after {
   content: '';
   position: absolute;
   left: calc(var(--u) * -9);
@@ -6861,12 +6901,6 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   width: calc(var(--u) * 24);
   height: calc(var(--u) * 16);
   background: var(--letter-envelope) 0 0 / 100% 100% no-repeat;
-}
-.letter-flier {
-  position: absolute;
-  z-index: 1000;
-  pointer-events: none;
-  animation-duration: 160ms;
 }
 /* Every line of the rest, run out over the letter. */
 .pixel-ui .letter-desk > .feedback-all {
@@ -6883,14 +6917,6 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   background: #faf6e4;
   box-shadow: 0 0 0 var(--u) #2c2630, calc(var(--u) * 3) calc(var(--u) * 3) 0 var(--u) rgb(30 18 12 / 45%);
   animation: letter-printed 280ms steps(7) both;
-}
-@keyframes letter-printed {
-  from {
-    clip-path: inset(100% 0 0 0);
-  }
-  to {
-    clip-path: inset(calc(var(--u) * -2) calc(var(--u) * -6) calc(var(--u) * -6) calc(var(--u) * -2));
-  }
 }
 /* A list is a grid, which outranks the browser's own `[hidden]`. */
 .pixel-ui .letter-desk > .feedback-all[hidden] {
@@ -6916,14 +6942,6 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
 .pixel-ui .letter-desk.is-folded > .letter-paper {
   pointer-events: none;
   animation: letter-folded 240ms steps(4) both;
-}
-@keyframes letter-folded {
-  from {
-    clip-path: inset(calc(var(--u) * -14) calc(var(--u) * -6) calc(var(--u) * -6) calc(var(--u) * -2));
-  }
-  to {
-    clip-path: inset(50% 0 50% 0);
-  }
 }
 .pixel-ui .letter-desk.is-folded .letter-with {
   visibility: hidden;

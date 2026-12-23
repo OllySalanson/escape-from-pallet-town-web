@@ -19,12 +19,6 @@ import type { SignInTrouble } from '../maker/playerSignIn';
 /** The always-there tab on the edge of the screen, in his words, lower case as he wrote them. */
 export const FEEDBACK_TAB_LABEL = 'feedback plz';
 
-/**
- * The panel's name, in its title bar: Feedback, the one name the panel and the
- * setting share (the cynic's row 19). The tab asks for it in the captain's words.
- */
-export const PANEL_TITLE = 'Feedback';
-
 /** Said once, small, beside the title: the game behind the panel is stopped. */
 export const PANEL_PAUSED = 'Game paused';
 
@@ -42,7 +36,6 @@ export const TALK_MORE = 'Talk more';
 /** The same button while it is recording: pressing it again stops. */
 export const STOP_TALKING = 'Stop';
 export const ON_AIR = 'On air';
-export const TALK_NOTE = 'Press once to talk, again to stop.';
 
 export const TAPE_LOW_LINE = '30 seconds of tape left.';
 export const TAPE_FULL_LINE = "Tape's full. Every word kept.";
