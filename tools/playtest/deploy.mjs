@@ -349,6 +349,8 @@ export async function openHallPanel(page, panel, options = {}) {
       `(() => { const b = ${GAME}.scene.getScene('base'); if (!b.sys.isActive() || !b.ready || b.leaving || b.targetTile) return { wait: true };
         // Stood at the edge already: step back from it for anywhere else in the hall.
         if (b.edge) return ${JSON.stringify(panel)} !== 'rim' && b.edge.describeForTest().ready ? { key: 'Escape' } : { wait: true };
+        // One a driver means to leave at home is told NOT NOW.
+        if (b.boxQuestion && ${options.saysNo === true}) return { key: b.boxQuestion.prompt.selected === 1 ? 'Space' : 'ArrowDown' };
         if (b.dialogBox.visible) return { key: 'Space' };
         // A catch who has never been is offered a place first (\`BaseScene.lookDown\`).
         if (b.boxQuestion) return { key: b.boxQuestion.prompt.selected === 0 ? 'Space' : 'ArrowUp' };
@@ -383,8 +385,8 @@ export async function openHallPanel(page, panel, options = {}) {
  * named (the row is only there when there is more than one to choose from), and
  * over the fence. Waits for the raid.
  */
-export async function jumpIn(page, { insertion, press, until, wait } = {}) {
-  await openHallPanel(page, 'rim', { press, until, wait });
+export async function jumpIn(page, { insertion, press, until, wait, saysNo = false } = {}) {
+  await openHallPanel(page, 'rim', { press, until, wait, saysNo });
   if (insertion) {
     await until(landOn(insertion), `the edge to offer "${insertion}"`);
   }
@@ -772,5 +774,5 @@ async function enterRaid(page, { press, click, until, wait, insertion, starter, 
   }
   // Where to drop in is chosen at the rim, by the id a row carries, because two
   // rows can share a map's name - and from there it is over the fence.
-  await jumpIn(page, { insertion, press, until, wait });
+  await jumpIn(page, { insertion, press, until, wait, saysNo: resting.length > 0 });
 }
