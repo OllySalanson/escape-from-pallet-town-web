@@ -56,7 +56,7 @@ export const SCRAP_QUESTION = "Scrap this message? It's gone for good.";
 export const KEEP_WRITING = 'Keep writing';
 export const SCRAP_IT = 'Scrap it';
 
-export const SENDING_LINE = 'Transmitting...';
+export const SENDING_LINE = 'Off it goes...';
 
 /** What became of a message, as the player is told it. */
 export type FeedbackOutcome = 'sent' | 'queued' | 'held' | 'refused' | 'check-failed' | 'check-missing';
@@ -106,13 +106,13 @@ export function outcomeWords(outcome: FeedbackOutcome): OutcomeWords {
       };
     case 'held':
       return {
-        headline: "The lab's radio is red hot.",
-        line: 'Five a day; even Oak sleeps. Your message is kept and goes out tomorrow.',
+        headline: 'The letterbox is full.',
+        line: 'Five a day; even Oak sleeps. Your letter is kept and goes out tomorrow.',
       };
     case 'refused':
       return {
-        headline: 'Static on the line.',
-        line: "The lab can't take this message as it is. It's kept in your pack, and the next one still goes.",
+        headline: 'Return to sender.',
+        line: "The lab can't take this one as it is. It's kept in your pack, and the next one still goes.",
       };
     case 'check-failed':
       return {

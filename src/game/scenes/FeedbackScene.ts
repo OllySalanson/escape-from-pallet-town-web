@@ -30,6 +30,8 @@ import {
 import { VoiceTape, tapeIsFull, tapeIsLow, tapeTime } from '../feedback/voiceTape';
 import { packRecording, withoutStorage, type FlightRecording } from '../feedback/flightRecorder';
 import { canTryTheCheckAgain, outcomeAfterCheck, type FeedbackOutcome } from '../feedback/feedbackWords';
+import { dressTheDesk, flyAway } from '../feedback/letterDesk';
+import { touchPlay } from '../input/touchPlay';
 import { signInAsPlayer } from '../maker/playerSignIn';
 import { MenuOverlay } from '../ui/MenuOverlay';
 import { fitSidePanel } from '../ui/sidePanel';
@@ -54,9 +56,12 @@ export interface FeedbackSceneData {
 
 type Phase = 'writing' | 'scrapping' | 'sending' | 'done';
 
+/** How many letters are typed before the paper says how many there is room for. */
+const COUNTED_FROM = 1500;
+
 /**
- * The feedback panel: a column down the right of the window, over a game that
- * is paused underneath it (`feedback/feedbackDesk.ts` pauses and resumes).
+ * The feedback panel: a letter at a desk down the right of the window, over a
+ * game that is paused underneath it (`feedback/feedbackDesk.ts` pauses and resumes).
  *
  * It is a scene of its own, as the pack is, so it opens over any screen
  * at all - a raid, a fight, a menu, the title - and the MenuOverlay it owns is
@@ -106,7 +111,8 @@ export class FeedbackScene extends Phaser.Scene {
     this.playback = null;
     this.playbackUrls = [];
     this.talkPending = false;
-    this.overlay = new MenuOverlay(this, 'feedback-panel side-panel pixel-ui wood-floor', (event) => this.onKey(event));
+    this.overlay = new MenuOverlay(this, 'feedback-panel side-panel pixel-ui is-kit', (event) => this.onKey(event));
+    dressTheDesk(this.overlay.root);
     this.overlay.root.setAttribute('aria-label', 'Send feedback');
     this.fitToWindow();
     window.addEventListener('resize', this.onResize);
@@ -146,12 +152,14 @@ export class FeedbackScene extends Phaser.Scene {
   }
 
   private fitToWindow(): void {
-    fitSidePanel(this.overlay.root);
+    const { root } = this.overlay;
+    // A sheet that is wider than it is tall has the paper at one side and the rest at the other.
+    root.toggleAttribute('data-wide', fitSidePanel(root) === 'sheet' && root.clientWidth > root.clientHeight);
   }
 
   private renderWriting(): void {
     const root = this.overlay.root;
-    root.innerHTML = panelMarkup(this.view());
+    root.innerHTML = panelMarkup(this.view(), touchPlay());
     const box = root.querySelector<HTMLTextAreaElement>('#feedback-text')!;
     box.value = this.text;
     box.addEventListener('input', () => {
@@ -182,13 +190,16 @@ export class FeedbackScene extends Phaser.Scene {
         this.replaceRow('[data-save]', saveRow(this.view()));
       };
     }
-    root.querySelector<HTMLButtonElement>('[data-see-all]')!.onclick = () => {
-      this.seeAll = !this.seeAll;
-      this.replaceRow('[data-see-all]', seeAllRow(this.view()));
-      root.querySelector('[data-all]')!.outerHTML = allLines(this.view());
-      // A pane that has just appeared is measured for its MORE strip here.
-      this.overlay.refocus('[data-see-all]');
-    };
+    root.querySelector<HTMLButtonElement>('[data-see-all]')!.onclick = () => this.showAll(!this.seeAll);
+  }
+
+  /** SEE IT ALL: the receipt run out over the letter, and put away again. */
+  private showAll(seeAll: boolean): void {
+    this.seeAll = seeAll;
+    this.replaceRow('[data-see-all]', seeAllRow(this.view()));
+    this.overlay.root.querySelector('[data-all]')!.outerHTML = allLines(this.view());
+    // A pane that has just appeared is measured for its MORE strip here.
+    this.overlay.refocus('[data-see-all]');
   }
 
   private wireVoice(): void {
@@ -363,7 +374,7 @@ export class FeedbackScene extends Phaser.Scene {
     if (keep) keep.onclick = () => this.keepWriting();
   }
 
-  private setCommit(phase: 'writing' | 'scrapping'): void {
+  private setCommit(phase: 'writing' | 'scrapping' | 'sending'): void {
     const bar = this.overlay.root.querySelector<HTMLElement>('[data-commit]');
     if (bar) {
       bar.innerHTML = commitBar(phase);
@@ -375,6 +386,7 @@ export class FeedbackScene extends Phaser.Scene {
     const count = this.overlay.root.querySelector('[data-count]');
     if (count) {
       count.textContent = countLine(this.text.length);
+      count.toggleAttribute('data-near', this.text.length >= COUNTED_FROM);
     }
     if (this.text.length >= MAX_FEEDBACK_TEXT) {
       this.say(TOO_LONG_LINE);
@@ -444,6 +456,10 @@ export class FeedbackScene extends Phaser.Scene {
   private back(): void {
     switch (this.phase) {
       case 'writing':
+        if (this.seeAll) {
+          this.showAll(false);
+          return;
+        }
         this.cancel();
         return;
       case 'scrapping':
@@ -495,6 +511,9 @@ export class FeedbackScene extends Phaser.Scene {
       this.overlay.focus('#feedback-text');
       return;
     }
+    // It folds itself up, and whoever was waiting has it.
+    this.overlay.root.querySelector('.letter-desk')?.classList.add('is-folded');
+    this.setCommit('sending');
     this.say(SENDING_LINE);
     // Signed in first, behind the bot check, so the message can go now; a
     // check that does not pass still puts it in the pack, and says why.
@@ -532,7 +551,11 @@ export class FeedbackScene extends Phaser.Scene {
   }
 
   private showOutcome(outcome: FeedbackOutcome, tag: string, retrying = false): void {
-    this.overlay.root.innerHTML = outcomeMarkup(outcome, tag, retrying);
+    if (outcome === 'sent') {
+      const unit = Number.parseFloat(getComputedStyle(this.overlay.root).getPropertyValue('--u')) || 2;
+      flyAway(this.overlay.root.querySelector('[data-pidgey]'), unit);
+    }
+    this.overlay.root.innerHTML = outcomeMarkup(outcome, tag, retrying, touchPlay());
     this.overlay.root.querySelector<HTMLButtonElement>('[data-close]')!.onclick = () => this.close();
     const retry = this.overlay.root.querySelector<HTMLButtonElement>('[data-retry-check]');
     if (retry) {
@@ -575,7 +598,7 @@ export class FeedbackScene extends Phaser.Scene {
     this.picture = picture;
     this.pictureUrl = URL.createObjectURL(picture);
     if (this.phase === 'writing' || this.phase === 'scrapping') {
-      const row = this.overlay.root.querySelector<HTMLElement>('.feedback-attached-list > :first-child');
+      const row = this.overlay.root.querySelector<HTMLElement>('.letter-snap');
       if (row) {
         const hadFocus = document.activeElement === row;
         row.outerHTML = pictureRow(this.view());
@@ -583,10 +606,6 @@ export class FeedbackScene extends Phaser.Scene {
         if (hadFocus) {
           this.overlay.root.querySelector<HTMLElement>('[data-picture]')?.focus();
         }
-        // The picture arrives after the panel is drawn, and its row is taller
-        // than "None this time": measured before it, SENT WITH IT was marked
-        // as fitting and clipped its last row through its second line with no
-        // MORE strip (1920x1080, the visual hunt, 5 Dec 2026).
         this.overlay.layout();
       }
     }
