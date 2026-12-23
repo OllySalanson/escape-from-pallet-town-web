@@ -36,6 +36,8 @@ function harbour(broughtHome: readonly string[], pictures = true) {
     savedGame,
     saveManager: { load: () => savedGame, hasSeenFilm: (id: string) => seen.includes(id), filmHasBeenSeen: (id: string) => !seen.includes(id) && seen.push(id) > 0 },
     putThePostersUp: () => undefined,
+    // PIKACHU has nowhere to land here, and holds nobody up for it.
+    pikachuComesHome: (then: () => void) => then(),
     player: { stop: () => undefined, setFrame: () => undefined },
     showHint: () => undefined,
     input: { keyboard: { resetKeys: () => undefined } },
@@ -304,6 +306,38 @@ describe('the ending', () => {
     theEnding(then);
     expect(launched).toHaveLength(1);
     expect(then).toHaveBeenCalledTimes(2);
+  });
+
+  it('waits for PIKACHU to be home first, and he and his girl are stood there when it is over', () => {
+    const { scene, theEnding, launched } = ending();
+    const together = vi.fn();
+    const configured = vi.fn();
+    let home: () => void = () => undefined;
+    Object.assign(scene, {
+      pikachuComesHome: (then: () => void) => {
+        Object.assign(scene, { pikachuHome: { view: { together } }, plateLook: { close: null } });
+        home = then;
+      },
+      configureCamera: configured,
+    });
+    const then = vi.fn();
+    theEnding(then);
+    expect(launched, 'not over the top of him').toHaveLength(0);
+    home();
+    expect(launched[0]).toMatchObject({ film: 'ending' });
+    expect(together).not.toHaveBeenCalled();
+    launched[0].then({ scene: { stop: () => undefined } } as never);
+    expect([together.mock.calls.length, configured.mock.calls.length, then.mock.calls.length]).toEqual([1, 1, 1]);
+    expect(scene.plateLook, 'and the view has stepped back').toBeUndefined();
+  });
+
+  it('steps the view back from PIKACHU by itself where there is no film to do it behind', () => {
+    const { scene, theEnding } = ending(false);
+    Object.assign(scene, { plateLook: { close: null, zoom: 3 } });
+    const then = vi.fn();
+    theEnding(then);
+    expect(then, 'not until it has').not.toHaveBeenCalled();
+    expect(scene.plateLook).toMatchObject({ zoom: 3, staysMs: 0, then });
   });
 
   it('comes out in the yard to whoever has everything home and has not seen it, and never in a room', () => {

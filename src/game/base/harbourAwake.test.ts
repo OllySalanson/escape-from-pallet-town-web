@@ -8,11 +8,11 @@ import { BADGE_RISE_MS, BURST_MS, fireworksOver, ROCKET_MS } from './everyGymBea
 import {
   endingDue,
   endingSeen,
-  HARBOUR_AWAKE_LINES,
   HARBOUR_CHEER_MS,
   harbourAwakeDue,
   harbourAwakeThings,
   harbourFireworks,
+  OAK_AT_THE_END,
   THING_SIZE,
   THING_STAGGER_MS,
   THINGS_PER_ROW,
@@ -111,7 +111,7 @@ describe('the harbour awake', () => {
   });
 
   it('is said by Oak where he stands, and on the radio where he is not', () => {
-    expect(HARBOUR_AWAKE_LINES.every((line) => line.startsWith('OAK: "'))).toBe(true);
+    expect(OAK_AT_THE_END.startsWith('OAK: "')).toBe(true);
     expect(FIRST_WORDS.harbourAwake.lines.every((line) => line.startsWith('Oak on the radio: '))).toBe(true);
   });
 });

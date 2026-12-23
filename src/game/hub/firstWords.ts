@@ -157,7 +157,7 @@ export const FIRST_WORDS: Readonly<Record<FirstWordsId, FirstWords>> = {
   // Said on the radio, once, after the yard's fireworks for the last of the
   // harbour's cloud (`base/harbourAwake.ts`), to a player who went their own
   // way off Oak's last walk: with him there, he says it himself
-  // (`HARBOUR_AWAKE_LINES`).
+  // (`OAK_AT_THE_END`).
   harbourAwake: {
     speaker: 'prof-oak',
     name: 'Professor Oak',

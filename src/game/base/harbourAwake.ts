@@ -59,14 +59,11 @@ export function harbourAwakeThings(): readonly ItemId[] {
 }
 
 /**
- * Oak, there at the end of his last walk. The second is his goodbye, for a
- * player with a gym already beaten; to anybody else he says where they are
- * going next in its place (`OAK_TO_THE_TELESCOPE`).
+ * Oak, there at the end of his last walk, to a player with a gym already beaten;
+ * to anybody else he says where they are going next (`OAK_TO_THE_TELESCOPE`). He
+ * said it was the last of the cloud first, to somebody who had just watched it go.
  */
-export const HARBOUR_AWAKE_LINES: readonly string[] = [
-  'OAK: "That was the last of the cloud! The whole harbour, awake again."',
-  'OAK: "And every one of them has you to thank. I\'ll be in my lab!"',
-];
+export const OAK_AT_THE_END = 'OAK: "Every one of them has you to thank. I\'ll be in my lab!"';
 
 /** A thing's icon, in screen pixels: the icon set's own 16, at 1x. */
 export const THING_SIZE = 16;

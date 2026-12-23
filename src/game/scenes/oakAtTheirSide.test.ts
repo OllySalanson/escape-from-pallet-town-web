@@ -19,7 +19,6 @@ import { BASE_SPAWN } from '../base/baseMap';
 import { baseGame } from '../base/baseGames.testkit';
 import { doorNamed } from '../base/doors';
 import { OAK_TO_THE_TELESCOPE, OAK_WAITS_IN_THE_HALL } from '../base/firstGym';
-import { HARBOUR_AWAKE_LINES } from '../base/harbourAwake';
 import { CLOUD_BANK_COUNT } from '../base/harbourCloud';
 import { BROCK_HOME, brockComeAndSee, JOY_HOME, OAK_TO_THE_DOOR, oakComeAndSee, oakTakesYou, oakTakesYouOn, saidBy } from '../base/oakEscort';
 import { ScriptedWalker } from '../base/scriptedWalker';
@@ -255,7 +254,7 @@ describe('CONTINUE with Oak owed', () => {
     expect(placed).toEqual([theirSide]);
     expect(seen).toEqual([]);
     heSpeaks(scene);
-    expect(seen).toEqual(['the ending', HARBOUR_AWAKE_LINES[0]]);
+    expect(seen).toEqual(['the ending']);
     expect(said).toEqual([OAK_TO_THE_TELESCOPE, '(off they go)']);
 
     // With nowhere for him to stand it is still theirs, with him on the radio; and never on top of every gym beaten.

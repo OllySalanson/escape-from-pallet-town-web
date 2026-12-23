@@ -475,7 +475,9 @@ import { SeaTelescopeView } from '../base/seaTelescopeView';
 import { landingJumpedFrom, landingToOpenOn, type LastLanding } from '../base/edgeShown';
 import { everyGymBeatenDue, everyGymBeatenLines, valeBadges } from '../base/everyGymBeaten';
 import { CheerView, everyGymBeatenShow, harbourAwakeShow, type CheerShow } from '../base/cheerView';
-import { endingDue, endingSeen, HARBOUR_AWAKE_LINES, harbourAwakeDue } from '../base/harbourAwake';
+import { endingDue, endingSeen, harbourAwakeDue, OAK_AT_THE_END } from '../base/harbourAwake';
+import { PIKACHU_ZOOM, wayToThem } from '../base/pikachuHome';
+import { PikachuHomeView } from '../base/pikachuHomeView';
 import { firstGymDue, GYM_TELESCOPE, gymOnTheGlass, OAK_TO_THE_TELESCOPE, OAK_WAITS_IN_THE_HALL } from '../base/firstGym';
 import { vaultOf } from '../hub/nextStep';
 import { seaHourAt, turnBehind } from '../base/seaTelescope';
@@ -1299,6 +1301,10 @@ export class BaseScene extends Phaser.Scene {
    * (`base/harbourAwake.ts`).
    */
   private cheer: CheerView | null = null;
+  /** PIKACHU out of the last of the light and onto the player's head, and who came running for him (`base/pikachuHome.ts`), until the pair of them have run off to play. */
+  private pikachuHome: { readonly view: PikachuHomeView; then?: () => void } | undefined;
+  /** The last mission's keeper, whose girl it is, stood where he was to see it: he goes home as they run off. */
+  private herFatherGoesHome: (() => void) | undefined;
   /** TEAM PLANET's posters of the player on the walls, once they are up. */
   private posters: WantedPostersView | null = null;
   /** What Oak says once the fireworks are done, from where, and what happens when his box is put away. */
@@ -1878,6 +1884,8 @@ export class BaseScene extends Phaser.Scene {
       posters: this.posters !== null,
       // The yard's fireworks for every gym beaten, while they are up.
       cheer: this.cheer?.describeForTest() ?? null,
+      // PIKACHU come home onto their head, until he runs off to play.
+      pikachuHome: this.pikachuHome?.view.describeForTest() ?? null,
       // THE BOLTHOLE while it is being decorated: what is in hand, and why it will not go down.
       decorating: this.decor?.describeForTest() ?? null,
       near: {
@@ -2185,6 +2193,8 @@ export class BaseScene extends Phaser.Scene {
     this.cheer = null;
     this.cheerWords = null;
     this.cheerAfterTheLook = false;
+    this.pikachuHome = undefined;
+    this.herFatherGoesHome = undefined;
     this.oakAfterTheLook = false;
     this.cloudLook = null;
     this.aimed = null;
@@ -2885,6 +2895,7 @@ export class BaseScene extends Phaser.Scene {
     }
     this.namePlate?.update(deltaMs);
     this.lookAtThePlate(deltaMs);
+    this.watchPikachuHome(deltaMs);
     this.updateWalking(deltaMs);
     this.tendDoors(deltaMs);
     this.tellTheTale(deltaMs);
@@ -4013,7 +4024,15 @@ export class BaseScene extends Phaser.Scene {
     // after that every press is his box's.
     const cut = !cheer.hasSpoken && cheer.listening && (this.isInteractionPressed() || this.anyKeyPressed());
     if (cheer.advance(deltaMs, cut)) {
-      this.say([...(this.cheerWords?.lines() ?? [])], [...(this.cheerWords?.from ?? [])], () => this.endCheer());
+      const lines = this.cheerWords?.lines() ?? [];
+      if (lines.length === 0) {
+        // Nothing to say about it: straight on, with the things still up under whatever he says next.
+        const then = this.cheerWords?.then;
+        this.cheerWords = null;
+        then?.();
+        return true;
+      }
+      this.say([...lines], [...(this.cheerWords?.from ?? [])], () => this.endCheer());
       return true;
     }
     if (cheer.hasSpoken && !this.dialogBox.visible) {
@@ -4029,6 +4048,7 @@ export class BaseScene extends Phaser.Scene {
     this.cheer?.destroy();
     this.cheer = null;
     this.cheerWords = null;
+    this.theyRunOffToPlay();
     then?.();
   }
 
@@ -6318,7 +6338,9 @@ export class BaseScene extends Phaser.Scene {
       return;
     }
     escort.phase = 'awake';
-    const seen = bossFilmOwed(this.savedGame.raidProgress) === null ? FILM_BACK_MS : ESCORT_AWAKE_MS;
+    const { raidProgress } = this.savedGame;
+    // Out of the last of it PIKACHU is still on his way down, and is not waited for.
+    const seen = harbourAwakeDue(raidProgress) ? 0 : bossFilmOwed(raidProgress) === null ? FILM_BACK_MS : ESCORT_AWAKE_MS;
     escort.pause = { leftMs: this.still ? 0 : seen, then: () => this.showTheBoss(escort.mission.errand.id, () => this.joyAndOakGoHome(escort)) };
   }
 
@@ -6388,29 +6410,117 @@ export class BaseScene extends Phaser.Scene {
       return true;
     }
     if (endingDue(this.savedGame.raidProgress)) {
-      this.theEnding(() => undefined);
+      this.theEnding(() => this.theyRunOffToPlay());
       return true;
     }
     return false;
   }
 
   /**
-   * The last thing taken is home and handed over: how TEAM PLANET lose, and
-   * everybody out (`film/ending.ts`), once a save; and then the harbour's own
-   * celebration, or whatever `then` is.
+   * The last thing taken is home and handed over: PIKACHU back
+   * (`pikachuComesHome`), and then how TEAM PLANET lose, and everybody out
+   * (`film/ending.ts`), once a save; and then the harbour's own celebration, or
+   * whatever `then` is.
    */
   private theEnding(then: () => void): void {
+    this.pikachuComesHome(() => this.theirLastFilm(then));
+  }
+
+  private theirLastFilm(then: () => void): void {
     const goOn = (): void => {
       this.posters?.destroy();
       this.posters = null;
       this.putThePostersUp();
+      this.pikachuHome?.view.together();
+      if (this.plateLook) {
+        // The view stepped back while nobody was looking.
+        this.plateLook = undefined;
+        this.configureCamera();
+      }
       then();
     };
     const figure = this.partner?.figureTexture;
     const partner = figure ? ({ kind: 'player', textureKey: figure } as const) : null;
-    if (!this.showFilm('ending', { progress: this.savedGame.raidProgress, player: this.playerTexture, name: houseName(), partner }, goOn, true)) {
+    if (this.showFilm('ending', { progress: this.savedGame.raidProgress, player: this.playerTexture, name: houseName(), partner }, goOn, true)) {
+      return;
+    }
+    if (this.plateLook) {
+      this.plateLook = { ...this.plateLook, staysMs: 0, then };
+    } else {
       then();
     }
+  }
+
+  /**
+   * PIKACHU home (`base/pikachuHome.ts`): out of the sky onto the player's head,
+   * the view in close, and onto his girl's when she gets there. `then` follows with
+   * the view still in. With no way for her to them he does not come, and nothing
+   * waits for him.
+   */
+  private pikachuComesHome(then: () => void): void {
+    const camera = this.cameras.main;
+    const you = { ...this.currentTile };
+    const view = viewTiles(camera.worldView, TILE_SIZE);
+    const free = (tile: GridPosition): boolean => !this.isBlocked(tile) && !this.someoneElseOn(tile) && !this.underCloud(tile);
+    const way = this.place.room || this.visit || !this.textures.exists(followerTextureKey('pikachu')) ? null : wayToThem(you, free, (tile) => inView(tile, view));
+    if (!way) {
+      then();
+      return;
+    }
+    this.walkPlan = null;
+    this.facing = 'down';
+    this.standStill();
+    this.placeSign?.takeDown();
+    this.partner?.hush();
+    // The one on the sand by day is her, and she is off to play with him for as long as they are out here.
+    this.offTheirBeat.add(HIS_GIRL);
+    if (HARBOUR_PEOPLE.some(({ id, position }) => id === HIS_GIRL && inView(position, view))) {
+      this.restockHarbourLife();
+    }
+    const shown = new PikachuHomeView(this, {
+      you,
+      head: { x: this.player.x + TILE_SIZE / 2, y: this.player.y + CHARACTER_HEAD_PIXEL_Y + lookHeadDrop(this.playerTexture) },
+      way,
+      close: { across: this.scale.width / PIKACHU_ZOOM / TILE_SIZE, down: this.scale.height / PIKACHU_ZOOM / TILE_SIZE },
+      lands: () => this.landedOn(),
+      still: this.still,
+    });
+    this.pikachuHome = { view: shown, then };
+    const own = { zoom: camera.zoom, middle: { x: camera.midPoint.x, y: camera.midPoint.y } };
+    camera.stopFollow();
+    this.plateLook = { close: null, on: shown.middle, zoom: PIKACHU_ZOOM, own, then: () => undefined };
+  }
+
+  /** Something the size of PIKACHU, on their head: they give at the knees, and their partner jumps. */
+  private landedOn(): void {
+    const { y } = this.player;
+    this.tweens.add({ targets: this.player, y: y + 2, duration: 70, yoyo: true, ease: 'Quad.easeOut', onComplete: () => this.player.setY(y) });
+    this.partner?.hop();
+  }
+
+  /** A frame of it: seen to its end, or for as long as somebody with a key down has the patience for. */
+  private watchPikachuHome(deltaMs: number): void {
+    const home = this.pikachuHome;
+    if (!home) {
+      return;
+    }
+    home.view.update(deltaMs);
+    if (home.then && home.view.over(this.anyKeyPressed())) {
+      const { then } = home;
+      home.then = undefined;
+      then();
+    }
+    if (home.view.gone) {
+      home.view.destroy();
+      this.pikachuHome = undefined;
+    }
+  }
+
+  /** It has all been seen and said: PIKACHU and his girl are off, and her father goes home after them. */
+  private theyRunOffToPlay(): void {
+    this.pikachuHome?.view.runOff();
+    this.herFatherGoesHome?.();
+    this.herFatherGoesHome = undefined;
   }
 
   /** TEAM PLANET's posters of the player, on the town's walls once they have been dropped (`base/wantedPosters.ts`): `arriving` ones go up as they look. */
@@ -6500,7 +6610,13 @@ export class BaseScene extends Phaser.Scene {
     }
     if (escort.mission.bank !== 'center') {
       if (joy && !joy.gone) {
-        this.walkBackToTheirBeat(joy, escort.mission);
+        const goesHome = (): void => this.walkBackToTheirBeat(joy, escort.mission);
+        if (escort.oak && harbourAwakeDue(this.savedGame.raidProgress)) {
+          // It is his girl's PIKACHU: he is not walking off from it.
+          this.herFatherGoesHome = goesHome;
+        } else {
+          goesHome();
+        }
       }
       escort.joy = null;
       if (escort.oak && !escort.oak.gone) {
@@ -7240,19 +7356,19 @@ export class BaseScene extends Phaser.Scene {
       this.oakGoesHome(oak);
       this.escort = null;
     };
-    // The last thing handed over and the last cloud gone: the harbour's ending, with him there to say it.
+    // The last thing handed over and the last cloud gone: the harbour's ending, with him there for it. They have
+    // just watched it, so he says nothing about that and one box about them.
     if (harbourAwakeDue(this.savedGame.raidProgress)) {
-      const [awake, lab] = HARBOUR_AWAKE_LINES;
-      // And no gym beaten yet, he walks them to the telescope from it (`base/firstGym.ts`), his second line said on the way out.
+      // And no gym beaten yet, he walks them to the telescope from it (`base/firstGym.ts`), saying so on the way out.
       this.theEnding(() =>
         this.beginHarbourAwake({
           from: oak.tile,
-          lines: [awake],
+          lines: [],
           then: () => {
             if (firstGymDue(this.savedGame.raidProgress) && !this.visit) {
-              this.oakWalksYouToTheRail(escort, oak, { lines: [OAK_TO_THE_TELESCOPE], read: () => undefined, ifAlone: [lab] }, home);
+              this.oakWalksYouToTheRail(escort, oak, { lines: [OAK_TO_THE_TELESCOPE], read: () => undefined, ifAlone: [OAK_AT_THE_END] }, home);
             } else {
-              this.say([lab], [oak.tile], home);
+              this.say([OAK_AT_THE_END], [oak.tile], home);
             }
           },
         }),
@@ -16947,7 +17063,7 @@ interface DoorEscort {
   readonly waits?: boolean;
 }
 
-/** The view in close on the plate over the player's own door, and back (`BaseScene.lookAtThePlate`). */
+/** The view in close out in the yard, and back (`BaseScene.lookAtThePlate`): on the plate over the player's own door, or on PIKACHU come home. */
 interface PlateLook {
   close: CloseUp | null;
   /** The middle of the view it is on its way to, and how close: null, and it steps back. */
@@ -16959,6 +17075,9 @@ interface PlateLook {
   staysMs?: number;
   readonly then: () => void;
 }
+
+/** Whose PIKACHU it is, by the name the harbour knows her by (`base/harbourLife.ts`). */
+const HIS_GIRL = 'beach-girl';
 
 /** How long a name just put up is looked at, before OAK sends them in. */
 const NAME_UP_MS = 1100;

@@ -98,8 +98,8 @@ export function gymCard({ gym }: Pick<GymOnTheGlass, 'gym'>): { readonly title: 
 /** The telescope he takes them to: the one beside his own place at the rail (`OAK_AT_THE_RAIL`). */
 export const GYM_TELESCOPE: ArenaTelescope = ARENA_TELESCOPES.find(({ side }) => side === 'east')!;
 
-/** Oak, the harbour awake, as he steps out to lead them: the second of its two boxes, which used to end in his lab. */
-export const OAK_TO_THE_TELESCOPE = saidBy('OAK', 'And every one of them has you to thank. Now, to the telescope!');
+/** Oak, the harbour awake, as he steps out to lead them: all he says of it (`OAK_AT_THE_END` with a gym already beaten). */
+export const OAK_TO_THE_TELESCOPE = saidBy('OAK', 'Every one of them has you to thank. Now, to the telescope!');
 
 /** And on the radio, to a player whose ending played without him: where he is waiting to show them. */
 export const OAK_WAITS_IN_THE_HALL = 'Oak on the radio: now come and find me in THE RAID ARENA!';
