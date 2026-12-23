@@ -5,7 +5,7 @@ import { FLIES, POSES, SPAN, LENGTH, layPoses, poseAt } from '../moments/lanceWi
 import { MARKER_BAND } from '../world/depths';
 import { prefersReducedMotion } from './reducedMotion';
 
-export const WINGS_TEXTURE = 'wings-over';
+const TEXTURE = 'wings-over';
 /** As dark as every other shadow in a look (`moments/landPaint.ts`). */
 const DARK = 7 / 16;
 /** How long it is there with less motion asked for, held still over the ground on LANCE's side of you. */
@@ -14,10 +14,10 @@ const HELD_MS = 1_400;
 /** Draws the shadow with its wings in each of the places they go, once, as LANCE comes into the raid. */
 export function readyWings(scene: Phaser.Scene): void {
   // A scene under test draws nothing.
-  if (typeof scene.textures?.createCanvas !== 'function' || scene.textures.exists(WINGS_TEXTURE)) {
+  if (typeof scene.textures?.createCanvas !== 'function' || scene.textures.exists(TEXTURE)) {
     return;
   }
-  const texture = scene.textures.createCanvas(WINGS_TEXTURE, SPAN * POSES, LENGTH);
+  const texture = scene.textures.createCanvas(TEXTURE, SPAN * POSES, LENGTH);
   if (texture) {
     const pixels = new ImageData(SPAN * POSES, LENGTH);
     layPoses(new Uint32Array(pixels.data.buffer));
@@ -59,8 +59,8 @@ export class WingsOver {
     this.since = ms;
     this.far = 'yaw' in at ? out : out * 2;
     readyWings(scene);
-    if (scene.textures?.exists?.(WINGS_TEXTURE)) {
-      this.image = scene.add.image(from.x, from.y, WINGS_TEXTURE, 0).setAlpha(DARK).setRotation(from.yaw).setDepth(MARKER_BAND + 0.06);
+    if (scene.textures?.exists?.(TEXTURE)) {
+      this.image = scene.add.image(from.x, from.y, TEXTURE, 0).setAlpha(DARK).setRotation(from.yaw).setDepth(MARKER_BAND + 0.06);
       this.update(ms);
     }
   }

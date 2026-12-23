@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { LANCE_SHEET } from '../ui/LanceWaits';
+import { DRAGON_SHEET, LANCE_SHEET } from '../ui/LanceWaits';
 import { CELLS, LanceWaiting, TURNS_MS } from './lanceWaits';
 
 const SPOTS = { yours: { x: 81, ground: 175 }, his: { x: 245, ground: 90 } };
@@ -47,12 +47,14 @@ describe('LANCE, with his back to it', () => {
     expect(passes[2]).toBeGreaterThan(passes[1]);
   });
 
-  it('comes down the field at you and over you, bigger all the way', () => {
+  it('comes from behind you and up the field to him, further off all the way', () => {
     const lance = new LanceWaiting('level');
     const seen = over(lance, 2300).flatMap(({ wings }) => (wings ? [wings] : []));
-    expect(seen[0].y).toBeLessThan(SPOTS.his.ground - 30);
-    expect(last(seen).y).toBeGreaterThan(SPOTS.yours.ground + 30);
-    expect(seen.every(({ y, size }, at) => at === 0 || (y >= seen[at - 1].y && size >= seen[at - 1].size))).toBe(true);
+    expect(seen[0].y).toBeGreaterThan(SPOTS.yours.ground + 30);
+    expect(last(seen).y).toBeLessThan(SPOTS.his.ground - 30);
+    expect(seen.every(({ y, size }, at) => at === 0 || (y <= seen[at - 1].y && size <= seen[at - 1].size))).toBe(true);
+    // And its wings are beating.
+    expect(new Set(seen.map(({ cell }) => cell)).size).toBe(4);
     // Over the open grass, left of where theirs stands.
     expect(seen.every(({ x }) => x < SPOTS.his.x - 90)).toBe(true);
   });
@@ -80,13 +82,15 @@ describe('LANCE, with his back to it', () => {
     const lance = new LanceWaiting('level', true);
     lance.turned('nearly');
     const waits = over(lance, 1500, 0.2);
-    expect(new Set(waits.map(({ cell, wings }) => `${cell} ${wings?.x} ${wings?.y} ${wings?.beat}`)).size).toBe(1);
+    expect(new Set(waits.map(({ cell, wings }) => `${cell} ${wings?.x} ${wings?.y} ${wings?.cell}`)).size).toBe(1);
     lance.turned('last');
     expect(over(lance, 500, 0).every(({ cell, wings, gust }) => cell === CELLS.faces && wings === null && gust === null)).toBe(true);
   });
 
   it('ships a picture for each of them', () => {
-    const file = readFileSync(join(process.cwd(), 'public', LANCE_SHEET.path));
-    expect([file.readUInt32BE(16), file.readUInt32BE(20)]).toEqual([LANCE_SHEET.width * Object.keys(CELLS).length, LANCE_SHEET.height]);
+    for (const [sheet, cells] of [[LANCE_SHEET, Object.keys(CELLS).length], [DRAGON_SHEET, 4]] as const) {
+      const file = readFileSync(join(process.cwd(), 'public', sheet.path));
+      expect([file.readUInt32BE(16), file.readUInt32BE(20)]).toEqual([sheet.width * cells, sheet.height]);
+    }
   });
 });

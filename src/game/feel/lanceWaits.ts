@@ -6,8 +6,8 @@ import type { FieldSpots } from './iceField';
  * be shown that you are worth turning round for, and what is over the grass meanwhile is
  * the shadow of his dragon: high up, and lower, and lower still, the better you do.
  *
- *  - it goes over now and then, and after every blow of yours; what there is of theirs
- *    left is how high it is;
+ *  - it comes from behind you and goes up the field to him, now and then and after every
+ *    blow of yours; what there is of theirs left is how high it is;
  *  - `ahead`: it comes round again and again, and has his cape in its wind;
  *  - `nearly`: it is right over the field, and stays there;
  *  - `last`: down it comes, over everything, the wind takes his cape and he turns round.
@@ -18,7 +18,7 @@ import type { FieldSpots } from './iceField';
  */
 export const LANCE_WAITS: boolean = true;
 
-/** The pictures of him, in the order `scripts/draw-lance-turned.mjs` draws them. */
+/** The pictures of him, and of its shadow from its wings out to its wings in, in the order `scripts/draw-lance-turned.mjs` draws them. */
 export const CELLS = { waits: 0, stirs: 1, sways: 2, blows: 3, flaps: 4, flies: 5, faces: 6 } as const;
 
 /** Where he stands behind a lone foe: as near the edge as he can and have his cape on the narrowest screen when nothing is blowing it. */
@@ -26,8 +26,8 @@ export const STANDS_X = 292;
 
 export interface Seen {
   readonly cell: number;
-  /** The shadow on the grass: its middle, how big it is of what it is on a raid, how dark, and how far into a beat of its wings. */
-  readonly wings: { readonly x: number; readonly y: number; readonly size: number; readonly dark: number; readonly beat: number } | null;
+  /** The shadow on the grass: its picture, its middle, how big it is of that and how dark. */
+  readonly wings: { readonly cell: number; readonly x: number; readonly y: number; readonly size: number; readonly dark: number } | null;
   /** How long there has been a wind over the whole field. */
   readonly gust: number | null;
 }
@@ -35,20 +35,20 @@ export interface Seen {
 const PASSES_MS = 1500;
 const EVERY_MS = 4600;
 const EVERY_AHEAD_MS = 2300;
-/**
- * It comes straight down the field at you, over the open grass between their plate and
- * yours, so both its wings are always seen: a wing on its own is a dark patch, and two
- * and a tail are a dragon. How far off it is where it begins, of how near it gets.
- */
-const FAR = 0.3;
-const HIGH = 0.5;
-const LOW = 0.86;
-const FAINT = 0.36;
-const DARK = 0.6;
+/** How big it is at the far end of the field, of what it is over you. */
+const FAR = 0.36;
+const HIGH = 0.56;
+const LOW = 0.9;
+/** Dark enough to be seen on the grass at night. */
+const FAINT = 0.52;
+const DARK = 0.72;
 const SETTLES_MS = 520;
+/** A beat of its wings: down hard, and up slowly. */
+const BEATS = [0, 1, 2, 3, 3, 2, 2, 1, 1, 0] as const;
+const BEAT_MS = 62;
 /** The last of it: down, over everything, and gone; and he has turned round before it is. */
 const DIVES_MS = 720;
-const DIVE = 2.4;
+const DIVE = 2.2;
 export const TURNS_MS = 330;
 const GUSTS_MS = 1300;
 const SWAYS = [CELLS.waits, CELLS.stirs, CELLS.sways, CELLS.stirs] as const;
@@ -113,14 +113,16 @@ export class LanceWaiting {
   }
 
   public seen({ yours, his }: FieldSpots): Seen {
-    // Out of the far end of the field, and down it to over you and past.
-    const at = (along: number): { readonly x: number; readonly y: number } => ({ x: between(yours.x + 58, yours.x + 14, along), y: between(his.ground - 38, yours.ground + 40, along ** 1.4) });
-    const over = { x: yours.x + 36, y: his.ground + 16 };
+    // From behind you, over the open grass between their plate and yours, where the whole
+    // of it is seen, and away at the far end of the field.
+    const at = (along: number): { readonly x: number; readonly y: number } => ({ x: between(yours.x + 14, yours.x + 62, along), y: between(yours.ground + 40, his.ground - 34, 1 - (1 - along) ** 1.5) });
+    const over = { x: yours.x + 36, y: his.ground + 22 };
+    const beat = this.still ? 0 : BEATS[Math.floor(this.ms / BEAT_MS) % BEATS.length];
     if (this.doing === 'turns') {
       const down = share(this.ms / DIVES_MS);
       return {
         cell: this.still || this.ms >= TURNS_MS ? CELLS.faces : CELLS.flies,
-        wings: this.still || down >= 1 ? null : { x: over.x - Math.round(16 * down), y: over.y + Math.round(74 * down ** 1.6), size: between(LOW, DIVE, down ** 0.7), dark: DARK * (1 - down ** 4), beat: this.ms },
+        wings: this.still || down >= 1 ? null : { cell: beat, x: Math.round(between(over.x, his.x - 20, down)), y: over.y - Math.round(14 * down), size: between(LOW, DIVE, down ** 0.8), dark: DARK * (1 - down ** 4) },
         gust: !this.still && this.ms < GUSTS_MS ? this.ms : null,
       };
     }
@@ -129,7 +131,7 @@ export class LanceWaiting {
       const swings = this.still ? 0 : Math.sin(this.ms / 520) * 7;
       return {
         cell: this.still ? CELLS.blows : this.flapping(),
-        wings: { x: Math.round(between(at(0).x, over.x, settles) + swings), y: Math.round(between(at(0).y, over.y, settles)), size: LOW * between(FAR, 1, settles), dark: between(FAINT, DARK, settles), beat: this.still ? 0 : this.ms },
+        wings: { cell: beat, x: Math.round(between(at(0).x, over.x, settles) + swings), y: Math.round(between(at(0).y, over.y, 1 - (1 - settles) ** 2)), size: LOW * between(1.3, 1, settles), dark: between(FAINT, DARK, settles) },
         gust: null,
       };
     }
@@ -140,11 +142,11 @@ export class LanceWaiting {
     const through = share(-this.untilMs / PASSES_MS);
     const along = this.still ? 0.5 : through;
     const { x, y } = at(along);
-    // It has his cape in its wind as it goes over him.
-    const low = this.low > 0.3 && through > 0.12 && through < 0.6;
+    // It has his cape in its wind as it comes to him.
+    const low = this.low > 0.3 && through > 0.4;
     return {
       cell: low && !this.still ? this.flapping() : sways,
-      wings: { x: Math.round(x), y: Math.round(y), size: between(HIGH, LOW, this.low) * between(FAR, 1, along), dark: between(FAINT, DARK, this.low), beat: this.still ? 0 : -this.untilMs },
+      wings: { cell: beat, x: Math.round(x), y: Math.round(y), size: between(HIGH, LOW, this.low) * between(1, FAR, along), dark: between(FAINT, DARK, this.low) },
       gust: null,
     };
   }

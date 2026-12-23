@@ -4,7 +4,8 @@
 //   node scripts/draw-lance-turned.mjs
 //
 // Writes `public/assets/trainers/lance-turned.png`, pictures of him in a row, 80x64
-// each. His hair, his boots and the last of them are `public/assets/trainers/lance.png`,
+// each, and `lance-dragon.png`, the shadow of his dragon as it lies on the grass, 200x112
+// each, from its wings out to its wings in. His hair, his boots and the last of them are `public/assets/trainers/lance.png`,
 // FireRed's own picture as `cut-frlg-trainer-pics.mjs` cut it. The back of him is drawn
 // here in that picture's own colours.
 import { asset, write } from './planet-ink.mjs';
@@ -79,3 +80,32 @@ cells.forEach((rows, cell) => rows.forEach((row, y) => row.forEach((ink, x) => {
   into.data.set([1, 3, 5].map((at) => Number.parseInt(INKS[ink].slice(at, at + 2), 16)).concat(255), (y * into.width + cell * WIDE + x) * 4);
 })));
 write(asset('trainers/lance-turned.png'), into);
+
+/**
+ * The shadow of his dragon, flying up the field away from you: points of its outline, in
+ * hundredths of a wing out from the middle of it and up from there, and then laid down on
+ * grass that is seen from the side. Horns, a neck, fingers to its wings and a barb to its
+ * tail: without all four of them it was a bird, and then a ship.
+ */
+const [LONG, DEEP] = [200, 112];
+const LIES = 0.62;
+const WING = [[5, 16], [14, 27], [30, 44], [41, 55], [42, 65], [47, 56], [62, 53], [80, 40], [93, 22], [100, -4], [88, 3], [79, -26], [69, -4], [58, -38], [47, -10], [35, -44], [25, -16], [10, -26], [5, -24]];
+const HEAD = [[0, 90], [4, 87], [5, 80], [8.5, 75], [13, 68], [20, 54], [11, 62], [7, 64], [4.5, 57], [5, 40], [8, 22], [11, 8], [10, -14], [7, -30], [13, -40], [16, -52], [9, -46], [4, -38], [0, -36]];
+const TAIL = Array.from({ length: 21 }, (_, at) => { const y = -30 - at * 2; return [Math.sin(at / 3.6) * 7, y, 5.6 * (1 - at / 29)]; });
+const BARB = [[0, 6], [9, 1], [1, -18], [-9, 1]];
+const within = (shape, x, y) => shape.reduce((is, [ax, ay], at) => { const [bx, by] = shape[(at + 1) % shape.length]; return (ay > y) !== (by > y) && x < ((bx - ax) * (y - ay)) / (by - ay) + ax ? !is : is; }, false);
+function dragon(out) {
+  // In, its wings are nearer to it, and swept back.
+  const wing = WING.map(([x, y]) => [x * (0.58 + 0.42 * out), y - (1 - out) * 26 * (x / 100) ** 1.6]);
+  const [tipX, tipY] = TAIL.at(-1);
+  return (across, up) => within(wing, Math.abs(across), up) || within(HEAD, Math.abs(across), up)
+    || TAIL.some(([x, y, wide]) => Math.hypot(across - x, up - y) < wide) || within(BARB, across - tipX, up - tipY);
+}
+const beats = [1, 0.72, 0.4, 0].map(dragon);
+const shadow = picture(LONG * beats.length, DEEP);
+beats.forEach((is, cell) => {
+  for (let y = 0; y < DEEP; y += 1) for (let x = 0; x < LONG; x += 1) {
+    if (is(x + 0.5 - LONG / 2, (DEEP / 2 - y - 0.5) / LIES)) shadow.data.set([24, 40, 48, 255], (y * shadow.width + cell * LONG + x) * 4);
+  }
+});
+write(asset('trainers/lance-dragon.png'), shadow);
