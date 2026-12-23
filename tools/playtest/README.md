@@ -49,10 +49,19 @@ the generator over many seeds with no browser.
 | `?testmode=pixels` | WebGL | timer, 10fps | a screenshot that will be judged by eye |
 
 Canvas is the cheap one because a headless browser here has no GPU and runs
-WebGL in software. It is not for screenshots: Phaser's Canvas renderer draws no
-tints, and this game's water, trees and tall grass are tints, so a `?testmode=1`
-frame of the Floodplain shows a lawn where the river is. The rules of the game
-are identical in all three - see the numbers below.
+WebGL in software. Phaser's Canvas renderer draws no tints of its own, and this
+game's water and its nights are tints; `src/game/display/canvasTints.ts` draws
+them there, for a player whose browser has no WebGL. It still has no shaders, so
+a screenshot to be judged is a WebGL one. The rules of the game are identical in
+all three - see the numbers below.
+
+**A browser shown on a screen can lose WebGL without a word.** `--headless=new`
+with `--disable-gpu` draws WebGL in software; take the first away and keep the
+second, to film a display, and there is none, so the game falls back to Canvas.
+`--enable-unsafe-swiftshader` beside them gives it back (22 Dec 2026: a film of a
+night in MILLBROOK had every tree top in daylight). `--disable-3d-apis` is the
+other way about: a player with no WebGL, on purpose. `feel/moments/nightTops.mjs`
+and `everyTop.mjs` hold the two to the same colours.
 
 The plain pass is a player's game, live harbour and all, where a test-mode page
 is on none unless it asks (`?harbour=local`). So only a plain page asks YOUR
@@ -808,8 +817,7 @@ on to the POLICEMAN, keys mashed against it - failing on any of it, with a pictu
 the same raid on a build from before the walk and photographs coming home and
 walking out (`docs/screens/oak-to-joy/`). Build it with
 `VITE_EPTW_TEST_MODE=pixels`: a build made with `=1` is in the Canvas mode at
-every URL, `?testmode=pixels` or not, and Canvas draws no tints - the frozen
-square comes out white and the partner never shines.
+every URL, `?testmode=pixels` or not.
 
 `firstGym.mjs <test-mode build url> <dir> <name> [--phone=portrait|small] [--before]`
 walks a save with every mission done into THE RAID ARENA's hall, and Oak takes it
