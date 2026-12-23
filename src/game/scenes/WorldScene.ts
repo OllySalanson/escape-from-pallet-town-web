@@ -4377,8 +4377,12 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     }
 
     if (this.isInteractionPressed()) {
-      // OK, tapped through the fall, is not yet asking for anything (`breatheOnLanding`).
-      if (this.landingBreathMs === undefined) {
+      if (this.talkOpenMs > 0) {
+        // With SAY open OK is the list's, and says the phrase that is lit: it
+        // did nothing that anybody could hear (two friends, 23 Dec 2026).
+        this.sayInTheRoom(0);
+      } else if (this.landingBreathMs === undefined) {
+        // OK, tapped through the fall, is not yet asking for anything (`breatheOnLanding`).
         this.pressOk();
       }
       return;
@@ -15916,18 +15920,21 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       audioManager.play('select');
     }
     if (this.talkOpenMs > 0) {
-      const numbered = this.controls.phrases.findIndex((key) => this.keyPresses.justPressed(key));
-      // The big OK with the list open did nothing at all: it says the first, which is lit.
-      const phrase = numbered < 0 && !this.dialogBox?.visible && this.isInteractionPressed() ? 0 : numbered;
+      const phrase = this.controls.phrases.findIndex((key) => this.keyPresses.justPressed(key));
       if (phrase >= 0) {
-        this.talkOpenMs = 0;
-        audioManager.play(rooms.say(phrase) ? 'confirm' : 'denied');
+        this.sayInTheRoom(phrase);
       }
     }
     if (this.keyPresses.justPressed(this.controls.ping)) {
       this.learnKey('ping');
       audioManager.play(rooms.ping(this.currentTile) ? 'confirm' : 'denied');
     }
+  }
+
+  /** Says a phrase off the open list to the room, and shuts it. */
+  private sayInTheRoom(phrase: number): void {
+    this.talkOpenMs = 0;
+    audioManager.play(friendRoom()?.say(phrase) ? 'confirm' : 'denied');
   }
 
   /**
