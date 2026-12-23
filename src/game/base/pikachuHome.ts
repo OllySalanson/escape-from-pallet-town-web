@@ -151,3 +151,19 @@ export function wayToThem(you: GridPosition, open: (tile: GridPosition) => boole
   const across = ways.filter((path) => path[path.length - 1].y === you.y);
   return [...(across.length > 0 ? across : ways)].sort((a, b) => a.length - b.length)[0] ?? null;
 }
+
+/**
+ * Whoever wanted her hat is stood where she has to be, in the one place there is on
+ * the promenade: OAK and the player's partner are on their other side, and a bench in
+ * front. So he steps back for her, up and out of the way, his own tile first: stood
+ * behind his girl, and not in front of her. Null with nowhere to go.
+ */
+export function stepsBack(from: GridPosition, you: GridPosition, open: (tile: GridPosition) => boolean): readonly GridPosition[] | null {
+  const away = Math.sign(from.x - you.x);
+  const [up, out, corner] = [{ x: from.x, y: from.y - 1 }, { x: from.x + away, y: from.y }, { x: from.x + away, y: from.y - 1 }];
+  const by = [up, out].find(open);
+  if (away === 0 || !by) {
+    return null;
+  }
+  return open(corner) ? [from, by, corner] : [from, by];
+}

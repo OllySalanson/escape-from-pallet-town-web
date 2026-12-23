@@ -47,7 +47,6 @@ export interface PikachuHomeOptions {
 /** PIKACHU out of the sky, onto the player's head and onto hers (`pikachuHome.ts`), and the pair of them stood there after. */
 export class PikachuHomeView {
   private readonly options: PikachuHomeOptions;
-  private readonly scene: Phaser.Scene;
   private readonly pikachu: Phaser.GameObjects.Sprite;
   private readonly girl: Phaser.GameObjects.Sprite;
   private readonly gold: Phaser.GameObjects.Graphics;
@@ -60,7 +59,6 @@ export class PikachuHomeView {
   private wentMs: number | undefined;
 
   public constructor(scene: Phaser.Scene, options: PikachuHomeOptions) {
-    this.scene = scene;
     this.options = options;
     this.comes = inFromTheEdge(options.way, options.you, options.close);
     this.pikachu = scene.add.sprite(0, 0, followerTextureKey('pikachu')).setOrigin(0.5, PARTNER_FEET_PIXEL_Y / PARTNER_FRAME);

@@ -13,6 +13,7 @@ import {
   RUNS_MS,
   girlHops,
   inFromTheEdge,
+  stepsBack,
   pikachuAt,
   runsAlong,
   seesHimComing,
@@ -105,6 +106,22 @@ describe('PIKACHU comes home, on your head (Olly, 23 Dec 2026)', () => {
     expect(GIRL_THERE_MS - (comes.length - 1) * RUNS_MS).toBeGreaterThan(COMES_IN_MS);
     // Never far enough off to be out of it, she comes all of the way there is.
     expect(inFromTheEdge(way.slice(-3), you, { across: 10, down: 6 })).toEqual(way.slice(-3));
+  });
+
+  it('has her father make room for her, where he has the only place beside them', () => {
+    const [you, him] = [{ x: 20, y: 20 }, { x: 21, y: 20 }];
+    const shut = (...tiles: string[]) => ({ x, y }: { x: number; y: number }): boolean => !tiles.includes(`${x},${y}`);
+    // The promenade: their partner on one side, a bench under them, and him on the other side.
+    const promenade = shut('19,20', '20,21', '21,21', '21,20');
+    expect(wayToThem(you, promenade, ({ x }) => x < 32), 'nowhere for her').toBeNull();
+    const back = stepsBack(him, you, promenade)!;
+    expect(back).toEqual([him, { x: 21, y: 19 }, { x: 22, y: 19 }]);
+    const way = wayToThem(you, (tile) => (tile.x === him.x && tile.y === him.y) || (promenade(tile) && !back.some(({ x, y }) => x === tile.x && y === tile.y)), ({ x }) => x < 32)!;
+    expect(way.at(-1), 'and then where he was').toEqual(him);
+    // Round what is there, and nowhere at all if there is nothing for it.
+    expect(stepsBack(him, you, shut('21,19'))).toEqual([him, { x: 22, y: 20 }, { x: 22, y: 19 }]);
+    expect(stepsBack(him, you, shut('22,19'))).toEqual([him, { x: 21, y: 19 }]);
+    expect(stepsBack(him, you, shut('21,19', '22,20'))).toBeNull();
   });
 
   it('puts her own hat on her, over every step of her walk', () => {

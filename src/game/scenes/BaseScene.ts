@@ -476,7 +476,7 @@ import { landingJumpedFrom, landingToOpenOn, type LastLanding } from '../base/ed
 import { everyGymBeatenDue, everyGymBeatenLines, valeBadges } from '../base/everyGymBeaten';
 import { CheerView, everyGymBeatenShow, harbourAwakeShow, type CheerShow } from '../base/cheerView';
 import { endingDue, endingSeen, harbourAwakeDue, OAK_AT_THE_END } from '../base/harbourAwake';
-import { PIKACHU_ZOOM, wayToThem } from '../base/pikachuHome';
+import { PIKACHU_ZOOM, stepsBack, wayToThem } from '../base/pikachuHome';
 import { PikachuHomeView } from '../base/pikachuHomeView';
 import { firstGymDue, GYM_TELESCOPE, gymOnTheGlass, OAK_TO_THE_TELESCOPE, OAK_WAITS_IN_THE_HALL } from '../base/firstGym';
 import { vaultOf } from '../hub/nextStep';
@@ -1303,8 +1303,8 @@ export class BaseScene extends Phaser.Scene {
   private cheer: CheerView | null = null;
   /** PIKACHU out of the last of the light and onto the player's head, and who came running for him (`base/pikachuHome.ts`), until the pair of them have run off to play. */
   private pikachuHome: { readonly view: PikachuHomeView; then?: () => void } | undefined;
-  /** The last mission's keeper, whose girl it is, stood where he was to see it: he goes home as they run off. */
-  private herFatherGoesHome: (() => void) | undefined;
+  /** The last mission's keeper, whose girl it is: he stays to see it, and goes home as they run off. */
+  private herFather: { readonly figure: ScriptedWalker; readonly goesHome: () => void } | undefined;
   /** TEAM PLANET's posters of the player on the walls, once they are up. */
   private posters: WantedPostersView | null = null;
   /** What Oak says once the fireworks are done, from where, and what happens when his box is put away. */
@@ -2194,7 +2194,7 @@ export class BaseScene extends Phaser.Scene {
     this.cheerWords = null;
     this.cheerAfterTheLook = false;
     this.pikachuHome = undefined;
-    this.herFatherGoesHome = undefined;
+    this.herFather = undefined;
     this.oakAfterTheLook = false;
     this.cloudLook = null;
     this.aimed = null;
@@ -6462,7 +6462,17 @@ export class BaseScene extends Phaser.Scene {
     const you = { ...this.currentTile };
     const view = viewTiles(camera.worldView, TILE_SIZE);
     const free = (tile: GridPosition): boolean => !this.isBlocked(tile) && !this.someoneElseOn(tile) && !this.underCloud(tile);
-    const way = this.place.room || this.visit || !this.textures.exists(followerTextureKey('pikachu')) ? null : wayToThem(you, free, (tile) => inView(tile, view));
+    const wayFor = (open: (tile: GridPosition) => boolean) => wayToThem(you, open, (tile) => inView(tile, view));
+    let way = this.place.room || this.visit || !this.textures.exists(followerTextureKey('pikachu')) ? null : wayFor(free);
+    const father = this.herFather?.figure;
+    const back = !way && father ? stepsBack(father.tile, you, free) : null;
+    if (father && back) {
+      // Her place is where he is stood: he sees who is coming, and makes room.
+      way = wayFor((tile) => sameTile(tile, back[0]) || (free(tile) && !back.some((each) => sameTile(tile, each))));
+      if (way) {
+        father.walk(back, () => father.face(facingToward(father.tile, you)));
+      }
+    }
     if (!way) {
       then();
       return;
@@ -6519,8 +6529,8 @@ export class BaseScene extends Phaser.Scene {
   /** It has all been seen and said: PIKACHU and his girl are off, and her father goes home after them. */
   private theyRunOffToPlay(): void {
     this.pikachuHome?.view.runOff();
-    this.herFatherGoesHome?.();
-    this.herFatherGoesHome = undefined;
+    this.herFather?.goesHome();
+    this.herFather = undefined;
   }
 
   /** TEAM PLANET's posters of the player, on the town's walls once they have been dropped (`base/wantedPosters.ts`): `arriving` ones go up as they look. */
@@ -6613,7 +6623,7 @@ export class BaseScene extends Phaser.Scene {
         const goesHome = (): void => this.walkBackToTheirBeat(joy, escort.mission);
         if (escort.oak && harbourAwakeDue(this.savedGame.raidProgress)) {
           // It is his girl's PIKACHU: he is not walking off from it.
-          this.herFatherGoesHome = goesHome;
+          this.herFather = { figure: joy, goesHome };
         } else {
           goesHome();
         }
