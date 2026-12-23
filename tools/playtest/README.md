@@ -685,12 +685,13 @@ the prize a first raid lays past Joy's bag, walks out, and goes down again: what
 the second raid's pack holds of it (`OPENING_STAKE` in `world/raidStake.ts`,
 `docs/screens/first-prize-potion/`).
 
-`quietSeconds.mjs <plain build url> <dir> [--phone=portrait|small] [--mash] [--step]`
+`quietSeconds.mjs <plain build url> <dir> [--phone=portrait|small] [--mash] [--look|--step]`
 plays a new save's first raid at its own speed as far as JOY's bag and the hunter
-it brings, and times the moments nothing new comes on to the screen: feet down to
-Oak, the bag held up, the last box to the hunter, and every word the street calls
-out with one after them. `--mash` taps OK as fast as a thumb goes, and `--step`
-takes a step as they land (`docs/screens/quiet-seconds/`).
+it brings, and times the moments nothing new comes on to the screen: the bag held
+up, the last box to the hunter, and every word the street calls out with one after
+them. `--mash` taps OK as fast as a thumb goes. `--look` is only MISSION 1's
+landing, feet down to Oak, and `--step` takes a step as they land
+(`docs/screens/quiet-seconds/`).
 
 `catchKeptSafe.mjs <test-mode build url> <dir> <name> [--phone=portrait|small] [--before]`
 catches a PIDGEY on a new save's first raid, loses the raid, and reads who came
