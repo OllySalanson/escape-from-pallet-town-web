@@ -798,6 +798,14 @@ on two raids, holds one small thing more on the first of them.
 walks up to SORE LOSER RUFUS, beats him, and films it from him in sight to his own MANKEY sitting on him
 (`docs/screens/rufus-refuses/`). It counts the boxes, the presses and the seconds, so two builds can be held side by side.
 
+`planetFishing.mjs <pixels test-mode build url> <out dir> [--way=take|tap|poke|reload] [--seed=5] [--phone=portrait|small | --window=WxH] [--still] [--live] [--before]`
+walks up behind TEAM PLANET at THE ANGLERS' STAGE, takes the TACKLE BOX, and films MEOWTH's paw finding the player's head
+(`docs/screens/planet-fishing/`). `tap` presses OK the whole way and says how long it was held up.
+
+`bayShadow.mjs <pixels test-mode build url> <out dir> [--lifted=14] [--every=1500] [--phone=portrait|small | --window=WxH] [--still]`
+stands on the shore of THE COVE for a minute and watches the great shadow come up, go round and go away; with `--lifted=4`
+it must never be there.
+
 `payday.mjs <test-mode build url> <out dir> [--part=payday|pile|meowth|name|title] [--phone=portrait|small | --window=WxH] [--seed=7]`
 beats SORE LOSER RUFUS with a pack too full for the prize and checks the sums it is told in, puts two things down and
 checks they do not open themselves, meets mission 2's MEOWTH, waits over a nickname with an eye on the clock, and reads

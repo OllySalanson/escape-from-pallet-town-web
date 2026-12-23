@@ -6846,7 +6846,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       return;
     }
     const { x, y } = this.player;
-    const { zoom, middle } = closeUpView(this.closeUp, { x: x - own.x, y: y - own.y }, closestZoom(this.scale), CAMERA_ZOOM);
+    const { zoom: close, middle } = closeUpView(this.closeUp, { x: x - own.x, y: y - own.y }, closestZoom(this.scale), CAMERA_ZOOM);
+    // A whole number of points to a tile, or there are black lines between one piece of the ground and the next.
+    const zoom = Math.round(close * TILE_SIZE) / TILE_SIZE;
     camera.setZoom(zoom);
     camera.setFollowOffset(x - middle.x, y - middle.y);
     this.screenCamera.fit(zoom);

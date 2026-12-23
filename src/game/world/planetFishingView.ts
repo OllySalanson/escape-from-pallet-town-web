@@ -50,6 +50,8 @@ const FOAM = 0xffffff;
 const FOAM_EDGE = 0x90c8f8;
 /** MEOWTH's own colours, and the lure's (`followers/meowth.png`). */
 const PAW = { edge: 0x503818, fur: 0xf0d880, toes: 0x985018, lure: 0xe04038 } as const;
+/** The end of its arm, round, with three toes to it: an edge, fur and the tips of them. */
+const PAW_ROWS = ['..eeeee..', '.efffffe.', 'efffffffe', 'efffffffe', 'effefeffe', 'ettetette', '.eeeeeee.'] as const;
 /** Where its arm comes from, up from its feet and across from its middle. */
 const SHOULDER = { up: 9, across: 5 } as const;
 /** How far out over the water the tip of the rod is, and how far bent down the line it is with something on it. */
@@ -322,13 +324,17 @@ export class PlanetFishingView {
     const [shoulder, end] = [at(-SHOULDER.up, SHOULDER.across), at(back, across)];
     this.stroke(shoulder, end, 5, PAW.edge, this.paw);
     this.stroke(shoulder, end, 3, PAW.fur, this.paw);
-    const [left, top] = [Math.round(end.x) - 3, Math.round(end.y) - 2];
-    this.paw.fillStyle(PAW.edge, 1).fillRect(left, top, 7, 5).fillRect(left + 1, top - 1, 5, 7);
-    this.paw.fillStyle(PAW.fur, 1).fillRect(left + 1, top, 5, 3);
-    this.paw.fillStyle(PAW.toes, 1).fillRect(left + 1, top + 3, 5, 2);
+    const [left, top] = [Math.round(end.x) - 4, Math.round(end.y) - 3];
+    PAW_ROWS.forEach((row, down) => {
+      [...row].forEach((ink, along) => {
+        if (ink !== '.') {
+          this.paw.fillStyle(ink === 'e' ? PAW.edge : ink === 'f' ? PAW.fur : PAW.toes, 1).fillRect(left + along, top + down, 1, 1);
+        }
+      });
+    });
     if (lure) {
-      this.paw.fillStyle(PAW.edge, 1).fillRect(left + 1, top + 4, 5, 5);
-      this.paw.fillStyle(PAW.lure, 1).fillRect(left + 2, top + 5, 3, 3);
+      this.paw.fillStyle(PAW.edge, 1).fillRect(left + 2, top + 5, 5, 5);
+      this.paw.fillStyle(PAW.lure, 1).fillRect(left + 3, top + 6, 3, 3);
     }
   }
 

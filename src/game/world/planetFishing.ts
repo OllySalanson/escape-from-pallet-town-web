@@ -170,7 +170,6 @@ export function castOut(ms: number, still: boolean): { readonly out: number; rea
  * and one beside it, and then two on whoever is stood there; and then it stops.
  */
 export const PATS_AT_MS = [240, 520, 820, 1020] as const;
-export const STOPS_AT_MS = 1180;
 /** MEOWTH looks round, and the others look to see what it is looking at. */
 export const TURNS_AT_MS = 1320;
 export const THEY_TURN_AT_MS = [1560, 1460] as const;
@@ -186,7 +185,7 @@ export const SHOUT_AT_MS = TOWED_AT_MS + 480;
 export const THEY_ARE_OFF_MS = TOWED_AT_MS + 900;
 
 /** Where each pat lands, back from MEOWTH and across: twice on the boards the box was on, and then, if somebody is stood there, on top of their head. */
-const PATTED = { ground: [[THE_BOX, 0], [THE_BOX + 2, 8], [THE_BOX, -6], [THE_BOX, -6]], head: [[THE_BOX + 5, 11], [THE_BOX + 1, 10], [-4, 3], [-4, 3]] } as const;
+const PATTED = { ground: [[THE_BOX, 0], [THE_BOX + 2, 8], [THE_BOX, -6], [THE_BOX, -6]], head: [[THE_BOX + 5, 11], [THE_BOX + 1, 10], [-3, 0], [-3, 0]] } as const;
 const LIFTS = 5;
 
 /** Where the paw is from the box being taken until MEOWTH looks round, `onHead` with somebody stood where the box was. */
