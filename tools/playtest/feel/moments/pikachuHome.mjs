@@ -5,7 +5,7 @@
 // `--set=window.__hurry=1` has somebody pressing OK all through it, who still sees who it is.
 import { SAVE_KEY, WHOLE_HARBOUR } from '../../deploy.mjs';
 
-export default async ({ page, GAME, press, until, wait, sceneIs, film }) => {
+export default async ({ page, GAME, press, until, wait, sceneIs, film, set }) => {
   const base = (expression) => page.evaluate(`(() => { const b = ${GAME}.scene.getScene('base'); return ${expression}; })()`);
   await page.waitFor(sceneIs('title'), { timeoutMs: 90_000, what: 'the title' });
   // Test mode goes past the films unless its address asks for them.
@@ -36,7 +36,7 @@ export default async ({ page, GAME, press, until, wait, sceneIs, film }) => {
     await wait(100);
   }
   if (at >= 90_000) throw new Error(`pikachuHome: never came to the end of it: ${JSON.stringify(await base('({ tile: b.currentTile, said: b.dialogBox?.shownText, escort: b.escort?.phase })'))}`);
-  const hurry = await page.evaluate('window.__hurry === 1');
+  const hurry = set?.includes('__hurry') === true;
   let ran = 0;
   for (; ran < 9000 && !(await page.evaluate(showing('ending', 900))); ran += 150) await film(150, hurry ? { 0: 'Space' } : {});
   if (ran >= 9000) throw new Error(`pikachuHome: TEAM PLANET's last film never came: ${JSON.stringify(await base('b.describeForTest().pikachuHome'))}`);
