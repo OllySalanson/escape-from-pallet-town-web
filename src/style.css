@@ -8904,6 +8904,7 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   background: rgb(16 12 18 / 58%);
 }
 .menu-overlay.pixel-ui.is-kit.raid-pack:has(.kit-room.is-touch) {
+  overflow: hidden;
   background: #100c12;
 }
 /* The raid clock, stopped: its two bars, and what it stopped at. */
@@ -9361,6 +9362,7 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   background: rgb(16 12 18 / 74%);
 }
 .menu-overlay.pixel-ui.is-kit.learn-room:has(.kit-room.is-touch) {
+  overflow: hidden;
   background: #100c12;
 }
 /* Whatever page asked for it - a disc's, in the bag or at home - is put away
@@ -9498,6 +9500,7 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   background: rgb(16 12 18 / 66%);
 }
 .menu-overlay.pixel-ui.is-kit.favour-room:has(.kit-room.is-touch) {
+  overflow: hidden;
   background: #100c12;
 }
 .pixel-ui .kit-room .favour-people > * {
@@ -9633,6 +9636,10 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
 .pixel-ui.favour-room .kit-room .kit-foot {
   grid-template-columns: minmax(0, calc(var(--u) * 218)) calc(var(--u) * 110);
 }
+/* Nobody has said yet what they would give for it: one box, in the middle. */
+.pixel-ui.favour-room .kit-room:not(.is-stacked) .kit-foot:has(> .kit-said:only-child) {
+  grid-template-columns: minmax(0, calc(var(--u) * 218));
+}
 .pixel-ui .kit-room .favour-gives {
   display: grid;
   align-content: center;
@@ -9685,6 +9692,13 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
 }
 .pixel-ui .kit-room.is-stacked .favour-gives > small {
   grid-row: 1;
+}
+/* With money as well there is a line for each. */
+.pixel-ui .kit-room.is-stacked .favour-gives.has-purse {
+  grid-template-columns: 1fr;
+}
+.pixel-ui .kit-room.is-stacked .favour-gives.has-purse > span {
+  grid-column: 1;
 }
 @media (prefers-reduced-motion: reduce) {
   .pixel-ui .kit-room .favour-one > *,

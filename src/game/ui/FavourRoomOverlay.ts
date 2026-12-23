@@ -144,7 +144,7 @@ class FavourRoomPage {
     this.room = room;
     this.roomFor = asked;
     overlay.redraw(favourRoomMarkup(room, entries, this.looked, people, touch));
-    this.stage.stand(overlay.root, room, asked, (into) => paintFavourRoom(into, room, ground, people.partner !== undefined));
+    this.stage.stand(overlay.root, room, asked, (into, over) => paintFavourRoom(into, { ...room, ...over }, ground, people.partner !== undefined));
     for (const { errand, standing } of entries) {
       const thought = overlay.root.querySelector<HTMLElement>(`${favourSelector(errand.id)} .favour-thought`);
       if (thought) {

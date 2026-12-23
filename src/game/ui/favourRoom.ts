@@ -67,15 +67,17 @@ function thingNamed({ errand }: FavourEntry): string {
 /** What THE BOLTHOLE's own key gets you is a house, and the cushion put in it is not worth a line beside that. */
 const OPENS: Readonly<Record<string, string>> = { 'bolthole-key': 'THE BOLTHOLE' };
 
-/** What they give for it, or gave: each thing's picture and its name. */
+/** What they give for it, or gave: its picture and its name, with any money that comes with it said before it. */
 function given({ errand, reward, standing }: FavourEntry): string {
+  const purse = reward.items.length > 1 ? reward.items.find(({ itemId }) => itemId === 'money') : undefined;
   const things = OPENS[errand.id]
     ? [kitHouse('') + OPENS[errand.id]]
     : [
         ...(reward.pokemon ?? []).map(({ speciesId }) => itemIcon('poke-ball') + fireRedCaps(getSpeciesById(speciesId)?.name ?? speciesId)),
-        ...reward.items.map(({ itemId, quantity }) => itemIcon(itemId) + escapeAttribute(findName(itemId, quantity))),
+        ...reward.items.filter((item) => item !== purse).map(({ itemId, quantity }) => itemIcon(itemId) + escapeAttribute(findName(itemId, quantity))),
       ];
-  return `<div class="favour-gives"><small>${standing === 'done' ? 'GAVE YOU' : 'GIVES YOU'}</small>${things.map((thing) => `<span>${thing}</span>`).join('')}</div>`;
+  const withIt = purse ? ` ${findName(purse.itemId, purse.quantity)} +` : '';
+  return `<div class="favour-gives${purse ? ' has-purse' : ''}"><small>${standing === 'done' ? 'GAVE YOU' : 'GIVES YOU'}${withIt}</small>${things.map((thing) => `<span>${thing}</span>`).join('')}</div>`;
 }
 
 const pinned = (place: string): string => pixelPin(escapeAttribute(fireRedCaps(place)));

@@ -165,17 +165,16 @@ const lookAt = async (id) => {
   // what is known so far is walked to whoever has a way nobody has pressed yet.
   for (let at = (await look()).looked, guard = 0; at !== id && guard < 200; guard += 1) {
     const paths = new Map([[at, []]]);
-    let way = null;
+    let untried = null;
     for (const [from, path] of paths) {
-      if (from === id) way = path;
-      const untried = WAYS.find((each) => arrows.get(`${from} ${each}`) === undefined);
-      way ??= untried && ![...arrows.values()].includes(id) ? [...path, untried] : null;
-      if (way) break;
+      const fresh = WAYS.find((each) => arrows.get(`${from} ${each}`) === undefined);
+      untried ??= fresh ? [...path, fresh] : null;
       for (const each of WAYS) {
         const next = arrows.get(`${from} ${each}`);
         if (next && !paths.has(next)) paths.set(next, [...path, each]);
       }
     }
+    const way = paths.get(id) ?? untried;
     if (!way) return false;
     for (const each of way) {
       await press(each, 80);

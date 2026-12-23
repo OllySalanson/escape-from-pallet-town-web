@@ -196,7 +196,7 @@ class MoveChooserRoom {
     this.room = room;
     this.roomFor = asked;
     overlay.redraw(moveChooserMarkup(room, view, state, touch));
-    this.stage.stand(overlay.root, room, asked, (into) => paintLearnRoom(into, room, ground));
+    this.stage.stand(overlay.root, room, asked, (into, over) => paintLearnRoom(into, { ...room, ...over }, ground));
     this.dress();
     overlay.focus(spotSelector(state.pointed));
   }

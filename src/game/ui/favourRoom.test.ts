@@ -6,6 +6,7 @@ import type { FavourEntry, FavourStanding } from '../hub/favourList';
 import { itemNameFor } from '../items';
 import { favourFoot, favourRoomMarkup, figureStyle, isAsking, spokenFavour, turnedTo, type FigureSheet } from './favourRoom';
 import { fireRedCaps } from './fireRedCaps';
+import { itemIcon } from './icons';
 
 const STANDINGS: readonly FavourStanding[] = ['home', 'in-hand', 'ask', 'ask-later', 'done'];
 const by = (id: string): Errand => ERRANDS.find((errand) => errand.id === id)!;
@@ -29,7 +30,7 @@ describe('what FAVOURS says of whoever is looked at', () => {
     // The captain, 1 Dec 2026: "In Millbrook, Greystone Vale, two squares of your pack ... It's just not very human, is it?"
     for (const errand of ERRANDS) {
       const line = lineOf(favourFoot(entry(errand, 'in-hand')));
-      expect(line, errand.id).toContain(`<span class="px-pin">${fireRedCaps(errandPlace(errand)).replace(/'/g, '&#39;')}</span>`);
+      expect(line, errand.id).toContain(`<span class="px-pin">${fireRedCaps(errandPlace(errand))}</span>`);
       expect(line, errand.id).toContain('class="px-footprint"');
       expect(words(line), errand.id).not.toMatch(/Greystone Vale|square|pack/i);
     }
@@ -44,7 +45,7 @@ describe('what FAVOURS says of whoever is looked at', () => {
     for (const { errand, standing } of EVERY.filter((one) => one.standing.startsWith('ask'))) {
       for (const said of [favourFoot(entry(errand, standing)), spokenFavour(entry(errand, standing)), page([entry(errand, standing)], errand.id)]) {
         expect(said, errand.id).not.toContain(errandThing(errand));
-        expect(said, errand.id).not.toContain(errand.itemId);
+        expect(said, errand.id).not.toContain(itemIcon(errand.itemId));
       }
       expect(words(nameOf(favourFoot(entry(errand, standing)))), errand.id).toBe(fireRedCaps(errand.name));
     }
@@ -83,6 +84,7 @@ describe('what FAVOURS says of whoever is looked at', () => {
     expect(words(gives('old-amber'))).toBe('GIVES YOU EEVEE');
     expect(words(gives('coin-case'))).toBe('GIVES YOU ₽1500');
     expect(words(gives('bolthole-key'))).toBe('GIVES YOU THE BOLTHOLE');
+    expect(words(gives('library-book'))).toBe('GIVES YOU ₽200 + MOON STONE');
     for (const errand of ERRANDS) {
       // One each, however much they press on you: there is a row for one in the foot.
       expect(gives(errand.id).match(/<span>/g), errand.id).toHaveLength(1);
