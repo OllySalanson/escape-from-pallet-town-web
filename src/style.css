@@ -8810,7 +8810,8 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
 /* Along the foot: what it is, what it does, and the one press for it. */
 .pixel-ui .kit-room .kit-foot {
   display: grid;
-  grid-template-columns: calc(var(--u) * 216) calc(var(--u) * 112);
+  /* The words give way first: a window 1024 across is a few pixels short of both, and they went off the left of it. */
+  grid-template-columns: minmax(0, calc(var(--u) * 216)) calc(var(--u) * 112);
   justify-content: center;
   align-items: stretch;
   gap: calc(var(--u) * 4);

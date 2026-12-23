@@ -7,6 +7,7 @@
 // opens on - so a gate is open because the raid was built with it open, and an
 // insertion is dropped into because its row in the loadout was clicked, not
 // because a scene's private state was poked.
+import { readFileSync } from 'node:fs';
 import { sleep } from './browser.mjs';
 
 export const SAVE_KEY = 'escape-from-pallet-town.save.v1';
@@ -26,6 +27,17 @@ export const MISSION_LADDER = ['medicine-bag', 'bolthole-key', 'oaks-parcel', 'b
 export const WHOLE_HARBOUR = `((progress) => ({ ...progress, cloudEarned: ${MISSION_LADDER.length}, cloudLifted: ${MISSION_LADDER.length},
   errands: ${JSON.stringify(MISSION_LADDER)}.map((id) => ({ id, status: 'completed', found: 1, lossesHeard: 1 })),
   firstWordsHeard: [...new Set([...(progress.firstWordsHeard ?? []), 'harbourAwake', 'firstGym'])] }))`;
+/**
+ * The Day-Care Man's own tile (`base/dayCarePen.ts`): he is faced from the west.
+ * Read off the source and not typed here: the harbour moved 24 rows on
+ * 30 Nov 2026 and a typed y walked to the sea wall.
+ */
+export const DAY_CARE_KEEPER = (() => {
+  const source = readFileSync(new URL('../../src/game/base/dayCarePen.ts', import.meta.url), 'utf8');
+  const found = /export const DAY_CARE_KEEPER: DayCareKeeper = \{[^]*?position: \{ x: (\d+), y: (\d+) \}/.exec(source);
+  if (!found) throw new Error("DAY_CARE_KEEPER's position is not where deploy.mjs reads it, in src/game/base/dayCarePen.ts");
+  return { x: Number(found[1]), y: Number(found[2]) };
+})();
 /**
  * An `openPage` `init` for a driver that plays what becomes of a raid that
  * cannot be taken up after a reload: storage refuses the raid's record

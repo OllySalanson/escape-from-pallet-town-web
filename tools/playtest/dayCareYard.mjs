@@ -15,7 +15,7 @@
 // `dayCare.mjs` is the rules, spoken to on foot; this is the screen.
 import { mkdirSync } from 'node:fs';
 import { launchBrowser, sleep } from './browser.mjs';
-import { GAME, SAVE_KEY, sceneIs } from './deploy.mjs';
+import { DAY_CARE_KEEPER, GAME, SAVE_KEY, WHOLE_HARBOUR, sceneIs } from './deploy.mjs';
 import { DEVICES, centreOf, emulateDevice, touchTap } from './phone.mjs';
 
 const args = process.argv.slice(2);
@@ -43,7 +43,15 @@ const KEPT = [
 ];
 
 const browser = await launchBrowser({ window: { width, height } });
-const page = await browser.openPage('about:blank');
+// By day, whenever it is played: at night the yard he talks in is dark.
+const AFTERNOON = `(() => {
+  const Real = Date, shift = ((14 - new Date().getHours() + 24) % 24) * 3600000;
+  globalThis.Date = class extends Real {
+    constructor(...given) { if (given.length) super(...given); else super(Real.now() + shift); }
+    static now() { return Real.now() + shift; }
+  };
+})()`;
+const page = await browser.openPage('about:blank', { init: AFTERNOON });
 if (device) await emulateDevice(page, device);
 let failed = false;
 const check = (ok, what, detail = '') => {
@@ -56,7 +64,8 @@ const press = async (code, wait = 300) => {
   await sleep(wait);
 };
 const tap = async (selector, wait = 400) => {
-  await touchTap(page, await centreOf(page, selector));
+  const [x, y] = await centreOf(page, selector);
+  await touchTap(page, x, y);
   await sleep(wait);
 };
 let shots = 0;
@@ -88,7 +97,7 @@ const fits = async (when) => {
   const faults = await page.evaluate(`(() => {
     const faults = [];
     const of = (el) => el.getBoundingClientRect();
-    const said = (el) => el.dataset.mon ?? (el.innerText.trim() || el.className);
+    const said = (el) => el.dataset.mon ?? (el.innerText.replace(/\\s+/g, ' ').trim() || el.className);
     const shown = [...document.querySelectorAll('.day-care :is(button, .kit-said)')].filter((el) => of(el).width > 0);
     for (const el of shown) { const box = of(el); if (box.left < -0.5 || box.top < -0.5 || box.right > innerWidth + 0.5 || box.bottom > innerHeight + 0.5) faults.push(said(el) + ' is off the glass'); }
     const buttons = shown.filter((el) => el.tagName === 'BUTTON');
@@ -132,10 +141,13 @@ try {
   await sleep(1500);
   await page.evaluate(`(() => { const save = JSON.parse(localStorage.getItem('${SAVE_KEY}'));
     for (const [speciesId, level, currentHp = 999] of ${JSON.stringify(KEPT.slice(0, Math.max(1, home - 1)))}) save.stash.pokemon.push({ id: speciesId + '-9', pokemon: { speciesId, level, currentHp, xp: undefined, moves: ['Tackle'], primaryStatus: null } });
-    save.raidProgress.raidRecord = { 'greystone-vale': { deployed: 3, extracted: 3, wiped: 0 } }; save.raidProgress.firstContractExtracted = true;
+    save.raidProgress = ${WHOLE_HARBOUR}(save.raidProgress); save.raidProgress.raidRecord = { 'greystone-vale': { deployed: 3, extracted: 3, wiped: 0 } }; save.raidProgress.firstContractExtracted = true;
     localStorage.setItem('${SAVE_KEY}', JSON.stringify(save)); })()`);
   await load();
-  // Past the sign that says where they are.
+  // In front of him, and past the sign that says where they are.
+  await page.evaluate(`(${base}.scene.start('base', { savedGame: ${base}.savedGame, at: { x: ${DAY_CARE_KEEPER.x - 1}, y: ${DAY_CARE_KEEPER.y} }, facing: 'right' }), true)`);
+  await sleep(1000);
+  await until(`${sceneIs('base')} && ${base}.ready && ${base}.currentTile.x === ${DAY_CARE_KEEPER.x - 1}`, 'the lawn by his pen');
   await sleep(4500);
 
   if (before) {

@@ -160,9 +160,8 @@ type HubView = Extract<ArenaPanel, 'rim'> | 'reselect' | 'wallmap' | 'trades' | 
 
 /**
  * The keepers' screens that stand on the wood floor (`wood-floor` in
- * `style.css`, `docs/screens/wood-floor/`): the Day-Care's and the
- * Trader's, whose field is a place already and whose list under it was a
- * sheet of white paper, the swap of a last Pokémon, three white cards on black, and RAID
+ * `style.css`, `docs/screens/wood-floor/`): the Trader's, whose
+ * field is a place already and whose list under it was a sheet of white paper, the swap of a last Pokémon, three white cards on black, and RAID
  * WITH A FRIEND, a white sheet of maps - or of one line asking for a name - on black. Oak's screens
  * and his map are not: they are drawn as his own.
  */
@@ -365,7 +364,7 @@ export class HubScene extends Phaser.Scene {
     );
     this.hoverHelp = new ItemHoverHelp(this.overlay.root);
     // The one mouse rule (the captain, 28 Nov 2026): a Pokémon is handed to the
-    // Day-Care Man or the Trader by dragging it onto him, never by a click.
+    // Trader by dragging it onto him, never by a click.
     this.hubDrag?.forget();
     this.hubDrag = new MenuDrag({
       // A new drag is a new question: what was said of the last one goes.
@@ -1962,9 +1961,9 @@ export class HubScene extends Phaser.Scene {
   }
 
   /**
-   * Reads the game back out of storage onto this screen, staying on it. A
-   * Pokémon going to or coming back from the Day-Care changes who is at base,
-   * and the loadout this screen keeps was built against who was there before.
+   * Reads the game back out of storage onto this screen, staying on it: a trade
+   * the save would not take was refused for who is at base now, which is not who
+   * this screen was built against.
    */
   private readTheGameAgain(): void {
     const reloaded = this.saveManager.load();
@@ -1973,12 +1972,6 @@ export class HubScene extends Phaser.Scene {
       this.applyLoadedGame(reloaded);
       this.view = view;
     }
-  }
-
-  /** A write that did not land leaves this screen's copy ahead of storage, so it is read again. */
-  private reloadAfterFailedWrite(message: string): void {
-    this.readTheGameAgain();
-    this.refuse(message);
   }
 
   /**

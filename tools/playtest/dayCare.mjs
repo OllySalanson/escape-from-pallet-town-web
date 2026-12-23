@@ -12,9 +12,9 @@
 // already running on that CDP port. Photographs the man's screen both ways,
 // the pen with the Pidgey in it, and what he says; fails loudly when a promise
 // is broken.
-import { mkdirSync, readFileSync } from 'node:fs';
+import { mkdirSync } from 'node:fs';
 import { attachBrowser, launchBrowser, sleep } from './browser.mjs';
-import { GAME, SAVE_KEY, sceneIs } from './deploy.mjs';
+import { DAY_CARE_KEEPER, GAME, SAVE_KEY, WHOLE_HARBOUR, sceneIs } from './deploy.mjs';
 
 const args = process.argv.slice(2);
 const [url = 'http://localhost:5173/', out = 'shots'] = args.filter((arg) => !arg.startsWith('--'));
@@ -47,15 +47,6 @@ const firstStep = (goals) => `(() => { const b = ${BASE}; if (!b.sys.isActive() 
   if (!found) return 'unreachable';
   let cur = found, key = null; for (;;) { const p = prev.get(idx(cur[0], cur[1])); if (!p) break; key = p[2]; cur = [p[0], p[1]]; } return key; })()`;
 
-// The man's own tile (`DAY_CARE_KEEPER`, `base/dayCarePen.ts`): he is faced
-// from the west. Read off the source, not typed here: the harbour moved 24 rows
-// on 30 Nov 2026 and a typed y walked to the sea wall.
-const DAY_CARE_KEEPER = (() => {
-  const source = readFileSync(new URL('../../src/game/base/dayCarePen.ts', import.meta.url), 'utf8');
-  const found = /export const DAY_CARE_KEEPER: DayCareKeeper = \{[^]*?position: \{ x: (\d+), y: (\d+) \}/.exec(source);
-  if (!found) throw new Error("DAY_CARE_KEEPER's position is not where dayCare.mjs reads it, in src/game/base/dayCarePen.ts");
-  return { x: Number(found[1]), y: Number(found[2]) };
-})();
 const DAY_CARE_KEEPER_X = DAY_CARE_KEEPER.x;
 const browser = port ? attachBrowser(Number(port), { window: { width, height } }) : await launchBrowser({ window: { width, height } });
 const page = await browser.openPage(`${url}?testmode=pixels`);
@@ -93,7 +84,7 @@ try {
   const text = (selector) =>
     page.evaluate(`[...document.querySelectorAll(${JSON.stringify(selector)})].map((e) => e.textContent.replace(/\\s+/g, ' ').trim())`);
   const editSave = async (edit) => {
-    await page.evaluate(`(() => { const save = JSON.parse(localStorage.getItem('${SAVE_KEY}')); (${edit})(save);
+    await page.evaluate(`(() => { const save = JSON.parse(localStorage.getItem('${SAVE_KEY}')); save.raidProgress = ${WHOLE_HARBOUR}(save.raidProgress); (${edit})(save);
       localStorage.setItem('${SAVE_KEY}', JSON.stringify(save)); })()`);
     await page.send('Page.navigate', { url: `${url}?testmode=pixels` });
     await page.waitFor(sceneIs('title'));
