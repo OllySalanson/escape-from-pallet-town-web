@@ -71,16 +71,8 @@ try {
   await maker.close?.();
 
   page = await browser.openPage(null, { save, init: `${NOT_FROM_THE_BETA}${EARS}` });
-  if (phone) {
-    // What is filmed is the tab's window, which opens at its own size: it has to
-    // hold the whole phone, and the film is cut to the phone out of its corner.
-    // Its bounds are in the screen's own dots.
-    const { windowId } = await page.send('Browser.getWindowForTarget');
-    await page.send('Browser.setWindowBounds', { windowId, bounds: { width: 600 * sharp, height: (window.height + 200) * sharp } });
-    await emulateDevice(page, device);
-  } else {
-    await page.send('Emulation.setDeviceMetricsOverride', { ...window, deviceScaleFactor: 1, mobile: false });
-  }
+  if (phone) await emulateDevice(page, device);
+  else await page.send('Emulation.setDeviceMetricsOverride', { ...window, deviceScaleFactor: sharp, mobile: false });
   await page.send('Page.navigate', { url: liveUrl });
   await page.waitFor(sceneIs('title'), { timeoutMs: 90_000 });
   await page.evaluate(`localStorage.setItem('escape-from-pallet-town.player.name', '${NAME}')`);
@@ -112,6 +104,9 @@ try {
   await houseTune('before sitting down');
 
   // The film: what the page shows, as it shows it, and everything it sounds.
+  // A page posing as a phone is filmed through a small window, its bottom cut
+  // off. The game has long since taken it for one: the same size is enough now.
+  if (phone) await page.send('Emulation.setDeviceMetricsOverride', { ...window, deviceScaleFactor: sharp, mobile: false });
   const frames = [];
   page.on('Page.screencastFrame', ({ data, metadata, sessionId }) => {
     frames.push({ at: metadata.timestamp, data });
