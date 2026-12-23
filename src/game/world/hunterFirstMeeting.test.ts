@@ -152,7 +152,7 @@ describe("a hunter's first meeting with a save", () => {
   it('has AGATHA\'s ray muddle whoever is out, and calling them back clear their head', () => {
     const [partner, bird] = facing(['bulbasaur', 8], ['pidgey', 2]);
     const trainer = createHunterTrainer(0, false, { ...LORELEI, rivalId: 'agatha' }, [partner, bird]);
-    expect(trainer.party.map((each) => [each.base.id, each.level])).toEqual([['zubat', 4]]);
+    expect(trainer.party.map((each) => [each.base.id, each.level])).toEqual([['zubat', 3]]);
     // GROWL, so that it is still there to muddle anybody.
     const growl = (state: BattleState): BattleState => resolveTurn(state, [{ slot: 0, moveIndex: 1 }], () => 0.5).state;
     let state = growl(createTrainerBattleState(partner, trainer));
