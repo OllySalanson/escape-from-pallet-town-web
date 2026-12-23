@@ -3305,6 +3305,39 @@ describe('errands (hub/errands.ts)', () => {
     expect(saves.workshopWalkedOutOn()).toBe(false);
   });
 
+  it("gives the parts in BROCK's crate once: not again to a tab closed as they hopped out, nor once they are spent", () => {
+    const storage = new MemoryStorage();
+    const saves = askedSave(storage);
+    expect(saves.openBrocksCrate()).toBe(true);
+    const comeBackTo = new SaveManager(storage);
+    expect(comeBackTo.load()!.stash.itemCount('parts-crate')).toBe(4);
+    // Not shown it yet, so he still will: with the same four.
+    expect(comeBackTo.load()!.raidProgress.workshopShown).toBeUndefined();
+    expect(comeBackTo.openBrocksCrate()).toBe(false);
+    expect(comeBackTo.load()!.stash.itemCount('parts-crate')).toBe(4);
+    expect(comeBackTo.buildWorkshopUpgrade('secure-locker-1')).toMatchObject({ ok: true, saved: true });
+    expect(comeBackTo.openBrocksCrate()).toBe(false);
+    expect(new SaveManager(storage).load()!.stash.itemCount('parts-crate')).toBe(0);
+  });
+
+  it("gives a save from before there were parts in BROCK's crate the same four with nothing built, and nothing with something standing", () => {
+    const storage = new MemoryStorage();
+    const saves = askedSave(storage);
+    saves.workshopHasBeenShown();
+    const load = saves.load()!;
+    load.stash.addItem('parts-crate', 2);
+    saves.save(load);
+    expect(saves.openBrocksCrate()).toBe(true);
+    expect(saves.load()!.stash.itemCount('parts-crate'), 'and keeps its own').toBe(6);
+
+    const older = new MemoryStorage();
+    const built = askedSave(older);
+    const game = built.load()!;
+    built.save({ ...game, raidProgress: { ...game.raidProgress, workshopUpgrades: ['radio-mast'] } });
+    expect(built.openBrocksCrate()).toBe(false);
+    expect(built.load()!.stash.itemCount('parts-crate')).toBe(0);
+  });
+
   it("remembers that BROCK's workshop was walked out on, with the first look at it still to come", () => {
     const storage = new MemoryStorage();
     const saves = askedSave(storage);

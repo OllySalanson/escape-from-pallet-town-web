@@ -13,8 +13,10 @@ vi.mock('phaser', () => ({
   },
 }));
 vi.mock('../audio/AudioManager', () => ({ audioManager: { play: vi.fn() } }));
+vi.mock('../ui/menuMotion', async (original) => ({ ...(await original<object>()), playJump: vi.fn(), playRefusal: vi.fn() }));
 
 import { Stash } from '../stash';
+import { playJump, playRefusal } from '../ui/menuMotion';
 import { WorkshopScene, type WorkshopSceneData } from './WorkshopScene';
 
 interface WorkshopInternals {
@@ -75,6 +77,23 @@ describe("BROCK'S WORKSHOP", () => {
       expect(places, build).not.toHaveBeenCalled();
       expect(scene.scene.stop, build).not.toHaveBeenCalled();
     }
+  });
+
+  // Every press of BUILD on a machine short of a part, and it said nothing a new player could see (the ten-minute judge, 22 Dec 2026).
+  it('answers BUILD on one short of a part with the part it is short of, which jumps', () => {
+    const { scene } = workshopWith({ 'radio-valve': 3 }, [], 'radio-mast');
+    const [button, rope, waitedOn] = [{ called: 'BUILD' }, { called: 'MOORING ROPE' }, { called: 'RESCUE I' }];
+    const root = (scene as unknown as { overlay: { root: Record<string, unknown> } }).overlay.root;
+    root.querySelector = (selector: string) => (selector.includes('[data-hand]') ? button : selector.includes('secure-locker-1') && selector.endsWith('img') ? waitedOn : null);
+    root.querySelectorAll = (selector: string) => (selector.includes('.is-short') ? [rope] : []);
+    vi.mocked(playJump).mockClear();
+    press(scene, 'Enter');
+    expect(vi.mocked(playJump).mock.calls).toEqual([[rope]]);
+    expect(playRefusal).toHaveBeenLastCalledWith(button);
+    // One that waits on another: that one, up on the slate.
+    scene.chosen = 'secure-locker-2';
+    press(scene, 'Enter');
+    expect(playJump).toHaveBeenLastCalledWith(waitedOn);
   });
 
   it('asks the save again at the press: parts another window has spent since are not there to build with', () => {

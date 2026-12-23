@@ -1,6 +1,6 @@
 import type { PhoneFullScreen } from '../display/fullScreen';
 import { BACK_DIAMETER_SHARE, OK_DIAMETER_SHARE, TRAY_ROWS, type TouchLayout, type Rect } from '../display/touchLayout';
-import { wholePhoneTaken } from '../display/wholePhone';
+import { okAndBackKept, wholePhoneTaken } from '../display/wholePhone';
 import { sendKey, type KeyTarget } from '../input/syntheticKeys';
 import { asExtra, dimsTouchTray, givesUpTouchTray, hasTouchShortcuts, sameShortcuts, withMoment, type TouchShortcut } from '../input/touchShortcuts';
 import { tickKey } from '../feel/rumble';
@@ -998,6 +998,7 @@ export function installTouchPad(host: TouchPadHost): TouchPad {
       // A screen worked with a finger on its own things has the phone to itself.
       const away = wholePhoneTaken();
       root.classList.toggle('is-put-away', away);
+      root.classList.toggle('keeps-keys', okAndBackKept());
       if (away) {
         hold(null);
       }

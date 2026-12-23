@@ -47,6 +47,12 @@ import { formatRecoveryClock, RECOVERY_REVIVE_MS, recoveryPrices } from './recov
  * the hunter line in `../scenes/raidHud`, the beacon in
  * `../run/runGeneration`. A save can therefore never disagree with the ladder.
  *
+ * **The first machine is out of BROCK's own crate** (`partsInHisCrate`): the
+ * player carried it home, so the parts that hop out of it in his workshop
+ * (`base/brocksShow.ts`) are theirs, and his screen opens on a machine they can
+ * build there and then. It opened on "0 of 4" with a grey BUILD, straight after
+ * four parts had hopped into it (the ten-minute judge, 22 Dec 2026).
+ *
  * Everything here is a pure function over the stash, so the rules about what
  * may be spent are testable without Phaser; `scenes/WorkshopScene.ts` only shows them and
  * `SaveManager.buildWorkshopUpgrade()` is the one path that spends.
@@ -105,8 +111,9 @@ export interface WorkshopUpgrade {
  * `../objectives/standingBoard`); a raid that goes out and comes back carries
  * home two or three. The whole ladder is thirty-seven units, the twenty it
  * cost beside its Pokemon and one more for every Pokemon it used to ask, so the
- * first rung is a couple of good raids away and the whole base fifteen or so,
- * which is what the Pokemon half used to make it. Information is cheapest, the
+ * first one to be found is a couple of good raids away and the whole base
+ * fifteen or so, which is what the Pokemon half used to make it. Four of the
+ * thirty-seven are carried home in one go: BROCK's crate (`partsInHisCrate`). Information is cheapest, the
  * two capabilities that change the loadout decision are mid-priced, and the
  * second protected Pokemon - the strongest thing on the list - costs the most.
  * `workshop.test.ts` holds the order, and that the ladder is not cheaper than
@@ -389,6 +396,17 @@ export function nearestBuild(offers: readonly WorkshopOffer[]): WorkshopOffer | 
       .filter((offer) => offer.state === 'open')
       .sort((a, b) => toFind(a) - toFind(b) || a.suppliesShort.length - b.suppliesShort.length)[0]
   );
+}
+
+/**
+ * The machine in BROCK's crate, the same for everybody: the nearest build there
+ * is with nothing found yet (`nearestBuild`), and the smallest, four of one part.
+ */
+export const BROCKS_FIRST = 'secure-locker-1';
+
+/** The parts still in BROCK's crate: all of his first machine's, until it is opened or anything of his stands. */
+export function partsInHisCrate(builtIds: readonly string[], opened: boolean): readonly ContractStack[] {
+  return opened || builtUpgrades(builtIds).length > 0 ? [] : (getWorkshopUpgrade(BROCKS_FIRST)?.cost.supplies ?? []);
 }
 
 export type PaymentRefusal = 'unknown-upgrade' | 'already-built' | 'locked' | 'supplies-short';

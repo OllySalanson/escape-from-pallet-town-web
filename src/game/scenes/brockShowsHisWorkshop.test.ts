@@ -14,11 +14,13 @@ vi.mock('phaser', () => ({
   },
 }));
 
+import { baseGame } from '../base/baseGames.testkit';
 import { BEFORE_BROCK, HOP_MS, SHOW_MOST_HOPS, hopAt, planBrocksShow } from '../base/brocksShow';
 import { doorNamed } from '../base/doors';
 import { BROCK_HOME, brockComeAndSee } from '../base/oakEscort';
-import { ERRAND_DISPLAY } from '../base/rooms';
+import { buildRoom, ERRAND_DISPLAY, roomNamed } from '../base/rooms';
 import type { GridPosition } from '../movement/gridMovement';
+import { Stash } from '../stash';
 import { BaseScene } from './BaseScene';
 
 interface Driven {
@@ -140,6 +142,30 @@ describe("Brock's crate home: taken into his workshop", () => {
     scene.advanceStep(100);
     expect(brockShows).toHaveBeenCalledOnce();
   });
+});
+
+// It opened on "0 of 4" for a machine that differed from one player to the next (the ten-minute judge, 22 Dec 2026).
+it("opens his crate as he shows it, and shows the machine its parts are all of, whatever else has been found", () => {
+  const order: string[] = [];
+  const openWorkshop = vi.fn((_machine: string) => order.push('his screen'));
+  const stash = new Stash({ items: { 'radio-valve': 3, 'mooring-rope': 1 } });
+  const drawn = { setOrigin: () => drawn, setDepth: () => drawn, setAlpha: () => drawn, setVisible: () => drawn, destroy: () => undefined };
+  const scene = aScene({
+    place: { room: buildRoom(roomNamed(BROCK_HOME)!, baseGame()) },
+    player: { setFrame: vi.fn() },
+    standStill: vi.fn(),
+    yardWayMark: null,
+    still: true,
+    figures: new Map(),
+    add: { rectangle: () => drawn, image: () => drawn },
+    saveManager: { openBrocksCrate: () => order.push('the crate') },
+    freshGame: () => ({ stash, raidProgress: { workshopUpgrades: [] } }),
+    oweFavour: vi.fn(),
+    openWorkshop,
+  });
+  (scene as unknown as { brockShows(): void }).brockShows();
+  expect(order).toEqual(['the crate', 'his screen']);
+  expect(openWorkshop).toHaveBeenCalledExactlyOnceWith('secure-locker-1');
 });
 
 describe("Brock's show", () => {
