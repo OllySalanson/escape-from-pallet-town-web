@@ -1,3 +1,4 @@
+import type { SoundEffectName } from '../audio/soundEffects';
 import type { Direction } from '../movement/gridMovement';
 import type { PokemonBase } from '../pokemon/PokemonBase';
 import { PokemonType } from '../pokemon/PokemonType';
@@ -26,6 +27,15 @@ const BY_TYPE: Partial<Record<PokemonType, Trick>> = {
   [PokemonType.Grass]: 'leaves',
   [PokemonType.Electric]: 'sparks',
   [PokemonType.Flying]: 'wings',
+};
+
+/** What is heard of it, as it comes down: all of them things heard already in the places they belong. A somersault is heard on its feet. */
+export const TRICK_HEARD: Readonly<Record<Exclude<Trick, 'somersault'>, SoundEffectName>> = {
+  fire: 'torchCrackle',
+  water: 'waveLap',
+  leaves: 'grassRustle',
+  sparks: 'statusMove',
+  wings: 'flockUp',
 };
 
 /** The first of its types with a trick to it; everybody can turn a somersault. */

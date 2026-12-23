@@ -111,7 +111,7 @@ describe('the partner, asked for its trick', () => {
     wait(TRICK_MS);
     expect({ x: sprite.x, y: sprite.y }).toEqual(stood);
     expect([inTheAir(), figure.watchedFrom, figure.place.facing, saying()]).toEqual([0, null, 'right', before + 1]);
-    expect(played).toEqual(['partnerHappy', 'statusMove']);
+    expect(played).toEqual(['partnerHappy', 'torchCrackle']);
   });
 
   it('is off with the player at their first step, and leaves nothing in the air', () => {
@@ -122,7 +122,7 @@ describe('the partner, asked for its trick', () => {
     figure.follow({ x: 5, y: 5 }, { x: 6, y: 5 });
     expect([inTheAir(), figure.watchedFrom]).toEqual([0, null]);
     wait(TRICK_MS);
-    expect([inTheAir(), played]).toEqual([0, ['partnerHappy', 'statusMove']]);
+    expect([inTheAir(), played]).toEqual([0, ['partnerHappy', 'waveLap']]);
   });
 
   it('only looks up when it is hurt', () => {

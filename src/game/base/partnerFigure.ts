@@ -11,7 +11,7 @@ import { FIGURE_BAND, SPEECH_DEPTH, atRow } from '../world/depths';
 import type { Rect } from '../ui/labelPlacement';
 import { MovePictures } from '../feel/MovePictures';
 import { JOY_AFTER_MS, type PartnerJoyShown } from '../feel/partnerJoy';
-import { looksTowards, PARTNER_TRICKS, trickBits, TRICK_LANDS_MS, TRICK_MS, trickOf, trickPose, type Trick, type TrickPose } from '../feel/partnerTrick';
+import { looksTowards, PARTNER_TRICKS, trickBits, TRICK_HEARD, TRICK_LANDS_MS, TRICK_MS, trickOf, trickPose, type Trick, type TrickPose } from '../feel/partnerTrick';
 import { BASKET_INKS, basketOn, fitsTheBasket, LEAP_MS, leapingAt, RIDES_ALONG, seatOn, sunkInSeat, type Seat, type Spot } from '../feel/ridesAlong';
 import { prefersReducedMotion } from '../ui/reducedMotion';
 import { THOUGHT_HEIGHT, THOUGHT_WIDTH, thoughtBubble } from '../ui/thoughtBubble';
@@ -586,8 +586,11 @@ export class PartnerFigure {
     const was = trick.ms;
     trick.ms += deltaMs;
     if (was < TRICK_LANDS_MS && trick.ms >= TRICK_LANDS_MS) {
-      const itsFeet = fitsTheBasket(FOLLOWER_ART[this.species].topPixelY) ? 'landClean' : 'landThud';
-      audioManager.play(trick.of === 'somersault' ? itsFeet : 'statusMove', { loudness: 0.5 });
+      if (trick.of === 'somersault') {
+        audioManager.play(fitsTheBasket(FOLLOWER_ART[this.species].topPixelY) ? 'landClean' : 'landThud', { loudness: 0.5 });
+      } else {
+        audioManager.play(TRICK_HEARD[trick.of]);
+      }
     }
     if (trick.ms >= TRICK_MS) {
       this.stopTrick();
