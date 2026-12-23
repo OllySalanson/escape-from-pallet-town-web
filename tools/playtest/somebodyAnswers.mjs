@@ -312,6 +312,8 @@ try {
       const start = await page.evaluate(`(() => { const w = ${W}, map = w.currentMap, sack = (w.runSession.plan.loot[map.id] ?? []).find((each) => each.itemId === 'feed-sack')?.position;
         if (!sack) return null;
         for (const [id, count] of Object.entries(w.bag.toJSON())) w.bag.remove(id, count);
+        // The SATCHEL's twelve squares, which is what theirs had.
+        w.bag.capacity = { width: 4, height: 3 };
         for (const [id, count] of Object.entries(${JSON.stringify(FULL)})) w.bag.add(id, count);
         const [dx, dy, facing, key] = [[0, 1, 'up', 'ArrowUp'], [0, -1, 'down', 'ArrowDown'], [-1, 0, 'right', 'ArrowRight'], [1, 0, 'left', 'ArrowLeft']].find(([x, y]) => !w.isBlocked({ x: sack.x + x, y: sack.y + y })) ?? [];
         if (key === undefined) return null;
@@ -322,7 +324,9 @@ try {
       await until(sceneIs('world'), 'the raid again');
       await clear();
       const held = () => page.evaluate(`${W}.bag.toJSON()`);
-      console.log(`     the bag: ${JSON.stringify(await held())}`);
+      const had = await held();
+      console.log(`     the bag: ${JSON.stringify(had)}`);
+      if (await page.evaluate(`${W}.bag.room('potion') > 0 || ${W}.bag.wouldTakeFind('feed-sack', 1)`)) throw new Error('the bag is not full, so this would show nothing');
       await press('KeyB');
       await wait(900);
       await shot('bag-full');
@@ -339,8 +343,10 @@ try {
       await wait(900);
       await shot('bag-after');
       const left = await held();
-      const kept = Object.entries(FULL).filter(([id]) => !id.endsWith('-berry')).every(([id, count]) => (left[id] ?? 0) === count);
-      check('the sack is in, the berries are down and the good things stay', left['feed-sack'] === 1 && kept, left);
+      const berries = (bag) => (bag['oran-berry'] ?? 0) + (bag['pecha-berry'] ?? 0);
+      const kept = Object.entries(had).filter(([id]) => !id.endsWith('-berry')).every(([id, count]) => (left[id] ?? 0) === count);
+      check('it says what went down', /You put down/.test(said ?? ''), said);
+      check('four berries went down for the sack, and nothing else', left['feed-sack'] === 1 && berries(had) - berries(left) === 4 && kept, left);
     },
     async gym() {
       await comeBackTo(saved(MISSION_LADDER.length, ({ raidProgress }) => {
