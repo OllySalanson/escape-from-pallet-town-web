@@ -9,13 +9,13 @@ import { formatRecoveryClock } from '../hub/recovery';
 import type { GridPosition } from '../movement/gridMovement';
 import { friendRoom } from '../raidRoom/friendRoom';
 import type { Pokemon } from '../pokemon';
-import { landingPlace, requireInsertion, type RunInsertion, type RunInsertionId } from '../run/runGeneration';
+import { landingPlace, requireInsertion, runInsertion, type RunInsertion, type RunInsertionId } from '../run/runGeneration';
 import { raidsDeployed } from '../save/SaveManager';
 import type { StashedPokemon } from '../stash';
 import { owesTheFirstCatch } from '../world/firstCatch';
 import { heldRoomMapId, offeredInsertions, type ArenaKit } from './arenaKit';
 import { missionTitle } from './bankMissions';
-import type { EdgeGoal, EdgeMember, EdgeShown, Point } from './overTheShoulder';
+import type { EdgeFriend, EdgeGoal, EdgeMember, EdgeShown, Point } from './overTheShoulder';
 import { isFollowerSpecies } from './partner';
 
 /**
@@ -121,6 +121,7 @@ export function edgeShown(kit: EdgeKit, floor: EdgeFloor, now: Date = new Date()
     // not done the sum (AI playtest, 23 Nov 2026), and is lost whatever is packed.
     warning: first || pidgey ? null : outlook.jobTooLong(chosen) ? 'LONGER THAN THE RAID' : packWarning(kit),
     room: roomNote(),
+    friends: friendsBound(floor),
     lostAt: haul ? point(haul.mapId, haul.position) : null,
     ship: first,
     canGoBack: !first,
@@ -192,6 +193,17 @@ function packWarning({ flow, game }: EdgeKit): string | null {
   // A save's very first catch always fits (`world/firstCatch.ts` `firstCatchWalks`).
   const fits = flow.packHasRoomForACatch || owesTheFirstCatch(game.stash.listPokemon(), pokedexOwned(game.raidProgress.pokedexOwned, game.stash));
   return fits ? null : 'NO ROOM FOR A CATCH';
+}
+
+/** The friends in the room by the ways in they are going by: on this floor, and only a way in there is. */
+function friendsBound(floor: EdgeFloor): readonly EdgeFriend[] {
+  if (!heldRoomMapId()) {
+    return [];
+  }
+  return (friendRoom()?.friendAims() ?? []).flatMap(({ name, landing }) => {
+    const way = runInsertion(landing);
+    return way?.mapId === floor.mapId ? [{ name, at: floor.point(way.position) }] : [];
+  });
 }
 
 function roomNote(): string | null {

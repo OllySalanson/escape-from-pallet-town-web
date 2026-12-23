@@ -3711,6 +3711,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       isPackId(pack) ? pack : null,
       this.wornHonours(),
     );
+    // Whoever is still at the edge can see where they went.
+    if (this.runSession.plan) {
+      rooms.aimFor(this.runSession.plan.insertion.id, true);
+    }
     // A friend's follower arrives beside them on first sight, on ground this
     // player's own could stand on, rather than waiting for their first step.
     this.friendFigures = new HarbourFigures(

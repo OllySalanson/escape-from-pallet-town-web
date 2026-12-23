@@ -7,6 +7,7 @@ import type { Direction, GridPosition } from '../movement/gridMovement';
 import { HarbourLink, type HarbourWire, type NamedFigure } from '../harbour/harbourLink';
 import { LOCAL_NAME_KEY, localIdentity, pageHarbourMode } from '../harbour/harbour';
 import { loadPlayerName } from '../console/playerName';
+import { aimToFollow, encodeAim, readAim, type RoomAim } from './friendAims';
 import { FriendGoings, encodeOver, encodeWhere, goneLine, readOver, readWhere, type GoingFigure, type GoneHow, type OverSignal } from './friendGoing';
 import { FriendLandings } from './friendLanding';
 import { HunterBoard, encodeHunterSignal, readHunterSignal, type HunterSignal } from './groupHunter';
@@ -141,6 +142,9 @@ export class FriendRoom {
   private readonly asleep = new Map<string, string>();
   /** The page time somebody on this map who has not said where is next asked. */
   private askWhereAt: number | null = null;
+  /** Which way in this player is going by, and everybody else in the room (`friendAims.ts`). */
+  private myAim: RoomAim | null = null;
+  private readonly aims = new Map<string, RoomAim>();
   /** Who in the room has been told of the fight this player is in (`tickInFight`). */
   private toldOfFight = new Set<string>();
   /** The page time the channel is next asked for, while it will not have this player. */
@@ -264,6 +268,8 @@ export class FriendRoom {
     this.wentLately = [];
     this.asleep.clear();
     this.askWhereAt = null;
+    this.myAim = null;
+    this.aims.clear();
     this.looking = false;
     this.toldOfFight.clear();
     this.lastNews = null;
@@ -295,6 +301,40 @@ export class FriendRoom {
     if (this.held) {
       this.link?.signal(encodeOver({ from: this.held.me, how }));
     }
+  }
+
+  /**
+   * Which way in this player is going by, and whether that is theirs to change:
+   * said to the room whenever it is another, and to anybody who comes.
+   */
+  public aimFor(landing: string, sent: boolean): void {
+    if (!this.held) {
+      return;
+    }
+    const hold = sent ? 'sent' : this.held.role === 'host' ? 'host' : 'free';
+    if (this.myAim?.landing !== landing || this.myAim.hold !== hold) {
+      this.myAim = { landing, hold };
+      this.tellAim();
+    }
+  }
+
+  private tellAim(): void {
+    if (this.held && this.myAim) {
+      this.link?.signal(encodeAim({ from: this.held.me, ...this.myAim }));
+    }
+  }
+
+  /** Everybody else still in this room's raid, and the way in each is going by, or went. */
+  public friendAims(): readonly (RoomAim & { readonly name: string })[] {
+    return [...this.aims].flatMap(([id, aim]) => {
+      const name = this.ended.has(id) ? undefined : this.known.get(id);
+      return name === undefined ? [] : [{ ...aim, name }];
+    });
+  }
+
+  /** The way in this player opens on because a friend is going by it, if they are free to (`aimToFollow`). */
+  public get landingToFollow(): string | null {
+    return this.myAim && aimToFollow(this.myAim.hold, this.friendAims());
   }
 
   /**
@@ -748,6 +788,10 @@ export class FriendRoom {
         if (hop && hop.from !== this.held?.me) {
           this.blocks.hear(hop, Date.now());
         }
+        const aim = readAim(payload);
+        if (aim && aim.from !== this.held?.me) {
+          this.aims.set(aim.from, { landing: aim.landing, hold: aim.hold });
+        }
         const over = readOver(payload);
         if (over && over.from !== this.held?.me) {
           this.ended.set(over.from, over.how);
@@ -798,7 +842,7 @@ export class FriendRoom {
         this.raiding.add(id);
       }
       if (back) {
-        this.tellWins();
+        this.tellAgain();
       }
       if (!this.known.has(id)) {
         this.known.set(id, name);
@@ -809,9 +853,8 @@ export class FriendRoom {
           ...(this.looking ? { line: `BACK WITH ${name}` } : this.gone.has(id) ? { line: `${name} IS BACK` } : {}),
         };
         this.looking = false;
-        // Somebody new: they are told every boss this player beat this raid.
-        this.tellWins();
-        // And which block this player is on.
+        this.tellAgain();
+        // And somebody new is told which block this player is on.
         const block = this.blocks.of(this.held!.me);
         if (block !== undefined) {
           this.hop(block, true);
@@ -842,8 +885,12 @@ export class FriendRoom {
     }
   }
 
-  /** Every boss this player beat this raid, said again: a page that went and came back has forgotten them. */
-  private tellWins(): void {
+  /**
+   * To somebody new, or whose page went and came back and has forgotten it: which
+   * way in this player is going by, and every boss they beat this raid.
+   */
+  private tellAgain(): void {
+    this.tellAim();
     for (const bossId of this.myWins) {
       this.link?.signal(encodeWon({ from: this.held!.me, bossId }));
     }
@@ -866,6 +913,8 @@ export class FriendRoom {
     this.goings.went(id, how, nowMs);
     if (how === 'asleep') {
       this.asleep.set(id, name);
+    } else {
+      this.aims.delete(id);
     }
     this.wentLately.push(how);
     this.lastNews = { name, came: false, line: goneLine(name, how), at: nowMs };
