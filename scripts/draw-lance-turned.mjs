@@ -59,11 +59,18 @@ function cape(cell, middle, { foot = 57, blown = 0, wide = 15, phase = 0 }) {
 function boots(cell, middle) {
   for (const [left, from] of [[-11, 16], [2, 16]]) for (let y = 53; y < 63; y += 1) for (let x = from; x < 26; x += 1) if (HIM[y][x] !== '.') put(cell, middle + left + x - from, y, HIM[y][x]);
 }
+/** A corner of his cape that the wind has thinned to nothing leaves a dot of itself beyond it. */
+function loose(cell) {
+  const inked = (x, y) => (cell[y]?.[x] ?? '.') !== '.';
+  const alone = (x, y) => [-1, 0, 1].every((down) => [-1, 0, 1].every((across) => (across === 0 && down === 0) || !inked(x + across, y + down)));
+  cell.forEach((row, y) => row.forEach((_, x) => { if (inked(x, y) && alone(x, y)) row[x] = '.'; }));
+}
 function back(wind) {
   const cell = blank();
   boots(cell, MIDDLE);
   cape(cell, MIDDLE, wind);
   head(cell, MIDDLE);
+  loose(cell);
   return cell;
 }
 /** Him as he is, facing you, in a wider picture. */
