@@ -2779,6 +2779,9 @@ describe('BattleScene about-to-use switch prompt', () => {
 
     expect(dialog.shownMessages.filter((line) => line.includes("didn't count"))).toHaveLength(1);
     expect(dialog.shownMessages.some((line) => line.includes('sent out'))).toBe(false);
+    // And so it is paid for once, when it stays down.
+    expect(dialog.shownMessages).toContain('Foe PIDGEY fainted!');
+    expect(dialog.shownMessages.some((line) => line.includes('EXP'))).toBe(false);
     expect(again).toHaveBeenCalledOnce();
     expect(fight.comeOut).not.toHaveBeenCalled();
     expect(fight.state.player.pokemon).toBe(squirtle);

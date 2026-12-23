@@ -7003,7 +7003,8 @@ export class BattleScene extends Phaser.Scene {
    *
    * Each knockout pays for the Pokemon that fell, read off the slot it fell in
    * before the turn began: a trainer's replacement only arrives at the end of
-   * the turn, so a slot holds one Pokemon for the whole of it.
+   * the turn, so a slot holds one Pokemon for the whole of it. One that only gets
+   * up again did not count (`TrainerBattle.again`), and pays when it stays down.
    */
   private awardTrainerDefeatExperience(
     previousState: BattleState,
@@ -7018,7 +7019,8 @@ export class BattleScene extends Phaser.Scene {
         return;
       }
       const fallen = unitAt(previousState, slotRef('enemy', event.slot ?? 0));
-      if (fallen) {
+      const gotUp = events.some((each) => each.type === 'enemy-sent-out' && each.again !== undefined && (each.slot ?? 0) === (event.slot ?? 0));
+      if (fallen && !gotUp) {
         rewards.set(index, this.awardVictoryExperience(fallen.pokemon));
       }
     });
