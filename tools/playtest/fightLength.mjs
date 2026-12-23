@@ -32,11 +32,13 @@
 // from, the first time they are up. `--only=N` plays round N
 // alone, which is not the fight round N is after the ones before it. `--answers`
 // is somebody who looks at what has happened to them: with the partner asleep they
-// send out the next of the team who can stand, and with it under a half of its
-// health as well and nobody to send, the POTION. Every result counts `presses` by
+// send out the next of the team who can stand, with it confused they do the same and
+// call it back out the turn after, and they drink the POTION sooner with it asleep
+// and nobody to send, or on a turn the foe has to rest. Every result counts `presses` by
 // what was chosen, and `buttons`, how many different things that was. `--one-button`
-// never opens the bag. `--shoot-sleep` photographs the menu the first time the
-// partner is asleep at it, and the team it is answered from. `--raids=N` is how many raids
+// never opens the bag and throws the first attack in the list every time, which is
+// what pressing OK all through throws. `--shoot-answer` photographs the menu the first
+// time there is something to answer, and the team it is answered from. `--raids=N` is how many raids
 // the save has been on, and `--health=0.65` how much of its health the partner comes with. `--foes=` gives
 // the trainer another team, which is how the softer one of a first job is timed: the
 // raid keeps only the team it fields. `--partner=machop` sends out a catch instead of
@@ -167,7 +169,8 @@ try {
     return {
       mode: said.mode, line: said.message?.text ?? '', whole: said.message?.complete ?? false, asks: battle.dialog?.prompting !== false,
       cursor: battle.selectedCommand, best: scores.indexOf(Math.max(...scores)), commands: said.commands ?? [],
-      asleep: said.yours?.status === 'sleep', moves: (said.moves ?? []).map((move) => move.name), foe: said.foe?.name,
+      asleep: said.yours?.status === 'sleep', confused: (battle.state.player.confusionTurns ?? 0) > 0, resting: battle.state.enemy?.pendingMove?.kind === 'recharge',
+      first: Math.max(0, (said.moves ?? []).findIndex((move) => move.power > 0 && move.pp > 0)), moves: (said.moves ?? []).map((move) => move.name), foe: said.foe?.name,
       out: said.yours?.name, team: battle.party.pokemon.map((each) => ({ name: each.name, able: each.currentHp > 0, asleep: each.primaryStatus === 'sleep' })),
       hurt: (said.yours?.hp ?? 1) / (said.yours?.maxHp ?? 1), turns: battle.state.turnsPlayed ?? 0, outcome: said.outcome,
     };
@@ -217,6 +220,9 @@ try {
       const presses = {};
       const chose = (what) => { presses[what] = (presses[what] ?? 0) + 1; };
       let slept = false;
+      let confused = false;
+      /** Who was called back with a muddled head, to go straight out again. */
+      let calledBack = null;
       let sending = null;
       const shot = new Set();
       let last = {};
@@ -251,16 +257,20 @@ try {
           const item = seen.commands.findIndex((label) => /^ITEM/.test(label.replace(/^\W+/, '')) && !/ 0$/.test(label));
           const roster = seen.commands.findIndex((label) => /^(POK|TEAM)/.test(label.replace(/^\W+/, '')));
           slept ||= seen.asleep;
-          if (seen.asleep && args.includes('--shoot-sleep') && !shot.has('asleep')) await shoot('asleep');
-          sending = answers && seen.asleep ? (seen.team.find((each) => each.able && !each.asleep && each.name !== seen.out)?.name ?? null) : null;
-          const thirsty = !oneButton && seen.hurt < (answers && seen.asleep ? 1 / 2 : 1 / 3) && item >= 0 && /[1-9]/.test(seen.commands[item]);
+          confused ||= seen.confused;
+          if ((seen.asleep || seen.confused || seen.resting) && args.includes('--shoot-answer') && !shot.has('answer')) await shoot('answer');
+          const other = seen.team.find((each) => each.able && !each.asleep && each.name !== seen.out)?.name ?? null;
+          sending = answers && (seen.asleep || seen.confused || calledBack === other) ? other : null;
+          calledBack = answers && seen.confused && sending ? seen.out : null;
+          const thirsty = !oneButton && seen.hurt < (answers && seen.resting ? 0.7 : answers && seen.asleep ? 1 / 2 : 1 / 3) && item >= 0 && /[1-9]/.test(seen.commands[item]);
           await pick(sending && roster >= 0 ? roster : thirsty ? item : 0);
         } else if (seen.mode === 'moves') {
           if (args.includes('--shoot-moves') && !shot.has('moves')) await shoot('moves');
-          chose(seen.moves[Math.max(0, seen.best)]);
-          await pick(Math.max(0, seen.best));
+          const row = oneButton ? seen.first : Math.max(0, seen.best);
+          chose(seen.moves[row]);
+          await pick(row);
         } else if (seen.mode === 'party' && sending) {
-          if (args.includes('--shoot-sleep') && !shot.has('team')) await shoot('team');
+          if (args.includes('--shoot-answer') && !shot.has('team')) await shoot('team');
           chose(sending);
           const row = seen.team.findIndex((each) => each.name === sending);
           sending = null;
@@ -293,7 +303,7 @@ try {
         }
       }
       const seconds = Object.fromEntries(Object.entries(spent).map(([kind, ms]) => [kind, Number((ms / 1000).toFixed(1))]));
-      const result = { trainer: name, foes, against: [`${partner || starter} ${level}`, ...team.map((each) => each.join(' '))].join(', '), round: round + 1, outcome: last.outcome, turns: last.turns, taps, buttons: Object.keys(presses).length, presses, slept, seconds: Number((total() / 1000).toFixed(1)), ...seconds, lines: lines.length };
+      const result = { trainer: name, foes, against: [`${partner || starter} ${level}`, ...team.map((each) => each.join(' '))].join(', '), round: round + 1, outcome: last.outcome, turns: last.turns, taps, buttons: Object.keys(presses).length, presses, slept, confused, seconds: Number((total() / 1000).toFixed(1)), ...seconds, lines: lines.length };
       results.push(result);
       console.log(JSON.stringify(result));
       if (args.includes('--lines')) for (const line of lines) console.log(`   ${String(line.turn).padStart(3)} ${(line.atMs / 1000).toFixed(1).padStart(6)}s  ${line.text}`);

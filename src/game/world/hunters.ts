@@ -55,9 +55,11 @@ import type { CastCharacterDesignId } from './characterDesigns';
  * Each rival's ladder is measured on its own, and `hunter.test.ts` holds every
  * one to the floor a lone starter must clear on the last ordinary rung.
  *
- * A new save's first turn round the five is its first hour, and a rival may
- * bring something else to it (`firstTurn`): LORELEI does, because a fight that
- * asks nothing teaches a new player that fights ask nothing.
+ * The first time a rival catches a save is a new player's first hour, and they
+ * may bring something else to it (`firstMeeting`), because a fight that asks
+ * nothing teaches a new player that fights ask nothing. Each asks one thing,
+ * never the same one, and the answer is something the player already has:
+ * LORELEI's is their PIDGEY, and BRUNO's their partner's other move.
  *
  * The other field that changes a fight is `temperament`: the five are
  * `ordinary`, and `GIOVANNI` below is the one `hard` hunter, who fights on a
@@ -75,16 +77,19 @@ export type HunterTemperament = 'ordinary' | 'hard';
 
 /** A hunter: one of the five who take turns, or `GIOVANNI`. */
 /**
- * What a hunter brings to their first turn of a save, instead of the signature
- * and its escorts: one Pokemon, whoever the player has with them, at the level
- * the ladder has for its lead. `opens` is the first thing it does and it has
- * one of it in it; `then` is all it knows after that. Moves are FireRed's own
- * for that Pokemon at any level, by their identifiers.
+ * What a hunter brings the first time they catch a save, instead of the
+ * signature and its escorts: one Pokemon, whoever the player has with them, at the level
+ * the ladder has for its lead, or `most` of the partner's own where that is
+ * lower. `opens` is what it does first, a move a turn, with no more of any in
+ * it than that; `then` is all it knows afterwards. Moves are FireRed's own for
+ * that Pokemon at any level, by their identifiers.
  */
-export interface HunterFirstTurn {
+export interface HunterFirstMeeting {
   readonly species: string;
-  readonly opens: string;
+  readonly opens: readonly string[];
   readonly then: readonly string[];
+  /** The most levels it comes at, as a share of the strongest Pokemon it faces, where their lead's own level would be a loss. */
+  readonly most?: number;
 }
 
 export interface HunterRival {
@@ -114,8 +119,8 @@ export interface HunterRival {
    * `HUNTER_STONE_EVOLUTION_LEVELS` has no row for (`hunter.test.ts`).
    */
   readonly escorts: readonly string[];
-  /** What they bring instead the first time they come round in a save (`isFirstTurnRound`); never past 0:00. */
-  readonly firstTurn?: HunterFirstTurn;
+  /** What they bring instead the first time they catch a save (`isFirstMeeting`); never past 0:00. */
+  readonly firstMeeting?: HunterFirstMeeting;
   /**
    * Said as they catch you, before the fight: always two lines, like the beat
    * it replaced, and the first of them is about your loot. Nothing else a rival
@@ -242,7 +247,7 @@ export const HUNTER_RIVALS: readonly OrdinaryHunterRival[] = [
     // turns for BULBASAUR, CHARMANDER and SQUIRTLE, from 6.6, 7.6 and 9.5. One
     // kiss, because a second would put PIDGEY to sleep as well; and no POUND,
     // because a Lv 2 PIDGEY lost to that more often than not.
-    firstTurn: { species: 'jynx', opens: 'lovely-kiss', then: ['lick'] },
+    firstMeeting: { species: 'jynx', opens: ['lovely-kiss'], then: ['lick'] },
     caught: ['LORELEI: "A full pack. I\'ll take that."', 'LORELEI: "Your POKéMON will be at my mercy when they are frozen solid!"'],
     lateCaught: ['LORELEI: "Your time ran out. I\'ve brought my coldest now."', 'LORELEI: "You should have left before the frost set in."'],
     caughtAgain: ['LORELEI: "Leaving halfway through? How cold of you."'],
@@ -273,6 +278,16 @@ export const HUNTER_RIVALS: readonly OrdinaryHunterRival[] = [
     // Rattata won 45% on rung 4), and Rock seconds wall a team of Normal and
     // Flying birds (a Lv 25 Charmander's four, 1%; `measure.mts`).
     escorts: ['poliwag', 'geodude', 'hitmonchan', 'onix', 'hitmonlee'],
+    // MANKEY and a POLIWAG were the same button five turns running. SANDSHREW
+    // curls up twice before it scratches, so TACKLE and SCRATCH do a third less
+    // and then half; DEFENSE CURL is only DEFENSE, and the partner's other move
+    // (EMBER, BUBBLE, LEECH SEED, and VINE WHIP after it) goes straight through
+    // the ball. Measured over 720 fights a starter at Lv 7 to 9: the first move
+    // all through wins every one, in 4.9, 3.7 and 4.9 turns for BULBASAUR,
+    // CHARMANDER and SQUIRTLE, from 5.6, 4.8 and 5.6; the other move wins in
+    // 4.5, 1.6 and 1.5. At its lead's own level it was a loss: a Lv 10
+    // BULBASAUR on its own pressing TACKLE won 45% without a single curl.
+    firstMeeting: { species: 'sandshrew', opens: ['defense-curl', 'defense-curl'], then: ['scratch'], most: 0.4 },
     caught: ['BRUNO: "Hoo hah! That loot is mine!"', 'BRUNO: "We will grind you down with our superior power!"'],
     lateCaught: ['BRUNO: "Time\'s up! Now I fight at full strength! Hoo hah!"', 'BRUNO: "You stayed out too long. Brace yourself!"'],
     caughtAgain: ['BRUNO: "Good legs! Round two! Hoo hah!"'],
@@ -486,8 +501,13 @@ export const warnsOfAce = (rival: HunterRival, enraged: boolean, rivalStarter?: 
 export const rivalForRaid = (raidsDeployed: number): OrdinaryRivalId =>
   HUNTER_RIVALS[Math.max(0, Math.floor(raidsDeployed) - 1) % HUNTER_RIVALS.length].id;
 
-/** Whether the next raid is still the save's first turn round the five, when each may bring their `firstTurn`. */
-export const isFirstTurnRound = (raidsDeployed: number): boolean => raidsDeployed <= HUNTER_RIVALS.length;
+/**
+ * Whether this hunter has never caught the save (`raidProgress.huntersMet`),
+ * when they may bring their `firstMeeting`. Asked of the catch and not of the
+ * raid count: more than a raid in three is over before its hunter gets there,
+ * and one who missed their first turn round still has theirs to come.
+ */
+export const isFirstMeeting = (rivalId: HunterRivalId, huntersMet: readonly string[] = []): boolean => !huntersMet.includes(rivalId);
 
 /**
  * The four hunters after Blue were MISTY, LT. SURGE, KOGA and SABRINA until
