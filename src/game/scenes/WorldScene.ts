@@ -1379,6 +1379,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     readonly ring: Phaser.GameObjects.Graphics;
     /** Told to somebody who has never stuck one what the ring is for. */
     readonly ringHint: Phaser.GameObjects.Text | null;
+    /** How far under their feet it stands. */
+    readonly ringHintDrop: number;
     /** When the key was pressed, for the one press a landing gets. */
     pressedAtMs: number | null;
     /** The screen touched, which is that press: a finger goes to the ring or its `[OK]`, and either is the whole of what there is to do. */
@@ -3024,11 +3026,13 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     const dust = this.add.graphics().setDepth(atRow(FIGURE_BAND, this.currentTile.y) + 0.0005);
     const ground = { x: this.player.x + TILE_SIZE / 2, y: this.player.y + this.player.height - 2 };
     const ring = this.add.graphics().setDepth(ARRIVAL_CLOUD_DEPTH + 1);
+    // Over their head, or under their feet where a friend beside them has a name over theirs.
+    const ringHintDrop = this.friendFigures ? 10 : -42;
     const ringHint = !ringNamesItsKey(held ? raidsDeployed(held) : 0, held?.landings?.best ?? 0)
       ? null
       : this.add
-          .text(ground.x, ground.y - 42, '[SPACE]', { fontFamily: GAME_FONT, fontSize: CHIP_FONT_SIZE, color: '#f8f7dd', backgroundColor: '#221d1e', padding: { x: 3, y: 1 } })
-          .setOrigin(0.5, 1)
+          .text(ground.x, ground.y + ringHintDrop, '[SPACE]', { fontFamily: GAME_FONT, fontSize: CHIP_FONT_SIZE, color: '#f8f7dd', backgroundColor: '#221d1e', padding: { x: 3, y: 1 } })
+          .setOrigin(0.5, ringHintDrop > 0 ? 0 : 1)
           .setDepth(ARRIVAL_CLOUD_DEPTH + 1)
           .setVisible(false);
     // Nothing is seated until the raid is the player's, and a caption never seated
@@ -3043,6 +3047,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       dust,
       ring,
       ringHint,
+      ringHintDrop,
       pressedAtMs: null,
       tapped: false,
       landed: false,
@@ -3607,7 +3612,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     const down = arrival.elapsedMs >= TOUCH_DOWN_MS;
     const off = down ? { x: 0, y: 0 } : arrival.dive.draw(arrival.elapsedMs);
     arrival.ring.setPosition(off.x, off.y);
-    arrival.ringHint?.setPosition(arrival.ground.x + off.x, arrival.ground.y - 42 + off.y);
+    arrival.ringHint?.setPosition(arrival.ground.x + off.x, arrival.ground.y + arrival.ringHintDrop + off.y);
     if (down) {
       arrival.dive.destroy();
       arrival.dive = null;

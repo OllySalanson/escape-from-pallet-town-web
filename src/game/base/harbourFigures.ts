@@ -530,7 +530,10 @@ export class HarbourFigures {
       heel.restFor = figure.tile;
     } else if (!heel.restFor || !sameTile(heel.restFor, figure.tile)) {
       // Just come into view, or put somewhere new: it arrives beside them.
-      const arrived = this.canStand ? arrivalPlace(figure.tile, figure.facing, this.canStand, this.partnersBeside, heel.species) : null;
+      // At their side is at their left or right however they are turned: one
+      // turned to this player had it on the row above, where it sat on their head.
+      const turned = this.partnersBeside ? 'down' : figure.facing;
+      const arrived = this.canStand ? arrivalPlace(figure.tile, turned, this.canStand, this.partnersBeside, heel.species) : null;
       heel.rest = arrived?.out ? arrived.tile : null;
       heel.restFor = figure.tile;
     }

@@ -225,6 +225,7 @@ try {
   const same = (a, b) => a && b && a.x === b.x && a.y === b.y;
   check(!same(last.SAM.partner, last.JO.me) && !same(last.JO.partner, last.SAM.me), "nobody's partner stands on the other");
   check(!same(last.SAM.partner, last.JO.partner), 'nor on the other partner');
+  check([last.SAM.friend, last.JO.friend].every((friend) => friend?.partner?.y === friend?.tile.y), "each friend's partner is at their side, and not on their head");
   console.log(`after: SAM ${JSON.stringify(last.SAM)}`);
   console.log(`after: JO ${JSON.stringify(last.JO)}`);
 } finally {
