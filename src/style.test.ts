@@ -771,7 +771,6 @@ describe('the last white screens on the wood floor', () => {
     ['scenes/DojoCounterScene', 'dojo-counter side-panel is-hugging pixel-ui wood-floor'],
     ['scenes/FeedbackScene', 'feedback-panel side-panel pixel-ui wood-floor'],
     ['scenes/ConsoleScene', 'console-menu pixel-ui wood-floor'],
-    ['ui/FavourListOverlay', 'favour-menu side-panel is-hugging pixel-ui wood-floor'],
     ['ui/KnockOverlay', 'knock-menu side-panel is-hugging pixel-ui wood-floor'],
     // The raid's own pack, whose lists the menu audit never opens.
     ['scenes/BagScene', 'bag-menu raid-pack pixel-ui wood-floor'],
@@ -1007,25 +1006,6 @@ describe('the cursor on a piece of a container the player arranges', () => {
     expect(arrow).toContain('background: var(--red);');
   });
 
-});
-
-describe("FAVOURS' notebook", () => {
-  // The phone hunt of 9 Dec 2026: a block window never stopped its list, so a
-  // save with more favours done than the window held ran them on past its frame
-  // and under the help line, unscrollable - seven of fourteen unread on a phone.
-  const rulesFor = (selector: string): string =>
-    [...stylesheet.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^}]*)\}/g)]
-      .filter(([, selectors]) => selectors.split(',').some((one) => one.trim() === selector))
-      .map(([, , body]) => body)
-      .join('');
-
-  it('stops at the screen and scrolls its list inside its own frame, its detail pane under the list', () => {
-    const window = rulesFor(':where(.pixel-ui) .favour-list > .px-window');
-    expect(window).toMatch(/display:\s*grid;/);
-    expect(window).toMatch(/grid-template-columns:\s*minmax\(0, 1fr\);/);
-    expect(window).toMatch(/max-height:\s*100%;/);
-    expect(rulesFor('.pixel-ui .favour-list > .px-window:has(.px-detail)')).toMatch(/grid-template-rows:\s*auto minmax\(0, 1fr\) auto;/);
-  });
 });
 
 describe("a narrow column's Pokémon rows", () => {

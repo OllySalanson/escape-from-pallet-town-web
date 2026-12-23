@@ -742,8 +742,8 @@ export class BagScene extends Phaser.Scene {
       root,
       room,
       this.roomFor,
-      (into) => paintPackDown(into, room, groundTile),
-      (into) => paintPutDown(into, room, packItemId),
+      (into, over) => paintPackDown(into, { ...room, ...over }, groundTile),
+      (into, over) => paintPutDown(into, { ...room, ...over }, packItemId),
     );
     this.on('[data-close]', () => (this.looking ? this.lookAway() : this.close()));
     this.on('[data-ground-page]', () => this.turnGround());

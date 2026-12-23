@@ -147,9 +147,14 @@ export class PlaceNameSign {
   /** Takes the board down at once if `box`, on the screen, would be drawn over it (`boardGivesWay`). */
   public giveWayTo(box: Rect | null): void {
     if (boardGivesWay(this.shown, box)) {
-      this.upMs = null;
-      this.draw();
+      this.takeDown();
     }
+  }
+
+  /** Down at once: a room is opened over the whole of it, with its X where the board hangs. */
+  public takeDown(): void {
+    this.upMs = null;
+    this.draw();
   }
 
   /** Where the board is on the screen, while it is: ground a caption must not take. */

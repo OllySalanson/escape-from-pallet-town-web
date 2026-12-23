@@ -494,12 +494,14 @@ of a save that never has (`errandOpen`). `raid.mjs --errands=brocks-crate
 (`--errands=id,..` writes those errands into the save as asked, so the raid lays
 their things) - `docs/screens/errands/`.
 
-`favourList.mjs <url> <dir> [--window=1200x768] [--port=N]` plays the favours
-list: a new save's yard names no `[O] FAVOURS`, home from the first raid with
-Joy's bag in hand it does until it has been used, and the list is read for that
-save, for one with every mission home and Koga beaten (the Captain and the Safari
-Warden want a word) and for one with a favour in every state, failing on any row,
-heading or key that is not what it promises (`docs/screens/favours-list/`).
+`favourList.mjs <url> <dir> [--window=1280x720 | --device=portrait|small|landscape] [--moves] [--before]`
+plays FAVOURS: a new save's yard names no `[O] FAVOURS`, home from the first raid with
+Joy's bag in hand it does until it has been used, and everybody is looked at, by the
+arrows alone or by finger, for that save, for one with every mission home and Koga
+beaten (the Captain and the Safari Warden want a word) and for one with a favour in
+every state. It fails on anybody who cannot be reached, is off the glass, under
+somebody else or smaller than a fingertip, and on a word or a picture over its frame.
+`--moves` films them coming up round the player (`docs/screens/favours-round-you/`).
 
 `treasureHunt.mjs <cdp port> <url> <dir> [--save-out=path.json]` plays THE
 TREASURE MAP's harbour half (`src/game/treasure/`): the bottle on THE BEACH,
