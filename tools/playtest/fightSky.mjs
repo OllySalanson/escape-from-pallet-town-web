@@ -98,7 +98,7 @@ async function stills(clock) {
     await toTheCommands();
     await shoot(`fight-${who}-${blow + 1}`);
   }
-  const sky = await battle(`(b.fight.wash ? (b.fight.wash.alpha > 0.3 ? 'night' : 'dusk') : 'day')`);
+  const sky = await battle(`(b.fight.wash ? (b.fight.wash.light ? 'dusk' : 'night') : 'day')`);
   console.log(`the fight's hour: ${sky}`);
   if (sky !== clock) throw new Error(`the valley is at ${clock} and the fight at ${sky}`);
   if (flag('reload')) {

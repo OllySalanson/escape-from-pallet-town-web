@@ -160,6 +160,7 @@ export function paintStreet(context: CanvasRenderingContext2D, { room: built, un
   if (wash) {
     context.save();
     context.globalAlpha = wash.alpha;
+    context.globalCompositeOperation = wash.light ? 'multiply' : 'source-over';
     context.fillStyle = `#${wash.colour.toString(16).padStart(6, '0')}`;
     context.fillRect(0, 0, columns * TILE_SIZE, rows * TILE_SIZE);
     context.restore();

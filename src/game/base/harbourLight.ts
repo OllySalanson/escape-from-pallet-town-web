@@ -11,9 +11,31 @@ export interface HarbourWash {
   readonly colour: number;
   /** How much of the wash is laid over the picture. */
   readonly alpha: number;
+  /**
+   * A light the picture is seen in, which leaves of each colour what this one has of it, and
+   * not a film of colour laid over it. The evening is one: a film of it thin enough to keep
+   * the grass green was midday, and one thick enough to be an evening turned it to putty.
+   */
+  readonly light?: true;
 }
 
-/** The wash for this hour: warm at dusk, deep blue at night, none by day. */
+/** What a wash leaves of the red (`shift` 16), the green (8) or the blue (0) of a colour. */
+export function washedStrength(strength: number, { colour, alpha, light }: HarbourWash, shift: number): number {
+  const ink = (colour >> shift) & 0xff;
+  return strength * (1 - alpha) + (light ? (strength * ink) / 0xff : ink) * alpha;
+}
+
+/** How a wash is laid over what is drawn already: what Phaser calls it. */
+export function washBlend(wash: HarbourWash): 'MULTIPLY' | 'NORMAL' {
+  return wash.light ? 'MULTIPLY' : 'NORMAL';
+}
+
+/** A tint seen in a light: the tint a tile of its own art is drawn in, for one Phaser has no blend for on a plain canvas. */
+export function tintInLight(tint: number, light: HarbourWash): number {
+  return [16, 8, 0].reduce((tinted, shift) => tinted | (Math.round(washedStrength((tint >> shift) & 0xff, light, shift)) << shift), 0);
+}
+
+/** The wash for this hour: rose at dusk, deep blue at night, none by day. */
 export function harbourWash(now: Date): HarbourWash | null {
   return washFor(windowLight(now));
 }
@@ -27,7 +49,9 @@ export function washFor(light: WindowLight): HarbourWash | null {
     case 'day':
       return null;
     case 'dusk':
-      return { colour: 0xff8a3d, alpha: 0.16 };
+      // The sky they fell through on the way in is purple and the fight has a sunset, so the
+      // ground between them is in the evening too, and still light enough to see a find in.
+      return { colour: 0xebadb8, alpha: 1, light: true };
     case 'night':
       // Deep enough to read as night at a glance, not a teal dusk (wave 1's playtest).
       return { colour: 0x08103a, alpha: 0.64 };

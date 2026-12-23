@@ -1,17 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { BEAM_ARC, BEAM_SWEEP_MS, beamAngle, harbourWash, lightsAreOn, lightsAreOnFor, lightUnder, washFor } from './harbourLight';
+import { BEAM_ARC, BEAM_SWEEP_MS, beamAngle, harbourWash, lightsAreOn, lightsAreOnFor, lightUnder, tintInLight, washBlend, washedStrength, washFor, type HarbourWash } from './harbourLight';
 import { findPortholes, findWindows, windowPanes } from './litWindows';
 
 const at = (hour: number): Date => new Date(2026, 9, 25, hour, 30);
 
 describe('the harbour by the clock', () => {
-  it('is daylight from seven until six, warm at dusk and deep blue at night, as the house window is', () => {
+  it('is daylight from seven until six, rose at dusk and deep blue at night, as the house window is', () => {
     expect(harbourWash(at(12))).toBeNull();
     expect(lightsAreOn(at(12))).toBe(false);
     const dusk = harbourWash(at(19));
     const night = harbourWash(at(23));
     expect(dusk && night).toBeTruthy();
-    expect(dusk!.alpha).toBeLessThan(night!.alpha);
     // Night reads as night at a glance (wave 1's playtest found 0.42 a teal
     // dusk), and the ground still shows through it. Names and figures are drawn
     // over the wash (`harbourNight.ts`), so it never touches them.
@@ -29,6 +28,38 @@ describe('the harbour by the clock', () => {
     expect(lightsAreOnFor('day')).toBe(false);
     expect(lightsAreOnFor('dusk')).toBe(true);
     expect(lightsAreOnFor('night')).toBe(true);
+  });
+
+  /** How light a colour is to the eye under a wash, of 255. */
+  const seen = (colour: number, wash: HarbourWash | null): number =>
+    [[16, 0.3], [8, 0.59], [0, 0.11]].reduce((sum, [shift, share]) => sum + share * (wash ? washedStrength((colour >> shift) & 0xff, wash, shift) : (colour >> shift) & 0xff), 0);
+  const GROUND = { paving: 0xd8d8e0, grass: 0x70c8a0, sand: 0xe0c078 };
+
+  it('is evening at a glance at dusk, and nowhere near as dark as the night', () => {
+    const [dusk, night] = [washFor('dusk'), washFor('night')];
+    for (const [name, colour] of Object.entries(GROUND)) {
+      expect(seen(colour, dusk), name).toBeLessThan(seen(colour, null) * 0.8);
+      expect(seen(colour, dusk), name).toBeGreaterThan(seen(colour, null) * 0.65);
+      expect(seen(colour, dusk), name).toBeGreaterThan(seen(colour, night) * 1.5);
+    }
+    // White stone goes rose, and grass is still grass.
+    const at = (colour: number): number[] => [16, 8, 0].map((shift) => washedStrength((colour >> shift) & 0xff, dusk!, shift));
+    const [red, green, blue] = at(0xffffff);
+    expect(red).toBeGreaterThan(blue);
+    expect(blue).toBeGreaterThan(green);
+    expect(at(GROUND.grass)[1]).toBeGreaterThan(at(GROUND.grass)[0]);
+  });
+
+  it('is a light at dusk, which darkens nothing already black, and a film of colour at night', () => {
+    const [dusk, night] = [washFor('dusk')!, washFor('night')!];
+    expect([washBlend(dusk), washBlend(night)]).toEqual(['MULTIPLY', 'NORMAL']);
+    expect([washedStrength(0, dusk, 16), washedStrength(255, dusk, 16)]).toEqual([0, (dusk.colour >> 16) & 0xff]);
+    expect(washedStrength(0, night, 0)).toBeGreaterThan(0);
+    // A tree top is drawn in the light itself: the colour the ground beside it is laid under.
+    expect(tintInLight(0xffffff, dusk)).toBe(dusk.colour);
+    expect(tintInLight(0x000000, dusk)).toBe(0);
+    // Half of it, as the stones BRUNO throws up are nearer and have less of it on them.
+    expect(washedStrength(200, { ...dusk, alpha: 0.5 }, 8)).toBeCloseTo(100 + (100 * ((dusk.colour >> 8) & 0xff)) / 255);
   });
 
   it('knows the light a wash is of, for a fight handed the wash alone', () => {
