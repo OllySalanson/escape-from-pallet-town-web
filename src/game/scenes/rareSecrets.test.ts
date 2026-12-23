@@ -181,7 +181,7 @@ describe('THE SLEEPER IN THE PINES', () => {
       headDrop: () => 5,
       partner: { setDropHeight, showBubble },
       cameras: { main: camera },
-      npcSprites: new Map([[entity.id, { x: 0, y: 0 }], ['bee', bee], ['far-off', farOff]]),
+      npcSprites: new Map([[entity.id, { x: 0, y: 0, visible: true }], ['bee', bee], ['far-off', farOff]]),
     });
     const play = vi.spyOn(audioManager, 'play').mockImplementation(() => true);
 
