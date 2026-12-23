@@ -545,7 +545,7 @@ import type { GoodShown } from '../base/billShown';
 import { inTheBag, packWhatWasBought } from '../base/boughtIntoBag';
 import { RELEASE_ARMING_MS } from '../ui/spatialFocus';
 import { dueMilestone, milestoneWords, pokedexLookLines, pokedexOwned } from '../hub/pokedex';
-import { oakBeforeHisBoard } from '../base/labBoard';
+import { oakBeforeHisBoard, surveyOakGives } from '../base/labBoard';
 import { corkBoard } from '../base/corkBoard';
 import { openCorkBoard } from '../ui/CorkBoardOverlay';
 import { friendRoom, friendRoomsOffered, raidName } from '../raidRoom/friendRoom';
@@ -15814,6 +15814,7 @@ export class BaseScene extends Phaser.Scene {
     // `oakBeforeHisBoard`). Then the board is looked at close, and nothing on
     // it is read out (`corkBoard.ts`).
     const posts = oakBeforeHisBoard(this.savedGame);
+    const job = surveyOakGives(this.savedGame.raidProgress);
     const words = [...lead, ...posts];
     // Shown by Oak at the rail, it is his board and not his lab's wall.
     const look = (): void => this.lookAtTheBoard(lead.length > 0 ? 'Professor Oak' : undefined);
@@ -15822,7 +15823,8 @@ export class BaseScene extends Phaser.Scene {
       return;
     }
     this.say(words, about, () => {
-      if (posts.length > 0) {
+      if (job !== undefined) {
+        this.saveManager.giveJob(job);
         this.hearFirstWords('stakes');
       }
       look();

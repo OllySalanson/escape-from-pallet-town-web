@@ -45,6 +45,26 @@ describe('room for somebody’s lost thing', () => {
     expect(putDown.reduce((sum, line) => sum + line.quantity, 0)).toBeLessThanOrEqual(2);
   });
 
+  // THE DAY-CARE's FEED SACK, four squares of a full pack: it took the balls and the SUPER POTION (playtest, 23 Dec 2026).
+  it('puts the cheapest down first, and no more of it than makes room', () => {
+    const bag = packedFull({ 'poke-ball': 3, 'super-potion': 1, antidote: 1, 'oran-berry': 3, 'pecha-berry': 2 });
+    expect(bag.wouldTakeFind('feed-sack', 1)).toBe(false);
+    const putDown = thingsToPutDown(bag, 'feed-sack', 1, nothingKept)!;
+    expect(putDown).toEqual([{ itemId: 'oran-berry', quantity: 3 }, { itemId: 'pecha-berry', quantity: 1 }]);
+    for (const line of putDown) bag.remove(line.itemId, line.quantity);
+    expect(bag.wouldTakeFind('feed-sack', 1)).toBe(true);
+  });
+
+  it('goes on to money and then to what Bill asks least for, and leaves what he never sells', () => {
+    const bag = packedFull({ leftovers: 1, 'great-ball': 1, 'poke-ball': 1, antidote: 1, money: 40, 'oran-berry': 1 });
+    expect(thingsToPutDown(bag, 'feed-sack', 1, nothingKept)).toEqual([
+      { itemId: 'oran-berry', quantity: 1 },
+      { itemId: 'money', quantity: 40 },
+      { itemId: 'antidote', quantity: 1 },
+      { itemId: 'poke-ball', quantity: 1 },
+    ]);
+  });
+
   it('never puts down another errand’s thing', () => {
     const bag = packedFull({ 'lamp-oil': 1 });
     const putDown = thingsToPutDown(bag, 'medicine-bag', 1, (id) => id === 'lamp-oil');
