@@ -289,7 +289,10 @@ try {
     await face('up');
     await press('Space', 600);
     await readThrough('marlow-opens-the-chest');
+    // It is opened over the room, a press to a line (`ui/ChestMoment.ts`).
+    for (let i = 0; i < 12 && (await base('Boolean(b.favoursScreen)')); i += 1) await press('Space', 1200);
     await until(settled, 'the room back');
+    await readThrough('the-chest-stays-here');
     await sleep(900);
     await snap('the-chest-on-show');
     expect('the chest is open', (await hunt())?.chestOpened === true);

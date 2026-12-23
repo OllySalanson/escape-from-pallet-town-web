@@ -36,6 +36,7 @@ import {
   type MarkerLayer,
 } from '../world/characterPresentation';
 import { getCharacterDesign, type CharacterDesignId } from '../world/characterDesigns';
+import { CHEST_BEATS, CHEST_OPENS } from '../feel/chestOpens';
 import { DOORS_OPEN } from '../feel/doorOpens';
 import { TILE_SIZE, type TileLayer } from '../worldMap';
 import { DialogBox } from '../ui/DialogBox';
@@ -168,6 +169,7 @@ import {
   CHART_ROOM_ARRIVAL_LINES,
   chartBoardLines,
   chartWhole,
+  CHEST_CONTENTS,
   CHEST_POKEMON,
   chestOpenedLines,
   huntStage,
@@ -572,6 +574,7 @@ import { openKnockScreen, type LetIn } from '../ui/KnockOverlay';
 import { feedbackTabOverGame } from '../feedback/feedbackTabCover';
 import { ChoicePrompt, lastPromptAnswer, type ChoicePicture, type ChoicePromptOptions } from '../ui/ChoicePrompt';
 import { drawKitPlates } from '../ui/kitPlates';
+import { openChestMoment } from '../ui/ChestMoment';
 import { openFossilMoment } from '../ui/FossilMoment';
 import { openFavourList } from '../ui/FavourListOverlay';
 import {
@@ -14944,20 +14947,30 @@ export class BaseScene extends Phaser.Scene {
         this.say(['The lock will not give: the game could not be saved.'], about);
         return;
       }
-      audioManager.play('itemObtained');
-      this.goTo(
-        {
-          savedGame: this.saveManager.load() ?? this.savedGame,
-          room: 'chart-room',
-          at: { ...this.currentTile },
-          facing: this.facing,
-          said: chestOpenedLines(
-            (itemId) => getItemById(itemId)?.displayName ?? itemId,
-            getSpeciesById(CHEST_POKEMON.speciesId)?.name.toUpperCase(),
-          ),
-        },
-        'confirm',
-      );
+      const comesOut = getSpeciesById(CHEST_POKEMON.speciesId);
+      const lines = chestOpenedLines((itemId) => getItemById(itemId)?.displayName ?? itemId, comesOut?.name.toUpperCase());
+      const onShow = (said: readonly string[]): void =>
+        this.goTo({ savedGame: this.saveManager.load() ?? this.savedGame, room: 'chart-room', at: { ...this.currentTile }, facing: this.facing, said }, 'confirm');
+      if (!CHEST_OPENS || !comesOut) {
+        audioManager.play('itemObtained');
+        onShow(lines);
+        return;
+      }
+      // Put down in his own words, opened where it can be seen, and then on show.
+      const [gently, ...opened] = lines;
+      const stays = opened.splice(CHEST_BEATS.length);
+      this.say([gently], about, () => {
+        // In the favours list's slot, as the board is: one screen over the harbour at a time, held still under it.
+        this.favoursScreen = openChestMoment(this, { comesOut, isShiny: CHEST_POKEMON.shiny, holds: CHEST_CONTENTS.map(({ itemId }) => itemId), said: opened }, this.still, () => {
+          this.favoursScreen = null;
+          this.input.keyboard?.resetKeys();
+          onShow(stays);
+        });
+        if (!this.favoursScreen) {
+          audioManager.play('itemObtained');
+          onShow([...opened, ...stays]);
+        }
+      });
       return;
     }
     // A piece in hand is the one thing to do next, so it is the one thing he says.
