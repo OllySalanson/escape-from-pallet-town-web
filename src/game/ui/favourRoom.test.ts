@@ -49,7 +49,7 @@ describe('what FAVOURS says of whoever is looked at', () => {
       expect(words(nameOf(favourFoot(entry(errand, standing)))), errand.id).toBe(fireRedCaps(errand.name));
     }
     expect(words(lineOf(favourFoot(entry(by('ships-log'), 'ask'))))).toBe('Wants a word. THE LONG PIER');
-    expect(words(lineOf(favourFoot(entry(by('ships-log'), 'ask-later'))))).toBe('Asks again after your next raid. THE LONG PIER');
+    expect(words(lineOf(favourFoot(entry(by('ships-log'), 'ask-later'))))).toBe('After your next raid. THE LONG PIER');
   });
 
   // The captain, 4 Dec 2026: a mission is Oak's red ribbon wherever it appears.
@@ -67,10 +67,13 @@ describe('what FAVOURS says of whoever is looked at', () => {
   });
 
   it('says whose a thing is once: JOY’S MEDICINE BAG is not for JOY as well', () => {
-    for (const standing of ['in-hand', 'home', 'done'] as const) {
-      expect(words(lineOf(favourFoot(entry(by('medicine-bag'), standing))))).not.toContain('JOY');
-      expect(words(lineOf(favourFoot(entry(by('bolthole-key'), standing))))).toContain('for THE POLICEMAN'.slice(standing === 'in-hand' ? 4 : 0));
-    }
+    expect(words(lineOf(favourFoot(entry(by('medicine-bag'), 'in-hand'))))).not.toContain('JOY');
+    expect(words(lineOf(favourFoot(entry(by('bolthole-key'), 'in-hand'))))).toMatch(/^THE POLICEMAN /);
+  });
+
+  it('says of somebody helped only that they have it back', () => {
+    expect(words(lineOf(favourFoot(entry(by('medicine-bag'), 'done'))))).toBe('JOY has it back.');
+    expect(words(lineOf(favourFoot(entry(by('bolthole-key'), 'done'))))).toBe('THE POLICEMAN has it back.');
   });
 
   it('shows what each of them gives as its picture and its name, a Pokémon and a house too', () => {
@@ -79,10 +82,11 @@ describe('what FAVOURS says of whoever is looked at', () => {
     expect(words(gives('oaks-parcel', 'done'))).toBe('GAVE YOU 5 POKé BALLS');
     expect(words(gives('old-amber'))).toBe('GIVES YOU EEVEE');
     expect(words(gives('coin-case'))).toBe('GIVES YOU ₽1500');
-    expect(words(gives('bolthole-key'))).toContain('THE BOLTHOLE BALL CUSHION');
+    expect(words(gives('bolthole-key'))).toBe('GIVES YOU THE BOLTHOLE');
     for (const errand of ERRANDS) {
-      expect(gives(errand.id).match(/<span>/g)!.length, errand.id).toBeLessThanOrEqual(2);
-      for (const { itemId, quantity } of errand.reward.items.filter((item) => item.itemId !== 'money')) {
+      // One each, however much they press on you: there is a row for one in the foot.
+      expect(gives(errand.id).match(/<span>/g), errand.id).toHaveLength(1);
+      for (const { itemId, quantity } of errand.id === 'bolthole-key' ? [] : errand.reward.items.filter((item) => item.itemId !== 'money')) {
         expect(words(gives(errand.id)), errand.id).toContain(fireRedCaps(itemNameFor(itemId, quantity)));
       }
     }

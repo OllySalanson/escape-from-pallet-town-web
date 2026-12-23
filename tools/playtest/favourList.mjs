@@ -72,6 +72,7 @@ const intoTheHarbour = async () => {
   await sleep(200);
 };
 const open = async () => {
+  arrows = new Map();
   if (phone) {
     const chip = await centreOf(page, '[data-key="KeyO"]');
     if (chip) await tap('[data-key="KeyO"]', 200);
@@ -129,10 +130,18 @@ const FITS = `(() => {
     if (across > 1 && down > 1) faults.push((a.el.dataset.favour ?? 'the X') + ' is over ' + (b.el.dataset.favour ?? 'the X'));
   }));
   const said = document.querySelector('.favour-room .kit-said').getBoundingClientRect();
-  for (const el of document.querySelectorAll('.favour-room .kit-does, .favour-gives > span, .favour-room .mission-ribbon')) {
-    const box = el.getBoundingClientRect();
-    if (el.scrollHeight > el.clientHeight + 3 || el.scrollWidth > el.clientWidth + 1) faults.push('cut off: ' + el.innerText);
-    if (box.bottom > foot.bottom + 0.5 || box.right > foot.right + 0.5) faults.push('out of the foot: ' + el.innerText);
+  // What is seen of each, letters and pictures, inside the frame of the box it is in.
+  const unit = parseFloat(getComputedStyle(document.querySelector('.favour-room .kit-does')).fontSize) / 12.5;
+  for (const [each, of] of [['.kit-does', '.kit-said'], ['.kit-name > b', '.kit-said'], ['.mission-ribbon-name', '.kit-said'], ['.favour-gives > span', '.favour-gives'], ['.favour-gives img', '.favour-gives'], ['.favour-gives > small', '.favour-gives']]) {
+    for (const el of document.querySelectorAll('.favour-room ' + each)) {
+      const letters = document.createRange();
+      letters.selectNodeContents(el);
+      const box = el.matches('img') ? el.getBoundingClientRect() : letters.getBoundingClientRect();
+      const frame = el.closest(of).getBoundingClientRect();
+      const name = (el.innerText || el.closest('span')?.innerText || each).replace(/\\s+/g, ' ').trim();
+      if (el.matches('.kit-does') && el.scrollHeight > el.clientHeight + 3) faults.push('cut off: ' + name);
+      if (box.bottom > frame.bottom - unit * 2 + 0.5 || box.right > frame.right - unit * 2 + 0.5 || box.left < frame.left + unit * 2 - 0.5) faults.push('over its frame (' + each + '): ' + name);
+    }
   }
   const does = document.querySelector('.favour-room .kit-does').getBoundingClientRect();
   if (does.bottom > said.bottom + 0.5) faults.push('its line runs out of the foot');
@@ -143,25 +152,38 @@ const fits = async (when) => {
   check(faults.length === 0, `${when}, all of it is on the glass and whole`, [...faults, `letters ${letters}`].join('; '));
 };
 
+const WAYS = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'];
+/** Where each arrow has been seen to go from whoever is looked at, for the people there now. */
+let arrows = new Map();
 /** Looks at one of them: a finger's tap, or the arrows till the cursor is there. */
 const lookAt = async (id) => {
   if (phone) {
     await tap(`[data-favour="${id}"]`, 300);
     return (await look()).looked === id;
   }
-  // By the arrows alone, whichever way gets there: every one of them can be reached.
-  const ways = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'];
-  const seen = new Map([[(await look()).looked, []]]);
-  for (const [from, path] of seen) {
-    if (from === id) break;
-    for (const way of ways) {
-      const next = await page.evaluate(`(() => { document.querySelector('[data-favour="${from}"]').focus(); document.querySelector('.favour-room').dispatchEvent(new KeyboardEvent('keydown', { key: '${way}', bubbles: true, cancelable: true })); return document.activeElement?.dataset?.favour ?? null; })()`);
-      if (next && !seen.has(next)) seen.set(next, [...path, way]);
+  // By the arrows alone, pressed as a hand presses them: what each press did is kept, and the shortest way over
+  // what is known so far is walked to whoever has a way nobody has pressed yet.
+  for (let at = (await look()).looked, guard = 0; at !== id && guard < 200; guard += 1) {
+    const paths = new Map([[at, []]]);
+    let way = null;
+    for (const [from, path] of paths) {
+      if (from === id) way = path;
+      const untried = WAYS.find((each) => arrows.get(`${from} ${each}`) === undefined);
+      way ??= untried && ![...arrows.values()].includes(id) ? [...path, untried] : null;
+      if (way) break;
+      for (const each of WAYS) {
+        const next = arrows.get(`${from} ${each}`);
+        if (next && !paths.has(next)) paths.set(next, [...path, each]);
+      }
+    }
+    if (!way) return false;
+    for (const each of way) {
+      await press(each, 80);
+      const next = (await look()).looked;
+      arrows.set(`${at} ${each}`, next);
+      at = next;
     }
   }
-  const start = [...seen.keys()][0];
-  await page.evaluate(`(document.querySelector('[data-favour="${start}"]').focus(), true)`);
-  for (const way of seen.get(id) ?? []) await press(way, 120);
   return (await look()).looked === id;
 };
 
@@ -276,7 +298,7 @@ try {
       check(faults.length === 0, `every one of them is looked at by ${phone ? 'finger' : 'the arrows'}, and said whole`, faults.join('; '));
       await lookAt('bolthole-key');
       now = await look();
-      check(/brought it home/.test(now.does) && now.gives === 'THE BOLTHOLE + BALL CUSHION', 'somebody helped has their thing back, and what they gave is there', `${now.does} ${now.gives}`);
+      check(now.does === 'THE POLICEMAN has it back.' && now.gives === 'THE BOLTHOLE', 'somebody helped has their thing back, and what they gave is there', `${now.does} ${now.gives}`);
       await shot('somebody-helped');
     }
     await shut();

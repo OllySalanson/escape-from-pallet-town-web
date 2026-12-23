@@ -9568,7 +9568,7 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   font-weight: 400;
 }
 .pixel-ui.favour-room .kit-room .kit-name > .mission-ribbon {
-  margin: calc(var(--u) * 2) 0 calc(var(--u) * 3);
+  margin: calc(var(--u) * 2) 0 calc(var(--u) * 5);
 }
 .pixel-ui.favour-room .kit-room .kit-name {
   overflow: visible;
@@ -9586,12 +9586,12 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   background: var(--kit-cream);
 }
 .pixel-ui.favour-room .kit-room .kit-foot {
-  grid-template-columns: minmax(0, calc(var(--u) * 206)) calc(var(--u) * 122);
+  grid-template-columns: minmax(0, calc(var(--u) * 218)) calc(var(--u) * 110);
 }
 .pixel-ui .kit-room .favour-gives {
   display: grid;
   align-content: center;
-  padding: 0 calc(var(--u) * 7);
+  padding: 0 calc(var(--u) * 6);
   color: var(--kit-cream);
   background: var(--kit-ink);
   box-shadow:
@@ -9616,7 +9616,10 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
 .pixel-ui .kit-room .favour-gives .kit-house {
   margin: 0 calc(var(--u) * 2) 0 calc(var(--u) * 3);
 }
-/* An upright phone has it under the words, as wide as they are. */
+/* An upright phone has it under the words, as wide as they are, and may need a second line of them. */
+.pixel-ui.favour-room .kit-room.is-stacked .kit-name > .mission-ribbon {
+  margin-bottom: calc(var(--u) * 3);
+}
 .pixel-ui.favour-room .kit-room.is-stacked .kit-said {
   padding-right: calc(var(--u) * 5);
   padding-left: calc(var(--u) * 5);

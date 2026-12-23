@@ -13002,6 +13002,7 @@ export class BaseScene extends Phaser.Scene {
       return;
     }
     this.learnKey('favours');
+    this.placeSign?.takeDown();
     this.player.stop();
     this.player.setFrame(getIdleFrame(this.facing));
     this.showHint('');
@@ -13163,6 +13164,7 @@ export class BaseScene extends Phaser.Scene {
       return;
     }
     this.learnKey('things');
+    this.placeSign?.takeDown();
     this.player.stop();
     this.player.setFrame(getIdleFrame(this.facing));
     this.showHint('');
@@ -13221,6 +13223,7 @@ export class BaseScene extends Phaser.Scene {
       return;
     }
     this.learnKey('team');
+    this.placeSign?.takeDown();
     this.player.stop();
     this.player.setFrame(getIdleFrame(this.facing));
     this.showHint('');
@@ -13306,6 +13309,7 @@ export class BaseScene extends Phaser.Scene {
       }
     });
     this.scene.pause();
+    this.placeSign?.takeDown();
     this.scene.launch('rescue', {
       pausedBase: true,
       flow,

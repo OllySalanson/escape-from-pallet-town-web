@@ -64,16 +64,17 @@ function thingNamed({ errand }: FavourEntry): string {
   return mission ? missionRibbonMarkup(mission) : `<b>${escapeAttribute(fireRedCaps(errandThing(errand)))}</b>`;
 }
 
-/** What THE BOLTHOLE's own key gets you, over and above what is handed across. */
+/** What THE BOLTHOLE's own key gets you is a house, and the cushion put in it is not worth a line beside that. */
 const OPENS: Readonly<Record<string, string>> = { 'bolthole-key': 'THE BOLTHOLE' };
 
 /** What they give for it, or gave: each thing's picture and its name. */
 function given({ errand, reward, standing }: FavourEntry): string {
-  const things = [
-    ...(OPENS[errand.id] ? [kitHouse('') + OPENS[errand.id]] : []),
-    ...(reward.pokemon ?? []).map(({ speciesId }) => itemIcon('poke-ball') + fireRedCaps(getSpeciesById(speciesId)?.name ?? speciesId)),
-    ...reward.items.map(({ itemId, quantity }) => itemIcon(itemId) + escapeAttribute(findName(itemId, quantity))),
-  ];
+  const things = OPENS[errand.id]
+    ? [kitHouse('') + OPENS[errand.id]]
+    : [
+        ...(reward.pokemon ?? []).map(({ speciesId }) => itemIcon('poke-ball') + fireRedCaps(getSpeciesById(speciesId)?.name ?? speciesId)),
+        ...reward.items.map(({ itemId, quantity }) => itemIcon(itemId) + escapeAttribute(findName(itemId, quantity))),
+      ];
   return `<div class="favour-gives"><small>${standing === 'done' ? 'GAVE YOU' : 'GIVES YOU'}</small>${things.map((thing) => `<span>${thing}</span>`).join('')}</div>`;
 }
 
@@ -88,17 +89,16 @@ export function favourFoot(entry: FavourEntry | undefined): string {
   const who = escapeAttribute(fireRedCaps(errand.name));
   const theirs = pinned(favourGiverWhere(errand));
   if (!known(standing)) {
-    return `<div class="kit-said"><p class="kit-name"><b>${who}</b></p><p class="kit-does">${standing === 'ask' ? 'Wants a word.' : 'Asks again after your next raid.'} ${theirs}</p></div>`;
+    return `<div class="kit-said"><p class="kit-name"><b>${who}</b></p><p class="kit-does">${standing === 'ask' ? 'Wants a word.' : 'After your next raid.'} ${theirs}</p></div>`;
   }
-  // Whose it is is said once: JOY'S MEDICINE BAG is not for JOY as well.
-  const whose = saysWhose(missionTitle(errand)?.title ?? errandThing(errand), errand) ? '' : ` for ${who}`;
   const footprint = getItemById(errand.itemId)?.footprint ?? { width: 1, height: 1 };
   const does =
     standing === 'done'
-      ? `You brought it home${whose}.`
+      ? `${who} has it back.`
       : standing === 'home'
-        ? `You have it${whose}! ${theirs}`
-        : `${whose ? `For ${who} ` : ''}${pinned(errandPlace(errand))} ${pixelFootprint(footprint.width, footprint.height)}`;
+        ? `You have it! ${theirs}`
+        : // Whose it is is said once: JOY'S MEDICINE BAG is not for JOY as well.
+          `${saysWhose(missionTitle(errand)?.title ?? errandThing(errand), errand) ? '' : `${who} `}${pinned(errandPlace(errand))} ${pixelFootprint(footprint.width, footprint.height)}`;
   return `<div class="kit-said"><p class="kit-name">${thingNamed(entry)}</p><p class="kit-does">${does}</p></div>${given(entry)}`;
 }
 
