@@ -1417,6 +1417,13 @@ the browser for ten, so a friend can blink out between a read and a picture:
 give the drivers `EPTW_WAIT_MS=60000`, which `friendTabs.mjs`'s own waits now
 honour too.
 
+`friendReload.mjs <pixels test-mode build url> <out dir> [--jo=portrait|small]`
+reloads JO's page in the middle of a raid with SAM - on the map, in a fight, and
+once SAM has gone for good - and fails unless JO is back in the room, both are
+told, and SAM sees JO before JO has taken a step
+(`docs/screens/back-with-a-friend/`). It and `friendLanding.mjs` start from the
+same two players at the pit's edge (`samAndJo.mjs`).
+
 `firstHour.mjs <url> [out dir]` prints the first lines a new player meets: where
 the starter screen's cursor starts (a card, never CONFIRM), and two trainer
 fights in the rain against a Splashing Swift Swim Magikarp - each weather
