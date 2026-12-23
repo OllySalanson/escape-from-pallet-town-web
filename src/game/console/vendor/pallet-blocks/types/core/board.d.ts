@@ -31,6 +31,8 @@ export declare class Board {
     fullRows(): number[];
     /** Removes the given rows and lets everything above fall into their place. */
     removeRows(rows: readonly number[]): void;
+    /** How many rows the stack is high, from the floor to its topmost block. */
+    stackHeight(): number;
     isEmpty(): boolean;
     /** Turns every filled cell in a row grey, for the game-over curtain. */
     greyRow(y: number): void;

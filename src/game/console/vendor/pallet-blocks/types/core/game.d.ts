@@ -66,7 +66,7 @@ export interface GameOptions {
     readonly lockDelayMs?: number;
     /** How many moves or turns on the stack may restart the lock delay. */
     readonly maxLockResets?: number;
-    /** How long cleared lines flash before the stack falls. */
+    /** How long cleared lines hold the game up before the stack falls, however many go. For tests. */
     readonly clearDelayMs?: number;
     /** Delayed auto-shift: how long a direction is held before it repeats. */
     readonly dasMs?: number;
@@ -77,11 +77,14 @@ export interface GameOptions {
 }
 export declare const DEFAULT_LOCK_DELAY_MS = 500;
 export declare const DEFAULT_MAX_LOCK_RESETS = 15;
-export declare const DEFAULT_CLEAR_DELAY_MS = 320;
+/** The stop when rows go, for one, two, three and four rows: the more go, the longer it is. */
+export declare const CLEAR_DELAYS_MS: readonly number[];
 export declare const DEFAULT_DAS_MS = 167;
 export declare const DEFAULT_ARR_MS = 33;
 export declare const DEFAULT_SOFT_DROP_FACTOR = 20;
 export declare const PREVIEW_COUNT = 5;
+/** A stack this many rows high is in danger: it has reached the sixth row from the top. */
+export declare const DANGER_ROWS: number;
 /**
  * The rules of the game, with no knowledge of keys, pixels or sound.
  *
@@ -113,7 +116,9 @@ export declare class Game {
     private readonly sequence;
     private readonly lockDelayMs;
     private readonly maxLockResets;
-    readonly clearDelayMs: number;
+    /** How long the present clear lasts in all. */
+    clearDelayMs: number;
+    private readonly fixedClearDelayMs;
     private readonly dasMs;
     private readonly arrMs;
     private readonly softDropFactor;
@@ -135,6 +140,8 @@ export declare class Game {
     /** The next pieces to come, nearest first. */
     get preview(): readonly PieceKind[];
     get isOver(): boolean;
+    /** Whether the stack is high enough for the music to hurry. The falling piece does not count. */
+    get inDanger(): boolean;
     /**
      * How far a piece resting on the stack is through its lock delay, from 0 just
      * after it touched down or was moved to 1 as it locks. 0 while it falls.
