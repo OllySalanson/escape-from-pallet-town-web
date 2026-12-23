@@ -36,6 +36,7 @@ import {
   type MarkerLayer,
 } from '../world/characterPresentation';
 import { getCharacterDesign, type CharacterDesignId } from '../world/characterDesigns';
+import { CHEST_BEATS, CHEST_OPENS } from '../feel/chestOpens';
 import { DOORS_OPEN } from '../feel/doorOpens';
 import { BOOKCASE_GIVES } from '../feel/bookcaseGives';
 import { BookcaseGives } from '../ui/BookcaseGives';
@@ -171,6 +172,7 @@ import {
   CHART_ROOM_ARRIVAL_LINES,
   chartBoardLines,
   chartWhole,
+  CHEST_CONTENTS,
   CHEST_POKEMON,
   chestOpenedLines,
   huntStage,
@@ -202,6 +204,7 @@ import {
   END_BOOKCASE,
   LIBRARY_CHART_STAIR,
   homeFloorPlans,
+  SEA_CHEST_AT,
   oakWaitsAtTheRail,
   roomNamed,
   servesFrom,
@@ -573,6 +576,7 @@ import { openKnockScreen, type LetIn } from '../ui/KnockOverlay';
 import { feedbackTabOverGame } from '../feedback/feedbackTabCover';
 import { ChoicePrompt, lastPromptAnswer, type ChoicePicture, type ChoicePromptOptions } from '../ui/ChoicePrompt';
 import { drawKitPlates } from '../ui/kitPlates';
+import { openChestMoment } from '../ui/ChestMoment';
 import { CameBack } from '../ui/CameBack';
 import { openFossilMoment } from '../ui/FossilMoment';
 import { openFavourList } from '../ui/FavourListOverlay';
@@ -976,7 +980,8 @@ export interface BaseSceneData {
   readonly said?: readonly string[];
   /**
    * Who in the yard says `said`, when it is somebody out there rather than a
-   * room's keeper: the TRADER, after his list. Absent is the Day-Care Man.
+   * room's keeper: the TRADER, after his list. Absent is the Day-Care Man. In a
+   * room with no keeper, whatever `said` is about, for the box to keep clear of.
    */
   readonly saidBy?: GridPosition;
   /** A trade just made, seen to be made while `said` is read (`feel/tradedAcross.ts`). */
@@ -2678,7 +2683,7 @@ export class BaseScene extends Phaser.Scene {
       // Walked to her door by Oak, the partner fainted: she speaks as they come in.
       this.speakToKeeper(room, room.screen);
     } else if (data.said?.length) {
-      const speaker = room ? room.keeper?.position : (data.saidBy ?? DAY_CARE_KEEPER.position);
+      const speaker = room ? (room.keeper?.position ?? data.saidBy) : (data.saidBy ?? DAY_CARE_KEEPER.position);
       const rail = data.putDown ? backToTheRail : null;
       if (data.traded && speaker) {
         this.sayTraded(data.said, speaker, data.traded, turnsToYou);
@@ -14972,20 +14977,30 @@ export class BaseScene extends Phaser.Scene {
         this.say(['The lock will not give: the game could not be saved.'], about);
         return;
       }
-      audioManager.play('itemObtained');
-      this.goTo(
-        {
-          savedGame: this.saveManager.load() ?? this.savedGame,
-          room: 'chart-room',
-          at: { ...this.currentTile },
-          facing: this.facing,
-          said: chestOpenedLines(
-            (itemId) => getItemById(itemId)?.displayName ?? itemId,
-            getSpeciesById(CHEST_POKEMON.speciesId)?.name.toUpperCase(),
-          ),
-        },
-        'confirm',
-      );
+      const comesOut = getSpeciesById(CHEST_POKEMON.speciesId);
+      const lines = chestOpenedLines((itemId) => getItemById(itemId)?.displayName ?? itemId, comesOut?.name.toUpperCase());
+      const onShow = (said: readonly string[]): void =>
+        this.goTo({ savedGame: this.saveManager.load() ?? this.savedGame, room: 'chart-room', at: { ...this.currentTile }, facing: this.facing, said, saidBy: { x: SEA_CHEST_AT.x, y: SEA_CHEST_AT.y + 1 } }, 'confirm');
+      if (!CHEST_OPENS || !comesOut) {
+        audioManager.play('itemObtained');
+        onShow(lines);
+        return;
+      }
+      // Put down in his own words, opened where it can be seen, and then on show.
+      const [gently, ...opened] = lines;
+      const stays = opened.splice(CHEST_BEATS.length);
+      this.say([gently], about, () => {
+        // In the favours list's slot, as the board is: one screen over the harbour at a time, held still under it.
+        this.favoursScreen = openChestMoment(this, { comesOut, isShiny: CHEST_POKEMON.shiny, holds: CHEST_CONTENTS.map(({ itemId }) => itemId), said: opened }, this.still, () => {
+          this.favoursScreen = null;
+          this.input.keyboard?.resetKeys();
+          onShow(stays);
+        });
+        if (!this.favoursScreen) {
+          audioManager.play('itemObtained');
+          onShow([...opened, ...stays]);
+        }
+      });
       return;
     }
     // A piece in hand is the one thing to do next, so it is the one thing he says.
