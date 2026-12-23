@@ -20,7 +20,7 @@ import { baseGame } from '../base/baseGames.testkit';
 import { BANK_MISSIONS, missionTitle } from '../base/bankMissions';
 import { doorNamed } from '../base/doors';
 import { GYM_TELESCOPE, OAK_TO_THE_TELESCOPE } from '../base/firstGym';
-import { HARBOUR_AWAKE_LINES } from '../base/harbourAwake';
+import { OAK_AT_THE_END } from '../base/harbourAwake';
 import { CLOUD_BANK_COUNT } from '../base/harbourCloud';
 import { STAMP_LEAST_MS, STAMP_WIND_UP_MS } from '../base/missionStamp';
 import { ESCORT_RUN_MS, OAK_GOES_BACK, OAK_GOODBYES, saidBy } from '../base/oakEscort';
@@ -188,14 +188,15 @@ describe('home from the first raid, Oak leads the player back to the rail', () =
     };
 
     const shown = goesBack([]);
-    expect(shown.said).toEqual([HARBOUR_AWAKE_LINES[0], OAK_TO_THE_TELESCOPE]);
+    // One box, and nothing about what they have just watched.
+    expect(shown.said).toEqual([OAK_TO_THE_TELESCOPE]);
     expect(shown.scene.escort).toMatchObject({ phase: 'walking', spot: doorstep });
     expect(shown.savedGame.raidProgress.firstWordsHeard).toEqual(['harbourAwake']);
     shown.scene.escort!.arrive();
     expect(shown.went).toEqual(['the ending', { savedGame: shown.savedGame, room: CHOOSING_ROOM, throughDoor: true, escort: 'rail' }]);
 
     for (const { said, went } of [goesBack(['vale-gym-misty']), goesBack([], false)]) {
-      expect(said).toEqual(HARBOUR_AWAKE_LINES);
+      expect(said).toEqual([OAK_AT_THE_END]);
       expect(went).toEqual(['the ending', 'alone']);
     }
   });

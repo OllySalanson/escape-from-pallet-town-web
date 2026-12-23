@@ -43,8 +43,8 @@
 // lab to meet them. From the fourth to the thirteenth nobody is walked any more:
 // they wait at the rail (22 Dec 2026), and `wayHome.mjs` plays that, so here
 // those are only for a build from before it, with --before. --mission=14 has nobody to walk on to: it is
-// the harbour's ending, every mission's thing up over the player's head and
-// fireworks over the harbour, then Oak says it was the last of the cloud, and
+// the harbour's ending, PIKACHU back on the player's head and off to play with his girl, every mission's thing up over the player's head and
+// fireworks over the harbour, then Oak says who has them to thank, and
 // walks them to THE RAID ARENA and up its hall to the telescope, which swings
 // to the first gym by itself (`src/game/base/firstGym.ts`).
 //
@@ -276,7 +276,7 @@ const EXPECTED = {
   /^OAK: "You've got .*! Come on, this way!"$/,
   ...(mission < LADDER.length
     ? [/^OAK: "(?!I'm off)[^"]*"$/, oakIsOff]
-    : [/^OAK: "That was the last of the cloud! The whole harbour, awake again\."$/, /^OAK: "And every one of them has you to thank\. (?:Now, to the telescope!|I'll be in my lab!)"$/]),
+    : [/^OAK: "Every one of them has you to thank\. (?:Now, to the telescope!|I'll be in my lab!)"$/]),
 ];
 
 try {

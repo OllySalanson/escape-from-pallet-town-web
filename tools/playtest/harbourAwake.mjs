@@ -87,6 +87,12 @@ try {
     }
   };
   await intoTheYard();
+  // PIKACHU comes home first (`src/game/base/pikachuHome.ts`), and then everything goes up.
+  if (await page.evaluate(`!!${base}.pikachuHome`)) {
+    await wait(1700);
+    await shoot('after-cheer-0-pikachu');
+    await until(`!!${base}.cheer`, 'the celebration, once PIKACHU was home');
+  }
   const started = await cheer();
   if (!started) fail('no celebration in the yard with every mission handed over');
   const heard = await page.evaluate(`JSON.parse(localStorage.getItem('${SAVE_KEY}')).raidProgress.firstWordsHeard`);
