@@ -29,6 +29,10 @@ describe('placing one of Brock\'s builds', () => {
     expect(placedLine(startPlacing({ upgradeId: 'secure-locker-1', mode: 'build' })!)).toBe("RESCUE I stands in HARBOUR SQUARE now. It's staying.");
   });
 
+  it('has nothing to choose for one that goes in by itself, so it does not say which of how many', () => {
+    expect(placingCaption(startPlacing({ upgradeId: 'secure-locker-1', mode: 'build', byItself: true })!)).toBe('RESCUE I\nIN HARBOUR SQUARE');
+  });
+
   it('has somewhere to stand in front of every build in every place', () => {
     const map = getBaseMapWithEveryPlace();
     const open = ({ x, y }: { x: number; y: number }) => map.collision[y]?.[x] === false;

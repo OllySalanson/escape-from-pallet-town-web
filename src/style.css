@@ -1980,9 +1980,10 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   left: auto;
   right: 0;
 }
-/* A phone with a screen on all of it (`display/wholePhone.ts`): the pad is put away until it is done. */
-.touch-pad.is-put-away > :is(.tp-dpad, .tp-buttons, .tp-trays),
-.touch-pad.is-put-away[data-orientation='landscape'] > * {
+/* A phone with a screen on all of it (`display/wholePhone.ts`): the pad is put away until it is done, but for OK and BACK where it keeps them. */
+.touch-pad.is-put-away > :is(.tp-dpad, .tp-trays),
+.touch-pad.is-put-away:not(.keeps-keys) > .tp-buttons,
+.touch-pad.is-put-away[data-orientation='landscape'] > :not(.tp-buttons) {
   display: none;
 }
 
@@ -8971,6 +8972,11 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
 .pixel-ui .kit-room.is-stacked .kit-press.is-quiet:first-child {
   margin-left: auto;
 }
+/* OK and BACK where they always are on an upright phone, and the big one beside them (`display/wholePhone.ts`). */
+.pixel-ui .kit-room.has-keys .kit-presses {
+  height: calc(var(--u) * var(--keys-tall));
+  padding-right: calc(var(--u) * (var(--keys-wide) - 2));
+}
 @media (prefers-reduced-motion: reduce) {
   .pixel-ui .bag-pale,
   .pixel-ui .kit-room .kit-more::before,
@@ -9736,7 +9742,7 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   top: calc(var(--u) * (var(--y) - 9));
   display: flex;
   justify-content: center;
-  width: 100%;
+  width: calc(var(--u) * var(--x) * 2);
   height: calc(var(--u) * 18);
   pointer-events: none;
 }

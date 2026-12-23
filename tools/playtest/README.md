@@ -1135,6 +1135,14 @@ SPACE throws its lid back and opens the bag's screen headed CHEST, B opens
 the same screen headed BAG, and decorating moves it while X is refused -
 `docs/screens/vault-makeover/`.
 
+`consoleFilm.mjs <test-mode build url> <live build url> <dir> [--phone] [--only-film]`
+films a go on the console in THE BOLTHOLE as it happens, with its sound: walks up
+to the machine, plays PALLET BLOCKS, turns its sound off and on, leaves by QUIT
+and walks away. It listens to the house and the game apart, and exits 1 if both
+have a tune on at once, if the house's does not come back, or if their sound
+settings part company. The live build wants `VITE_EPTW_MUSIC=on` while the
+harbour's own music ships switched off.
+
 `gameClip.mjs <cdp port> <url> <save.json> <dir> --room=game-corner --opens=pokemon-jump`
 (or `--at=x:y --facing=dir` for a yard game: THE DIG, a board on THE PROMENADE)
 records a harbour minigame from the thing that opens it - walks up, presses SPACE,
@@ -1433,7 +1441,7 @@ out for the wide one; take a phone picture in its own run.
 
 `rescue.mjs <test-mode build url> <dir> [after|before] [--at=lone,second,third,twentieth,full] [--sizes=1280x720,portrait,small] [--hop]` stands at RESCUE in the Arena's kit room on a save that far on and chooses who comes home whatever happens, by key or - on a phone - by finger alone: everything to press is a fingertip big and on the screen, one press puts a friend up on the cap and it is written down, another takes its place, somebody too big slides off, a friend is dragged up and down, TEAM and BAG open and come back with the X and the big button still under the same thumb (and nothing in the frame of the three moved by a pixel, but on a phone on its side), and it is all there after a reload. `--at=lone` has no RESCUE to open, and `--at=second` photographs its board being hung up, a step at a time (`docs/screens/second-friend/`). `--hop` films a friend going up. The saves are quickest side by side, one `--at` each (`docs/screens/rescue/`).
 
-`workshop.mjs <test-mode build url> <dir> [after|before] [--at=nothing,partway,ready,standing,all] [--sizes=1280x720,portrait,small] [--knocks]` stands before BROCK'S PLANS in his room with that many parts and machines and opens his workshop, by key or - on a phone - by finger alone: all seven can be turned to, a fingertip big, over no other and with no word cut; one that cannot be built goes nowhere and spends nothing; one that can goes out into the yard, spends nothing until it is put down, and with BACK is come back to; it hangs in its colours after, with MOVE for its press; the way out is his room where they stood; and the X and the big button are where BAG has them. `--knocks` films BROCK coming over and knocking parts in (`docs/screens/workshop/`).
+`workshop.mjs <test-mode build url> <dir> [after|before] [--at=first,nothing,partway,ready,standing,all] [--sizes=1280x720,portrait,small] [--knocks]` stands before BROCK'S PLANS in his room with that many parts and machines and opens his workshop, by key or - on a phone - by finger alone: all seven can be turned to, a fingertip big, over no other and with no word cut; one that cannot be built goes nowhere and spends nothing, and what it is short of jumps; one that can goes out into the yard, spends nothing until it is put down, and with BACK is come back to; it hangs in its colours after, with MOVE for its press; the way out is his room where they stood; and the X, and on a laptop the big button, are where BAG has them. A phone keeps OK and BACK on the glass, with nothing under them. `first` is the day BROCK's crate comes home: full, built by one press, and never full again. `--knocks` films BROCK coming over and knocking parts in (`docs/screens/workshop/`).
 
 `billShop.mjs <test-mode build url> <dir> [after|before] [--at=first,short,full] [--sizes=1280x720,portrait,small] [--moves]` stands before BILL'S LIST with that much money and opens his shop, by key or - on a phone - by finger alone: every thing on his counter can be turned to and is in his hands, a fingertip big, over nothing else and with no word cut; what there is no money for spends nothing; BUY only holds it out, a double press buys nothing, BACK spends nothing, and PAY buys one that is in the bag; a trade is asked twice too and is off the counter once struck; and the way out is his room where they stood. `--moves` films a thing going up into his hands and down into the bag, on a page opened with `menumotion` (`docs/screens/bill-shop/`).
 

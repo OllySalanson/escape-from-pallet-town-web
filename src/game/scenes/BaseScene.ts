@@ -216,7 +216,7 @@ import {
   type RoomThing,
 } from '../base/rooms';
 import { fixtureAt, fixtureTiles, standingFixtures, type BaseFixture } from '../base/fixtures';
-import { placedAt, placedLine, placingCaption, placingHint, standToSee, startPlacing, stepPlacing, type Placing, type PlacingAsk } from '../base/fixturePlacing';
+import { placedAt, placedLine, placingCaption, placingHint, STANDS_BY_ITSELF_MS, standToSee, startPlacing, stepPlacing, type Placing, type PlacingAsk } from '../base/fixturePlacing';
 import { drawFixture, fixtureArt } from '../ui/fixturePicture';
 import { COURSE_GATE_FRONT, HARBOUR_LANDMARKS, landmarkFaced, landmarkHint, OUTDOOR_GAME_LANDMARKS, type OutdoorGameId } from '../base/landmarks';
 import { HarbourLifeFigures } from '../base/harbourLifeFigures';
@@ -517,7 +517,7 @@ import { firstJumpPlates, isFirstRaid, kitWords, showsTheWayToTheArena, yardWayM
 import { benchOffer, benchOfferAnswers } from '../hub/benchOffer';
 import { centerOffer, healedLine, NOT_HEALED_LINE } from '../hub/centerCounter';
 import { brockFromTheMat } from '../hub/workshopTalk';
-import { WORKSHOP_UPGRADES } from '../hub/workshop';
+import { BROCKS_FIRST, WORKSHOP_UPGRADES } from '../hub/workshop';
 import { bayArea } from '../base/chalk';
 import { BEFORE_BROCK, BrocksShow, planBrocksShow } from '../base/brocksShow';
 import { FRIEND_BOARD_QUESTION, heldRoomQuestion, keeperGreeting, OAK_POKEDEX_QUESTION } from '../hub/keeperGreetings';
@@ -897,6 +897,8 @@ export interface BaseSceneData {
   readonly placing?: PlacingAsk;
   /** Back in from the yard without putting it down: BROCK'S WORKSHOP opens again on this one. */
   readonly build?: string;
+  /** One of BROCK's builds has just been put down out here: taken in by him from the rail, that is where they go back to. */
+  readonly putDown?: boolean;
   /** In somebody else's house, as a visitor who was let in. */
   readonly visit?: HouseVisit;
   readonly savedGame?: RestoredGame;
@@ -1589,6 +1591,8 @@ export class BaseScene extends Phaser.Scene {
   private closeUpOn: { readonly x: number; readonly y: number } | null = null;
   /** What the last film left the screen (`showFilm`). */
   private filmEndedIn: FilmEnd = 'black';
+  /** In from the yard with his workshop about to open again on the build that was not put down (`BaseSceneData.build`). */
+  private workshopOpens: boolean | undefined;
   /** Brock's show playing at his bench, and nobody walks off mid-beat (`brockShows`). */
   private brocksShow: BrocksShow | null = null;
   /** In through her door after her with her bag: her counter is walked up to, and she takes it there (`joyTakesHerBag`). */
@@ -1730,7 +1734,7 @@ export class BaseScene extends Phaser.Scene {
     // The arrows step the build between its places too, so a mouse reaches a
     // place that is off the screen, where no drag can.
     if (this.placing) {
-      return asExtra([
+      return this.placing.byItself ? [] : asExtra([
         ...(this.placing.fixture.places.length > 1
           ? [{ code: 'ArrowLeft', label: 'PLACE' }, { code: 'ArrowRight', label: 'PLACE' }]
           : []),
@@ -2605,7 +2609,8 @@ export class BaseScene extends Phaser.Scene {
     // own: a small room stood in a black field with nothing to say where you
     // were (the cynic's row 31). Not when put back after a screen or a fight.
     // Opened in one off the title, it says it as the harbour does.
-    if (room && (data.throughDoor === true || data.continued === true)) {
+    // Not over the chalk BROCK is about to fill, which it stood across on a small phone: his slate has its name on it.
+    if (room && !data.brocksShow && (data.throughDoor === true || data.continued === true)) {
       this.placeSign?.show(room.name.toUpperCase());
     }
     // Back from a keeper's screen, they turn to you with their favour, after
@@ -2670,12 +2675,13 @@ export class BaseScene extends Phaser.Scene {
       this.speakToKeeper(room, room.screen);
     } else if (data.said?.length) {
       const speaker = room ? room.keeper?.position : (data.saidBy ?? DAY_CARE_KEEPER.position);
+      const rail = data.putDown ? backToTheRail : null;
       if (data.traded && speaker) {
         this.sayTraded(data.said, speaker, data.traded, turnsToYou);
       } else if (data.cameBack && speaker) {
         this.sayCameBack(data.said, speaker, data.cameBack, turnsToYou);
       } else {
-        this.say(data.said, speaker ? [speaker] : [], turnsToYou);
+        this.say(data.said, speaker ? [speaker] : [], rail ? () => this.backFromBrocks(rail) : turnsToYou);
       }
     } else if (turnsToYou) {
       turnsToYou();
@@ -2708,7 +2714,8 @@ export class BaseScene extends Phaser.Scene {
     if (data.placing && !room && !this.visit) {
       this.beginPlacing(data.placing);
     }
-    if (data.build !== undefined && room?.screen === 'workshop') {
+    this.workshopOpens = data.build !== undefined && room?.screen === 'workshop';
+    if (data.build !== undefined && this.workshopOpens) {
       const { build } = data;
       this.time.delayedCall(0, () => this.openWorkshop(build));
     }
@@ -2723,7 +2730,9 @@ export class BaseScene extends Phaser.Scene {
     }
     if (!room) {
       standsAtTheRail = null;
-      backToTheRail = null;
+      if (!data.placing && !data.putDown) {
+        backToTheRail = null;
+      }
       // The square's cloud waits for Joy's healing while she is the one to see,
       // and the house's for its key handed to the POLICEMAN (`base/oakEscort.ts`):
       // with Oak, out of the hall, he walks them to the keeper now, and back in
@@ -3121,7 +3130,7 @@ export class BaseScene extends Phaser.Scene {
       return;
     }
     // Shown his workshop, and his screen put down: back to the rail he took them from.
-    if (backToTheRail && this.place.room?.room.id === BROCK_HOME && !this.brocksShowWaits && !this.brocksShow && !this.leaving) {
+    if (backToTheRail && this.place.room?.room.id === BROCK_HOME && !this.brocksShowWaits && !this.brocksShow && !this.workshopOpens && !this.leaving) {
       this.backFromBrocks(backToTheRail);
       return;
     }
@@ -6575,8 +6584,10 @@ export class BaseScene extends Phaser.Scene {
       return;
     }
     const screen = room.screen;
+    // The parts that hop out of it are theirs, and all of them are for the one machine.
+    this.saveManager.openBrocksCrate();
     const { stash, raidProgress } = this.freshGame();
-    const next = brockFromTheMat({ stash }, raidProgress.workshopUpgrades).upgradeId;
+    const next = raidProgress.workshopUpgrades.length === 0 ? BROCKS_FIRST : brockFromTheMat({ stash }, raidProgress.workshopUpgrades).upgradeId;
     const upgrade = WORKSHOP_UPGRADES.find((each) => each.id === next);
     const chalk = this.place.room?.things.find((thing) => thing.chalked !== undefined && thing.chalked === next);
     let over = false;
@@ -9753,6 +9764,10 @@ export class BaseScene extends Phaser.Scene {
     this.player.stop();
     this.cameras.main.stopFollow();
     this.showPlacing('snap');
+    if (placing.byItself) {
+      this.time.delayedCall(STANDS_BY_ITSELF_MS, () => this.putItHere(placing));
+      return;
+    }
     this.listenToPlacingPointer();
   }
 
@@ -9934,7 +9949,7 @@ export class BaseScene extends Phaser.Scene {
     } else if (camera === 'pan') {
       this.cameras.main.pan(x, y, 220, 'Sine.easeInOut');
     }
-    this.showHint(placingHint(placing));
+    this.showHint(placing.byItself ? '' : placingHint(placing));
   }
 
   /** The arrows step round the places, ENTER puts it there, ESC goes back to the workshop. */
@@ -9951,6 +9966,9 @@ export class BaseScene extends Phaser.Scene {
     }
     if (this.isInteractionPressed()) {
       this.putItHere(placing);
+      return;
+    }
+    if (placing.byItself) {
       return;
     }
     const by = pressed([this.controls.left, this.controls.a, this.controls.up, this.controls.w])
@@ -9970,6 +9988,9 @@ export class BaseScene extends Phaser.Scene {
    * moves it there for nothing; then puts the player in front of it to see.
    */
   private putItHere(placing: Placing): void {
+    if (this.placing !== placing || this.leaving) {
+      return;
+    }
     if (placing.mode === 'build') {
       const built = this.saveManager.buildWorkshopUpgrade(placing.upgradeId, placing.index);
       if (!built.ok || !built.saved) {
@@ -9996,6 +10017,7 @@ export class BaseScene extends Phaser.Scene {
         ...(stand ? { at: stand, facing: facingTowards(stand, fixture.at) } : {}),
         said: [placedLine(placing)],
         saidBy: fixture.at,
+        putDown: true,
       },
       'confirm',
     );
@@ -15296,14 +15318,18 @@ export class BaseScene extends Phaser.Scene {
    * BROCK'S WORKSHOP (`scenes/WorkshopScene.ts`), over his room where the
    * player stands in it, on one machine or on the next he would build. BUILD
    * and MOVE go out into the yard, where it is put down and paid for
-   * (`base/fixturePlacing.ts`). Put away, the room carries on: what he has to
-   * say, and Oak waiting outside.
+   * (`base/fixturePlacing.ts`), the first of all by itself. Put away, the room
+   * carries on: what he has to say, and Oak waiting outside.
    */
   private openWorkshop(upgradeId?: string): void {
+    this.workshopOpens = false;
     if (this.leaving) {
       return;
     }
-    const firstTime = this.saveManager.workshopHasBeenShown() && this.freshGame().raidProgress.workshopUpgrades.length === 0;
+    // Not shown it by him - walked out on, or come back to since: his crate is opened now.
+    const theirs = this.saveManager.openBrocksCrate();
+    const noneYet = this.freshGame().raidProgress.workshopUpgrades.length === 0;
+    const firstTime = this.saveManager.workshopHasBeenShown() && noneYet;
     this.player.stop();
     this.showHint('');
     audioManager.play('menuOpen');
@@ -15330,10 +15356,10 @@ export class BaseScene extends Phaser.Scene {
       },
       // The pack is off their back while they are in with him.
       you: lookTexture(this, readLook(this.savedGame.raidProgress.look), null, this.wornHonours()),
-      ...(upgradeId === undefined ? {} : { build: upgradeId }),
+      ...(theirs ? { build: BROCKS_FIRST } : upgradeId === undefined ? {} : { build: upgradeId }),
       ...(firstTime ? { firstTime } : {}),
       places: (ask) => {
-        placing = ask;
+        placing = noneYet && ask.upgradeId === BROCKS_FIRST ? { ...ask, byItself: true } : ask;
       },
     } satisfies WorkshopSceneData);
   }

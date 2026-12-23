@@ -31,7 +31,7 @@ import { canWear, readLook, type DressedLook, type PlayerLook } from '../look/lo
 import { billFor, billLine, checkBill, ownedWearables, unownedIn } from '../look/wardrobe';
 import { honoursEarned, honoursWorn, isHonourId, readHonours, type HonourId } from '../look/gymHonours';
 import { isWearableId } from '../look/wearables';
-import { getWorkshopUpgrade, takePayment, type PaymentCheck } from '../hub/workshop';
+import { getWorkshopUpgrade, partsInHisCrate, takePayment, type PaymentCheck } from '../hub/workshop';
 import { BASE_FIXTURES, type FixturePlaces } from '../base/fixtures';
 import { endingSeen } from '../base/harbourAwake';
 import { CLOUD_BANK_COUNT, cloudBanksEarned, cloudBanksLifted, hasLifted } from '../base/harbourCloud';
@@ -427,6 +427,13 @@ export interface RaidProgress {
    * false is walked out on: he does not come after them again, and the first look at it is still to come.
    */
   readonly workshopShown?: boolean;
+  /**
+   * Whether what was in BROCK's crate is in the vault: the parts of his first
+   * machine, once and never again (`partsInHisCrate`). Written with the parts,
+   * so a tab closed while they hop out has lost nothing and is not given them
+   * twice. Absent is not yet.
+   */
+  readonly brocksCrateOpened?: boolean;
   /** Coins over the rail and what has been picked up for them (`base/pitCoins.ts`). Absent on a save that has tossed none. */
   readonly pit?: PitRecord;
   /** What the pit remembers of the raids that went down into it (`world/raidMemory.ts`). */
@@ -1956,6 +1963,17 @@ export class SaveManager {
       return false;
     }
     return this.save({ ...game, raidProgress: { ...game.raidProgress, workshopShown: true } });
+  }
+
+  /** BROCK opens the crate they carried home: the parts of his first machine are theirs (`RaidProgress.brocksCrateOpened`). Whether there were any in it. */
+  public openBrocksCrate(): boolean {
+    const game = this.load();
+    const parts = game ? partsInHisCrate(game.raidProgress.workshopUpgrades, game.raidProgress.brocksCrateOpened === true) : [];
+    if (!game || parts.length === 0) {
+      return false;
+    }
+    parts.forEach(({ itemId, quantity }) => game.stash.addItem(itemId, quantity));
+    return this.save({ ...game, raidProgress: { ...game.raidProgress, brocksCrateOpened: true } });
   }
 
   /** Walked out of BROCK's workshop with him waiting to show it (`RaidProgress.workshopShown`). */
@@ -4127,6 +4145,7 @@ function deserializeRaidProgress(value: unknown): RaidProgress {
     ...(value.rivalWentIn === true ? { rivalWentIn: true } : {}),
     ...(readGiftUntold(value.giftUntold) ?? {}),
     ...(typeof value.workshopShown === 'boolean' ? { workshopShown: value.workshopShown } : {}),
+    ...(value.brocksCrateOpened === true ? { brocksCrateOpened: true } : {}),
     ...(Array.isArray(value.filmsSeen) ? { filmsSeen: uniqueStrings(value.filmsSeen) } : {}),
     ...(readLandings(value.landings) ?? {}),
     ...(readMomentsSeen(value.momentsSeen) ?? {}),
