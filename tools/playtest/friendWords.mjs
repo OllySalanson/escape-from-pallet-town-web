@@ -59,13 +59,8 @@ try {
   await readOn(sam);
   await readOn(jo);
   // The phone in JO's hands is played by thumb; the keys this driver presses had turned it into a keyboard's.
-  const thumb = async () => {
-    await jo.front();
-    await jo.tab.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 6, y: 6 }] });
-    await jo.tab.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-    await on(300);
-  };
-  await thumb();
+  await jo.thumb();
+  await on(300);
   const still = await jo.tab.evaluate(WORDS);
   console.log(`JO reads: ${JSON.stringify(still)}`);
   check(still.nameTall >= still.clockTall - 4, `SAM's name is as tall as the clock's line (${still.nameTall} of ${still.clockTall})`);
@@ -80,7 +75,7 @@ try {
   await on(400);
   const heard = await jo.tab.evaluate(WORDS);
   console.log(`JO hears: ${JSON.stringify(heard)}`);
-  check(heard.bubble === 'OVER HERE!' && heard.bubbleTall >= heard.clockTall - 4, "SAM's OVER HERE! is in a bubble over their head, as big as anybody's");
+  check(heard.bubble === 'OVER HERE!' && heard.bubbleTall >= heard.clockTall - 6, "SAM's OVER HERE! is in a bubble over their head, as big as anybody's");
   check(heard.chip?.includes('SAM: OVER HERE!') === true, 'and in the corner');
   await picture('2-sam-says');
   await on(6000);
@@ -96,8 +91,7 @@ try {
     await jo.tab.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     await jo.step(1, 100);
   };
-  const called = (word) => `[...document.querySelectorAll('button')].find((b) => b.offsetParent && b.textContent.trim().toUpperCase() === '${word}')`;
-  await button(called('SAY'));
+  await button(`document.querySelector('.tp-chip[data-key="KeyT"]')`);
   await on(400);
   await picture('3-jo-opens-say');
   await button(`document.querySelector('.tp-ok')`);

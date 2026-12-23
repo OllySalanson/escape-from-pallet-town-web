@@ -533,11 +533,11 @@ export class RaidHud {
     if (state.friend) {
       // The size of the clock on a phone, where a chip's own letters were the
       // smallest thing on the screen (two friends on their first night, 23 Dec
-      // 2026) - unless they are the phrase list or a sentence, which would
-      // reach across the whole of it.
+      // 2026) - unless they are the phrase list or a long line, which would
+      // reach the clock itself.
       this.friendText.setText([...state.friend]);
       const reach = (Math.ceil(this.friendText.width) + TEXT_PADDING_X * 2 + EDGE_MARGIN * 2) * unit;
-      const layer = state.friend.length <= FRIEND_LINES_BIG && reach <= stageWidth ? instrument : chips;
+      const layer = state.friend.length <= FRIEND_LINES_BIG && reach <= Math.min(stageWidth, ...this.corner.map(({ x }) => x)) ? instrument : chips;
       const under = column;
       const seat = this.placeChip(
         layer,
