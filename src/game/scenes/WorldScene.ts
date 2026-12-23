@@ -3720,6 +3720,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       null,
       true,
     );
+    this.friendFigures.bigOnAPhone = true;
     this.friendLandingView = new FriendLandingView(this);
     // Anything the others took before this player dropped in, or while they
     // were in a fight, is already gone.
@@ -4041,7 +4042,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       const pose = rooms.landings.poseOf(figure.id, figure.tile, this.currentTile, now);
       return {
         ...figure,
-        ...(said ? { name: `${figure.name}: ${said}`, speaking: true } : {}),
+        ...(said ? { saying: said } : {}),
         ...(pose
           ? {
               lift: pose.lift,
@@ -4140,6 +4141,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         };
       }),
     });
+    // A thumb has a button for every one of these, with the word on it.
+    if (touchPlay()) {
+      return lines;
+    }
     // The phrase list while it is open, else the room's two keys until each is used.
     const talk =
       this.talkOpenMs > 0
@@ -9933,7 +9938,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       return withMoment(standing, moment);
     }
     if (this.talkOpenMs > 0) {
-      return withMoment([letterShortcut(ROOM_KEY_LETTERS.talk, 'SHUT')], shortcutsInHint(phraseListLines(ROOM_PHRASES).join('\n')));
+      const phrases = shortcutsInHint(phraseListLines(ROOM_PHRASES).join('\n')).map((phrase, index) => (index === 0 ? { ...phrase, ringing: 'lit' as const } : phrase));
+      return withMoment([letterShortcut(ROOM_KEY_LETTERS.talk, 'SHUT')], phrases);
     }
     return withMoment([...standing, letterShortcut(ROOM_KEY_LETTERS.talk, 'SAY'), letterShortcut(ROOM_KEY_LETTERS.ping, 'PING')], moment);
   }
@@ -15904,7 +15910,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       audioManager.play('select');
     }
     if (this.talkOpenMs > 0) {
-      const phrase = this.controls.phrases.findIndex((key) => this.keyPresses.justPressed(key));
+      const numbered = this.controls.phrases.findIndex((key) => this.keyPresses.justPressed(key));
+      // The big OK with the list open did nothing at all: it says the first, which is lit.
+      const phrase = numbered < 0 && !this.dialogBox?.visible && this.isInteractionPressed() ? 0 : numbered;
       if (phrase >= 0) {
         this.talkOpenMs = 0;
         audioManager.play(rooms.say(phrase) ? 'confirm' : 'denied');

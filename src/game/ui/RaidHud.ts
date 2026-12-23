@@ -68,6 +68,9 @@ export function instrumentScale(stageZoom: number | undefined): number {
   return speaksBig(stageZoom) ? 2 : 1;
 }
 
+/** As many lines as the friend chip has with three friends and a word of news: more than that is the phrase list. */
+const FRIEND_LINES_BIG = 4;
+
 /**
  * Where a chip is drawn: a graphics and how many screen pixels each of its own
  * is. A chip is laid out in its own pixels and drawn at `unit` times, so a
@@ -528,14 +531,31 @@ export class RaidHud {
     // and goes. It is a fact about the raid rather than an alarm, so it is the
     // furniture's cream, as the plate is.
     if (state.friend) {
-      column = this.placeChip(
-        chips,
+      // The size of the clock on a phone, where a chip's own letters were the
+      // smallest thing on the screen (two friends on their first night, 23 Dec
+      // 2026) - unless they are the phrase list or a sentence, which would
+      // reach across the whole of it.
+      this.friendText.setText([...state.friend]);
+      const reach = (Math.ceil(this.friendText.width) + TEXT_PADDING_X * 2 + EDGE_MARGIN * 2) * unit;
+      const layer = state.friend.length <= FRIEND_LINES_BIG && reach <= stageWidth ? instrument : chips;
+      const under = column;
+      const seat = this.placeChip(
+        layer,
         this.friendText,
         state.friend,
         { fill: WINDOW_PAPER, ink: WINDOW_INK_VALUE },
         1,
-        (width, height) => this.clearOfTheCorner({ x: EDGE_MARGIN, y: column.y + column.height + CHIP_GAP, width, height }),
+        (width, height) => {
+          const { x, y } = this.clearOfTheCorner({
+            x: EDGE_MARGIN,
+            y: under.y + under.height + CHIP_GAP,
+            width: width * layer.unit,
+            height: height * layer.unit,
+          });
+          return { x: x / layer.unit, y: y / layer.unit };
+        },
       );
+      column = { ...onScreen(seat, layer.unit) };
     } else {
       this.friendText.setVisible(false);
     }
