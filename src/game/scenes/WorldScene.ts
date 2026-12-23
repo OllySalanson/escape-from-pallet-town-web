@@ -6287,7 +6287,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       return;
     }
     const heel = this.partner?.place.out ? this.partner.place.tile : undefined;
-    const spots = emptyBallSpots(stands, this.currentTile, heel, (tile) => this.seenStandingOn(tile) && !stands.some((stand) => stand.x === tile.x && stand.y === tile.y));
+    // Nor on what they came for, which is there to be seen.
+    const taken = [...stands, this.guidedMissionWhere()];
+    const spots = emptyBallSpots(stands, this.currentTile, heel, (tile) => this.seenStandingOn(tile) && !taken.some((each) => each?.x === tile.x && each.y === tile.y));
     this.takeTheStandoffDown(session, pair);
     const planet = new PlanetSightingView(this, {
       sighting: { ...sighting, says: EMPTY_BALL_SAYS.leaving },
