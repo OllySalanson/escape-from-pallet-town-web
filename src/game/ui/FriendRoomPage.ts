@@ -4,7 +4,7 @@ import { BLOCK, BLOCK_TALL, friendBlocks, paintBlock, paintFriendGround, type Bl
 import type { FollowerSpeciesId } from '../base/partner';
 import { floorboards, putInto, type GroundTile } from '../base/roomGround';
 import type { Feet } from '../base/roomMeasures';
-import { getSpeciesById } from '../data/species';
+import { getSpeciesById } from '../pokemon/species';
 import { touchPlay } from '../input/touchPlay';
 import type { Direction } from '../movement/gridMovement';
 import { FollowMyLeader } from '../raidRoom/followMyLeader';
