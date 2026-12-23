@@ -871,7 +871,10 @@ export class TeamScene extends Phaser.Scene implements ProvidesFeedbackContext {
     audioManager.play('denied');
     this.said = line === undefined ? undefined : { id, line };
     this.chosen = id;
+    // The cursor goes to them: dragged by a mouse, it was still on somebody else, and going back there took the reason away (23 Dec 2026).
+    this.overlay?.forgetLook?.();
     this.render();
+    this.overlay?.focus(one(id));
     playRefusal(this.overlay?.root.querySelector<HTMLElement>(`${one(id)} > .px-portrait`));
   }
 

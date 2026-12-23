@@ -168,6 +168,14 @@ describe('one press on TEAM', () => {
     expect(scene.teamIds).toEqual(['squirtle']);
     expect(scene.said?.line).toContain('JOY can revive it');
   });
+
+  it('has the cursor on whoever would not come, so what was said of them stays said', () => {
+    const scene = teamOf(['squirtle', 'pidgey'], ['squirtle']);
+    const { overlay } = scene as unknown as { readonly overlay: { readonly focus: ReturnType<typeof vi.fn> } };
+    (scene as unknown as { dropOn(source: object, target: object): void }).dropOn({ kind: 'one', id: 'squirtle' }, { kind: 'lawn', id: 'home' });
+    expect(scene.said?.id).toBe('squirtle');
+    expect(overlay.focus).toHaveBeenLastCalledWith(expect.stringContaining('squirtle'));
+  });
 });
 
 describe('a full bench', () => {
