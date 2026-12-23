@@ -286,8 +286,15 @@ try {
       check(!(await state()).team.includes(leaver), `dragged out of their ring on to the boards, ${leaver} is left out (${(await state()).team})`);
       await offer(on(leaver), MAT);
       check((await state()).team.includes(leaver), `dragged on to the mat, ${leaver} is brought (${(await state()).team})`);
+      // It opens with whoever went last, which may be one of them: the other rings are filled too.
+      const others = await page.evaluate(`[...document.querySelectorAll('${menu} [data-mon]:not(.is-no)')].map((each) => each.dataset.mon).filter((id) => !${counter}.counterState.team.includes(id))`);
+      for (const id of others) {
+        if ((await state()).team.length === 3) break;
+        await offer(on(id), MAT);
+      }
       await wait(900);
-      check(!(await state()).picking, 'and with three in their rings the mat is back by itself');
+      const full = await state();
+      check(full.team.length === 3 && !full.picking, `and with three in their rings the mat is back by itself (${full.team})`);
       await clickAt(await centre(`${menu} [data-mode="rental"]`));
       await until(`Boolean(document.querySelector('${menu} [data-drag-source^="rental:"]'))`, "today's six");
       await wait(500);

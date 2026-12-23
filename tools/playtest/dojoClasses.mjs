@@ -127,6 +127,11 @@ try {
       await page.tap('Space', 0);
       await step(300);
     }
+    if (!(await page.evaluate(sceneIs('base')))) {
+      // A bout that has not ended says where it is, so a long one is told from a stuck one.
+      await shot('stuck-in-the-bout');
+      console.log(`  after 900 presses: ${JSON.stringify(await page.evaluate(`${GAME}.describe()`)).slice(0, 1500)}`);
+    }
     await until(inRoom('battle-arena'), 'the dojo after the bout');
     await step(900);
     await typed();
