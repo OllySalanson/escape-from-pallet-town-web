@@ -2,12 +2,13 @@
 // at THE LOST PICNIC (`src/game/world/planetHat.ts`), and photographs it.
 //
 //   TZ=Asia/Tokyo node tools/playtest/planetHat.mjs <pixels build url> <out dir>
-//        [--way=turn|chase|stand|leave|reload] [--seed=1] [--level=24] [--every=33]
+//        [--way=turn|chase|stand|tap|leave|reload] [--seed=1] [--level=24] [--every=33]
 //        [--window=1280x720 | --phone=portrait|small] [--before] [--logic] [--still]
 //
 // It walks the compass's way there until the hat gets up, and then `turn` goes round the
-// rug to meet it, `chase` goes round after it, `stand` stops where it is and `leave` walks
-// off, waits for it to be giddy and comes back for the hat. `reload` closes the page in the
+// rug to meet it, `chase` goes round after it, `stand` stops where it is, `tap` stops and
+// taps OK five times a second, as somebody hurrying through does, and `leave` walks off,
+// waits for it to be giddy and comes back for the hat. `reload` closes the page in the
 // middle of it and opens it again. Everything from the hat in sight to MEOWTH out of it is
 // one numbered picture each `--every` milliseconds, in `<out dir>/film`; `--before` is for a
 // build without any of it and films the hat being walked up to and picked up.
@@ -15,12 +16,12 @@ import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { STEP, planetArgs, planetRaid } from './planetRaid.mjs';
 
-const { option, raid, flag } = planetArgs('planetHat.mjs <pixels build url> <out dir> [--way=turn|chase|stand|leave|reload] [--seed=1] [--level=24] [--every=33] [--window=WxH | --phone=portrait|small] [--before] [--logic] [--still]');
+const { option, raid, flag } = planetArgs('planetHat.mjs <pixels build url> <out dir> [--way=turn|chase|stand|tap|leave|reload] [--seed=1] [--level=24] [--every=33] [--window=WxH | --phone=portrait|small] [--before] [--logic] [--still]');
 const way = option('way') ?? 'turn';
 const every = Number(option('every') ?? '33');
 const failures = [];
 mkdirSync(join(raid.out, 'film'), { recursive: true });
-const { goal, wait, world, shoot, look, hold, readOn, walkTo, reload, close } = await planetRaid({ ...raid, mission: 14, owned: [16] });
+const { goal, wait, world, shoot, press, look, hold, readOn, walkTo, reload, close } = await planetRaid({ ...raid, mission: 14, owned: [16] });
 let pictures = 0;
 const film = async (ms) => {
   for (let shown = 0; shown < ms; shown += every) {
@@ -76,12 +77,17 @@ try {
       const goes = await world('b.planetHat.run?.way ?? 1');
       let next = null;
       if (way === 'leave') next = 'down';
-      else if (way !== 'stand' && on < 0) next = (await look(ring.reduce((best, tile) => (Math.hypot(tile.x - at.x, tile.y - at.y) < Math.hypot(best.x - at.x, best.y - at.y) ? tile : best)))).way;
-      else if (way !== 'stand') {
+      else if (way === 'stand' || way === 'tap') next = null;
+      else if (on < 0) next = (await look(ring.reduce((best, tile) => (Math.hypot(tile.x - at.x, tile.y - at.y) < Math.hypot(best.x - at.x, best.y - at.y) ? tile : best)))).way;
+      else {
         const to = ring[(on + goes * (way === 'chase' ? 1 : -1) + ring.length) % ring.length];
         next = Object.keys(STEP).find((each) => at.x + STEP[each][0] === to.x && at.y + STEP[each][1] === to.y);
       }
       await hold(next);
+      if (way === 'tap' && Math.floor(ms / 200) !== Math.floor((ms - every) / 200)) {
+        await press('Space');
+        ms += 60;
+      }
       await film(every);
     }
     await hold(null);

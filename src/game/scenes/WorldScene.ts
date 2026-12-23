@@ -11742,6 +11742,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    * find with no room for it tried again, is a press that is meant.
    */
   private pressOk(): void {
+    if (this.planetHat?.reachedFor(this.currentTile)) {
+      return;
+    }
     const { x, y } = this.currentTile;
     const spot = `${this.currentMap.id}:${x},${y}:${this.facing}`;
     if (this.sameWords.isFor(spot, this.time.now)) {

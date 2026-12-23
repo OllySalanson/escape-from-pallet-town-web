@@ -16,8 +16,9 @@ import type { StandoffGround } from './planetStandoff';
  * always just round the corner; turn round, and it runs into you. And there is no
  * getting it wrong: it is quicker than anybody on foot, so whoever only chases it is
  * lapped and has it in the back of the legs, whoever stands still has it in the front
- * of them, and left alone it is giddy after `LAPS` and the hat comes off by itself. It
- * cannot be lost and nobody is taught a thing.
+ * of them, whoever presses OK has it off its head as it goes by, and left alone it is
+ * giddy after `LAPS` and the hat comes off by itself. It cannot be lost and nobody is
+ * taught a thing.
  *
  * The hat is the player's, and comes down on their head as it always has
  * (`feel/hatWorn.ts`). MEOWTH sees stars, sees the player, and goes home with the
@@ -106,6 +107,9 @@ export function hatLifted(ms: number): number {
 export const HAT_STEP_MS = 112;
 /** How many times round before it is giddy. */
 export const LAPS = 4;
+
+/** How far anybody can grab a hat from, in tiles. */
+export const GRABS_WITHIN = 2;
 
 /** Everybody it could run into: where they are, and where they are stepping to. */
 export interface InTheWay {
@@ -201,6 +205,20 @@ export class HatRun {
         }
       }
     }
+  }
+
+  /** Somebody at `from` presses OK: it is off at once if it has not gone yet, and gone past them it has no hat. Whether they have it. */
+  public grabbedFrom(from: GridPosition): boolean {
+    const near = Math.max(Math.abs(this.tile.x - from.x), Math.abs(this.tile.y - from.y)) <= GRABS_WITHIN;
+    if (this.stopped || !near) {
+      return false;
+    }
+    if (!this.running) {
+      this.ms = Math.max(this.ms, BOLTS_AT_MS);
+      return false;
+    }
+    this.stopped = 'you';
+    return true;
   }
 
   /** Whether somebody is on top of it before it is ready: they never slowed down, and see it go all the same. */

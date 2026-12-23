@@ -14,6 +14,7 @@ import {
   PLANET_HAT_CELL,
   PLANET_HAT_TEXTURE,
   SEES_YOU_AT_MS,
+  getsUp,
   hatLifted,
   starsRound,
   type InTheWay,
@@ -113,6 +114,18 @@ export class PlanetHatView {
     this.marks = [raiseMark({ x: hat.start.x, y: hat.start.y })];
     audioManager.play('trainerSpotted');
     this.draw();
+  }
+
+  /** OK, pressed at `from` while it is up. Whether that was for it, and for nothing else there. */
+  public reachedFor(from: GridPosition): boolean {
+    if (!this.run || !this.chased) {
+      return false;
+    }
+    if (this.run.grabbedFrom(from)) {
+      this.comesOff(this.run, 'you');
+      this.draw();
+    }
+    return getsUp(this.options.hat, from);
   }
 
   public update(deltaMs: number, around: InTheWay): void {

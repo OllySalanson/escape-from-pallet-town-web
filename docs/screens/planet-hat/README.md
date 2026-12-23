@@ -14,7 +14,7 @@ Chase it and it is always just round the corner. **Turn round, and it runs into 
 | Phone, 412x915 | ![](phone-before.png) | ![](phone-after.png) |
 | Small phone, 375x667 | ![](small-before.png) | ![](small-after.png) |
 
-There is no getting it wrong. Chase it and it laps you, and has you in the back of the legs. Stand still and it finds you. Walk off, and after four times round it is giddy and the hat falls off.
+There is no getting it wrong. Chase it and it laps you, and has you in the back of the legs. Stand still and it finds you. In a hurry, press OK as it goes by and the hat is yours. Walk off, and after four times round it is giddy and the hat falls off.
 
 ![MEOWTH sat down with stars round its head, and then off home with the sandwich](sees-stars.png)
 
@@ -23,5 +23,5 @@ There is no getting it wrong. Chase it and it laps you, and has you in the back 
 A test-mode build of `main` and one of this change, walked with real keys a step at a time:
 
     VITE_EPTW_TEST_MODE=pixels npx vite build --base=/ --outDir <build>
-    node tools/playtest/planetHat.mjs <build url> <out> [--way=turn|chase|stand|leave|reload] [--phone=portrait|small] [--still]
+    node tools/playtest/planetHat.mjs <build url> <out> [--way=turn|chase|stand|tap|leave|reload] [--phone=portrait|small] [--still]
     node tools/playtest/planetHat.mjs <build url of main> <out> --before

@@ -132,6 +132,20 @@ describe('MEOWTH in the SUN HAT, round the picnic (the last mission, 23 Dec 2026
     expect(run.ended).toBeUndefined();
   });
 
+  it('has its hat had off it by somebody pressing OK, in no time at all, and not from across the glade', () => {
+    const run = new HatRun(HAT, { x: 12, y: 9 });
+    // Still having its look at them: it is off.
+    expect(run.grabbedFrom({ x: 12, y: 9 })).toBe(false);
+    expect(run.running).toBe(true);
+    run.update(180, nobody);
+    expect(run.grabbedFrom({ x: 12, y: 3 })).toBe(false);
+    expect(run.ended).toBeUndefined();
+    expect(run.grabbedFrom({ x: 11, y: 9 })).toBe(true);
+    expect(run.ended).toBe('you');
+    // And once is all.
+    expect(run.grabbedFrom({ x: 11, y: 9 })).toBe(false);
+  });
+
   it('is giddy when nobody goes near it, and comes to a stop where the hat was', () => {
     const run = new HatRun(HAT, { x: 14, y: 10 });
     let ms = 0;
