@@ -19,6 +19,10 @@ export interface KitRoomFrame {
   readonly foot: Box;
   /** The foot's buttons stand under its words rather than beside them. */
   readonly stackedFoot: boolean;
+  /** Where the sign hangs over, if not the middle of the glass: OK and BACK have the right of it on a phone on its side. */
+  readonly signOver?: number;
+  /** The corner OK and BACK keep of an upright phone, beside the foot's own button (`display/wholePhone.ts`). */
+  readonly keys?: { readonly width: number; readonly height: number };
 }
 
 /**
@@ -104,8 +108,8 @@ export function kitRoomScreen(room: KitRoomFrame, { title, touch, boards, aside 
   const tip = touch ? Math.ceil(FINGERTIP / room.unit - 0.01) : 17;
   const wide = (title?.length ?? 0) * LETTER + 18;
   const taken = (side: KitBoard['side'], from: number): number => boards.filter((one) => one.side === side).reduce((sum, one) => sum + from + boardWide(one.word, one.key), 0);
-  const sign = signLeft(room.width, wide, taken('left', 0) + (touch ? tip + 5 : 30), room.width - taken('right', touch ? 3 : 12) - aside);
-  return `<main class="kit-room${touch ? ' is-touch' : ''}${room.stackedFoot ? ' is-stacked' : ''}" style="width:calc(var(--u)*${room.width});height:calc(var(--u)*${room.height});${cell === undefined ? '' : `--cell:${cell};`}--across:${room.width};--tip:${tip}">
+  const sign = signLeft((room.signOver ?? room.width / 2) * 2, wide, taken('left', 0) + (touch ? tip + 5 : 30), room.width - taken('right', touch ? 3 : 12) - aside);
+  return `<main class="kit-room${touch ? ' is-touch' : ''}${room.stackedFoot ? ' is-stacked' : ''}${room.keys ? ' has-keys' : ''}" style="width:calc(var(--u)*${room.width});height:calc(var(--u)*${room.height});${cell === undefined ? '' : `--cell:${cell};`}--across:${room.width};--tip:${tip}${room.keys ? `;--keys-wide:${room.keys.width};--keys-tall:${room.keys.height}` : ''}">
 ${closes ? '<button type="button" class="kit-close" data-close tabindex="-1" aria-label="Close"></button>' : ''}${boards.map(board).join('')}${title === undefined ? '' : `<h1 class="kit-sign" style="--wide:${wide};--left:${sign}">${escapeAttribute(title)}</h1>`}${inside}<section class="kit-foot" data-hand-card style="${boxAt(room.foot)}">${foot}</section></main>`;
 }
 

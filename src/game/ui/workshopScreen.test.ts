@@ -47,6 +47,14 @@ describe("BROCK'S WORKSHOP on the page", () => {
     expect(markup.match(/class="rescue-you works-who"/g)).toHaveLength(1);
   });
 
+  it('stands BUILD beside OK and BACK on an upright phone, where they are left on the glass', () => {
+    const shown = shownWith();
+    const room = workshopRoom({ width: 375, height: 607, ratio: 2, world: 2, touch: true, keys: { width: 188, height: 172 }, machines: shown.machines.map(({ id }) => ({ id, ...pictures(id) })) });
+    const markup = workshopScreen({ room, shown, touch: true, you: FIGURE, pictures });
+    expect(markup).toMatch(/class="kit-room is-touch is-stacked has-keys" style="[^"]*--keys-wide:126;--keys-tall:112"/);
+    expect(screenOf(shown, true)).not.toContain('has-keys');
+  });
+
   it('draws them at half the size on a phone with room for no more, corners and all', () => {
     const shown = shownWith();
     const room = roomFor(shown, true);

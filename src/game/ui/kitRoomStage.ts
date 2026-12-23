@@ -275,10 +275,10 @@ export class KitRoomStage {
     root.querySelectorAll<HTMLElement>('.px-grid-block.is-safe').forEach((safe) => moves(safe, HOPS, { ...hops, pseudoElement: '::after' }));
   }
 
-  /** It is worked with a finger on the things themselves, so on a phone it has all of it. */
-  public takePhone(take: boolean): void {
+  /** It is worked with a finger on the things themselves, so on a phone it has all of it: all but OK and BACK, if it `keepsKeys`. */
+  public takePhone(take: boolean, keepsKeys = false): void {
     if (take && !this.givePhoneBack && touchPlay()) {
-      this.givePhoneBack = takeWholePhone();
+      this.givePhoneBack = takeWholePhone({ keepsKeys });
     } else if (!take && this.givePhoneBack) {
       const giveBack = this.givePhoneBack;
       this.givePhoneBack = undefined;
