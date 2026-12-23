@@ -3964,6 +3964,9 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   justify-items: center;
   gap: calc(var(--u) * 3);
 }
+.pixel-ui .friend-way .mission-ribbon {
+  justify-self: center;
+}
 :where(.pixel-ui) .friend-way:empty {
   display: none;
 }

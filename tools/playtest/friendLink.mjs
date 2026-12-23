@@ -156,7 +156,7 @@ try {
     await roll(FRAME_MS * 2);
     await who.tab.keyUp(code_);
   };
-  const way = () => sam.tab.evaluate(`document.querySelector('[data-room-way]')?.textContent.replace(/\\s+/g, ' ').trim() ?? ''`);
+  const way = () => sam.tab.evaluate(`[...(document.querySelectorAll('.friend-way-who, .friend-way .mission-ribbon-number, .friend-way .mission-ribbon-name'))].map((each) => each.textContent.trim()).join(' ')`);
   const saying = () => jo.tab.evaluate(`(() => { const box = ${B}?.dialogBox; return box?.visible && box.isCurrentMessageComplete ? box.textObject.text.replace(/\\s*\\n\\s*/g, ' ') : ''; })()`);
   const samSees = (what) => roll(6000, async () => (await way()).includes(what));
   const joHears = (what) => roll(12_000, async () => (await saying()).includes(what));
@@ -194,7 +194,7 @@ try {
   await jo.wait(600);
   /** Sends them walking: to the hall's mat, or up to the board. */
   const walk = (to) => jo.tab.evaluate(`(() => { const b = ${B}; const key = (p) => p.x + ',' + p.y; const board = b.place.room.things.find((thing) => thing.opens === 'friend').tiles[0];
-    const goals = ${to === 'mat' ? '[b.place.room.mat]' : "[[0, 1], [0, -1], [-1, 0], [1, 0]].map(([x, y]) => ({ x: board.x + x, y: board.y + y }))"}.map(key);
+    const goals = ${to === 'mat' ? '[b.place.room.room.mat]' : "[[0, 1], [0, -1], [-1, 0], [1, 0]].map(([x, y]) => ({ x: board.x + x, y: board.y + y }))"}.map(key);
     const ways = [['up', 0, -1], ['down', 0, 1], ['left', -1, 0], ['right', 1, 0]]; const seen = new Map([[key(b.currentTile), null]]); const queue = [b.currentTile];
     while (queue.length) { const at = queue.shift(); if (goals.includes(key(at))) { const steps = []; for (let k = key(at); seen.get(k); k = seen.get(k)[1]) steps.unshift(seen.get(k)[0]);
         b.walkPlan = { steps, then: () => undefined }; return [[0, -1, 'ArrowUp'], [0, 1, 'ArrowDown'], [-1, 0, 'ArrowLeft'], [1, 0, 'ArrowRight']].find(([x, y]) => at.x + x === board.x && at.y + y === board.y)?.[2] ?? 'on'; }
