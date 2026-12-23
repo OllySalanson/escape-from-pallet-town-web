@@ -645,6 +645,19 @@ export async function deploy(page, url, { press, click, until, wait, paused = fa
 
 /** From the harbour into a raid: the Raid Arena, the bench, the rack, RESCUE, the rim. */
 async function enterRaid(page, { press, click, until, wait, insertion, starter, lead, team, pack, secure }) {
+  // Until the first piece of the harbour is won, the great doors stay shut on the
+  // way out and OAK walks anybody who tries them back to the pit
+  // (`BaseScene.staysInTheHall`, 22 Dec 2026). The bench, the rack and RESCUE are the
+  // other side of them, so a save on its first two missions goes as a player does:
+  // straight to the edge, with whoever is on the team as they stand.
+  await until(sceneIs('base'), 'the base');
+  if (await page.evaluate(`(() => { const b = ${GAME}.scene.getScene('base'); return b.room?.id === 'raid-arena' && b.staysInTheHall?.() === true; })()`)) {
+    if (lead || pack.length > 0 || secure.length > 0) {
+      throw new Error('deploy: the bench, the rack and RESCUE are shut until the first piece of the harbour is won (`--missions=1` or more)');
+    }
+    await jumpIn(page, { insertion, press, until, wait });
+    return;
+  }
   // The lobby is a town now, and everything before a raid is on the floor of
   // the Raid Arena: this walks through its door and up to the bench.
   await walkIntoBase(page, 'raid-arena', { press, until, wait });

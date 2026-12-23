@@ -754,6 +754,10 @@ the title with a mission's thing home and not yet given back.
 walks up to a Pokemon standing in the vale and presses SPACE: it cries, and then it must fight as a wild one
 (THE WIDE WATER's FARFETCH'D by default, which only ever said its name until 22 Dec 2026).
 
+`roadsideAway.mjs <pixels test-mode build url> <out dir> [--species=psyduck] [--at=162,171] [--level=20] [--phone=portrait|small] [--before]`
+plays three raids on one save past the same Pokemon by the road, and photographs each from the same spot: beaten on
+the first, away on the second and back for the third (`src/game/world/stayingAway.ts`, `docs/screens/beaten-by-the-road/`).
+
 `shiningPatch.mjs <pixels test-mode build url> <out dir> [--mission=5] [--seed=7] [--level=12] [--window=WxH | --phone=portrait|small]` walks a mission to its thing, picks it up and walks out as the compass leads, and photographs the shimmering patch the moment it comes into view and where the way home passes nearest. It says how long the patch was in sight and exits 1 if it never was: the check for `homewardSeats` in `src/game/world/shimmer.ts`.
 
 `closeEverywhere.mjs <test-mode build url> <out dir> [--missions=1,2] [--segments=new,raid,home,away] [--lose[=fight]] [--jobs=3] [--minutes=14] [--only=<words>] [--trace] [--shots] [--keep]`

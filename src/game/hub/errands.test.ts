@@ -31,6 +31,7 @@ import {
   errandOf,
   errandOpen,
   openErrandForItem,
+  somebodysThings,
   errandKeeperSaid,
   errandPlace,
   errandQuarter,
@@ -740,5 +741,12 @@ describe('a favour\'s thing found again once the favour is done', () => {
     expect(openErrandForItem('old-amber', [{ id: 'old-amber', status: 'started', found: 0, lossesHeard: 0 }])?.id).toBe('old-amber');
     expect(openErrandForItem('old-amber', [{ id: 'old-amber', status: 'completed', found: 1, lossesHeard: 0 }])).toBeUndefined();
     expect(openErrandForItem('potion', undefined)).toBeUndefined();
+  });
+
+  it('is not put down until it is home, and may be after', () => {
+    const key = (status: 'started' | 'completed') => somebodysThings([{ id: 'bolthole-key', status, found: 1, lossesHeard: 0 }]);
+    expect(key('started')('bolthole-key')).toBe(true);
+    expect(key('completed')('bolthole-key')).toBe(false);
+    expect(key('started')('potion')).toBe(false);
   });
 });

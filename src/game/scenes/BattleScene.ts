@@ -5,6 +5,7 @@ import { lightUnder, type HarbourWash } from '../base/harbourLight';
 import { chargeFight } from '../world/races';
 import { hunterCalled, type HunterRivalId } from '../world/hunters';
 import { fellLine } from '../world/raidMemory';
+import { stayingAwayNext } from '../world/stayingAway';
 import { fightTheme } from '../world/raidMusic';
 import { bossesBeatenOnRaid } from '../world/trainers';
 import { firstCatchWalks } from '../world/firstCatch';
@@ -154,7 +155,7 @@ import { goUp, type WayUp } from '../moments/riseView';
 import type { RaidFoe } from '../run/raidLog';
 import { paintSkyInto } from '../homeward/homewardInks';
 import { fadedInks } from '../moments/inks';
-import { favoursInHand } from '../hub/errands';
+import { favoursInHand, somebodysThings } from '../hub/errands';
 import { RunPhase } from '../run/RunManager';
 import { buildExtractionReport } from '../run/extractionReport';
 import { wipedContractReport } from '../objectives/contractReport';
@@ -1025,6 +1026,8 @@ export class BattleScene extends Phaser.Scene {
    * the one the player chose - or none at all.
    */
   private heldBallId: string | undefined;
+  /** Which things in the pack are somebody's, read off the save once a raid's fight (`keptForSomebody`). */
+  private keeps: ((itemId: string) => boolean) | undefined;
   /** Set while the refusal is being read, so the panel opens behind the line. */
   private pendingMakeRoom = false;
   /** Which page of the pack's kinds the make-room panel is showing. */
@@ -1308,6 +1311,7 @@ export class BattleScene extends Phaser.Scene {
     this.heldBallId = undefined;
     this.pendingMakeRoom = false;
     this.makeRoomPage = 0;
+    this.keeps = undefined;
     this.caughtPokemonStash = data.caughtPokemonStash ?? [];
     this.runSession = data.runSession;
     // The pack is told what the raid is already carrying home before its first
@@ -3722,9 +3726,17 @@ export class BattleScene extends Phaser.Scene {
     return packRoomOpening(this.makeRoomChoices(this.heldBallId));
   }
 
-  /** What the pack could put down, keeping the ball the throw is waiting on. */
+  /** What the pack could put down, keeping the ball the throw is waiting on and whatever is somebody's (`hub/errands.ts`, `somebodysThings`). */
   private makeRoomChoices(keepOne: string | undefined): readonly PackRoomChoice[] {
-    return packRoomChoices(this.bag, this.state.enemy.pokemon, keepOne);
+    return packRoomChoices(this.bag, this.state.enemy.pokemon, keepOne, this.keptForSomebody());
+  }
+
+  /** Read once, because the list asks as it is drawn; and never off a raid, where nothing is carried home to anybody. */
+  private keptForSomebody(): (itemId: string) => boolean {
+    if (!this.runSession) {
+      return () => false;
+    }
+    return (this.keeps ??= somebodysThings(new SaveManager().load()?.raidProgress?.errands));
   }
 
   /**
@@ -5168,7 +5180,7 @@ export class BattleScene extends Phaser.Scene {
     const held = carriedBalls(this.bag)[ballIndex]?.id;
     if (!this.firstCatchFits() && !packHasRoomOnceThrown(this.bag, this.state.enemy.pokemon, held) && !clearPackRoomForPokemon(this.bag, this.state.enemy.pokemon).fits) {
       // With things to put down that would never be enough, none is offered.
-      if (this.makeRoomChoices(held).length > 0 && !packCouldEverHoldPokemon(this.bag, this.state.enemy.pokemon)) {
+      if (this.makeRoomChoices(held).length > 0 && !packCouldEverHoldPokemon(this.bag, this.state.enemy.pokemon, this.keptForSomebody())) {
         // Said once, and the ball kept.
         this.mode = 'events';
         this.commandContainer.setVisible(false);
@@ -8172,7 +8184,7 @@ export class BattleScene extends Phaser.Scene {
           walked: this.runSession.surveyed ?? [],
           trodden: this.runSession.trodden ?? [],
         },
-        { walk: this.runSession.walk, ending: { kind: 'fell', line: fellLine(this.state.player.pokemon.name) }, chased: { walk: this.runSession.chased, by: this.runSession.chasedBy, gasped: this.runSession.gasped } },
+        { beaten: stayingAwayNext(getWorldMap(raidMapId).entities, this.runSession.pokemonMet), walk: this.runSession.walk, ending: { kind: 'fell', line: fellLine(this.state.player.pokemon.name) }, chased: { walk: this.runSession.chased, by: this.runSession.chasedBy, gasped: this.runSession.gasped } },
         this.runSession.manager.snapshot().elapsedMs,
         this.runSession.raidId,
       );
