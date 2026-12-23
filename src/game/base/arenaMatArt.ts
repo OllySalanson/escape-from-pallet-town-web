@@ -60,6 +60,8 @@ export interface ArenaMat {
 /** How far whoever is looked at steps out from the rest. */
 export const STEPS_OUT = 11;
 const EDGE = 5;
+/** How far under their feet somebody's press goes. */
+const UNDER_FEET = 5;
 /** FireRed's own wall, from the top of the room to the boards. */
 const WALL = 32;
 /** From the foot of the wall to the feet of whoever stands along it. */
@@ -126,7 +128,8 @@ function matFitted(ask: ArenaAsk & { readonly regulars: number }, unit: number, 
     wallFoot,
     ...hung,
     row,
-    place: { width: each, height: Math.max(tip, 28) },
+    // Pressed from their feet to their hair, or to the foot of what hangs over them.
+    place: { width: each, height: Math.max(tip, beside ? 28 : Math.min(28, rowFeet + UNDER_FEET - (hung.rack.y + RACK.height))) },
     theirs,
     yours,
     apart,

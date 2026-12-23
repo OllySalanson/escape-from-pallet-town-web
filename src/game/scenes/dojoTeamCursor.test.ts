@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
+vi.stubGlobal('CSS', { escape: (value: string) => value });
+
 vi.mock('phaser', () => ({ default: { Scene: class {}, Scenes: { Events: {} } } }));
 vi.mock('../audio/AudioManager', () => ({
   audioManager: new Proxy({}, { get: () => vi.fn(() => Promise.resolve()) }),
@@ -110,12 +112,15 @@ describe('FIGHT at the BATTLE ARENA', () => {
 
   it('is not pressed by whoever is still hurrying the RECEPTIONIST through her words', () => {
     const counter = ready();
+    // Handed over once, and then it is nobody's to press again.
+    const { fight } = counter;
     counter.time.now = 200;
     counter.pressedInARoom({ key: 'Enter' }, 'enter', true);
-    expect(counter.fight).not.toHaveBeenCalled();
+    expect(fight).not.toHaveBeenCalled();
     counter.time.now = 1000;
     counter.pressedInARoom({ key: 'Enter' }, 'enter', true);
-    expect(counter.fight).toHaveBeenCalledTimes(1);
+    counter.pressedInARoom({ key: 'Enter' }, 'enter', true);
+    expect(fight).toHaveBeenCalledTimes(1);
   });
 
   it('is nothing to a BLACK BELT before three in a row', () => {
