@@ -276,6 +276,19 @@ describe('what is seen over the player\'s shoulder', () => {
       }
     });
 
+    it('is the mission’s own, one they have never stood on, ahead of a nearer one they have', () => {
+      const kit = kitOn({
+        ...raided(5),
+        cloudEarned: 7,
+        cloudLifted: 7,
+        firstContractExtracted: true,
+        reachedInsertions: ['greystone-vale-stepping-stones'],
+        errands: [...home('medicine-bag', 'bolthole-key', 'oaks-parcel', 'brocks-crate', 'tackle-box', 'old-amber', 'pattern-book'), out('watering-can')],
+      });
+      expect(landingToOpenOn(kit, { id: 'greystone-vale-stepping-stones', errandId: 'pattern-book' })).toBe('greystone-vale-the-strand');
+      expect(landingToOpenOn(kit, { id: 'greystone-vale-stepping-stones', errandId: 'watering-can' })).toBe('greystone-vale-stepping-stones');
+    });
+
     it('is the one they chose last time, out for the same thing again', () => {
       const kit = parcel();
       const far = edgeWays(kit).find(({ id }) => id === fromTheRibbon(kit).at(-1)!.id)!.id;

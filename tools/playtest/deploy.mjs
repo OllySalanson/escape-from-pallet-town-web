@@ -527,7 +527,7 @@ export async function startExplorerRun(page, { press, until }) {
  * that steps it, and so needs the `wait` that steps it (`walkIntoBase` refuses
  * a paused loop without one).
  */
-export async function deploy(page, url, { press, click, until, wait, paused = false, insertion, offered = false, explorer = false, carryOn = false, beaten = [], opened = [], completed = [], banked, raids, debt, hp, level, moves = [], starter = 'Bulbasaur', lead, team = [], resting = [], stash = [], pack = [], secure = [], errands = [], owned = [], hunt = [], heard = [], told = [], missions, look = [] }) {
+export async function deploy(page, url, { press, click, until, wait, paused = false, insertion, offered = false, explorer = false, carryOn = false, beaten = [], opened = [], completed = [], banked, raids, debt, hp, level, moves = [], starter = 'Bulbasaur', lead, team = [], resting = [], stash = [], pack = [], secure = [], errands = [], owned = [], hunt = [], heard = [], told = [], missions, look = [], reached = [] }) {
   // A minute, not `waitFor`'s fifteen seconds: on a machine other workers are
   // loading, the title of a freshly reloaded page takes ten to twenty seconds.
   const title = async () => { await page.waitFor(sceneIs('title'), { timeoutMs: 60_000 }); if (paused) await page.evaluate(`${GAME}.pauseLoop()`); };
@@ -628,6 +628,8 @@ export async function deploy(page, url, { press, click, until, wait, paused = fa
       // \`look: ['red-cap', 'red-vest', ..]\` is dressed in those: a head, a top and trousers (\`look/wearables.ts\`).
       if (${look.length === 3}) { const [head, top, legs] = ${JSON.stringify(look)}; p.look = { head, top, legs, body: null }; p.wardrobe = [head, top, legs]; }
       if (${JSON.stringify(offered ? null : (insertion ?? null))}) { p.firstContractExtracted = true; p.reachedInsertions = [...new Set([...p.reachedInsertions, ${JSON.stringify(insertion ?? '')}])]; }
+      // \`reached: ['greystone-vale-stepping-stones', ..]\` has come down there before, and none of them is chosen.
+      if (${reached.length > 0}) p.reachedInsertions = [...new Set([...(p.reachedInsertions ?? []), ...${JSON.stringify(reached)}])];
       if (${hp !== undefined}) for (const stored of save.stash.pokemon) stored.pokemon.currentHp = Math.min(stored.pokemon.currentHp, ${Number(hp)});
       // --stash=itemId[:n],.. is a player who has banked supplies. The loadout
       // stepper cannot pack more than the vault holds, so a check that needs a

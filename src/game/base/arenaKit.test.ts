@@ -4,6 +4,7 @@ import { CHARMANDER, PIDGEY, Pokemon, PokemonParty } from '../pokemon';
 import { DEFAULT_RAID_PROGRESS, SaveManager, type StorageLike } from '../save/SaveManager';
 import { createStartingStash } from '../stash';
 import { FIRST_CONTRACT_ID } from '../objectives';
+import { RETIRED_MAPS, retireMapsForTests } from '../world/mapRoster';
 import { benchToKeep, flowForGame, offeredInsertions, teamOnTheBar } from './arenaKit';
 
 class MemoryStorage implements StorageLike {
@@ -202,6 +203,21 @@ describe('the ways in a guided mission is offered', () => {
       reachedInsertions: ['greystone-vale-stepping-stones'],
     });
     expect(walked).toContain('greystone-vale-stepping-stones');
+  });
+
+  it('has the next mission’s own landing among the rest, walked to or not, until somebody else is asking', ({ onTestFinished }) => {
+    // As a player is offered them: the vale from the start, and no other map.
+    retireMapsForTests(RETIRED_MAPS);
+    onTestFinished(() => retireMapsForTests([]));
+    const inHand = (id: string) => vale({ cloudEarned: 3, errands: [{ ...keyInHand, id }] });
+    const crate = inHand('brocks-crate');
+    expect(crate).toContain('greystone-vale-moor-top');
+    expect(crate).toContain('greystone-vale');
+    const amber = inHand('old-amber');
+    expect(amber).toContain('greystone-vale-the-quarry');
+    expect(amber).not.toContain('greystone-vale-moor-top');
+    // Nobody has said what they want yet.
+    expect(vale({ cloudEarned: 3, errands: [{ ...keyInHand, id: 'brocks-crate', told: undefined }] })).not.toContain('greystone-vale-moor-top');
   });
 
   it('is not changed by the key while THE CROSSING is still under cloud', () => {

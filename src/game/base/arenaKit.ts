@@ -7,7 +7,8 @@ import { availableContracts, FIRST_CONTRACT_ID, secureGrid, securePokemonLimit }
 import { FIRST_CONTRACT, availableInsertionIds, runInsertions, type RunInsertion } from '../run/runGeneration';
 import { activeSaveSlot, isPlaytestRun } from '../dev/playtestMode';
 import { cloudOver, cloudOverLanding } from '../world/valeCloud';
-import { guidedMission } from './bankMissions';
+import { guidedMission, missionAskedFor } from './bankMissions';
+import type { Errand } from '../hub/errands';
 import { friendRoom } from '../raidRoom/friendRoom';
 import type { Pokemon } from '../pokemon';
 import { withFaintedKept, type RaidProgress, type RestoredGame } from '../save/SaveManager';
@@ -44,21 +45,24 @@ export interface ArenaKit {
  * contracts unlocked and the ones walked to, narrowed to the active contract's
  * own area while one is running, so a first raid can never be deployed somewhere
  * its objective cannot be reached - and on a guided mission's map, to the way in
- * it lands by (`Errand.landsAt`), walked to or not.
+ * it lands by (`Errand.landsAt`), walked to or not. Any other mission in hand
+ * has the way in it lands by among them.
  */
 export function offeredInsertions(progress: RaidProgress): readonly RunInsertion[] {
   const available = availableInsertionIds(progress);
   const first = availableContracts(progress.completedContracts).some((contract) => contract.id === FIRST_CONTRACT_ID);
   // A guided mission that lands somewhere of its own is the one way into its
   // map while it is out (`Errand.landsAt`); every other map is as it was.
-  const landsAt = guidedMission(progress)?.landsAt;
-  const missionLanding = landsAt === undefined ? undefined : runInsertions().find((insertion) => insertion.id === landsAt);
+  const guided = guidedMission(progress);
   const clouded = cloudOver(progress.cloudEarned ?? 0);
-  const held = missionLanding && !clouded.includes(cloudOverLanding(missionLanding.id) ?? '') ? missionLanding : undefined;
+  const itsOwn = (errand: Pick<Errand, 'landsAt'> | undefined): RunInsertion | undefined =>
+    runInsertions().find(({ id }) => id === errand?.landsAt && !clouded.includes(cloudOverLanding(id) ?? ''));
+  const held = itsOwn(guided);
+  const next = guided ? undefined : itsOwn(missionAskedFor(progress)?.errand);
   return runInsertions().filter((insertion) =>
     held && insertion.mapId === held.mapId
       ? insertion.id === held.id
-      : available.includes(insertion.id) && (!first || insertion.mapId === FIRST_CONTRACT.mapId),
+      : (available.includes(insertion.id) || insertion.id === next?.id) && (!first || insertion.mapId === FIRST_CONTRACT.mapId),
   );
 }
 
