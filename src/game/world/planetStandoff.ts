@@ -36,6 +36,11 @@ export interface PlanetStandoff {
   readonly says: readonly string[];
   /** Said in the fight as they lose it, by the pair of them. */
   readonly beaten: string;
+  /**
+   * Said instead to somebody who has their MEOWTH: the one they have now is new,
+   * and one newer every time they are met (`planetEmptyBall.ts`).
+   */
+  readonly beatenWithANewOne?: string;
   /** What they are got up as until they are found out: stood in a row across the screen, whichever way they look, so the two of them can be one old lady (`planetGranny.ts`). */
   readonly disguise?: 'granny';
   /** They have a net slung over their own heads, and stand in a row across the screen under it: seen, they stay where they are and are fought in it (`planetNet.ts`). */
@@ -44,6 +49,8 @@ export interface PlanetStandoff {
   readonly spokenTo?: string;
   /** How they stand in the fight, if it is not as they always do. */
   readonly pic?: TrainerFrontPicId;
+  /** Somebody who has their MEOWTH is not fought: they reach for it and it is not in there (`planetEmptyBall.ts`). */
+  readonly emptyBall?: true;
   /** They have an end each of the thing and look at nobody else, so nobody is seen coming: they fight whoever speaks to them (`planetTug.ts`). */
   readonly tug?: true;
 }
@@ -66,12 +73,14 @@ export const PLANET_STANDOFFS: readonly PlanetStandoff[] = [
     party: THEIR_ONLY_MEOWTH,
     says: ['VENUS: "Hands off! We stole it FIRST!"', 'PLUTO: "Sorry about this!"'],
     beaten: 'That was our only MEOWTH!',
+    emptyBall: true,
   },
   {
     errandId: 'pattern-book',
     party: THEIR_ONLY_MEOWTH,
     says: ['VENUS: "I said LEFT foot!"', 'PLUTO: "Sorry! Which left?"'],
     beaten: 'Not our only MEOWTH! AGAIN!',
+    beatenWithANewOne: 'That was our NEW MEOWTH!',
     disguise: 'granny',
     spokenTo: GRANNY_SAYS,
   },
@@ -80,6 +89,7 @@ export const PLANET_STANDOFFS: readonly PlanetStandoff[] = [
     party: THEIR_ONLY_MEOWTH,
     says: ['VENUS: "It\'s the kid off the poster! GET them!"', 'PLUTO: "Sorry! My hands are full!"'],
     beaten: 'Our only MEOWTH! EVERY time!',
+    beatenWithANewOne: 'Our NEW NEW MEOWTH!',
     tug: true,
   },
   {
@@ -87,6 +97,7 @@ export const PLANET_STANDOFFS: readonly PlanetStandoff[] = [
     party: THEIR_ONLY_MEOWTH,
     says: ['VENUS: "HA! Got the kid! ...Hang on."', 'PLUTO: "Sorry! I think I got US!"'],
     beaten: 'Our only MEOWTH! STILL!',
+    beatenWithANewOne: 'Our NEW NEW NEW MEOWTH!',
     net: true,
     spokenTo: NET_SAYS,
     pic: 'planet-pair-net',

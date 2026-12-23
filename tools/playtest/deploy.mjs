@@ -119,6 +119,14 @@ const moveThem = `(b) => { b.focus(); document.querySelector('.team-menu [data-h
 export const takePokemon = (name = null) =>
   `(() => { const wanted = ${JSON.stringify(name?.toLowerCase() ?? '')}; const rows = [...document.querySelectorAll(${JSON.stringify(BENCH_ROW)})].filter((b) => (b.getAttribute('aria-label') ?? '').toLowerCase().includes(wanted)); if (rows.length === 0) return false; if (rows.some(${going})) return true; const row = rows.find((b) => !b.classList.contains('is-fainted') && !b.classList.contains('is-away')); if (!row) return false; (${moveThem})(row); return true; })()`;
 
+/**
+ * An expression that has one of those going stay at home, and is true once they
+ * do. Asked every so often rather than every time: the row is drawn again a
+ * frame after it is, and a second press has them along again.
+ */
+const staysHome = (name) =>
+  `(() => { const b = [...document.querySelectorAll('.team-one.is-coming')].find((each) => (each.getAttribute('aria-label') ?? '').toLowerCase().includes(${JSON.stringify(name.toLowerCase())})); if (!b) return true; const asked = (window.__staysHome = (window.__staysHome ?? -1) + 1); if (asked % 12 === 0) { (${moveThem})(b); } return false; })()`;
+
 /** An expression that puts one of those going in front, and is true once they lead. The last one going cannot be stood down, so this is how the lead changes. */
 export const leadWith = (name) =>
   `(() => { const all = [...document.querySelectorAll('.team-one.is-coming')]; const b = all.find((each) => (each.getAttribute('aria-label') ?? '').toLowerCase().includes(${JSON.stringify(name.toLowerCase())})); if (!b) return false; if (b === all[0]) return true; b.focus(); document.querySelector('.team-menu [data-hand="first"]')?.click(); return false; })()`;
@@ -341,6 +349,8 @@ export async function openHallPanel(page, panel, options = {}) {
       `(() => { const b = ${GAME}.scene.getScene('base'); if (!b.sys.isActive() || !b.ready || b.leaving || b.targetTile) return { wait: true };
         // Stood at the edge already: step back from it for anywhere else in the hall.
         if (b.edge) return ${JSON.stringify(panel)} !== 'rim' && b.edge.describeForTest().ready ? { key: 'Escape' } : { wait: true };
+        // One a driver means to leave at home is told NOT NOW.
+        if (b.boxQuestion && ${options.saysNo === true}) return { key: b.boxQuestion.prompt.selected === 1 ? 'Space' : 'ArrowDown' };
         if (b.dialogBox.visible) return { key: 'Space' };
         // A catch who has never been is offered a place first (\`BaseScene.lookDown\`).
         if (b.boxQuestion) return { key: b.boxQuestion.prompt.selected === 0 ? 'Space' : 'ArrowUp' };
@@ -375,8 +385,8 @@ export async function openHallPanel(page, panel, options = {}) {
  * named (the row is only there when there is more than one to choose from), and
  * over the fence. Waits for the raid.
  */
-export async function jumpIn(page, { insertion, press, until, wait } = {}) {
-  await openHallPanel(page, 'rim', { press, until, wait });
+export async function jumpIn(page, { insertion, press, until, wait, saysNo = false } = {}) {
+  await openHallPanel(page, 'rim', { press, until, wait, saysNo });
   if (insertion) {
     await until(landOn(insertion), `the edge to offer "${insertion}"`);
   }
@@ -517,7 +527,7 @@ export async function startExplorerRun(page, { press, until }) {
  * that steps it, and so needs the `wait` that steps it (`walkIntoBase` refuses
  * a paused loop without one).
  */
-export async function deploy(page, url, { press, click, until, wait, paused = false, insertion, offered = false, explorer = false, carryOn = false, beaten = [], opened = [], completed = [], banked, raids, debt, hp, level, moves = [], starter = 'Bulbasaur', lead, team = [], stash = [], pack = [], secure = [], errands = [], owned = [], hunt = [], heard = [], told = [], missions, look = [] }) {
+export async function deploy(page, url, { press, click, until, wait, paused = false, insertion, offered = false, explorer = false, carryOn = false, beaten = [], opened = [], completed = [], banked, raids, debt, hp, level, moves = [], starter = 'Bulbasaur', lead, team = [], resting = [], stash = [], pack = [], secure = [], errands = [], owned = [], hunt = [], heard = [], told = [], missions, look = [] }) {
   // A minute, not `waitFor`'s fifteen seconds: on a machine other workers are
   // loading, the title of a freshly reloaded page takes ten to twenty seconds.
   const title = async () => { await page.waitFor(sceneIs('title'), { timeoutMs: 60_000 }); if (paused) await page.evaluate(`${GAME}.pauseLoop()`); };
@@ -568,7 +578,7 @@ export async function deploy(page, url, { press, click, until, wait, paused = fa
     `window.__escapeFromPalletTownGame__.scene.getScene('base')?.takeStarterForDriver?.(${JSON.stringify(starter.toLowerCase())}) === true`,
     `the picker to offer ${starter}`,
   );
-  if (insertion || missions !== undefined || beaten.length > 0 || opened.length > 0 || completed.length > 0 || banked !== undefined || raids !== undefined || debt !== undefined || hp !== undefined || level !== undefined || team.length > 0 || stash.length > 0 || errands.length > 0 || owned.length > 0 || hunt.length > 0 || heard.length > 0 || told.length > 0 || look.length > 0) {
+  if (insertion || missions !== undefined || beaten.length > 0 || opened.length > 0 || completed.length > 0 || resting.length > 0 || banked !== undefined || raids !== undefined || debt !== undefined || hp !== undefined || level !== undefined || team.length > 0 || stash.length > 0 || errands.length > 0 || owned.length > 0 || hunt.length > 0 || heard.length > 0 || told.length > 0 || look.length > 0) {
     await until(`localStorage.getItem('${SAVE_KEY}') !== null`, 'the game to write its save');
     // Every other map's front door is what banking the first contract pays, and a
     // drop-in point is offered to whoever has stood on it. The tool cannot tell
@@ -651,7 +661,8 @@ export async function deploy(page, url, { press, click, until, wait, paused = fa
       // \`shiny\`, is one caught in its other colours (\`butterfree:28::shiny\`):
       // with --lead it is a shiny walking in front, which THE LIGHT THAT ANSWERS
       // waits for (\`world/secrets.ts\`).
-      ${JSON.stringify(team)}.forEach((entry, index) => {
+      // Those resting are the same, and stay at home.
+      ${JSON.stringify([...team, ...resting])}.forEach((entry, index) => {
         const [speciesId, memberLevel = '10', kept = '', colours = ''] = entry.split(':');
         const id = 'playtest-team-' + index;
         const moves = kept ? kept.split('|') : [];
@@ -664,11 +675,11 @@ export async function deploy(page, url, { press, click, until, wait, paused = fa
     await intoTheHarbour();
     console.log(`continuing from a save with: ${JSON.stringify(await page.evaluate(`JSON.parse(localStorage.getItem('${SAVE_KEY}')).raidProgress`))}`);
   }
-  return enterRaid(page, { press, click, until, wait, insertion, starter, lead, team, pack, secure });
+  return enterRaid(page, { press, click, until, wait, insertion, starter, lead, team, resting, pack, secure });
 }
 
 /** From the harbour into a raid: the Raid Arena, the bench, the rack, RESCUE, the rim. */
-async function enterRaid(page, { press, click, until, wait, insertion, starter, lead, team, pack, secure }) {
+async function enterRaid(page, { press, click, until, wait, insertion, starter, lead, team, resting = [], pack, secure }) {
   // Until the first piece of the harbour is won, the great doors stay shut on the
   // way out and OAK walks anybody who tries them back to the pit
   // (`BaseScene.staysInTheHall`, 22 Dec 2026). The bench, the rack and RESCUE are the
@@ -703,6 +714,10 @@ async function enterRaid(page, { press, click, until, wait, insertion, starter, 
       break;
     }
     await sleep(150);
+  }
+  for (const entry of resting) {
+    const [who] = entry.split(':');
+    await until(staysHome(who), `${who} left at home`);
   }
   // --pack=itemId[:n],.. packs exactly n of a supply at BAG, which the rack
   // opens, by the keys a player presses: BACKSPACE on one in the bag puts it
@@ -759,5 +774,5 @@ async function enterRaid(page, { press, click, until, wait, insertion, starter, 
   }
   // Where to drop in is chosen at the rim, by the id a row carries, because two
   // rows can share a map's name - and from there it is over the fence.
-  await jumpIn(page, { insertion, press, until, wait });
+  await jumpIn(page, { insertion, press, until, wait, saysNo: resting.length > 0 });
 }

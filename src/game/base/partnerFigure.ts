@@ -512,9 +512,14 @@ export class PartnerFigure {
 
   /** Turns it to look at the player, and keeps it looking. */
   public lookAtPlayer(): void {
+    this.lookAt(this.host.playerTile());
+  }
+
+  /** The same, at whatever there is to look at. */
+  public lookAt(tile: GridPosition): void {
     this.placeValue = {
       ...this.placeValue,
-      facing: facingTowards(this.placeValue.tile, this.host.playerTile()) ?? this.placeValue.facing,
+      facing: facingTowards(this.placeValue.tile, tile) ?? this.placeValue.facing,
     };
     this.glanceMs = 0;
     this.stillMs = LOOK_AT_PLAYER_AFTER_MS;

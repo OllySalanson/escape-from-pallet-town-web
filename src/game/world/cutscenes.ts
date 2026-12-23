@@ -106,7 +106,8 @@ export function trainerApproachCutscene(
         ? [{ kind: 'move', actor: trainerId, path, stepMs: APPROACH_STEP_MS } as CutsceneAction]
         : []),
       { kind: 'wait', durationMs: APPROACH_SETTLE_MS },
-      { kind: 'say', lines, about: [arrival] },
+      // Nothing to read, where what they do next says it (`planetEmptyBall.ts`).
+      ...(lines.length > 0 ? [{ kind: 'say', lines, about: [arrival] } as CutsceneAction] : []),
     ],
   };
 }

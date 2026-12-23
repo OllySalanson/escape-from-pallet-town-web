@@ -7,6 +7,7 @@ import { HUNTER_GLOW_DEPTH } from '../ui/HunterEdgeGlow';
 import { CHARACTER_FEET_PIXEL_Y, CHARACTER_HEAD_PIXEL_Y } from '../playerFrames';
 import { TILE_SIZE } from '../worldMap';
 import { atRow, FIGURE_BAND } from './depths';
+import { lookingAt } from './planetCat';
 import {
   DROP_LANDS_MS,
   dropHeight,
@@ -78,6 +79,8 @@ export interface PlanetSightingOptions {
   readonly thing: { readonly icon: Phaser.GameObjects.Image; readonly gleam: Phaser.GameObjects.Graphics | undefined } | undefined;
   /** The "!" a figure raises, drawn over a tile. */
   readonly raiseMark: (tile: GridPosition) => Phaser.GameObjects.Graphics;
+  /** What they have eyes for until they see somebody, if it is not a look round (`planetEmptyBall.ts`). */
+  readonly looksAt?: () => GridPosition;
   /** The browser asks for reduced motion: they are gone from where they stand. */
   readonly still: boolean;
 }
@@ -182,7 +185,10 @@ export class PlanetSightingView {
   private act(deltaMs: number): void {
     if (this.seenMs === null) {
       this.waitedMs += deltaMs;
-      if (!this.options.still) {
+      const { looksAt } = this.options;
+      if (looksAt) {
+        this.figures.forEach((figure) => figure.face(lookingAt(figure.tile, looksAt())));
+      } else if (!this.options.still) {
         const look = LOOKS[Math.floor(this.waitedMs / LOOK_MS) % LOOKS.length];
         this.figures.forEach((figure) => figure.facing !== look && figure.face(look));
       }

@@ -649,6 +649,8 @@ import { HAND_OVER_ANSWERS, HANDS_IT_OVER, asksFirst, handOverQuestion, whatThey
 import { AceAtHeel } from '../world/aceAtHeel';
 import { timeToNearlyWin } from '../world/planetBell';
 import { PlanetCat, catSeat, lookingAt } from '../world/planetCat';
+import { EMPTY_BALL_SAYS, emptyBallSpots, isTheirMeowth } from '../world/planetEmptyBall';
+import { PlanetEmptyBallView, type PlanetEmptyBallOptions } from '../world/planetEmptyBallView';
 import type { PlanetFishing } from '../world/planetFishing';
 import { PLANET_FISHING_TEXTURE, PlanetFishingView } from '../world/planetFishingView';
 import { GRANNY_NAME, PLANET_GRANNY_TEXTURE } from '../world/planetGranny';
@@ -2112,6 +2114,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   /** BLUE's starter, running with him past 0:00 (`aceAtHeel.ts`). */
   private aceAtHeel: AceAtHeel | undefined;
   private planetLaunch: PlanetLaunchView | undefined;
+  /** Whether the MEOWTH they send out lives with the player now; where the two of them stand as they reach for it; and the ball with nothing in it (`world/planetEmptyBall.ts`). */
+  private theirMeowthIsOurs = false;
+  private emptyBallDue: readonly GridPosition[] | undefined;
+  private planetBall: PlanetEmptyBallView | undefined;
   private planetHole: PlanetHoleView | undefined;
   private planetFishing: PlanetFishingView | undefined;
   private planetGranny: PlanetGrannyView | undefined;
@@ -2244,6 +2250,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.planetPass = undefined;
     this.planetPassAskedAt = undefined;
     this.planetLaunch = undefined;
+    this.emptyBallDue = undefined;
+    this.planetBall = undefined;
     this.planetHole = undefined;
     this.planetFishing = undefined;
     this.planetGranny = undefined;
@@ -2777,7 +2785,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    */
   private settleBossProgress(savedGame: RestoredGame | undefined): readonly WorldLine[] {
     const saveManager = new SaveManager();
-    const stored = (saveManager.load() ?? savedGame)?.raidProgress;
+    const saved = saveManager.load() ?? savedGame;
+    const stored = saved?.raidProgress;
+    // As the raid set out: one caught on it is not who they left at home.
+    this.theirMeowthIsOurs = saved?.stash?.listPokemon().some(({ pokemon }) => isTheirMeowth(pokemon)) === true;
     const deployedWith = this.runSession?.plan?.defeatedBosses ?? stored?.defeatedBosses ?? [];
     // The doors a field move already opened travel the same way: off the plan
     // in a raid, off the save outside one. Nothing opens one on this path -
@@ -5233,7 +5244,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
 
   /** Whether they are doing or saying anything just now, and not only stood about in sight. */
   private planetIsUpToSomething(): boolean {
-    return this.planetPass !== undefined || this.planetLaunch?.playing === true || this.planetHole?.playing === true || this.planetTug?.playing === true || this.planetBounce?.playing === true || this.planetFishing?.playing === true || this.planetCrows?.playing === true || this.planet?.talking === true;
+    return this.planetPass !== undefined || this.planetLaunch?.playing === true || this.planetBall?.playing === true || this.planetHole?.playing === true || this.planetTug?.playing === true || this.planetBounce?.playing === true || this.planetFishing?.playing === true || this.planetCrows?.playing === true || this.planet?.talking === true;
   }
 
   /**
@@ -5267,7 +5278,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   /** TEAM PLANET as they are drawn now, over what they took or running by with it: they are in no other list of who is about. */
   private planetFigures(): readonly (Phaser.GameObjects.Sprite | Phaser.GameObjects.Image)[] {
     const cat = this.planetCat && !this.planetCat.gone ? [this.planetCat.sprite] : [];
-    return [...(this.planet?.sprites ?? []), ...(this.planetPass?.view.sprites ?? []), ...(this.planetLaunch?.sprites ?? []), ...(this.planetHole?.sprites ?? []), ...(this.planetGranny?.sprites ?? []), ...(this.planetTug?.sprites ?? []), ...(this.planetNet?.sprites ?? []), ...(this.planetBounce?.sprites ?? []), ...(this.planetFishing?.sprites ?? []), ...(this.planetCrows?.sprites ?? []), ...cat];
+    return [...(this.planet?.sprites ?? []), ...(this.planetPass?.view.sprites ?? []), ...(this.planetLaunch?.sprites ?? []), ...(this.planetBall?.sprites ?? []), ...(this.planetHole?.sprites ?? []), ...(this.planetGranny?.sprites ?? []), ...(this.planetTug?.sprites ?? []), ...(this.planetNet?.sprites ?? []), ...(this.planetBounce?.sprites ?? []), ...(this.planetFishing?.sprites ?? []), ...(this.planetCrows?.sprites ?? []), ...cat];
   }
 
   /**
@@ -6219,7 +6230,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       return;
     }
     const seat = thing && catSeat(thing.position, (tile) => this.seenStandingOn(tile) && !(beaten && this.currentTile.x === tile.x && this.currentTile.y === tile.y), (tile) => isTallGrassInMap(this.currentMap, tile));
-    const cat = thing && seat && this.textures?.exists(followerTextureKey('meowth')) ? new PlanetCat(this, seat, lookingAt(seat, thing.position)) : undefined;
+    const cat = thing && seat && !this.findNoMeowth(pair) && this.textures?.exists(followerTextureKey('meowth')) ? new PlanetCat(this, seat, lookingAt(seat, thing.position)) : undefined;
     const inANet = standoffOf(pair)?.net === true && this.textures?.exists(PLANET_NET_TEXTURE) === true;
     const asGranny = standoffOf(pair)?.disguise === 'granny' && this.textures?.exists(PLANET_GRANNY_TEXTURE) === true;
     if (!beaten) {
@@ -6261,6 +6272,106 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       ...(bell ? { bell: { tile: bell.position, icon: iconTextureKey(itemIconName(bell.itemId)), onHooked: () => this.takeLootMarksOff(bell.id), onLanded: () => this.dropBackDown(bell) } } : {}),
       still: this.reducedMotion,
     });
+  }
+
+  /** Whether these are TEAM PLANET's two and the MEOWTH they are about to send out went home with the player (`world/planetEmptyBall.ts`). */
+  private findNoMeowth(encounter: RunTrainerEncounter): boolean {
+    return this.theirMeowthIsOurs && standoffOf(encounter)?.emptyBall === true;
+  }
+
+  /** Who is fought: with what they say of the MEOWTH they lose with, to somebody who has the one they had. */
+  private asFought(encounter: RunTrainerEncounter): RunTrainerEncounter['trainer'] {
+    const newOne = this.theirMeowthIsOurs ? standoffOf(encounter)?.beatenWithANewOne : undefined;
+    return newOne ? { ...encounter.trainer, defeatText: newOne } : encounter.trainer;
+  }
+
+  /** Off the map as anybody who can be fought: what they do from here is drawn, and never comes to a fight. */
+  private takeTheStandoffDown(session: ActiveRunSession, pair: RunTrainerEncounter): void {
+    session.planetSeen = true;
+    for (const id of [pair.trainer.id, alongsideId(pair.trainer.id)]) {
+      this.npcSprites.get(id)?.destroy();
+      this.npcSprites.delete(id);
+      this.npcAppearances.delete(id);
+    }
+    if (this.planetNet) {
+      session.planetNetAt = pair.position;
+      this.planetNet.drop();
+    }
+    this.dropTrainerGlint(pair.trainer.id);
+    this.letGoOfTheStandoffsWatch(pair);
+  }
+
+  /** VENUS throws the ball, and there is nothing in it. */
+  private openTheEmptyBall(session: ActiveRunSession, stands: readonly GridPosition[]): void {
+    const pair = this.trainersForCurrentMap().find(isPlanetStandoff);
+    const sighting = planetSightingFor(session.plan?.guidedMission?.errandId);
+    if (!pair || !sighting) {
+      return;
+    }
+    const heel = this.partner?.place.out ? this.partner.place.tile : undefined;
+    // Nor on what they came for, which is there to be seen.
+    const taken = [...stands, this.guidedMissionWhere()];
+    const spots = emptyBallSpots(stands, this.currentTile, heel, (tile) => this.seenStandingOn(tile) && !taken.some((each) => each?.x === tile.x && each.y === tile.y));
+    this.takeTheStandoffDown(session, pair);
+    const planet = new PlanetSightingView(this, {
+      sighting: { ...sighting, says: EMPTY_BALL_SAYS.leaving },
+      stands,
+      thing: undefined,
+      raiseMark: (tile) => this.raiseMarkOver(tile),
+      looksAt: () => this.planetBall?.looksAt() ?? this.currentTile,
+      still: this.reducedMotion,
+    });
+    this.planet = planet;
+    const runOff = (from: GridPosition): void =>
+      planet.seeSomebody(
+        stands.map((stand) => facingToward(stand, from)),
+        stands.map((stand) => wayOff(this.collisionData, stand, this.currentTile, (tile) => this.isBlocked(tile))),
+      );
+    if (!spots) {
+      runOff(this.currentTile);
+      return;
+    }
+    const ours = this.ourMeowth();
+    const ball = new PlanetEmptyBallView(this, {
+      spots,
+      people: () => planet.sprites,
+      // With nowhere to come out it stays where it is, and PLUTO owns up to it.
+      theirs: spots.beside || (ours && 'at' in ours) ? ours : undefined,
+      player: () => this.currentTile,
+      comingAt: () => this.comingAtMeowth(),
+      ball: iconTextureKey(itemIconName('poke-ball')),
+      onFright: () => runOff(ball.looksAt()),
+      still: this.reducedMotion,
+    });
+    this.planetBall = ball;
+  }
+
+  /** The MEOWTH that was theirs, if it came on this raid and is on its feet: at the player's heel, or in its ball. */
+  private ourMeowth(): PlanetEmptyBallOptions['theirs'] {
+    const pokemon = this.party.pokemon.find((each) => isTheirMeowth(each) && !each.isFainted);
+    const species = pokemon?.base.id;
+    if (!pokemon || !species || !isFollowerSpecies(species)) {
+      return undefined;
+    }
+    const { partner } = this;
+    if (partner?.place.out && partner.pokemon === pokemon) {
+      return {
+        at: partner.place.tile,
+        heel: {
+          hop: () => partner.hop(),
+          // Not while it is walking, which is where it is looking.
+          lookAt: (tile) => partner.standsOn(partner.place.tile) && partner.lookAt(tile),
+          glad: () => {
+            if (partner.standsOn(partner.place.tile)) {
+              partner.lookAtPlayer();
+            }
+            partner.showBubble('happy');
+          },
+        },
+      };
+    }
+    const sheet = [followerTextureKey(species, pokemon.shiny), followerTextureKey(species)].find((key) => this.textures.exists(key));
+    return sheet ? { sheet } : undefined;
   }
 
   /** Their net: over the pair of them, or wherever this raid has left it (`world/planetNet.ts`). */
@@ -6618,18 +6729,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     if (!pair || !sighting) {
       return;
     }
-    session.planetSeen = true;
-    for (const id of [pair.trainer.id, alongsideId(pair.trainer.id)]) {
-      this.npcSprites.get(id)?.destroy();
-      this.npcSprites.delete(id);
-      this.npcAppearances.delete(id);
-    }
-    if (this.planetNet) {
-      session.planetNetAt = pair.position;
-      this.planetNet.drop();
-    }
-    this.dropTrainerGlint(pair.trainer.id);
-    this.letGoOfTheStandoffsWatch(pair);
+    this.takeTheStandoffDown(session, pair);
     const stands = trainerStandsOn(pair);
     this.planet = new PlanetSightingView(this, { sighting, stands, thing: undefined, raiseMark: (tile) => this.raiseMarkOver(tile), still: this.reducedMotion });
     this.planet.seeSomebody(
@@ -6676,22 +6776,35 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
 
   /** They see the player, drop it and run: whatever the player is doing, nothing waits for it. */
   private tendPlanet(deltaMs: number): void {
-    const { planet, runSession: session } = this;
+    const session = this.runSession;
     const view = this.cameras?.main?.worldView;
     if (!session || !view) {
       return;
     }
     const quiet = !this.dialogBox.visible && !this.isWarping && !this.cutscene && !this.mapScreen && !this.wireless;
+    if (this.emptyBallDue && quiet) {
+      const stands = this.emptyBallDue;
+      this.emptyBallDue = undefined;
+      this.openTheEmptyBall(session, stands);
+    }
+    const { planet } = this;
     this.tendPlanetPass(deltaMs, session, view, quiet);
     this.tendStandoff(deltaMs, session, view, quiet);
     this.tendPlanetHole(deltaMs, session, view, quiet);
     this.tendPlanetFishing(deltaMs, session, view, quiet);
     this.tendPlanetScarecrows(deltaMs, session, view, quiet);
     this.tendPlanetBounce(deltaMs, session, view, quiet);
+    if (this.planetBall) {
+      this.planetBall.update(deltaMs, view, () => [...this.callKeepsClear(), ...offScreenSides(view)]);
+      if (this.planetBall.gone) {
+        this.planetBall.destroy();
+        this.planetBall = undefined;
+      }
+    }
     if (!planet) {
       return;
     }
-    const from = !planet.seen && quiet ? this.whoTheySee(planet.stands, viewTiles(view, TILE_SIZE)) : undefined;
+    const from = !planet.seen && quiet && !this.planetBall ? this.whoTheySee(planet.stands, viewTiles(view, TILE_SIZE)) : undefined;
     if (from) {
       session.planetSeen = true;
       planet.seeSomebody(
@@ -12384,7 +12497,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     if (!session || id === undefined || this.dialogBox?.visible || this.cutscene) {
       return;
     }
+    const caught = session.guardCaught === true;
     delete session.guardBeaten;
+    delete session.guardCaught;
     const entity = this.currentMap.entities.find((candidate) => candidate.id === id);
     if (!entity?.pokemon || !entity.guards) {
       return;
@@ -12395,7 +12510,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       this.facing = turn;
       this.player.setFrame(this.playerIdleFrame(turn));
     }
-    this.dialogBox.showMessages([guardBeatenLine(entity.pokemon, entity.guards.name, this.unbankedHoardName(entity.guards.poiId))]);
+    this.dialogBox.showMessages([guardBeatenLine(entity.pokemon, entity.guards.name, this.unbankedHoardName(entity.guards.poiId), caught)]);
   }
 
   /**
@@ -14213,12 +14328,15 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       this.planetGranny?.comeInTwo();
       this.planetNet?.throwIt();
     }
-    this.pendingTrainerBattle = {
-      trainer: watcher.trainer,
-      introLines: watcher.introLines,
-      isHunter: false,
-    };
-    const lines = [...lead, ...watcher.introLines];
+    const noFight = this.findNoMeowth(watcher);
+    if (!noFight) {
+      this.pendingTrainerBattle = {
+        trainer: this.asFought(watcher),
+        introLines: watcher.introLines,
+        isHunter: false,
+      };
+    }
+    const lines = noFight ? lead : [...lead, ...watcher.introLines];
     if (watcher.alongside) {
       // Whichever of the two has the player in their look comes up to them, and the other one with them.
       const { caughtBy = 0, walks } = standoffApproach(watcher, tile, (candidate) => this.isBlocked(candidate), standoffOf(watcher)?.net);
@@ -14226,6 +14344,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       const [from, ...path] = walks[caughtBy];
       const other = caughtBy === 0 ? 1 : 0;
       const [otherFrom, ...otherPath] = walks[other];
+      if (noFight) {
+        this.emptyBallDue = walks.map((walk) => walk[walk.length - 1]);
+      }
       this.playCutscene(
         trainerApproachCutscene(ids[caughtBy], from, watcher.facing, tile, lines, { from, path, facing: watcher.facing }, { id: ids[other], from: otherFrom, path: otherPath }),
       );
@@ -14571,8 +14692,12 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
 
     audioManager.play('trainerSpotted');
     this.dropTrainerGlint(encounter.trainer.id);
+    if (this.findNoMeowth(encounter)) {
+      this.emptyBallDue = trainerStandsOn(encounter);
+      return;
+    }
     this.pendingTrainerBattle = {
-      trainer: encounter.trainer,
+      trainer: this.asFought(encounter),
       introLines: encounter.introLines,
       isHunter: false,
     };
@@ -15600,6 +15725,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.planetPass = undefined;
     this.planetLaunch?.destroy();
     this.planetLaunch = undefined;
+    this.planetBall?.destroy();
+    this.planetBall = undefined;
     this.planetHole?.destroy();
     this.planetHole = undefined;
     this.planetFishing?.destroy();
