@@ -17,3 +17,5 @@ The room is a place now (`docs/screens/friend-blocks/`), and the rule went with 
 | SAM, alone in the room | SAM, after ENTER | JO, just in | JO, after the green button |
 | --- | --- | --- | --- |
 | ![](blocks-sam-alone.png) | ![](blocks-sam-after.png) | ![](blocks-jo-in.png) | ![](blocks-jo-after.png) |
+
+SAM is at a laptop, 1280x720, and JO on a phone, 375x667; the robot plays it at 412x915 as well.
