@@ -64,13 +64,17 @@ export const isWatched = (crow: GridPosition, { at, facing }: Pick<Followed, 'at
 
 /**
  * Where each wants to be: right behind them, clear of the friend at their heels, who is
- * on the tile between. One behind the other to somebody going across, and at a shoulder
- * each of somebody going up or down, or they would stand over the pair of them.
+ * on the tile between, and far enough back to be in front of them, turned round and a
+ * step on. One behind the other to somebody going across, and one to each side behind
+ * somebody going up or down, or they would stand over the pair of them.
  */
 export const heelsOf = ({ at, facing }: Pick<Followed, 'at' | 'facing'>, who: Who): GridPosition => {
   const { x, y } = DIRECTION_DELTAS[facing];
-  return x !== 0 ? { x: at.x - x * (who === 0 ? 3 : 5), y: at.y } : { x: at.x + (who === 0 ? -2 : 2), y: at.y - y };
+  return x !== 0 ? { x: at.x - x * (who === 0 ? 3 : 5), y: at.y } : { x: at.x + (who === 0 ? -2 : 2), y: at.y - y * 2 };
 };
+
+/** Whether whoever it is would be behind it on the screen: a pole and who is on it are three tiles high, and wide. */
+const hides = (tile: GridPosition, { x, y }: GridPosition): boolean => Math.abs(tile.x - x) < 2 && tile.y >= y && tile.y <= y + 2;
 
 const farFrom = (a: GridPosition, b: GridPosition): number => Math.hypot(a.x - b.x, a.y - b.y);
 
@@ -81,7 +85,7 @@ function nextHop(crow: GridPosition, goal: GridPosition, whom: Followed, other: 
   for (let y = Math.ceil(crow.y - reach); y <= crow.y + reach; y += 1) {
     for (let x = Math.ceil(crow.x - reach); x <= crow.x + reach; x += 1) {
       const tile = { x, y };
-      if (farFrom(tile, goal) < least && tilesApart(tile, whom.at) >= ROOM && tilesApart(tile, other) >= ROOM && whom.open(tile)) {
+      if (farFrom(tile, goal) < least && tilesApart(tile, whom.at) >= ROOM && tilesApart(tile, other) >= ROOM && !hides(tile, whom.at) && whom.open(tile)) {
         best = tile;
         least = farFrom(tile, goal);
       }

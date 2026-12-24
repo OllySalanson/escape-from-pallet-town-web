@@ -174,8 +174,11 @@ export class PlanetScarecrowsView {
 
   /** The can has gone, and they are not having that. */
   public goAfterIt(): void {
-    this.areAfterIt = true;
-    this.seenMs = Number.POSITIVE_INFINITY;
+    if (!this.areAfterIt) {
+      this.areAfterIt = true;
+      this.seenMs = Number.POSITIVE_INFINITY;
+      this.say(null);
+    }
   }
 
   /** What one of them says to somebody who asks: a pole with nobody on it says nothing, and the birds go up off it. */

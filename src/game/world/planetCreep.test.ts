@@ -68,6 +68,8 @@ describe('two scarecrows that come after whoever is not looking', () => {
       const { x, y } = DIRECTION_DELTAS[facing];
       for (const { at } of [after.her, after.him]) {
         expect(tilesApart(at, after.at)).toBeGreaterThan(1);
+        // Three tiles high, and never stood over whoever they are after.
+        expect(Math.abs(at.x - after.at.x) < 2 && at.y >= after.at.y && at.y <= after.at.y + 2).toBe(false);
         expect(at).not.toEqual({ x: after.at.x - x, y: after.at.y - y });
       }
     }
@@ -80,6 +82,9 @@ describe('two scarecrows that come after whoever is not looking', () => {
       const turned = play([behind.her, behind.him], behind.at, [{ facing: back, ms: 1500 }]);
       expect([turned.her, turned.him].map(place)).toEqual([behind.her, behind.him].map(place));
       expect(isCaught(turned.her, turned)).toBe(true);
+      // And from a step on, which is what turning round costs somebody who holds the key.
+      const { x, y } = DIRECTION_DELTAS[back];
+      expect(isCaught(turned.her, { at: { x: behind.at.x + x, y: behind.at.y + y }, facing: back })).toBe(true);
       expect(isCaught(behind.her, behind)).toBe(false);
     }
   });
