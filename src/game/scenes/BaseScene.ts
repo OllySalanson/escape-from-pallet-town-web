@@ -75,6 +75,7 @@ import {
 import { PartnersAtTheRail, standsOnTheRail } from '../ui/PartnersAtTheRail';
 import { TheOtherTwo } from '../ui/TheOtherTwo';
 import { standsAt } from '../feel/partnerWaits';
+import { roundTheirLegs, ZOOMIES, zoomiesWay } from '../feel/zoomies';
 import { JOYS_BALL, ON_THE_MACHINE_MS, OPENS_MS } from '../feel/joysBall';
 import { GOES_DOWN_MS, LINE_AFTER_MS, PARTNER_ARRIVES } from '../feel/partnerArrives';
 import { PartnerArrival } from '../ui/PartnerArrival';
@@ -264,6 +265,7 @@ import { ReeledIn } from '../ui/ReeledIn';
 import { comesDown, THE_CAST } from '../feel/theCast';
 import { REELED_IN } from '../feel/reeledIn';
 import { ALL_SPECIES, getSpeciesById } from '../pokemon/species';
+import { wearOf } from '../pokemon/wear';
 import {
   NOT_EVEN_A_NIBBLE,
   ON_THE_HOOK,
@@ -306,6 +308,7 @@ import { MEET_HOP_MS, besideYouAtTheRail, whoMeetsYouAtTheRail } from '../base/r
 import { closestZoom, closeUpFrame, closeUpView, COMES_IN_MS, type CloseUp, type CloseView } from '../base/closeUp';
 import { JOY_STEP_MS, OAK_WANTS_A_PIDGEY, joysWords, outOfTheCloseUp, type PidgeyFlight } from '../base/pidgeyFindsJoy';
 import { PidgeyFindsJoyView } from '../base/pidgeyFindsJoyView';
+import { ZoomiesView } from '../base/zoomiesView';
 import { oneBall } from '../base/pidgeyFigure';
 import { PIDGEY_DEX, PIDGEY_MISSION, isPidgeyRaid, pidgeyStep } from '../hub/pidgeyMission';
 import {
@@ -1625,6 +1628,9 @@ export class BaseScene extends Phaser.Scene {
   private pidgeyBeat: 'catch' | 'joy' | undefined;
   /** The PIDGEY out of its ball, until JOY speaks (`base/pidgeyFindsJoyView.ts`). */
   private pidgeyOut: PidgeyFindsJoyView | null = null;
+  /** Let into the house for the first time, the partner is about to go off, and what it kicks up as it does (`feel/zoomies.ts`). */
+  private zoomiesDue = false;
+  private zoomies: ZoomiesView | null = null;
   /** The hall's view in close (`base/closeUp.ts`), and what on, in hall pixels: nothing, and it steps back. */
   private closeUp: CloseUp | null = null;
   private closeUpOn: { readonly x: number; readonly y: number } | null = null;
@@ -2477,6 +2483,8 @@ export class BaseScene extends Phaser.Scene {
       () => this.collision[0].length * TILE_SIZE,
     );
     this.createPartner(data);
+    this.zoomies = null;
+    this.zoomiesDue = this.partnerCannotBelieveIt(data);
     if (data.throughDoor && this.place.room === null) {
       this.doorsHere()?.cameOut(nextTileFromDirection(this.currentTile, 'up'));
     }
@@ -2961,7 +2969,11 @@ export class BaseScene extends Phaser.Scene {
     this.partnerOutOfItsBall();
     this.partnerFollowsThroughTheDoor(deltaMs);
     this.sendThePartnerToBed();
+    this.partnerGoesRoundYou();
     this.partner?.update(deltaMs);
+    if (this.zoomies && this.partner && !this.zoomies.update(deltaMs, this.partner.place.tile, this.partner.wayToBed.length > 0)) {
+      this.zoomies = null;
+    }
     this.wanderPen(deltaMs);
     this.garden?.update(deltaMs, this.dialogBox.visible || this.boxQuestion !== null, (tile) => this.someoneElseOn(tile));
     // The harbour's people keep their beats, and stand still while anything
@@ -12531,9 +12543,37 @@ export class BaseScene extends Phaser.Scene {
     if (current && sameTile(current, bed)) {
       return;
     }
-    const path = pathToBed(partner.place.tile, bed, blocked, player);
-    if (path) {
-      partner.goToBed(bed, path);
+    const zooming = this.zoomiesDue ? zoomiesWay(partner.place.tile, bed, room.home?.placed ?? [], blocked, player) : null;
+    const path = zooming ?? pathToBed(partner.place.tile, bed, blocked, player);
+    if (!path) {
+      return;
+    }
+    this.zoomiesDue = false;
+    partner.goToBed(bed, path, zooming !== null);
+    if (zooming) {
+      audioManager.play('partnerHappy');
+      this.zoomies = new ZoomiesView(this, this.place, partner.place.tile);
+    }
+  }
+
+  /** In by the front door on the player's first visit to their own house, with a run in it. */
+  private partnerCannotBelieveIt(data: BaseSceneData): boolean {
+    const { partner } = this;
+    const firstVisit = this.houseKeys() !== '' && this.savedGame.raidProgress.keysLearned?.includes('decorate') !== true;
+    return ZOOMIES && !this.still && firstVisit && data.stairsFrom === undefined && data.at === undefined && partner !== null && wearOf(partner.pokemon) !== 'spent';
+  }
+
+  /** On its way to its bed with the player in its way, it goes round them. */
+  private partnerGoesRoundYou(): void {
+    const { partner } = this;
+    const rest = partner?.wayToBed ?? [];
+    if (!partner || rest.length === 0) {
+      return;
+    }
+    const legs = [this.currentTile, ...(this.targetTile ? [this.targetTile] : [])];
+    const round = roundTheirLegs(partner.place.tile, rest, legs, (tile) => !this.partnerCanStand(tile));
+    if (round) {
+      partner.goRound(round);
     }
   }
 
