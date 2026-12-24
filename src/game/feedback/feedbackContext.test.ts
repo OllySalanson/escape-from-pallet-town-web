@@ -31,6 +31,11 @@ describe('where the player was', () => {
     ]);
   });
 
+  it('says how big the game is drawn on a phone in two places, not sixteen', () => {
+    const phone = { ...inputs, viewport: { width: 412, height: 915, pixelRatio: 2.625 }, stage: { width: 360, height: 464, zoom: 8 / 7 } };
+    expect(contextLines(buildFeedbackContext(phone))).toContainEqual({ label: 'Window', value: '412x915 at 2.625x, game 360x464 drawn 1.14x' });
+  });
+
   it('says so when the game is not the ordinary one', () => {
     expect(contextLines(buildFeedbackContext({ ...inputs, mode: 'try-it' }))).toContainEqual({ label: 'Mode', value: 'try-it' });
   });
