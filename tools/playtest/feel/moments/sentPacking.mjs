@@ -16,6 +16,8 @@ export default async ({ deploy, world, press, wait, film, set }) => {
     const position = open.find((tile) => Math.abs(tile.x - thing.x) + Math.abs(tile.y - thing.y) === 1) ?? open[0];
     (w.runSession.pokemonMet ??= []).push(guard.id);
     w.runSession.guardBeaten = guard.id;
+    // TEAM PLANET saw the player coming and ran, before anybody was near enough to fight it.
+    w.runSession.planetSeen = true;
     const { returnLocation, ...rest } = w.raidCarriage();
     w.scene.start('world', { ...rest, returnLocation: { mapId: w.currentMap.id, position, facing: 'up' } });
     return guard.pokemon + ' off ' + guard.guards.name + ', from ' + position.x + ',' + position.y + ' beside ' + x + ',' + y;
