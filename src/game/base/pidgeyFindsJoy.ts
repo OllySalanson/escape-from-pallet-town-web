@@ -113,6 +113,16 @@ export function pidgeyAt(flight: PidgeyFlight, ms: number): PidgeyNow | null {
   };
 }
 
+/** It jumps out of its skin, `ms` after what made it: up in a flap, and down where it was. */
+const STARTLED = { forMs: 420, high: 9 } as const;
+
+export function startledAt(standing: PidgeyNow, ms: number): PidgeyNow {
+  const share = ms / STARTLED.forMs;
+  return share <= 0 || share >= 1
+    ? standing
+    : { ...standing, lift: Math.round(STARTLED.high * Math.sin(Math.PI * share)), pose: Math.floor(ms / WING_MS) % 2 === 0 ? 1 : 0 };
+}
+
 /**
  * What the view is in close on (`closeUp.ts`), in tiles: the PIDGEY and whoever
  * caught it, a little of the way after it as it goes, and back up with it to where
@@ -126,10 +136,12 @@ export function watchedAt(flight: PidgeyFlight, player: GridPosition, ms: number
 /** The first tile down the hall that is out of that view, which shows `tiles` of it from top to bottom. */
 export const outOfTheCloseUp = (from: GridPosition, tiles: number): number => Math.ceil(from.y + FOLLOWED_TILES + tiles / 2) + 1;
 
-/** What JOY says, a box at a time, and which of them her POTION goes with. */
+/** What JOY says, a box at a time, and which of them her POTION goes with, which what was taken, and which where they went. */
 export interface JoysWords {
   readonly lines: readonly string[];
   readonly potionAt: number | null;
+  readonly takenAt: number;
+  readonly wentAt: number;
 }
 
 /**
@@ -140,8 +152,11 @@ export interface JoysWords {
 export function joysWords(facts: { readonly foundByPidgey: boolean; readonly hurt: boolean; readonly asks: readonly string[] }): JoysWords {
   const hello = facts.foundByPidgey ? "Your PIDGEY found me! I'm JOY!" : "There you are! I'm JOY!";
   const potion = facts.hurt ? ["You're hurt! Here, my very last POTION!"] : [];
+  const lines = [hello, ...potion, ...facts.asks];
   return {
-    lines: [hello, ...potion, ...facts.asks].map((line) => saidBy('JOY', line)),
+    lines: lines.map((line) => saidBy('JOY', line)),
     potionAt: facts.hurt ? 1 : null,
+    takenAt: lines.length - facts.asks.length,
+    wentAt: lines.length - 1,
   };
 }

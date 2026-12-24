@@ -77,9 +77,10 @@ import { PartnersAtTheRail, standsOnTheRail } from '../ui/PartnersAtTheRail';
 import { TheOtherTwo } from '../ui/TheOtherTwo';
 import { standsAt } from '../feel/partnerWaits';
 import { JOYS_BALL, ON_THE_MACHINE_MS, OPENS_MS } from '../feel/joysBall';
+import { JOY_WAS_ROBBED } from '../feel/joyWasRobbed';
 import { GOES_DOWN_MS, LINE_AFTER_MS, PARTNER_ARRIVES } from '../feel/partnerArrives';
 import { PartnerArrival } from '../ui/PartnerArrival';
-import { HANDED_OVER, HELD_OVER_HEAD, HELD_OVER_PARTNER } from '../feel/handedOver';
+import { HANDED_OVER, HELD_OVER_HEAD, HELD_OVER_PARTNER, PUT_AWAY_MS } from '../feel/handedOver';
 import { HAT_WORN, SUN_HAT } from '../feel/hatWorn';
 import { CAME_BACK, headGoes } from '../feel/cameBack';
 import { comesOutAt, HELD_HIGHER, heldUp, looksAt, NEW_FRIEND, turnsTo } from '../feel/newFriend';
@@ -310,6 +311,7 @@ import { blueReadsTheRaid, oakSeesTheChase, pitPlaysTheRaidBack } from '../base/
 import { MEET_HOP_MS, besideYouAtTheRail, whoMeetsYouAtTheRail } from '../base/railMeeting';
 import { closestZoom, closeUpFrame, closeUpView, COMES_IN_MS, type CloseUp, type CloseView } from '../base/closeUp';
 import { JOY_STEP_MS, OAK_WANTS_A_PIDGEY, joysWords, outOfTheCloseUp, type PidgeyFlight } from '../base/pidgeyFindsJoy';
+import { JoyWasRobbedView } from '../base/joyWasRobbedView';
 import { PidgeyFindsJoyView } from '../base/pidgeyFindsJoyView';
 import { oneBall } from '../base/pidgeyFigure';
 import { PIDGEY_DEX, PIDGEY_MISSION, isPidgeyRaid, pidgeyStep } from '../hub/pidgeyMission';
@@ -409,6 +411,7 @@ import {
 import {
   BUBBLE_HEIGHT,
   BUBBLE_WIDTH,
+  HEALS_MS,
   PARTNER_VEILED_ALPHA,
   PartnerFigure,
   drawEmoteBubble,
@@ -1634,6 +1637,8 @@ export class BaseScene extends Phaser.Scene {
   private pidgeyBeat: 'catch' | 'joy' | undefined;
   /** The PIDGEY out of its ball, until JOY speaks (`base/pidgeyFindsJoyView.ts`). */
   private pidgeyOut: PidgeyFindsJoyView | null = null;
+  /** What was done to JOY, for as long as she is telling it (`feel/joyWasRobbed.ts`). */
+  private joyTells: JoyWasRobbedView | null = null;
   /** The hall's view in close (`base/closeUp.ts`), and what on, in hall pixels: nothing, and it steps back. */
   private closeUp: CloseUp | null = null;
   private closeUpOn: { readonly x: number; readonly y: number } | null = null;
@@ -2894,8 +2899,8 @@ export class BaseScene extends Phaser.Scene {
     if (this.handed && !this.handed.update(deltaMs)) {
       this.handed = null;
     }
-    if (this.joyIsGlad && !this.joyIsGlad.update(deltaMs)) {
-      this.joyIsGlad = undefined;
+    if (this.joyTells && !this.joyTells.update(deltaMs)) {
+      this.joyTells = null;
     }
     this.newFriend?.update(deltaMs);
     this.tradedAcross?.update(deltaMs);
@@ -2909,6 +2914,9 @@ export class BaseScene extends Phaser.Scene {
       this.reeledIn = undefined;
     }
     this.joysBall?.update(deltaMs);
+    if (this.joyIsGlad && !this.joyIsGlad.update(deltaMs)) {
+      this.joyIsGlad = undefined;
+    }
     this.tendTheHallWalk();
     this.missionStamp?.update(deltaMs);
     this.posters?.update(deltaMs);
@@ -5107,6 +5115,7 @@ export class BaseScene extends Phaser.Scene {
     this.railMeeting = undefined;
     this.pidgeyBeat = undefined;
     this.pidgeyOut = null;
+    this.joyTells = null;
     this.closeUp = null;
     this.closeUpOn = null;
     this.filmEndedIn = 'black';
@@ -5285,7 +5294,7 @@ export class BaseScene extends Phaser.Scene {
     const mission = missionOfBank(0)!;
     const { errand } = mission;
     const hurt = this.savedGame.stash.listPokemon().some(({ pokemon }) => pokemon.currentHp < pokemon.maxHp);
-    const { lines, potionAt } = joysWords({ foundByPidgey, hurt, asks: errand.asks });
+    const { lines, potionAt, takenAt, wentAt } = joysWords({ foundByPidgey, hurt, asks: errand.asks });
     this.pidgeyOut = null;
     this.say(
       lines,
@@ -5295,6 +5304,7 @@ export class BaseScene extends Phaser.Scene {
         const loaded = written ? this.saveManager.load() : null;
         // Storage would not have it: she has still asked, for as long as this page is open.
         this.savedGame = loaded ?? { ...this.savedGame, raidProgress: { ...this.savedGame.raidProgress, errands: withJoysMission(this.savedGame.raidProgress.errands) } };
+        this.handed?.putAway();
         this.theHallAsItIsNow();
         this.partnerOutOfItsBall(null);
         pidgey?.goesBackIn();
@@ -5310,12 +5320,59 @@ export class BaseScene extends Phaser.Scene {
       },
       (index) => {
         if (index === potionAt) {
-          audioManager.play('joyHeals');
-          this.partnerOutOfItsBall(null);
-          this.partner?.healed();
+          this.joysLastPotion(at);
+        } else if (JOY_WAS_ROBBED && index === takenAt) {
+          this.joyWasRobbed(at, pit, pidgey);
+        } else if (JOY_WAS_ROBBED && index === wentAt) {
+          this.theyWentThatWay(pit);
         }
       },
     );
+  }
+
+  /** Out of her hands and over to the partner, which is mended by it: the last of it is gone as it smiles, where the smile goes. */
+  private joysLastPotion(from: GridPosition): void {
+    const mended = (): void => {
+      audioManager.play('joyHeals');
+      this.partnerOutOfItsBall(null);
+      this.partner?.healed();
+      const potion = this.handed;
+      this.time.delayedCall(HEALS_MS - PUT_AWAY_MS, () => potion?.putAway());
+    };
+    if (JOY_WAS_ROBBED) {
+      this.handAcross([{ itemId: 'potion', quantity: 1 }], from, 'partner', mended);
+    }
+    if (!this.handed || this.still) {
+      mended();
+    }
+  }
+
+  /** What was done to her, seen as she says it (`feel/joyWasRobbed.ts`): nobody is grinning, and everybody is looking at her. */
+  private joyWasRobbed(at: GridPosition, pit: Direction, pidgey: PidgeyFindsJoyView | null): void {
+    this.handed?.putAway();
+    this.partner?.hush();
+    this.partner?.lookAt(at);
+    const joy = this.walkers.find((walker) => sameTile(walker.tile, at));
+    if (joy && !this.still) {
+      this.joyTells = new JoyWasRobbedView(this, { joy, at, pit, pidgey });
+    }
+  }
+
+  /** Where they went with it: everybody turns to the pit, and the partner is ready to go. */
+  private theyWentThatWay(pit: Direction): void {
+    this.joyTells?.ranOff();
+    if (this.still) {
+      return;
+    }
+    const { x, y } = DIRECTION_DELTAS[pit];
+    this.facing = pit;
+    this.player.setFrame(getIdleFrame(pit));
+    const partner = this.partner?.standingTile();
+    if (partner) {
+      this.partner?.lookAt({ x: partner.x + x, y: partner.y + y });
+      this.partner?.showBubble('exclaim');
+      this.partner?.hop();
+    }
   }
 
   /**
@@ -6937,9 +6994,10 @@ export class BaseScene extends Phaser.Scene {
   /**
    * What is given goes across from whoever stands at `from`, to the player, or to
    * the partner for what it is given to hold, and is held up until its words are
-   * read. For `them` it goes the other way, and is theirs.
+   * read. For `them` it goes the other way, and is theirs. `caught` as it gets
+   * there, where that is more than the partner's hop.
    */
-  private handAcross(stacks: readonly Stack[], from: GridPosition | undefined, who: 'player' | 'partner' | 'them' = 'player'): void {
+  private handAcross(stacks: readonly Stack[], from: GridPosition | undefined, who: 'player' | 'partner' | 'them' = 'player', caught?: () => void): void {
     if (!HANDED_OVER || !from || stacks.length === 0) {
       return;
     }
@@ -6948,7 +7006,7 @@ export class BaseScene extends Phaser.Scene {
     const [giver, taker] = who === 'them' ? [this.currentTile, from] : [from, partner?.place.tile ?? this.currentTile];
     const to = hands(taker);
     this.handed?.destroy();
-    this.handed = HandedOver.of(this, stacks, hands(giver), to, who === 'them' ? null : { x: to.x, y: to.y - (partner ? HELD_OVER_PARTNER : HELD_OVER_HEAD) }, this.still, () => partner?.hop());
+    this.handed = HandedOver.of(this, stacks, hands(giver), to, who === 'them' ? null : { x: to.x, y: to.y - (partner ? HELD_OVER_PARTNER : HELD_OVER_HEAD) }, this.still, caught ?? (() => partner?.hop()));
   }
 
   /** A Pokemon somebody is giving away, tossed out of its ball beside them as they say so (`feel/newFriend.ts`). */

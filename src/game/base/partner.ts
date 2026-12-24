@@ -332,6 +332,8 @@ export type PartnerBeat = 'look-at-player' | 'glance' | 'hop' | 'hop-and-chirp';
 
 /** How long the player has to stand still before the partner turns to look at them. */
 export const LOOK_AT_PLAYER_AFTER_MS = 700;
+/** How long it has a good look at what it is told to, before it looks back to them. */
+export const LOOKS_FOR_MS = 1200;
 /** The shortest and longest wait between two idle beats. */
 export const IDLE_BEAT_MIN_MS = 3500;
 export const IDLE_BEAT_SPREAD_MS = 5000;

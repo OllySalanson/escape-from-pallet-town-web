@@ -37,6 +37,8 @@ const QUARTERS: readonly Direction[] = ['up', 'right', 'down', 'left'];
 /** Off her as she comes to the top of the big one. */
 export const HEARTS_AT_MS = SPIN.at + SPIN.ms * 0.4;
 const HEART_MS = 900;
+/** How much of the way out they are to begin with: from the one spot they were a pink lump on her back. */
+const STARTS_APART = 0.55;
 /** Which way each goes, from the middle of her: out to the side, and up. The biggest first. */
 const HEARTS = [
   { across: -15, up: 15, big: true },
@@ -78,12 +80,12 @@ export function gladAt(ms: number, them: Direction): GladNow {
   };
 }
 
-/** Out quickly and then hanging there, each a little way up as it goes; and gone all at once, as a pixel heart is. */
+/** Apart from the first, out quickly and then hanging there, each a little way up as it goes; and gone all at once, as a pixel heart is. */
 function heartsAt(ms: number): readonly HeartNow[] {
   const share = (ms - HEARTS_AT_MS) / HEART_MS;
   if (share < 0 || share >= 1) {
     return [];
   }
-  const out = 1 - (1 - share) ** 3;
+  const out = STARTS_APART + (1 - STARTS_APART) * (1 - (1 - share) ** 3);
   return HEARTS.map(({ across, up, big }) => ({ across: Math.round(across * out), up: Math.round(up * out + 5 * share), big })).filter((_heart, index) => share < 1 - 0.07 * index);
 }

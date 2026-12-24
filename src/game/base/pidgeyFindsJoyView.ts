@@ -4,7 +4,7 @@ import type { GridPosition } from '../movement/gridMovement';
 import { TILE_SIZE } from '../worldMap';
 import { PIDGEY_DEX } from '../hub/pidgeyMission';
 import { PidgeyFigure } from './pidgeyFigure';
-import { goneAtMs, joyComesAtMs, landsAtMs, pidgeyAt, watchedAt, type PidgeyFlight } from './pidgeyFindsJoy';
+import { goneAtMs, joyComesAtMs, landsAtMs, pidgeyAt, startledAt, watchedAt, type PidgeyFlight } from './pidgeyFindsJoy';
 
 /** The PIDGEY out of its ball, out of the door and back again with JOY behind it (`pidgeyFindsJoy.ts`), a frame at a time on the scene's clock. */
 export class PidgeyFindsJoyView {
@@ -57,6 +57,12 @@ export class PidgeyFindsJoyView {
   public watched(): { readonly x: number; readonly y: number } {
     const { x, y } = watchedAt(this.flight, this.player, this.elapsedMs);
     return { x: (x + 0.5) * TILE_SIZE, y: (y + 0.5) * TILE_SIZE };
+  }
+
+  /** Up off the floor in a flap and down again, `ms` after something made it jump. */
+  public startled(ms: number): void {
+    const now = pidgeyAt(this.flight, this.elapsedMs);
+    this.figure.draw(this.elapsedMs, now && startledAt(now, ms));
   }
 
   /** Back into its ball: it is the player's, and goes with them. */

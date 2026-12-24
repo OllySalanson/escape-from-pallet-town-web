@@ -29,6 +29,13 @@ describe('JOY at her bag come home', () => {
     expect(gladAt(HEARTS_AT_MS, 'up').hearts).toHaveLength(5);
     expect(gladAt(HEARTS_AT_MS, 'up').lift).toBeGreaterThanOrEqual(12);
     expect(gladAt(GLAD_MS, 'up').hearts).toEqual([]);
+    // Never one on another, from the first of them.
+    const first = gladAt(HEARTS_AT_MS, 'up').hearts;
+    for (const [index, a] of first.entries()) {
+      for (const b of first.slice(index + 1)) {
+        expect(Math.max(Math.abs(a.across - b.across), Math.abs(a.up - b.up))).toBeGreaterThanOrEqual(4);
+      }
+    }
     // To both sides of her, for the player is right behind her.
     const spread = gladAt(HEARTS_AT_MS + 300, 'up').hearts.map(({ across }) => across);
     expect(Math.min(...spread)).toBeLessThan(-12);
