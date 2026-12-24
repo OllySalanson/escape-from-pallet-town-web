@@ -26,11 +26,11 @@ interface Jump {
   readonly spins?: true;
 }
 
-/** She sees it before she jumps, and lands from each before the next. */
+/** She sees it up over your head before she jumps, and lands from each before the next. Any quicker and nobody saw her go round. */
 export const HER_JUMPS: readonly Jump[] = [
-  { at: 260, ms: 260, high: 6 },
-  { at: 560, ms: 420, high: 13, spins: true },
-  { at: 1020, ms: 240, high: 5 },
+  { at: 400, ms: 390, high: 6 },
+  { at: 870, ms: 670, high: 13, spins: true },
+  { at: 1_610, ms: 370, high: 5 },
 ];
 const SPIN = HER_JUMPS[1];
 const QUARTERS: readonly Direction[] = ['up', 'right', 'down', 'left'];

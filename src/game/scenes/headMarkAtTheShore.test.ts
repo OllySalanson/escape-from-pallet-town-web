@@ -16,6 +16,7 @@ vi.mock('phaser', () => ({
 
 import { BANK_MISSIONS } from '../base/bankMissions';
 import type { GridPosition } from '../movement/gridMovement';
+import { TILE_SIZE } from '../worldMap';
 import { BaseScene } from './BaseScene';
 
 interface Driven {
@@ -118,6 +119,20 @@ describe("the player's head mark with one back from THE DAY-CARE on top of them"
     scene.settleHeadMark();
     expect(mark.visible).toBe(false);
     cameBack.hasYouDown = false;
+    scene.settleHeadMark();
+    expect(mark.visible).toBe(true);
+  });
+});
+
+describe("the player's head mark with something held up over their head", () => {
+  it('is off it, and stays for what somebody else is holding', () => {
+    const { scene, mark } = yard({ x: 4, y: 6 }, { keeperShown: false });
+    const middle = 4.5 * TILE_SIZE;
+    const isOver = vi.fn((x: number) => x === middle);
+    Object.assign(scene as object, { handed: { isOver } });
+    scene.settleHeadMark();
+    expect(mark.visible).toBe(false);
+    isOver.mockReturnValue(false);
     scene.settleHeadMark();
     expect(mark.visible).toBe(true);
   });

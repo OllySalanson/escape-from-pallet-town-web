@@ -2,6 +2,7 @@ import type Phaser from 'phaser';
 import { ACROSS_MS, MOST_DRAWN, PUT_AWAY_MS, handedAt, type Doing, type DrawsBit, type Handing, type Place } from '../feel/handedOver';
 import type { ItemId } from '../items/items';
 import { HARBOUR_CLOUD_DEPTH } from '../world/depths';
+import { TILE_SIZE } from '../worldMap';
 import { iconTextureKey, itemIconName } from './icons';
 
 /** Over everybody and their roof, and over the cloud: whoever waits at its edge gives you something there, and the light behind it was under it. Under the dialogue box. */
@@ -90,6 +91,12 @@ export class HandedOver {
   /** Its line has been read: it is put away. */
   putAway(): void {
     this.readAt ??= this.ms;
+  }
+
+  /** Whether it is held up over whoever stands with their middle at `x`: the arrow over their head would lie across it. */
+  isOver(x: number): boolean {
+    const { held } = this.handing;
+    return held !== null && Math.abs(held.x - x) < TILE_SIZE / 2;
   }
 
   /** Whether it has come to rest on whoever has it, and is drawn as theirs from here: read about early, it is on at once. */
