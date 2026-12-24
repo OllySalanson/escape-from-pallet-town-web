@@ -2,7 +2,7 @@ import { DAY_CARE_KEEPER, FEED_SACK_FOOT, FEED_SACK_FRAME, FEED_SACK_STANDS, PEN
 import { PLANET_TUG_CELL } from '../world/planetTug';
 import type { FilmSetting } from './film';
 import { standFollower, standPerson, stepping, type Facing } from './figures';
-import { bar, chance, clamp, easeOut, ink, lay, layTurned, lerp, share, smooth, wash, type Picture } from './pixels';
+import { bar, chance, easeOut, ink, lay, layTurned, lerp, share, wash, type Picture } from './pixels';
 import { TILE } from './tiles';
 
 /**
@@ -24,8 +24,8 @@ const DOWN = 3170;
 const DIVES_FOR = 80;
 const THERE = DOWN + 330;
 /** The camera goes in on the pen as they run, to twice the size: on a phone the two of them are no bigger than a letter. */
-const GOES_IN = [DOWN + 20, THERE + 10] as const;
-const LOOKS_AT = { x: FEED_SACK_FOOT.x - 12, y: FEED_SACK_FOOT.y + 6 };
+export const SACK_GOES_IN = [DOWN + 20, THERE + 10] as const;
+export const SACK_LOOKS_AT = { x: FEED_SACK_FOOT.x - 12, y: FEED_SACK_FOOT.y + 6 };
 
 const CELL = PLANET_TUG_CELL;
 const cellOf = (frame: number) => ({ x: frame * CELL, y: 0, width: CELL, height: CELL });
@@ -187,24 +187,4 @@ export function sackHome(
       }
     }
   };
-}
-
-/** The camera going in on the pen, `ms` into the film: the picture as it is painted, drawn again nearer. */
-export function nearThePen(to: Picture, ms: number, left: number, top: number): void {
-  const near = smooth(share(ms, ...GOES_IN));
-  if (near === 0) {
-    return;
-  }
-  const { width, height } = to;
-  const from = to.data.slice();
-  const [across, down] = [width * (1 - near / 2), height * (1 - near / 2)];
-  const x0 = clamp(Math.round(near * (LOOKS_AT.x - left - width / 4)), 0, width - across);
-  const y0 = clamp(Math.round(near * (LOOKS_AT.y - top - height / 4)), 0, height - down);
-  const columns = Int32Array.from({ length: width }, (_column, x) => Math.floor(x0 + ((x + 0.5) * across) / width));
-  for (let y = 0, at = 0; y < height; y += 1) {
-    const row = Math.floor(y0 + ((y + 0.5) * down) / height) * width;
-    for (let x = 0; x < width; x += 1, at += 1) {
-      to.data[at] = from[row + columns[x]];
-    }
-  }
 }
