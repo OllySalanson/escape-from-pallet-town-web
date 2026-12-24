@@ -100,6 +100,9 @@ try {
         if (mark > ms) await wait(mark - ms);
         ms = mark;
         await shoot(`down-${String(mark).padStart(5, '0')}`);
+        // Whatever is being said is on the screen, all of it: on a small phone THE BOSS was off the bottom (24 Dec 2026).
+        const said = await world('(() => { const box = b.planetHole?.bubble?.box; const eye = b.cameras.main.worldView; return box ? { words: b.planetHole.bubble.words, read: box.x >= eye.x && box.y >= eye.y && box.x + box.width <= eye.right && box.y + box.height <= eye.bottom } : null; })()');
+        if (said && !said.read) failures.push(`off the screen at ${mark}ms: ${said.words}`);
       }
       // Cut short by `--at`, they still have to go.
       if (way === 'take') await wait(Math.max(0, 5600 - ms));

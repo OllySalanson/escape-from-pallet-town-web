@@ -110,6 +110,41 @@ export function offScreenSides(view: ScreenView): BubbleBox[] {
   ];
 }
 
+/**
+ * Where a bubble goes that has no room over its speaker or under them: the place
+ * its tail ends nearest to them of those wholly on the screen and clear of
+ * whatever is seated, and of the speaker. `bubbleSeat` keeps its tail on the speaker and so may only
+ * move so far along; beside something it cannot move past, near the edge of a
+ * small phone, that put it off the bottom of the screen with its words unread
+ * (24 Dec 2026). With nowhere clear at all it is over whatever is there: covering
+ * something is better than never being said.
+ */
+export function nearestSeat(speaker: BubbleBox, width: number, height: number, view: ScreenView, seated: readonly BubbleBox[]): BubbleBox {
+  const within = (value: number, least: number, most: number): number => Math.max(least, Math.min(most, value));
+  const x = (value: number): number => within(value, view.left, view.left + view.width - width);
+  const y = (value: number): number => within(value, view.top, view.top + view.height - height);
+  const inTheWay = [speaker, ...seated];
+  const middle = { x: speaker.x + speaker.width / 2, y: speaker.y + speaker.height / 2 };
+  // Centred on them, and hard up against each side of everything there is to keep clear of.
+  const across = [Math.round(middle.x - width / 2), ...inTheWay.flatMap((box) => [Math.floor(box.x - width), Math.ceil(box.x + box.width)])].map(x);
+  const down = inTheWay.flatMap((box) => [Math.floor(box.y - height), Math.ceil(box.y + box.height)]).map(y);
+  // From the end of its tail, which hangs from the foot of it unless it is under them: level with them, one more foot down was a tail on whoever stood below.
+  const away = (at: BubbleBox): number => Math.hypot(within(middle.x, at.x, at.x + width) - middle.x, (hangsUnder(speaker, at) ? at.y : at.y + height) - middle.y);
+  let best: BubbleBox | undefined;
+  for (const top of down) {
+    for (const left of across) {
+      const at = { x: left, y: top, width, height };
+      if ((!best || away(at) < away(best)) && !inTheWay.some((box) => overlaps(at, box))) {
+        best = at;
+      }
+    }
+  }
+  return best ?? { x: across[0], y: y(speaker.y - height), width, height };
+}
+
+/** Whether a bubble seated there is under its speaker, and its tail points up at them. */
+const hangsUnder = (speaker: BubbleBox, at: BubbleBox): boolean => at.y >= speaker.y + speaker.height;
+
 /** Whether a seated bubble is wholly on the screen. */
 export function wholeOnScreen(box: BubbleBox, view: ScreenView): boolean {
   return box.x >= view.left && box.y >= view.top && box.x + box.width <= view.left + view.width && box.y + box.height <= view.top + view.height;
@@ -216,6 +251,20 @@ export class SpeechBubble {
     this.seatAt(seat.x, Math.round(tip + (SPEECH_TAIL + this.tailMore) * unit), centreX, true);
     this.placed = { x: seat.x, y: tip, width, height: this.height + SPEECH_TAIL * unit };
     return this.placed;
+  }
+
+  /**
+   * Seats it as near `speaker` as there is room on the screen for all of it
+   * (`nearestSeat`), its tail at the end nearest to them: for words with no
+   * room over them or under them.
+   */
+  public placeNear(speaker: BubbleBox, view: ScreenView, seated: readonly BubbleBox[] = []): BubbleBox {
+    const unit = this.unit;
+    const box = nearestSeat(speaker, this.width, this.height + SPEECH_TAIL * unit, view, seated);
+    const under = hangsUnder(speaker, box);
+    this.seatAt(box.x, box.y + (under ? (SPEECH_TAIL + this.tailMore) * unit : 0), speaker.x + speaker.width / 2, under);
+    this.placed = box;
+    return box;
   }
 
   /** Whether it hangs under its speaker now. */
