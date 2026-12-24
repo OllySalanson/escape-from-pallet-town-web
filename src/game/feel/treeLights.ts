@@ -46,7 +46,8 @@ export const RATTLES_MS = LIGHTS_ON_MS + 110;
 const RATTLE_MS = 380;
 export const OPENS_MS = RATTLES_MS + RATTLE_MS;
 const STAR_UP_MS = 260;
-const STAR_RISES = 9;
+/** Just clear of the ball, so it is the tree's own star. */
+const STAR_RISES = 4;
 /** Down again and the ball shut on it, once it has been read about. */
 export const STAR_DOWN_MS = 200;
 
@@ -110,14 +111,19 @@ const FLAKES_UP_MS = 340;
 /** Each falls at its own pace, so they are never a row: the quickest and the slowest, from the top to the floor. */
 const FLAKES_FALL_MS = [1100, 2000] as const;
 const FALLS = 40;
+/** Scattered, and the same every time: where a flake goes says nothing of how fast it falls, or they come down in strings. */
+const scatter = (index: number, of: number): number => {
+  const far = Math.sin(index * 12.9898 + of * 78.233) * 43758.5453;
+  return far - Math.floor(far);
+};
 
 /** The snow that came with it, from the ball: thrown up, and down past the tree. */
 export function snowAt(ms: number): readonly Flake[] {
   const flakes: Flake[] = [];
   for (let index = 0; index < FLAKES; index += 1) {
-    // Two walks round the flakes that never keep step: how far out one goes, and how quickly it comes down.
-    const across = ((index * 7) % FLAKES) / (FLAKES - 1) - 0.5;
-    const pace = ((index * 11 + 5) % FLAKES) / (FLAKES - 1);
+    const across = (index + scatter(index, 1)) / FLAKES - 0.5;
+    const pace = scatter(index, 2);
+    const high = 5 + 13 * scatter(index, 3);
     const falls = FLAKES_FALL_MS[0] + (FLAKES_FALL_MS[1] - FLAKES_FALL_MS[0]) * pace;
     const since = ms - OPENS_MS - pace * 120;
     if (since < 0 || since >= FLAKES_UP_MS + falls) {
@@ -127,7 +133,7 @@ export function snowAt(ms: number): readonly Flake[] {
     const down = clamp((since - FLAKES_UP_MS) / falls);
     flakes.push({
       x: Math.round(across * 38 * Math.sin((up * Math.PI) / 2) + 2 * down * Math.sin(down * 8 + index)),
-      y: Math.round(-(8 + 9 * (1 - Math.abs(across) * 1.6)) * Math.sin((up * Math.PI) / 2) + FALLS * down),
+      y: Math.round(-high * Math.sin((up * Math.PI) / 2) + FALLS * down),
       alpha: Math.min(1, (1 - down) * 4),
     });
   }

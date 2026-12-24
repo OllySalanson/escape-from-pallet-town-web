@@ -50,7 +50,7 @@ describe('the ball on top of it', () => {
     expect(RATTLES_MS).toBeGreaterThan(LIGHTS_ON_MS);
     expect(topAt(LIGHTS_ON_MS, null)).toEqual({ rattle: 0, isOpen: false, star: null });
     expect(new Set([0, 70, 140, 200, 270, 330].map((ms) => topAt(RATTLES_MS + ms, null).rattle))).toEqual(new Set([-1, 0, 1]));
-    expect(topAt(OPENS_MS + 600, null)).toEqual({ rattle: 0, isOpen: true, star: { up: 9, size: 1 } });
+    expect(topAt(OPENS_MS + 600, null)).toEqual({ rattle: 0, isOpen: true, star: { up: 4, size: 1 } });
   });
 
   it('has the star back in it once it is read, and no star at all for somebody quicker than it', () => {
@@ -64,7 +64,7 @@ describe('the ball on top of it', () => {
     expect(all.length).toBeGreaterThan(100);
     all.forEach(({ x, y }) => {
       expect(Math.abs(x)).toBeLessThanOrEqual(21);
-      expect(y).toBeLessThanOrEqual(34);
+      expect(y).toBeLessThanOrEqual(36);
     });
     expect(new Set(snowAt(OPENS_MS + 1000).map(({ y }) => y)).size).toBeGreaterThan(8);
     expect(snowAt(OPENS_MS + 3000)).toEqual([]);
