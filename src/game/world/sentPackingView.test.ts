@@ -4,6 +4,7 @@ const play = vi.hoisted(() => vi.fn());
 vi.mock('../audio/AudioManager', () => ({ audioManager: { play } }));
 
 import { NOWHERE_MS, OFF_AT_MS, PACKING_TILE_MS } from '../feel/sentPacking';
+import type { FollowerSpeciesId } from '../base/partner';
 import type { GridPosition } from '../movement/gridMovement';
 import { TILE_SIZE } from '../worldMap';
 import { SentPackingView } from './sentPackingView';
@@ -11,14 +12,14 @@ import { SentPackingView } from './sentPackingView';
 const at = { x: 10, y: 10 };
 const WAY: readonly GridPosition[] = [at, { x: 10, y: 9 }, { x: 10, y: 8 }, { x: 11, y: 8 }, { x: 12, y: 8 }, { x: 13, y: 8 }];
 
-function beaten(way = WAY) {
+function beaten(way = WAY, species: FollowerSpeciesId = 'onix') {
   play.mockClear();
-  const sprite = { x: 0, y: 0, angle: 0, alpha: 1, depth: 0, there: true, setOrigin: () => sprite, setFrame: () => sprite, setAngle(angle: number) { sprite.angle = angle; return sprite; }, setPosition(x: number, y: number) { Object.assign(sprite, { x, y }); return sprite; }, setDepth(depth: number) { sprite.depth = depth; return sprite; }, setAlpha(alpha: number) { sprite.alpha = alpha; return sprite; }, destroy() { sprite.there = false; } };
+  const sprite = { x: 0, y: 0, angle: 0, over: false, setFlipY(over: boolean) { sprite.over = over; return sprite; }, alpha: 1, depth: 0, there: true, setOrigin: () => sprite, setFrame: () => sprite, setAngle(angle: number) { sprite.angle = angle; return sprite; }, setPosition(x: number, y: number) { Object.assign(sprite, { x, y }); return sprite; }, setDepth(depth: number) { sprite.depth = depth; return sprite; }, setAlpha(alpha: number) { sprite.alpha = alpha; return sprite; }, destroy() { sprite.there = false; } };
   const stars = { drawn: 0, setDepth: () => stars, clear() { stars.drawn = 0; return stars; }, fillStyle: () => stars, fillRect() { stars.drawn += 1; return stars; }, destroy: () => undefined };
   const marks: { gone: boolean; destroy(): void }[] = [];
   const kicks: (readonly [GridPosition, GridPosition])[] = [];
   const view = new SentPackingView({ add: { sprite: () => sprite, graphics: () => stars } } as never, {
-    texture: 'meowth',
+    species,
     at,
     player: { x: 10, y: 11 },
     way,
@@ -53,6 +54,14 @@ describe('a guard sent packing', () => {
     expect(marks[0].gone).toBe(true);
     expect(sprite.there).toBe(false);
     expect(play).toHaveBeenCalledExactlyOnceWith('flee');
+  });
+
+  it('is turned over with its feet in the air, not stood on its tail, when it goes on its belly', () => {
+    const { view, sprite } = beaten(WAY, 'meowth');
+    view.update(100);
+    expect([sprite.angle, sprite.over]).toEqual([0, true]);
+    view.update(OFF_AT_MS);
+    expect([sprite.angle, sprite.over]).toEqual([0, false]);
   });
 
   it('goes the whole of its way, kicking up every tile of it once, and is gone at the end', () => {

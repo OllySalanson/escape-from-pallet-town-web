@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
 import { audioManager } from '../audio/AudioManager';
-import { PARTNER_FEET_PIXEL_Y, PARTNER_FRAME, partnerFrame } from '../base/partner';
+import { followerTextureKey, PARTNER_FEET_PIXEL_Y, PARTNER_FRAME, partnerFrame, type FollowerSpeciesId } from '../base/partner';
 import { NOWHERE_MS, PACKING_TILE_MS, packingAt, type PackingNow } from '../feel/sentPacking';
 import type { Direction, GridPosition } from '../movement/gridMovement';
 import { TILE_SIZE } from '../worldMap';
@@ -8,9 +8,17 @@ import { FIGURE_BAND, atRow } from './depths';
 import { facingToward } from './guards';
 import { starsRound } from './planetHat';
 
-/** On its back it is this far over the ground, from the middle of it, and its head this far along. */
+/** Laid flat it is this far over the ground, from the middle of it, and its head this far along. */
 const BACK_UP = 9;
 const HEAD_ALONG = 9;
+/** Its stars over the ground, its head being on it. */
+const STARS_UP = 13;
+/**
+ * What goes about on its belly is as long as the ground already, and laid flat it
+ * was stood on its tail: it is turned over instead, its feet in the air. By the
+ * row of its picture its back is on.
+ */
+const TURNS_OVER: Readonly<Partial<Record<FollowerSpeciesId, number>>> = { meowth: 14, weedle: 14, gastly: 7 };
 /** Its legs going round where it stands, it kicks the ground up behind it this often. */
 const KICKS_UP_MS = 60;
 /** Fades over the last of the way out, should it still be in sight. */
@@ -21,7 +29,7 @@ export class SentPackingView {
   private readonly sprite: Phaser.GameObjects.Sprite;
   private readonly stars: Phaser.GameObjects.Graphics;
   private readonly options: {
-    readonly texture: string;
+    readonly species: FollowerSpeciesId;
     readonly at: GridPosition;
     readonly player: GridPosition;
     /** The way out, its own tile first. */
@@ -41,7 +49,7 @@ export class SentPackingView {
     this.options = options;
     this.sees = facingToward(options.at, options.player);
     // Turned over about its own middle, so it is placed by that throughout.
-    this.sprite = scene.add.sprite(0, 0, options.texture, partnerFrame('right', 0)).setOrigin(0.5, 0.5);
+    this.sprite = scene.add.sprite(0, 0, followerTextureKey(options.species), partnerFrame('right', 0)).setOrigin(0.5, 0.5);
     this.stars = scene.add.graphics();
     this.draw(packingAt(0, null));
   }
@@ -106,17 +114,22 @@ export class SentPackingView {
     const middle = Math.round((tile.x + 0.5) * TILE_SIZE);
     const ground = Math.round((tile.y + 1) * TILE_SIZE) - now.lift;
     const heads = (now.doing === 'whirs' || now.doing === 'runs') && last > 0 ? facingToward(from, to) : this.sees;
+    const back = now.onItsBack ? TURNS_OVER[this.options.species] : undefined;
+    const isFlat = now.onItsBack && back === undefined;
+    const over = isFlat ? BACK_UP : back !== undefined ? PARTNER_FRAME / 2 - 1 - back : PARTNER_FEET_PIXEL_Y - PARTNER_FRAME / 2;
     this.sprite
-      .setFrame(partnerFrame(now.onItsBack ? 'right' : heads, now.pose))
-      .setAngle(now.onItsBack ? -90 : 0)
-      .setPosition(middle, now.onItsBack ? ground - BACK_UP : ground - PARTNER_FEET_PIXEL_Y + PARTNER_FRAME / 2)
+      // Its head to the left either way: laid flat, that is the picture of it looking right.
+      .setFrame(partnerFrame(isFlat ? 'right' : back !== undefined ? 'left' : heads, now.pose))
+      .setAngle(isFlat ? -90 : 0)
+      .setFlipY(back !== undefined)
+      .setPosition(middle, ground - over)
       .setDepth(atRow(FIGURE_BAND, tile.y));
     if (now.doing === 'runs') {
       this.sprite.setAlpha(last > 0 ? Math.min(1, (last - now.steps) / FADES_TILES) : 1 - Math.min(1, (now.steps * PACKING_TILE_MS) / NOWHERE_MS));
     }
     this.stars.clear();
     if (now.doing === 'flat') {
-      this.drawStars({ x: middle - HEAD_ALONG, y: ground - BACK_UP - 4 });
+      this.drawStars({ x: middle - HEAD_ALONG, y: ground - STARS_UP });
     }
   }
 

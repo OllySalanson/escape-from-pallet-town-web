@@ -12798,7 +12798,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       return;
     }
     this.sentPacking = new SentPackingView(this, {
-      texture: followerTextureKey(pokemon),
+      species: pokemon,
       at: position,
       player: this.currentTile,
       way: wayOff(this.collisionData, position, this.currentTile, (tile) => this.isBlocked(tile)),
