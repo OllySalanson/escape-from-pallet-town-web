@@ -2436,6 +2436,8 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   --px-tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 5' shape-rendering='crispEdges'%3E%3Cpath d='M6 0h1v1h-1zM5 1h1v1h-1zM4 2h1v1h-1zM0 2h1v1h-1zM1 3h1v1h-1zM3 3h1v1h-1zM2 4h1v1h-1z'/%3E%3C/svg%3E");
   --px-swap: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 7' shape-rendering='crispEdges'%3E%3Cpath d='M4 0h1v1h-1zM0 1h6v1h-6zM4 2h1v1h-1zM2 4h1v1h-1zM1 5h6v1h-6zM2 6h1v1h-1z'/%3E%3C/svg%3E");
   --px-cross: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 5 5' shape-rendering='crispEdges'%3E%3Cpath d='M0 0h1v1h-1zM4 0h1v1h-1zM1 1h1v1h-1zM3 1h1v1h-1zM2 2h1v1h-1zM1 3h1v1h-1zM3 3h1v1h-1zM0 4h1v1h-1zM4 4h1v1h-1z'/%3E%3C/svg%3E");
+  /* The same cross in its red, for a pseudo-element that is its own dark plate. */
+  --px-cross-red: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 5 5' shape-rendering='crispEdges'%3E%3Cpath fill='%23e3350d' d='M0 0h1v1h-1zM4 0h1v1h-1zM1 1h1v1h-1zM3 1h1v1h-1zM2 2h1v1h-1zM1 3h1v1h-1zM3 3h1v1h-1zM0 4h1v1h-1zM4 4h1v1h-1z'/%3E%3C/svg%3E");
   --px-close: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 7' shape-rendering='crispEdges'%3E%3Cpath d='M0 0h1v1h-1zM1 0h1v1h-1zM5 0h1v1h-1zM6 0h1v1h-1zM1 1h1v1h-1zM2 1h1v1h-1zM4 1h1v1h-1zM5 1h1v1h-1zM2 2h1v1h-1zM3 2h1v1h-1zM4 2h1v1h-1zM3 3h1v1h-1zM2 4h1v1h-1zM3 4h1v1h-1zM4 4h1v1h-1zM1 5h1v1h-1zM2 5h1v1h-1zM4 5h1v1h-1zM5 5h1v1h-1zM0 6h1v1h-1zM1 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1z'/%3E%3C/svg%3E");
   --px-ball: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 9' shape-rendering='crispEdges'%3E%3Cpath fill='%23221d1e' d='M2 0h1v1h-1zM3 0h1v1h-1zM4 0h1v1h-1zM5 0h1v1h-1zM6 0h1v1h-1zM1 1h1v1h-1zM7 1h1v1h-1zM0 2h1v1h-1zM8 2h1v1h-1zM0 3h1v1h-1zM3 3h1v1h-1zM4 3h1v1h-1zM5 3h1v1h-1zM8 3h1v1h-1zM0 4h1v1h-1zM1 4h1v1h-1zM2 4h1v1h-1zM3 4h1v1h-1zM5 4h1v1h-1zM6 4h1v1h-1zM7 4h1v1h-1zM8 4h1v1h-1zM0 5h1v1h-1zM3 5h1v1h-1zM4 5h1v1h-1zM5 5h1v1h-1zM8 5h1v1h-1zM0 6h1v1h-1zM8 6h1v1h-1zM1 7h1v1h-1zM7 7h1v1h-1zM2 8h1v1h-1zM3 8h1v1h-1zM4 8h1v1h-1zM5 8h1v1h-1zM6 8h1v1h-1z'/%3E%3Cpath fill='%23e3350d' d='M2 1h1v1h-1zM3 1h1v1h-1zM4 1h1v1h-1zM5 1h1v1h-1zM6 1h1v1h-1zM1 2h1v1h-1zM2 2h1v1h-1zM3 2h1v1h-1zM4 2h1v1h-1zM5 2h1v1h-1zM6 2h1v1h-1zM7 2h1v1h-1zM1 3h1v1h-1zM2 3h1v1h-1zM6 3h1v1h-1zM7 3h1v1h-1z'/%3E%3Cpath fill='%23ffffff' d='M4 4h1v1h-1zM1 5h1v1h-1zM2 5h1v1h-1zM6 5h1v1h-1zM7 5h1v1h-1zM1 6h1v1h-1zM2 6h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM7 6h1v1h-1zM2 7h1v1h-1zM3 7h1v1h-1zM4 7h1v1h-1zM5 7h1v1h-1zM6 7h1v1h-1z'/%3E%3C/svg%3E");
   --px-rosette: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 10' shape-rendering='crispEdges'%3E%3Cpath fill='%231d6c2e' d='M2 0h1v1h-1zM3 0h1v1h-1zM4 0h1v1h-1zM5 0h1v1h-1zM6 0h1v1h-1zM1 1h1v1h-1zM7 1h1v1h-1zM0 2h1v1h-1zM8 2h1v1h-1zM0 3h1v1h-1zM8 3h1v1h-1zM0 4h1v1h-1zM8 4h1v1h-1zM1 5h1v1h-1zM7 5h1v1h-1zM2 6h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM2 7h1v1h-1zM6 7h1v1h-1zM1 8h1v1h-1zM7 8h1v1h-1zM1 9h1v1h-1zM7 9h1v1h-1z'/%3E%3Cpath fill='%232f9e46' d='M2 1h1v1h-1zM3 1h1v1h-1zM4 1h1v1h-1zM5 1h1v1h-1zM6 1h1v1h-1zM1 2h1v1h-1zM2 2h1v1h-1zM3 2h1v1h-1zM5 2h1v1h-1zM6 2h1v1h-1zM7 2h1v1h-1zM1 3h1v1h-1zM2 3h1v1h-1zM6 3h1v1h-1zM7 3h1v1h-1zM1 4h1v1h-1zM2 4h1v1h-1zM3 4h1v1h-1zM5 4h1v1h-1zM6 4h1v1h-1zM7 4h1v1h-1zM2 5h1v1h-1zM3 5h1v1h-1zM4 5h1v1h-1zM5 5h1v1h-1zM6 5h1v1h-1zM3 7h1v1h-1zM5 7h1v1h-1zM2 8h1v1h-1zM6 8h1v1h-1z'/%3E%3Cpath fill='%23ffffff' d='M4 2h1v1h-1zM3 3h1v1h-1zM4 3h1v1h-1zM5 3h1v1h-1zM4 4h1v1h-1z'/%3E%3C/svg%3E");
@@ -5187,14 +5189,35 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   margin: calc(var(--u) * -10) calc(var(--u) * -6) calc(var(--u) * -2);
   clip-path: inset(calc(var(--u) * 10) calc(var(--u) * 6) calc(var(--u) * 2));
 }
+/* Kept or gone, on the dark corner its count is written on: a tile's green and
+   its red are one colour to some, and a mark in the tile's own colour is none.
+   Over the picture, never under it; and where the tiles are at their smallest it
+   hangs off the corner, as the count does, clear of what is written there. */
+:where(.pixel-ui) .moment-stage.is-tighter .loss-cell {
+  --hang: 2;
+}
+:where(.pixel-ui) .moment-stage.is-tighter .loss-pile .is-more > i {
+  translate: 0 calc(var(--u) * 2);
+}
+:where(.pixel-ui) .loss-cell.is-in::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  top: calc(var(--u) * (0 - var(--hang, 0)));
+  right: calc(var(--u) * (0 - var(--hang, 0)));
+  width: calc(var(--u) * 11);
+  height: calc(var(--u) * 9);
+  background: var(--bar);
+}
 :where(.pixel-ui) .loss-cell.is-in::after {
   content: '';
   position: absolute;
-  top: calc(var(--u) * -2);
-  right: calc(var(--u) * -2);
+  z-index: 1;
+  top: calc(var(--u) * (2 - var(--hang, 0)));
+  right: calc(var(--u) * (2 - var(--hang, 0)));
   width: calc(var(--u) * 7);
   height: calc(var(--u) * 5);
-  background: var(--safe-ink);
+  background: var(--bar-text);
   mask: var(--px-tick) center / 100% 100% no-repeat;
   -webkit-mask: var(--px-tick) center / 100% 100% no-repeat;
 }
@@ -5204,6 +5227,7 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
 :where(.pixel-ui) .loss-pile.is-waits .loss-cell {
   background: var(--gold-wash);
 }
+:where(.pixel-ui) .loss-pile.is-waits .loss-cell.is-in::before,
 :where(.pixel-ui) .loss-pile.is-waits .loss-cell.is-in::after {
   content: none;
 }
@@ -5216,25 +5240,26 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   filter: saturate(0.45);
 }
 :where(.pixel-ui) .loss-pile.is-gone .loss-cell.is-in::after {
+  right: calc(var(--u) * (3 - var(--hang, 0)));
   width: calc(var(--u) * 5);
   background: var(--red);
   mask-image: var(--px-cross);
   -webkit-mask-image: var(--px-cross);
 }
-:where(.pixel-ui) .loss-pile .is-more {
+/* How many more: upright, and dark on the pale tile. */
+:where(.pixel-ui) .loss-pile .is-more > i {
   font-style: normal;
+  color: var(--plate-ink);
 }
-/* The pack the raid went down in: grey, and crossed out, once all of it is out. */
+/* The pack the raid went down in: grey, and crossed out on the same dark plate as a lost tile, once all of it is out. */
 :where(.pixel-ui) .moment-pack.is-lost::after {
   content: '';
   position: absolute;
-  top: calc(var(--u) * -2);
-  right: calc(var(--u) * -6);
-  width: calc(var(--u) * 10);
-  height: calc(var(--u) * 10);
-  background: var(--red);
-  mask: var(--px-cross) center / 100% 100% no-repeat;
-  -webkit-mask: var(--px-cross) center / 100% 100% no-repeat;
+  top: calc(var(--u) * -4);
+  right: calc(var(--u) * -8);
+  width: calc(var(--u) * 14);
+  height: calc(var(--u) * 14);
+  background: var(--bar) var(--px-cross-red) center / calc(var(--u) * 10) calc(var(--u) * 10) no-repeat;
   opacity: 0;
 }
 /* A thing on its way: from the middle of the pack, over to the chest's middle
@@ -6701,7 +6726,7 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   display: grid;
   place-items: center;
   padding: calc(var(--u) * 4);
-  color: #8a8272;
+  color: #6a6252;
   text-align: center;
   background: #e8e0cc;
 }
@@ -6970,6 +6995,15 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   color: #f8f7dd;
   background: #221d1e;
   box-shadow: none;
+}
+/* One strip says one thing: the keys, until there is something better to say. */
+.pixel-ui .letter-help > .px-keys {
+  margin: 0;
+  padding: 0;
+}
+.pixel-ui .letter-help > [data-help-text]:not(:empty) ~ .px-keys,
+.pixel-ui .letter-help.has-status > .px-keys {
+  display: none;
 }
 /* Folded up and taken. */
 .pixel-ui .letter-desk.is-folded > .letter-paper {
@@ -12265,11 +12299,11 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
 :where(.pixel-ui) .boutique-shelf > .px-subheading {
   display: none;
 }
-/* A price: gold for money; a part, its picture and how many on white. */
+/* A price: gold for money, and dark on it as every price tag is, for the wood floor's own ink is white; a part, its picture and how many on white. */
 :where(.pixel-ui) .boutique-cost.is-money {
   padding: 0 calc(var(--u) * 3);
   background: var(--gold);
-  color: var(--ink);
+  color: var(--plate-ink);
   box-shadow: 0 0 0 var(--u) var(--line);
 }
 :where(.pixel-ui) .boutique-cost:not(.is-money) {

@@ -15,6 +15,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { attachBrowser, launchBrowser, PIXEL_WINDOW, sleep } from './browser.mjs';
 import { GAME, SAVE_KEY, sceneIs, walkIntoBase } from './deploy.mjs';
 import { clippedWords } from './clippedWords.mjs';
+import { paleWords } from './paleWords.mjs';
 
 const args = process.argv.slice(2);
 const [url = 'http://localhost:5173/?testmode=pixels', out = 'shots'] = args.filter((arg) => !arg.startsWith('--'));
@@ -89,6 +90,9 @@ try {
     const cut = await page.evaluate(clippedWords('#screens'));
     console.log(`${where}: words cut ${cut.length ? cut.join(', ') : 'none'}`);
     if (cut.length > 0 && !args.includes('--before')) fail(`${where} cuts ${cut.join(', ')}`);
+    const pale = await page.evaluate(paleWords('#screens'));
+    console.log(`${where}: too pale to read ${pale.length ? pale.join(', ') : 'none'}`);
+    if (pale.length > 0 && !args.includes('--before')) fail(`${where} is too pale at ${pale.join(', ')}`);
   };
   await noCutWords('the shop');
   const shown = await page.evaluate(`document.querySelectorAll('.boutique-card').length`);

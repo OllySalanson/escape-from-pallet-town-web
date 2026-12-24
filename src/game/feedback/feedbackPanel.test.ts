@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { allLines, commitBar, countLine, movesPhrase, outcomeMarkup, panelMarkup, voiceRow, type PanelView } from './feedbackPanel';
 import { MAX_FEEDBACK_TEXT } from './feedbackNote';
@@ -17,6 +18,15 @@ describe('the feedback panel', () => {
   it('will not take more than the limit, and counts toward it', () => {
     expect(panelMarkup(view)).toContain(`maxlength="${MAX_FEEDBACK_TEXT}"`);
     expect(countLine(1940)).toBe('1,940 / 2,000');
+  });
+
+  it('names its keys as keycaps along the foot, as every other screen does, until there is help to give', () => {
+    const markup = panelMarkup(view);
+    const foot = /<p class="px-help letter-help">(.*?)<\/p>/.exec(markup)?.[1] ?? '';
+    expect(foot).toContain('<span data-help-text data-help-default=""></span><span class="px-keys" data-keys="TYPE or TALK · TAB to the buttons · ESC back">');
+    expect([...foot.matchAll(/class="px-keycap">([^<]*)</g)].map((cap) => cap[1])).toEqual(['TAB', 'ESC']);
+    const css = readFileSync(new URL('../../style.css', import.meta.url), 'utf8');
+    expect(css).toMatch(/\.letter-help > \[data-help-text\]:not\(:empty\) ~ \.px-keys,\s*\.pixel-ui \.letter-help\.has-status > \.px-keys \{\s*display: none;/);
   });
 
   it('shows the picture, the save and everything else before anything is sent', () => {

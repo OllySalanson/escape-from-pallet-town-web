@@ -11,6 +11,7 @@
 import { mkdirSync, readFileSync } from 'node:fs';
 import { attachBrowser, launchBrowser, PIXEL_WINDOW, sleep } from './browser.mjs';
 import { GAME, sceneIs } from './deploy.mjs';
+import { paleWords } from './paleWords.mjs';
 import { STAGE_FAULTS } from './resultStage.mjs';
 import { DEVICES, emulateDevice } from './phone.mjs';
 
@@ -46,6 +47,10 @@ try {
   }
   for (const wrong of await page.evaluate(STAGE_FAULTS)) {
     console.log(`FAIL ${wrong}`);
+    failed = true;
+  }
+  for (const pale of await page.evaluate(paleWords('[data-moment-stage]'))) {
+    console.log(`FAIL too pale to read: ${pale}`);
     failed = true;
   }
   const end = await page.evaluate(`document.querySelector('[data-loss-stage]').classList.contains('is-stowed')`);

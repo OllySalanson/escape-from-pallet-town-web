@@ -822,6 +822,21 @@ describe('the loss card\'s piles on a phone', () => {
   const margin = /margin: calc\(var\(--u\) \* -(\d+)\) calc\(var\(--u\) \* -(\d+)\) calc\(var\(--u\) \* -(\d+)\);/.exec(mon)?.slice(1).map(Number) ?? [];
   const clip = /clip-path: inset\(calc\(var\(--u\) \* (\d+)\) calc\(var\(--u\) \* (\d+)\) calc\(var\(--u\) \* (\d+)\)\);/.exec(mon)?.slice(1).map(Number) ?? [];
 
+  it('marks what is kept and what is gone on a dark corner, never in the colour of the tile', () => {
+    // The tick was pale green on a pale green tile, 1.4 to 1: to anybody who cannot tell the
+    // green tile from the red one it is the only thing that says kept.
+    const corner = ruleOf(':where(.pixel-ui) .loss-cell.is-in::before');
+    expect(corner).toContain('background: var(--bar);');
+    // Over the picture, and off the corner of the smallest tile, where it hid half of "+2".
+    expect(corner).toContain('z-index: 1;');
+    expect(ruleOf(':where(.pixel-ui) .moment-stage.is-tighter .loss-cell')).toContain('--hang: 2;');
+    expect(ruleOf(':where(.pixel-ui) .loss-cell.is-in::after')).toContain('background: var(--bar-text);');
+    expect(ruleOf(':where(.pixel-ui) .loss-pile.is-gone .loss-cell.is-in::after')).toContain('background: var(--red);');
+    expect(ruleOf(':where(.pixel-ui) .moment-pack.is-lost::after')).toContain('background: var(--bar) var(--px-cross-red)');
+    // "+2" more is written on the tile itself.
+    expect(ruleOf(':where(.pixel-ui) .loss-pile .is-more > i')).toContain('color: var(--plate-ink);');
+  });
+
   it('draws a Pokémon at the same size as the items in its pile: one game pixel to a pixel of its art', () => {
     // An item's 16-pixel icon is drawn 16 game pixels wide: a pixel to a pixel.
     expect(item).toContain('width: calc(var(--u) * 16);');
