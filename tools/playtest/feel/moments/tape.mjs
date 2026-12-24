@@ -33,7 +33,7 @@ export default async ({ deploy, world, press, wait, until, film, sceneIs }) => {
     await film(1500, { 300: '+ArrowLeft', [over]: '-ArrowLeft' });
     const seen = [];
     for (let ms = 0, up = 0; ms < 24_000 && (await world('w.dialogBox.visible')); ms += 30) {
-      const now = await world('({ box: w.dialogBox.boxText, done: w.dialogBox.isDone, held: w.heldUp?.itemId ?? null })');
+      const now = await world('({ box: w.dialogBox.boxText, done: w.dialogBox.isCurrentMessageComplete, held: w.heldUp?.itemId ?? null })');
       if (now.held && seen.at(-1) !== now.held) seen.push(now.held);
       up = now.done ? up + 30 : 0;
       await film(30, up === 900 ? { 0: 'Space' } : {});
