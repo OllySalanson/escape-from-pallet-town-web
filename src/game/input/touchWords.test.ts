@@ -8,7 +8,6 @@ import { READ_IN_A_RAID } from '../items/teaching';
 import { awayLine } from '../base/homeGarden';
 import { minigameTouchShortcuts, PICK_KEY_WORDS } from '../scenes/minigameCards';
 import { MOUSE_NOTE } from '../maker/makerView';
-import { CONSOLE_GAMES } from '../console/consoleGames';
 import { nameScreenHints } from '../names/nameScreen';
 import { namingTrayKeys } from '../ui/menuWords';
 import { helpLineKeys, installTouchWording, rewordTexts, sourceText, touchHelpLine, touchKeycap, touchWording } from './touchWords';
@@ -79,12 +78,6 @@ describe('the game\'s words for its keys, on the touch pad', () => {
     expect(touchHelpLine('CLICK the map to paint · CTRL+Z undo · ESC cancel')).toBe('TAP the map to paint · BACK cancel');
     // A key word inside a sentence is not a key named for a button.
     expect(touchWording('The Key: it opens the gate.')).toBe('The Key: it opens the gate.');
-  });
-
-  it('names PALLET BLOCKS\' keys by the pad\'s buttons, its C the tray\'s HOLD', () => {
-    expect(CONSOLE_GAMES.map((game) => touchWording(game.help))).toEqual([
-      'D-PAD moves, UP turns, OK drops, HOLD holds. BACK on its title screen comes back to the house.',
-    ]);
   });
 
   // The phone hunt, 6 Dec 2026: the name screen's keys line said "OK OK".

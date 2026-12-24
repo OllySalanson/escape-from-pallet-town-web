@@ -1,117 +1,90 @@
 import { describe, expect, it } from 'vitest';
+import { consoleRoom } from '../base/consoleRoomArt';
 import { CONSOLE_GAMES } from './consoleGames';
-import { boardRows, gamesMenuMarkup, scoreLine, waitingLine, type GamesMenuState } from './gamesMenu';
+import { boardRows, consoleFoot, consoleRoomMarkup, scoreLine, waitingLine, type ConsoleThing, type GamesMenuState } from './gamesMenu';
 import type { Board } from './leaderboard';
 
 const blocks = CONSOLE_GAMES.find((game) => game.id === 'pallet-blocks')!;
+const BOARD: Board = {
+  where: 'pallet-town',
+  entries: [
+    { name: 'BROCK', score: 12_340, mine: false },
+    { name: 'ASH', score: 900, mine: true },
+  ],
+};
 
-const state = (overrides: Partial<GamesMenuState> = {}): GamesMenuState => ({
-  games: CONSOLE_GAMES,
-  boards: new Map(),
-  playerName: 'ASH',
-  naming: null,
-  helpFor: (game) => game.help,
-  ...overrides,
-});
+const state = (overrides: Partial<GamesMenuState> = {}): GamesMenuState => ({ game: blocks, board: BOARD, playerName: 'ASH', naming: null, ...overrides });
+const room = consoleRoom({ width: 1280, height: 720, ratio: 1, world: 3, touch: false });
+const markup = (overrides: Partial<GamesMenuState> = {}, looked: ConsoleThing = 'telly', touch = false): string => consoleRoomMarkup(room, state(overrides), looked, {}, touch);
+const text = (html: string) => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
 
-const text = (html: string) => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+describe('THE CONSOLE', () => {
+  it('is one telly for every game there is, and pressing it plays the game', () => {
+    // A second game needs its own picture on the glass and a cartridge to put in.
+    expect(CONSOLE_GAMES).toHaveLength(1);
+    expect(markup().match(/data-play="pallet-blocks"/g)).toHaveLength(1);
+    expect(markup()).toContain('aria-label="Play PALLET BLOCKS"');
+    expect(markup()).toContain('data-close');
+  });
 
-describe('the GAMES menu', () => {
-  it('lists every game the console plays, each one a way in that shows its own board', () => {
-    const html = gamesMenuMarkup(state());
-    for (const game of CONSOLE_GAMES) {
-      expect(html).toContain(`data-play="${game.id}"`);
-      expect(html).toContain(`data-shows="${game.id}"`);
-      expect(html).toContain(`data-shown-by="${game.id}"`);
-      expect(text(html)).toContain(game.name);
+  it('says along the foot what a press does, of whichever of the two the cursor is on', () => {
+    expect(text(consoleFoot('telly', state(), false))).toBe('PALLET BLOCKS SPACE PLAY');
+    expect(text(consoleFoot('sheet', state(), false))).toBe('YOU ARE ASH SPACE CHANGE IT');
+    expect(text(consoleFoot('sheet', state({ playerName: null }), false))).toBe('WHO ARE YOU? SPACE WRITE IT');
+  });
+
+  it('names no key to somebody with none', () => {
+    for (const naming of [null, { value: 'AS' }]) {
+      expect(markup({ naming }, 'sheet', false)).toContain('<kbd');
+      expect(markup({ naming }, 'sheet', true)).not.toContain('<kbd');
     }
-    expect(html).toContain('px-screen');
-    expect(html).toContain('data-close');
   });
 
-  it('says how to play on what the player has', () => {
-    expect(gamesMenuMarkup(state())).toContain('ARROWS move');
-    const byFinger = gamesMenuMarkup(state({ helpFor: (game) => game.byFinger ?? game.help }));
-    expect(byFinger).toContain('SLIDE to move, TAP to turn');
-    expect(byFinger).not.toContain('ARROWS move, Z X');
+  it('has your name on the last line of the sheet, or a line with nobody on it', () => {
+    expect(markup()).toMatch(/class="sheet-you"><span>You<\/span><b>ASH<\/b>/);
+    expect(markup({ playerName: null })).toMatch(/class="sheet-you"><span>You<\/span><i class="sheet-blank">/);
+    expect(markup({ playerName: null })).toContain('aria-label="Write your name"');
   });
 
-  it('starts the cursor on the first game, not on the way out', () => {
-    const html = gamesMenuMarkup(state());
-    expect(html).toMatch(/data-play="pallet-blocks" data-shows="pallet-blocks" data-cursor-start/);
-  });
-
-  it('says who is playing, or asks', () => {
-    expect(text(gamesMenuMarkup(state()))).toContain('Playing as ASH');
-    const nameless = text(gamesMenuMarkup(state({ playerName: null })));
-    expect(nameless).toContain('Who is playing?');
-    expect(nameless).toContain('Type a name');
-  });
-
-  it('opens a box for the name, held to ten characters, with the old name in it', () => {
-    const html = gamesMenuMarkup(state({ naming: { value: 'ASH' } }));
+  it('puts a clean slip over the sheet to write a name on, held to ten characters, with the old name on it', () => {
+    const html = markup({ naming: { value: 'ASH' } });
     expect(html).toContain('data-name-form');
-    expect(html).toMatch(/<input[^>]*maxlength="10"[^>]*>/);
-    expect(html).toMatch(/<input[^>]*value="ASH"/);
+    expect(html).toMatch(/<input[^>]*value="ASH"[^>]*maxlength="10"/);
     expect(html).toContain('data-name-cancel');
+    expect(text(html)).toMatch(/ENTER OK ESC Cancel/);
+    // And nothing else to read or press by it: the board is under it, and the foot is put away.
+    expect(html).not.toContain('BROCK');
+    expect(html).not.toContain('data-press');
   });
 
-  it('says what the keys do while a name is typed, not what they do on the menu', () => {
-    // On the menu N opens the name box and Escape leaves for the house; in the
-    // box N is a letter and Escape puts the box down, so the menu's line lies.
-    const html = gamesMenuMarkup(state({ naming: { value: 'AS' } }));
-    // The keys line under the help, which never goes (`pixelScreen`).
-    const defaultHelp = /data-keys="([^"]*)"/.exec(html)?.[1] ?? '';
-    expect(defaultHelp).not.toContain('N your name');
-    expect(defaultHelp).not.toContain('back to the house');
-    expect(defaultHelp).toContain('ENTER keep this name');
-    expect(defaultHelp).toMatch(/ESC back$/);
-    // The box answers for itself, not with the keys line again: the two said
-    // the same words, one over the other (the harbour re-critic).
-    expect(html).toMatch(/<input[^>]*data-help="Your scores go on the boards under this name\."/);
-    expect(html).toMatch(/data-help="Keep this name for every board\."[^>]*>OK</);
-  });
-
-  it('puts a refusal where the help bar is', () => {
-    expect(gamesMenuMarkup(state({ status: 'Not that name.' }))).toContain('<span class="px-status-line" role="status">Not that name.</span>');
-  });
-
-  it('types no arrow or tick, which the face does not have', () => {
-    expect(gamesMenuMarkup(state())).not.toMatch(/[←-⇿▶✓✔]/);
+  it('says what was wrong with a name on the slip it is written on, in place of the rule', () => {
+    expect(markup({ naming: { value: 'A' } })).toContain('Up to ten: ');
+    const refused = markup({ naming: { value: 'A', said: 'Not that name.' } });
+    expect(refused).toContain('<p class="is-said" role="status">Not that name.</p>');
+    expect(refused).not.toContain('Up to ten');
   });
 });
 
-describe('a board in the GAMES menu', () => {
+describe('the sheet on the wall', () => {
   it('says it is still asking before Pallet Town answers', () => {
-    expect(text(boardRows(blocks, undefined))).toContain('Asking Pallet Town');
+    expect(text(boardRows(undefined))).toBe("Pallet Town's best Asking...");
   });
 
-  it("lists Pallet Town's board in order, numbered, with the player's own marked", () => {
-    const board: Board = {
-      where: 'pallet-town',
-      entries: [
-        { name: 'BROCK', score: 12_340, mine: false },
-        { name: 'ASH', score: 900, mine: true },
-      ],
-    };
-    const html = boardRows(blocks, board);
-    expect(text(html)).toContain('Pallet Town · one score a player');
-    expect(text(html)).toMatch(/1 BROCK 12,340 .*2 ASH 900/);
-    expect(html).toMatch(/class="px-row has-number is-selected"[^>]*data-help="ASH: 900 - that is you\."/);
-    expect(html).not.toMatch(/is-selected[^>]*BROCK/);
+  it("lists Pallet Town's board in order, with the player's own marked and nobody else's", () => {
+    const html = boardRows(BOARD);
+    expect(text(html)).toBe("Pallet Town's best BROCK 12,340 ASH 900");
+    expect(html.match(/is-mine/g)).toHaveLength(1);
+    expect(html).toMatch(/<li class="is-mine"><span>ASH/);
   });
 
-  it('says plainly when it is only this console\'s board', () => {
-    const html = boardRows(blocks, { where: 'device', entries: [{ name: 'ASH', score: 50, mine: true }] });
-    expect(text(html)).toContain('This console only');
-    // Said plainly and in ink: nothing is lost, and Pallet Town is a place, not a server (the harbour re-critic).
-    expect(text(html)).toContain('The online boards are not answering');
-    expect(html).not.toContain('px-warning');
-    expect(text(html)).not.toContain('one score a player');
+  it("says plainly when it is only this console's board", () => {
+    const html = text(boardRows({ where: 'device', entries: [{ name: 'ASH', score: 50, mine: true }] }));
+    expect(html).toBe('This console only ASH 50');
+    expect(html).not.toContain('Pallet Town');
   });
 
-  it('invites the first score onto an empty board', () => {
-    expect(text(boardRows(blocks, { where: 'pallet-town', entries: [] }))).toContain('No scores yet');
+  it('is there to be written on while nobody has', () => {
+    expect(text(boardRows({ where: 'pallet-town', entries: [] }))).toBe("Pallet Town's best No scores yet");
   });
 });
 

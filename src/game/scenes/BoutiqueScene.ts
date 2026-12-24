@@ -25,7 +25,7 @@ export interface BoutiqueSceneData {
 
 /**
  * THE HARBOUR BOUTIQUE and the wardrobe at home: one screen over the paused
- * harbour, the way the console's GAMES menu is (`ConsoleScene`). What it says
+ * harbour, the way the console is (`ConsoleScene`). What it says
  * is `look/boutiqueView.ts`; what may be bought and worn is
  * `look/wardrobe.ts`; the purchase and the change of clothes are
  * `SaveManager.buyAndWear` and `SaveManager.wearLook`, each one write.

@@ -802,6 +802,10 @@ walks up to SORE LOSER RUFUS, beats him, and films it from him in sight to his o
 walks up behind TEAM PLANET at THE ANGLERS' STAGE, takes the TACKLE BOX, and films MEOWTH's paw finding the player's head
 (`docs/screens/planet-fishing/`). `tap` presses OK the whole way and says how long it was held up.
 
+`planetScarecrows.mjs <pixels test-mode build url> <out dir> [--way=take|never|tap|reload|late] [--seed=5] [--phone=portrait|small | --window=WxH] [--still] [--live] [--before]`
+takes GARDENER IVY's WATERING CAN with TEAM PLANET creeping up behind on their poles, and films it ten pictures a second
+(`docs/screens/planet-scarecrows/`). `take` turns round on them, and `never` never does: they must run either way, and leave their poles.
+
 `bayShadow.mjs <pixels test-mode build url> <out dir> [--lifted=14] [--every=1500] [--phone=portrait|small | --window=WxH] [--still]`
 stands on the shore of THE COVE for a minute and watches the great shadow come up, go round and go away; with `--lifted=4`
 it must never be there.
@@ -1195,6 +1199,13 @@ hand, and DONE leaves the chair where it was shown - `docs/screens/decorate-done
 SPACE throws its lid back and opens the bag's screen headed CHEST, B opens
 the same screen headed BAG, and decorating moves it while X is refused -
 `docs/screens/vault-makeover/`.
+
+`consoleRoom.mjs <test-mode build url> <dir> [--window=WxH | --device=small] [--starter=charmander] [--before | --moves]`
+sits down at the console in THE BOLTHOLE, writes a name on the sheet, goes in
+through the telly's glass and comes home, and fails when anything is off the
+glass, cut off, over another or too small for a finger. `--moves` films the
+telly playing to itself and the way in, `--before` a build from before 23 Dec
+2026, when it was a page of rows.
 
 `consoleFilm.mjs <test-mode build url> <live build url> <dir> [--phone] [--only-film]`
 films a go on the console in THE BOLTHOLE as it happens, with its sound: walks up

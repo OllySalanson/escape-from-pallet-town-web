@@ -3,7 +3,7 @@ import { audioManager } from '../audio/AudioManager';
 import { CONSOLE_GAME_CLASS, CONSOLE_GAMES, consoleGame, type ConsoleGame } from '../console/consoleGames';
 import { seatConsoleGame, sitsOnStage, type SeatPage, type Sitting } from '../console/consoleSeat';
 import { ConsoleSession } from '../console/consoleSession';
-import { boardRows, gamesMenuMarkup, scoreLine, unnamedScoreLine, waitingLine } from '../console/gamesMenu';
+import { scoreLine, unnamedScoreLine, waitingLine } from '../console/gamesMenu';
 import { DeviceBoard, Leaderboards, WaitingScores, type Board } from '../console/leaderboard';
 import {
   checkPlayerName,
@@ -18,15 +18,16 @@ import { nameService } from '../names/nameService';
 import { recordAction } from '../feedback/actionLog';
 import type { FeedbackDetail, ProvidesFeedbackContext } from '../feedback/feedbackContext';
 import { musicGainAt } from '../settings/musicVolume';
-import { MenuOverlay } from '../ui/MenuOverlay';
+import { ConsoleRoomPage, type ConsolePlace } from '../ui/ConsoleRoomPage';
 import { isOverlayDismissKey } from '../ui/overlayKeyboard';
 import { onTouchPlayChange, touchPlay } from '../input/touchPlay';
 import type { TouchShortcut } from '../input/touchShortcuts';
-import { putUpPixelStatus } from '../ui/pixelUi';
 
 export interface ConsoleSceneData {
   /** Only resume the house when this screen paused it. */
   readonly pausedBase: boolean;
+  /** The room it is in, with whoever is with the player there. */
+  readonly place?: ConsolePlace;
 }
 
 /** The page a console game is seated on. */
@@ -50,29 +51,32 @@ function deviceStorage(): Storage | undefined {
   }
 }
 
+/** The game the telly has in it. */
+const [ON_THE_TELLY] = CONSOLE_GAMES;
+
 /**
- * The console in the player's room: the GAMES menu, and the game it starts.
+ * The console in the player's room: their own room with the telly on
+ * (`ui/ConsoleRoomPage.ts`), and the game it starts.
  *
- * The menu is a pixel-ui screen over the paused house, the way the pack is
- * over a paused raid (`BagScene`). Picking a game takes the menu down
- * - and with it the menu's claim on the keyboard (`ui/overlayKeyboard.ts`),
+ * The room is a pixel-ui screen over the paused house, the way the pack is
+ * over a paused raid (`BagScene`). Pressing the telly takes it down
+ * - and with it its claim on the keyboard (`ui/overlayKeyboard.ts`),
  * which stops every key at the window before it reaches anything else - and
  * plays the game full-window over everything, in an element of its own that the
  * game listens on and keeps its keys inside. Leaving the game (EXIT, or Esc on
- * its title screen) goes back to the house, as the menu's own Esc does.
+ * its title screen) goes back to the house, as the room's own Esc does.
  *
  * What is said and drawn is `console/gamesMenu.ts`; which games there are is
  * `console/consoleGames.ts`; the handoff to a game is `console/consoleSession.ts`;
  * the boards are `console/leaderboard.ts`.
  */
 export class ConsoleScene extends Phaser.Scene implements ProvidesFeedbackContext {
-  private overlay: MenuOverlay | undefined;
+  private page: ConsoleRoomPage | undefined;
+  private place: ConsolePlace = {};
   private pausedBase = false;
   private boards = new Map<string, Board>();
   private playerName: string | null = null;
   private naming: { value: string } | null = null;
-  /** The next draw of the name form selects the name: it was just opened. */
-  private selectName = false;
   /**
    * The game a phone chose with no name kept: asked for a name first, and
    * played once the name is kept or the box put down. A game asks a nameless
@@ -80,7 +84,10 @@ export class ConsoleScene extends Phaser.Scene implements ProvidesFeedbackContex
    * there, so the score went on no board (the phone hunt, 6 Dec 2026).
    */
   private playAfterNaming: string | undefined;
+  /** What is said on the slip a name is being written on. */
   private status: string | undefined;
+  /** On the way in through the telly's glass: a second press is not another. */
+  private goingIn = false;
   private session!: ConsoleSession;
   private leaderboards!: Leaderboards;
 
@@ -105,25 +112,23 @@ export class ConsoleScene extends Phaser.Scene implements ProvidesFeedbackContex
     // Phaser keeps one instance of a scene for every visit, and the last
     // visit's menu was destroyed with it: a menu kept from then is a menu
     // drawn nowhere.
-    this.overlay = undefined;
+    this.page = undefined;
+    this.place = data.place ?? {};
+    this.goingIn = false;
     this.pausedBase = data.pausedBase;
     this.boards = new Map();
     this.playerName = loadPlayerName();
     this.naming = null;
-    this.selectName = false;
     this.playAfterNaming = undefined;
     this.status = undefined;
     const storage = deviceStorage();
     this.leaderboards = new Leaderboards(palletTownBoards, new DeviceBoard(storage), Date.now, new WaitingScores(storage));
     this.session = new ConsoleSession({
       leaderboards: this.leaderboards,
-      hideMenu: () => {
-        this.overlay?.destroy();
-        this.overlay = undefined;
-      },
+      hideMenu: () => this.putAway(),
       showMenu: (status) => {
-        this.status = status;
         this.showMenu();
+        showConsoleNote(status);
       },
       makeHost: (game) => {
         const host = document.createElement('div');
@@ -155,14 +160,11 @@ export class ConsoleScene extends Phaser.Scene implements ProvidesFeedbackContex
       },
       claimName: (typed) => this.claimTypedName(typed),
       scoreUnnamed: (_game, score, typed, kept) => {
-        const line = unnamedScoreLine(score, typed, kept);
-        this.status = line;
-        showConsoleNote(line);
+        showConsoleNote(unnamedScoreLine(score, typed, kept));
       },
       scoreWent: (_game, score, posted) => {
         const line = scoreLine(posted, score);
         if (line) {
-          this.status = line;
           showConsoleNote(line);
         }
       },
@@ -176,6 +178,7 @@ export class ConsoleScene extends Phaser.Scene implements ProvidesFeedbackContex
       stopFollowingTouch();
       stopFollowingSound();
       session.takeDown();
+      this.putAway();
       takeDownConsoleNote();
     });
     this.showMenu();
@@ -201,68 +204,52 @@ export class ConsoleScene extends Phaser.Scene implements ProvidesFeedbackContex
     }
     const line = waitingLine(result);
     if (line) {
-      this.status = line;
-      if (this.overlay && !this.naming) {
-        putUpPixelStatus(this.overlay.root, line);
-      }
+      showConsoleNote(line);
     }
   }
 
   public create(): void {
-    // The menu is built in init so it is up before the first frame after the
-    // house pauses.
+    // The room is up from init, before the first frame after the house pauses.
   }
 
   public feedbackContext(): readonly FeedbackDetail[] {
     const playing = this.session.playing;
-    return [playing ? { label: 'Playing', value: playing.name } : { label: 'Screen', value: 'GAMES menu' }];
+    return [playing ? { label: 'Playing', value: playing.name } : { label: 'Screen', value: 'THE CONSOLE' }];
   }
 
   private showMenu(): void {
-    this.overlay ??= new MenuOverlay(this, 'console-menu pixel-ui wood-floor', (event) => this.onKey(event));
-    this.overlay.root.setAttribute('aria-label', 'Games');
-    this.render();
+    this.goingIn = false;
+    this.page ??= new ConsoleRoomPage(this, this.place, {
+      read: () => ({
+        game: ON_THE_TELLY,
+        board: this.boards.get(ON_THE_TELLY.id),
+        playerName: this.playerName,
+        naming: this.naming && { ...this.naming, ...(this.status ? { said: this.status } : {}) },
+      }),
+      key: (event) => this.onKey(event),
+      play: () => this.play(ON_THE_TELLY.id),
+      rename: () => this.openNaming(),
+      typed: (value) => {
+        const typed = typedPlayerName(value);
+        if (this.naming) {
+          this.naming.value = typed;
+        }
+        return typed;
+      },
+      submit: (value) => this.submitName(value),
+      cancel: () => this.cancelNaming(),
+      close: () => this.close(),
+    });
   }
 
-  private render(): void {
-    const overlay = this.overlay;
-    if (!overlay) {
-      return;
-    }
-    overlay.root.innerHTML = gamesMenuMarkup({
-      games: CONSOLE_GAMES,
-      helpFor: (game) => (touchPlay() && !byThePad(game) ? game.byFinger : undefined) ?? game.help,
-      boards: this.boards,
-      playerName: this.playerName,
-      naming: this.naming,
-      ...(this.status ? { status: this.status } : {}),
-    });
-    const root = overlay.root;
-    root.querySelector<HTMLButtonElement>('[data-close]')!.onclick = () => this.close();
-    root.querySelectorAll<HTMLButtonElement>('[data-play]').forEach((button) => {
-      button.onclick = () => this.play(button.dataset.play ?? '');
-    });
-    const rename = root.querySelector<HTMLButtonElement>('[data-name]');
-    if (rename) {
-      rename.onclick = () => this.openNaming();
-    }
-    this.wireNameForm(root);
-    if (this.naming) {
-      overlay.focus('.px-field');
-      // A name opened to be changed is selected, so what is typed or pasted
-      // replaces it; one handed back (too short, or taken) keeps the caret at
-      // its end, to go on typing. Focused as drawn, the caret sat at the start
-      // and 'SAM' pasted over BREAKER made 'SAMBREAKER' (break-it test, 23 Nov 2026).
-      const field = root.querySelector<HTMLInputElement>('[data-name-form] .px-field');
-      if (this.selectName) {
-        field?.select();
-      } else {
-        field?.setSelectionRange(field.value.length, field.value.length);
-      }
-      this.selectName = false;
-    } else {
-      overlay.refocus('[data-cursor-start]', '[data-play]');
-    }
+  private putAway(): void {
+    this.page?.destroy();
+    this.page = undefined;
+  }
+
+  /** `selectName`: the slip was just opened, on a name to be written over. */
+  private render(selectName = false): void {
+    this.page?.render(selectName);
   }
 
   private onKey(event: KeyboardEvent): void {
@@ -284,50 +271,18 @@ export class ConsoleScene extends Phaser.Scene implements ProvidesFeedbackContex
       this.openNaming();
       return;
     }
-    if (this.overlay?.moveCursor(event.key)) {
+    if (this.page?.moveCursor(event.key)) {
       event.preventDefault();
     }
-  }
-
-  private wireNameForm(root: HTMLElement): void {
-    const form = root.querySelector<HTMLFormElement>('[data-name-form]');
-    const field = form?.querySelector<HTMLInputElement>('.px-field');
-    if (!form || !field) {
-      return;
-    }
-    // Only what a name may hold ever stands in the box, so what is typed is
-    // what goes on the board.
-    field.oninput = () => {
-      const typed = typedPlayerName(field.value);
-      if (typed !== field.value) {
-        field.value = typed;
-      }
-      if (this.naming) {
-        this.naming.value = typed;
-      }
-    };
-    form.onsubmit = (event) => {
-      event.preventDefault();
-      this.submitName(field.value);
-    };
-    root.querySelector<HTMLButtonElement>('[data-name-cancel]')!.onclick = () => this.cancelNaming();
-    // A field owns its keys (`overlayKeyboard.ts`); key up is how it hands the
-    // cursor back, exactly as the stash's box name does.
-    field.onkeyup = (event) => {
-      if (event.key === 'Escape') {
-        this.cancelNaming();
-      }
-    };
   }
 
   private openNaming(status?: string): void {
-    if (this.naming || this.session.playing) {
+    if (this.naming || this.goingIn || this.session.playing) {
       return;
     }
     this.naming = { value: this.playerName ?? '' };
     this.status = status;
-    this.selectName = true;
-    this.render();
+    this.render(true);
   }
 
   private cancelNaming(): void {
@@ -404,7 +359,7 @@ export class ConsoleScene extends Phaser.Scene implements ProvidesFeedbackContex
     this.playerName = name;
     savePlayerName(name);
     this.naming = null;
-    this.status = `Your scores go on the boards as ${name}.`;
+    this.status = undefined;
     this.render();
     // The device board marks its own rows by name, so it is read again.
     this.readBoards();
@@ -417,27 +372,15 @@ export class ConsoleScene extends Phaser.Scene implements ProvidesFeedbackContex
     }
   }
 
-  /**
-   * A board arrived: only its own pane is redrawn, never the screen, because a
-   * rebuild under the pointer eats the click it was about to make.
-   */
   private showBoard(game: ConsoleGame, board: Board): void {
     this.boards.set(game.id, board);
-    const pane = this.overlay?.root.querySelector<HTMLElement>(`[data-shown-by="${game.id}"]`);
-    if (!pane) {
-      return;
-    }
-    pane.innerHTML = boardRows(game, board);
-    // Laid out again - text boxes snapped to the pixel grid, the MORE strip
-    // asked again - with the cursor kept where it was, or put back on the game
-    // if it was on a row this just replaced.
-    this.overlay?.refocus(`[data-play="${game.id}"]`);
+    this.page?.showBoard();
   }
 
   /** `nameAsked`: the name was already asked for on the way here, kept or not. */
   private play(id: string, nameAsked = false): void {
     const game = consoleGame(id);
-    if (!game || this.session.playing) {
+    if (!game || this.goingIn || this.session.playing) {
       return;
     }
     if (!nameAsked && touchPlay() && this.playerName === null && !this.naming) {
@@ -446,7 +389,20 @@ export class ConsoleScene extends Phaser.Scene implements ProvidesFeedbackContex
       return;
     }
     audioManager.play('menuOpen');
-    void this.session.play(game, this.playerName);
+    this.goingIn = true;
+    const { page } = this;
+    const sitDown = (): void => {
+      // Put away meanwhile, or put away and opened again.
+      if (this.page === page && this.goingIn) {
+        this.goingIn = false;
+        void this.session.play(game, this.playerName);
+      }
+    };
+    if (page) {
+      page.goIn(sitDown);
+    } else {
+      sitDown();
+    }
   }
 
   private close(): void {
@@ -455,6 +411,7 @@ export class ConsoleScene extends Phaser.Scene implements ProvidesFeedbackContex
     }
     const resumeBase = this.pausedBase && this.scene.isPaused('base');
     this.pausedBase = false;
+    this.goingIn = false;
     this.session.takeDown();
     audioManager.play('menuClose');
     this.scene.stop();
@@ -473,9 +430,10 @@ const CONSOLE_NOTE_CLASS = 'console-note';
 const CONSOLE_NOTE_MS = 9_000;
 
 /**
- * A line over a console game, which the game's own screens have no room for:
- * the score just finished did not reach Pallet Town, and why. It stands over
- * the game for a few seconds and is gone, and the menu says it again.
+ * A line over a console game or the room it is played in, neither of which has
+ * anywhere to say it: the score just finished did not reach Pallet Town, and
+ * why, or one that was waiting has gone up. It stands there for a few seconds
+ * and is gone.
  */
 let consoleNote: HTMLElement | undefined;
 

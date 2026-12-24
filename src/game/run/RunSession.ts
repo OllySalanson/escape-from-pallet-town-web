@@ -242,6 +242,8 @@ export interface ActiveRunSession {
    * world rebuilt after a fight, or after a reload.
    */
   planetSeen?: boolean;
+  /** Where TEAM PLANET left the poles they were being scarecrows on (`world/planetScarecrows.ts`): they are there for the rest of the raid. */
+  planetPoles?: { readonly mapId: WorldMapId; readonly at: readonly GridPosition[] };
   /**
    * Where somebody beaten out of the thing they held has stayed, to be a sore
    * loser about it (`feel/tantrum.ts`): beside the fight, which only the world

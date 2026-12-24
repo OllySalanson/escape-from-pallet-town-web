@@ -9,8 +9,8 @@
 //
 // `--beaten` fills the badge case and `--raids` the pennants, the raid log and
 // the calendar, by writing the save before the house is walked into. Reads the
-// badge case, the telly, the pennants, sleeps in the bed, opens the console's
-// GAMES menu and backs out of it into the house. Photographs the yard, both floors and the
+// badge case, the telly, the pennants, sleeps in the bed, sits down at the
+// console's telly and backs out into the house. Photographs the yard, both floors and the
 // sign's line on the way. It fails loudly - a thrown error, not a picture -
 // when any promise is broken.
 //
@@ -241,14 +241,14 @@ try {
     const here = (await page.evaluate(state())).tile;
     const stand = open.find((each) => each.x === here.x && each.y === here.y);
     if (name === 'THE CONSOLE') {
-      // The console says nothing: it opens the GAMES menu over the paused
+      // The console says nothing: it opens on the telly, over the paused
       // house (`scenes/ConsoleScene.ts`), and Escape puts the player back
       // where they stood.
       await press(stand.key);
       await press('Space');
       await page.waitFor(
-        `${GAME}.scene.isActive('console') && /PALLET BLOCKS/.test(document.querySelector('#screens')?.innerText ?? '')`,
-        { what: 'the GAMES menu listing PALLET BLOCKS' },
+        `${GAME}.scene.isActive('console') && document.querySelector('#screens [data-play=pallet-blocks]') !== null`,
+        { what: 'the telly with PALLET BLOCKS on it' },
       );
       await page.screenshot(`${out}/console.png`);
       await press('Escape');
@@ -257,7 +257,7 @@ try {
         throw new Error(`leaving the console put the player on ${JSON.stringify(after.tile)}, not ${JSON.stringify(here)}`);
       }
       heard[name] = ['GAMES'];
-      console.log('THE CONSOLE: opened the GAMES menu and came back to the house');
+      console.log('THE CONSOLE: sat down at the telly and came back to the house');
       continue;
     }
     const lines = await read(stand.key, name === 'YOUR BED' ? { shot: `${out}/bed.png` } : {});
