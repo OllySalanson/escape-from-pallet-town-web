@@ -21,6 +21,7 @@ import {
   LET_GO_AT_MS,
   LET_GO_WORDS_AT_MS,
   LOOK_AT_MS,
+  PLANET_TUG_TEXTURE,
   SAYS_FOR_MS,
   TUG_CAT_GOES_AT_MS,
   TUG_SAYS,
@@ -31,10 +32,6 @@ import {
   offTheEdge,
 } from './planetTug';
 
-/** The sack, as it is and heaved at (`scripts/draw-planet-tug.mjs`). */
-export const PLANET_TUG_TEXTURE = 'planetTug';
-export const PLANET_TUG_PATH = 'assets/planet-tug.png';
-export const PLANET_TUG_CELL = 32;
 /** Which cell of `planet-launch.png` each of them is, flung and this near: hers, then his. */
 const FLUNG = [2, 7] as const;
 const SWEAT = 0x60b0f8;
