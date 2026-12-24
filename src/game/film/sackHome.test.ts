@@ -17,7 +17,7 @@ const sheet: FilmSetting['sheet'] = (wanted) => {
 /** Where each of them is on the screen, or nothing. */
 function found(width: number, height: number, bank: number, ms: number) {
   const screen = blank(width, height);
-  HOMECOMING.open({ width, height, sheet }, { bank, progress: DEFAULT_RAID_PROGRESS })(screen, ms);
+  HOMECOMING.open({ width, height, sheet }, { bank, progress: DEFAULT_RAID_PROGRESS, player: 'player' })(screen, ms);
   const boxes: Partial<Record<keyof typeof COLOURS, { left: number; right: number; top: number; bottom: number }>> = {};
   screen.data.forEach((pixel, at) => {
     const parts = [pixel & 0xff, (pixel >> 8) & 0xff, (pixel >> 16) & 0xff];

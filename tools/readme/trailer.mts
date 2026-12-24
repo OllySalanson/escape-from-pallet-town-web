@@ -94,7 +94,7 @@ const painters = new Map<string, FilmPainter>();
 /** What each film is told of the save it is showing, and what the player has on: the same as in every shot. */
 const TOLD = {
   robbery: {},
-  homecoming: { bank: 1, progress: DEFAULT_RAID_PROGRESS },
+  homecoming: { bank: 1, progress: DEFAULT_RAID_PROGRESS, player: 'red' },
   turn: { stillTaken: THINGS_TAKEN.filter((thing) => stillTaken(thing, 7)).map(({ icon }) => icon), home: 7, player: 'red', name: null },
 } as const;
 const RED = dressed({ head: 'red-cap', top: 'red-vest', legs: 'denim-jeans', body: null });

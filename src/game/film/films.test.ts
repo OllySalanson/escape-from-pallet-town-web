@@ -130,7 +130,7 @@ describe('a piece of town coming home, for the fourteenth time', () => {
       filmsSeen: [...filmsSeen],
       errands: home.map((id) => ({ id, status: 'completed' as const, found: 1, lossesHeard: 0 })),
     };
-    return FILMS.homecoming.cut!({ bank: lifted, progress });
+    return FILMS.homecoming.cut!({ bank: lifted, progress, player: 'player' });
   };
   const lasts = (stretches: readonly (readonly [number, number])[]): number => stretches.reduce((sum, [from, to]) => sum + to - from, 0);
   /** From the blow to the ship gone down out of the picture. */

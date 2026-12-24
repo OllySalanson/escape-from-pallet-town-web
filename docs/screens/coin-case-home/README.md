@@ -1,6 +1,6 @@
 # The COIN CASE pays out, and MEOWTH sees what they had (24 Dec 2026)
 
-Mission 14 brings the GAME CORNER's COIN CASE home. "They never even opened it!" they say, and then the light came down on a shut door and an empty street.
+Mission 13 brings the GAME CORNER's COIN CASE home. "They never even opened it!" they say, and then the light came down on a shut door and an empty street.
 
 Now the door goes and the lot of it comes out over the street. MEOWTH, the one who had the case all along and never looked inside, is going by. It stops. It sees. It goes over on its back with stars round its head.
 

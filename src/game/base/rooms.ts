@@ -827,21 +827,14 @@ export const ERRAND_DISPLAY: Readonly<
     note: 'Something very old is inside it',
   },
   // The harbour's missions kept by a counter (`bankMissions.ts`): the coin case
-  // at the end of THE GAME CORNER's counter, past where the attendant serves,
-  // and the belt back on its hook on the red pillar beside the Battle Arena's.
+  // at the end of THE GAME CORNER's counter, past where the attendant serves.
+  // The belt's hook is out over the Battle Arena's own door (`championBelt.ts`).
   'coin-case': {
     room: 'game-corner',
     x: 8 * 16 + 8,
     y: 3 * 16 - 4,
     tiles: [{ x: 8, y: 3 }, { x: 9, y: 3 }],
     note: 'Back behind the counter, ever so full',
-  },
-  'champion-belt': {
-    room: 'battle-arena',
-    x: 7 * 16,
-    y: 5 * 16 - 2,
-    tiles: [{ x: 7, y: 5 }],
-    note: 'Back on its hook, where it belongs',
   },
   // THE BOUTIQUE's pattern book, open at the counter's end where the
   // shopkeeper can reach it.

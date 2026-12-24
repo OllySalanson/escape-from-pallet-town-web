@@ -705,7 +705,8 @@ describe('THE BOLTHOLE, the player\'s own house', () => {
   it('stands every finished errand’s thing in its giver’s room, on furniture, and nowhere before', () => {
     const errands = ERRANDS.map((errand) => ({ id: errand.id, status: 'completed' as const, found: 1, lossesHeard: 1 }));
     // A keeper's thing stands in their room; somebody out in the harbour has no room.
-    const keepers = ERRANDS.filter((errand) => !errand.giver.startsWith('harbour:'));
+    // And the CHAMPION BELT hangs outside, over the door, so there is not a second one indoors.
+    const keepers = ERRANDS.filter((errand) => !errand.giver.startsWith('harbour:') && errand.id !== 'champion-belt');
     expect(Object.keys(ERRAND_DISPLAY).sort()).toEqual(keepers.map((errand) => errand.id).sort());
     for (const errand of keepers) {
       const display = ERRAND_DISPLAY[errand.id];
