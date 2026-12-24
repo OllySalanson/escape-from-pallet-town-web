@@ -14101,8 +14101,8 @@ export class BaseScene extends Phaser.Scene {
         dream: { chasedBy: appearance && { texture: appearance.textureKey, columns: appearance.sheetColumns } },
         still: this.still,
       }),
-      // The box keeps off the bed, and off the dream up and to the right of it.
-      lines: { said: lines, about: [HOME_BED_AT, { x: HOME_BED_AT.x + 8, y: HOME_BED_AT.y + 2 }, { x: HOME_BED_AT.x + 8, y: HOME_BED_AT.y - 3 }] },
+      // The box keeps off the bed, and off the dream beside it.
+      lines: { said: lines, about: [HOME_BED_AT, { x: HOME_BED_AT.x + 8, y: HOME_BED_AT.y + 2 }] },
     };
   }
 

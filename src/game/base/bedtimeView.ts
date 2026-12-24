@@ -28,12 +28,12 @@ const NIGHT = 0.6;
 const ROOM_AROUND = 64;
 const NIGHT_DEPTH = HARBOUR_CLOUD_DEPTH;
 
-/** The dream, from the bed's top left: up and to the right of it, over the floor. */
-const DREAM = { x: 53, y: -47, width: 84, height: 46 } as const;
+/** The dream, from the bed's top left: beside it and no higher, for the words are over the wall on a laptop and under the bed on a phone. */
+const DREAM = { x: 61, y: -11, width: 80, height: 46 } as const;
 const PUFF_AT = [
-  { x: 36, y: 6, radius: 1.5 },
-  { x: 41, y: 1, radius: 2.5 },
-  { x: 49, y: -5, radius: 3.5 },
+  { x: 37, y: 15, radius: 1.5 },
+  { x: 42, y: 11, radius: 2.5 },
+  { x: 50, y: 9, radius: 3.5 },
 ] as const;
 const DREAM_INK = 0x303848;
 const DREAM_PAPER = 0xfdf6e3;

@@ -91,8 +91,11 @@ export function inBedAt(ms: number): InBed {
   };
 }
 
+/** SNORLAX breathes in before his first Z, and there are only so many words to sleep through. */
+const BREATHES_IN_MS = 1150;
+
 /** The Zs off a sleeper as small as this: SNORLAX's own, and never his biggest. */
-export const smallZedsAt = (asleepMs: number): ReturnType<typeof zedsAt> => zedsAt(asleepMs).map((zed) => ({ ...zed, x: Math.round(zed.x * 0.6), y: Math.round(zed.y * 0.6), size: zed.size === 0 ? 0 : 1 }));
+export const smallZedsAt = (asleepMs: number): ReturnType<typeof zedsAt> => zedsAt(asleepMs + BREATHES_IN_MS).map((zed) => ({ ...zed, x: Math.round(zed.x * 0.6), y: Math.round(zed.y * 0.6), size: zed.size === 0 ? 0 : 1 }));
 
 export interface Dream {
   /** How many of the little bubbles are up. */
