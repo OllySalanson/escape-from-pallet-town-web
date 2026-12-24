@@ -1312,6 +1312,14 @@ node tools/playtest/filmOnline.mjs "$SCRATCH/ember.sh" "$SCRATCH/ember" --before
   pictures. Nothing private goes in a driver, and it films only a commit you
   would run on your own computer.
 
+**Every old driver at once:** `node tools/playtest/everyDriver.mjs <out dir>`
+plays each driver here that needs only a page and a folder on the commit this
+checkout stands on, nine machines side by side, and writes `table.txt`: what each
+ended with, how long it took, and beside it the last words and last picture of
+one that failed. A failure is a driver gone stale as often as a fault in the
+game, so read its picture before either is changed. The live service is cut off
+there, so a driver that needs it always fails.
+
 It is `.github/workflows/film.yml`, started by hand and by nothing else, with the
 same Chromium as `browser.mjs` finds here; a new one there is a new
 `CHROME_VERSION`.
