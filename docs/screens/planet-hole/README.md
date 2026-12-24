@@ -14,6 +14,16 @@ A picture at a time, at the size a laptop draws it:
 
 ![They hold on, THE BOSS calls, PLUTO salutes and is gone, VENUS after him, two stars, and MEOWTH hops in](going.png)
 
+## THE BOSS, on a small phone (24 Dec 2026)
+
+With the hole by the right of a small phone and the player just below it, his words had nowhere over the hole to go (the clock is there) and nowhere under it, and were put off the bottom of the screen: PLUTO saluted nobody. They are beside the hole now.
+
+| Before | After |
+| --- | --- |
+| ![](boss-words-before.png) | ![](boss-words-after.png) |
+
+`--phone=small --seed=7`, and `planetHole.mjs` fails a line that is not all on the screen.
+
 ## How these were made
 
 A test-mode build of `main` and one of this change, walked with real keys a step at a time, on one seed so both lay the same raid:
