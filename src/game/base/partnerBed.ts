@@ -32,9 +32,9 @@ export const JUMP_ON_MS = TROT_STEP_MS * 2;
 /** How high the jump onto the cushion goes at its top, in pixels: twice a hop's. */
 export const JUMP_ON_PIXELS = 6;
 
-/** How far up the jump onto the cushion is, `progress` (0 to 1) through it, in whole pixels. */
-export function jumpOnLift(progress: number): number {
-  return Math.round(JUMP_ON_PIXELS * Math.sin(Math.PI * Math.min(1, Math.max(0, progress))));
+/** How far up the jump onto the cushion is, `progress` (0 to 1) through it, in whole pixels, `high` at its top. */
+export function jumpOnLift(progress: number, high = JUMP_ON_PIXELS): number {
+  return Math.round(high * Math.sin(Math.PI * Math.min(1, Math.max(0, progress))));
 }
 
 /** Once round on the cushion, a facing at a time, ending looking out into the room. */

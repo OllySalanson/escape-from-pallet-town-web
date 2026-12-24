@@ -14,6 +14,7 @@ import { MovePictures } from '../feel/MovePictures';
 import { JOY_AFTER_MS, type PartnerJoyShown } from '../feel/partnerJoy';
 import { looksTowards, PARTNER_TRICKS, trickBits, TRICK_HEARD, TRICK_LANDS_MS, TRICK_MS, trickOf, trickPose, type Trick, type TrickPose } from '../feel/partnerTrick';
 import { BASKET_INKS, basketOn, fitsTheBasket, LEAP_MS, leapingAt, RIDES_ALONG, seatOn, sunkInSeat, type Seat, type Spot } from '../feel/ridesAlong';
+import { FLYING_LEAP_MS, FLYING_LEAP_PIXELS, ZOOM_TILE_MS } from '../feel/zoomies';
 import { prefersReducedMotion } from '../ui/reducedMotion';
 import { THOUGHT_HEIGHT, THOUGHT_WIDTH, thoughtBubble } from '../ui/thoughtBubble';
 import { TILE_SIZE } from '../worldMap';
@@ -46,6 +47,7 @@ import {
 import { JUMP_ON_MS, TROT_STEP_MS, cushionLift, jumpOnLift, settleFacing } from './partnerBed';
 import { PartnerTrail, SweatBeads, beadsAt, pantSunk, sunkTexture, type TrailPlace } from './partnerWear';
 import { GLINT_OVER, ShinyGlints } from './shinyGlint';
+import type { FlyingLeap } from './zoomiesView';
 
 /**
  * The partner on screen: one Pokemon walking at the player's heel, drawn from
@@ -178,8 +180,10 @@ export class PartnerFigure {
    * whether it turns round and settles at the end of them.
    */
   private trot: {
-    readonly path: readonly GridPosition[];
+    path: readonly GridPosition[];
     readonly settles: boolean;
+    /** As fast as it can go, and up onto its bed in a flying leap. */
+    readonly zooming: boolean;
     index: number;
     from: GridPosition;
     elapsedMs: number;
@@ -385,14 +389,26 @@ export class PartnerFigure {
    * Home: it trots ahead to its bed along `path` (every tile it steps onto,
    * the bed last), turns round on it and settles with its happy bubble, and
    * rests there until the player leaves (`partnerBed.ts`). Already on it, it
-   * only stays.
+   * only stays. `zooming`, it goes there as fast as it can (`feel/zoomies.ts`).
    */
-  public goToBed(bed: GridPosition, path: readonly GridPosition[]): void {
+  public goToBed(bed: GridPosition, path: readonly GridPosition[], zooming = false): void {
     this.bed = { ...bed };
     this.cushion = { ...bed };
     this.glanceMs = 0;
     this.settleMs = null;
-    this.trotAlong(path, true);
+    this.trotAlong(path, true, zooming);
+  }
+
+  /** The tiles it has still to step onto on its way to its bed, after the one it is crossing. */
+  public get wayToBed(): readonly GridPosition[] {
+    return this.trot?.settles ? this.trot.path.slice(this.trot.index + (this.trot.started ? 1 : 0)) : [];
+  }
+
+  /** Somebody is in its way there: `rest` is what `wayToBed` is from now on. */
+  public goRound(rest: readonly GridPosition[]): void {
+    if (this.trot) {
+      this.trot.path = [...this.trot.path.slice(0, this.trot.index + (this.trot.started ? 1 : 0)), ...rest];
+    }
   }
 
   /** Up off its bed at the way out, and back to the player's heel along `path`, to go out with them. */
@@ -882,8 +898,8 @@ export class PartnerFigure {
    * onto at the player's heel - the trot waits for that step to land rather
    * than jump from the middle of it.
    */
-  private trotAlong(path: readonly GridPosition[], settles: boolean): void {
-    this.trot = path.length === 0 ? null : { path, settles, index: 0, from: { ...this.placeValue.tile }, elapsedMs: 0, started: false };
+  private trotAlong(path: readonly GridPosition[], settles: boolean, zooming = false): void {
+    this.trot = path.length === 0 ? null : { path, settles, zooming, index: 0, from: { ...this.placeValue.tile }, elapsedMs: 0, started: false };
   }
 
   /** The tile its trot is crossing onto: its place is that tile from the step's first frame, as a following step's is. */
@@ -904,7 +920,25 @@ export class PartnerFigure {
 
   /** How long the step of its trot it is on takes: a trot step, or the jump up onto its bed (`JUMP_ON_MS`). */
   private trotStepMs(): number {
-    return this.jumpingOn() ? JUMP_ON_MS : TROT_STEP_MS;
+    if (this.jumpingOn()) {
+      return this.trot?.zooming ? FLYING_LEAP_MS : JUMP_ON_MS;
+    }
+    return this.trot?.zooming ? ZOOM_TILE_MS : TROT_STEP_MS;
+  }
+
+  /** In the air on its way onto its bed, the first time it is let in: how high, and the ground right under it, for its shadow (`base/zoomiesView.ts`). */
+  public get flyingLeap(): FlyingLeap | null {
+    const { trot } = this;
+    if (!trot?.zooming || !trot.started || !this.jumpingOn()) {
+      return null;
+    }
+    const at = this.position();
+    return {
+      x: (at.x + 0.5) * TILE_SIZE,
+      y: (at.y + 1) * TILE_SIZE - 3 - cushionLift(at, this.cushion),
+      lift: jumpOnLift(Math.min(1, trot.elapsedMs / FLYING_LEAP_MS), FLYING_LEAP_PIXELS),
+      depth: this.sprite.depth - 0.0001,
+    };
   }
 
   /** A tile of the trot at a time, and once on the bed, round once and settled. */
@@ -992,7 +1026,7 @@ export class PartnerFigure {
           : this.host.stepProgress();
     const pose = partnerPose({ moving, progress, walkPose: trailed ? (trailed.step % 2 === 0 ? 0 : 1) : this.walkPose });
     const jumping = trotting && this.jumpingOn();
-    const lift = (this.hopMs === null ? 0 : hopLift(this.hopMs)) + cushionLift(at, this.cushion) + (jumping ? jumpOnLift(progress) : 0);
+    const lift = (this.hopMs === null ? 0 : hopLift(this.hopMs)) + cushionLift(at, this.cushion) + (jumping ? jumpOnLift(progress, this.trot?.zooming ? FLYING_LEAP_PIXELS : undefined) : 0);
     const trick = this.trick && this.trickNow(this.trick);
     const afoot = {
       x: at.x * TILE_SIZE + PARTNER_SPRITE_X_OFFSET + (trick?.x ?? 0),

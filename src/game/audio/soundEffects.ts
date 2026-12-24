@@ -467,6 +467,11 @@ export const SOUND_EFFECTS = {
     // enough to sound now and then in the yard without becoming a noise.
     tones: [sq(988, 0.05, 0.05), sq(1319, 0.05, 0.045, 0.06), sweep(sq(1175, 0.08, 0.04, 0.12), 1480)],
   },
+  zoomies: {
+    channel: 'world',
+    moment: 'The partner tearing round the rug, the first time it is let into the house (`feel/zoomies.ts`): claws on a wooden floor',
+    tones: [0, 0.06, 0.12, 0.18, 0.24, 0.3].map((at, foot) => noise(foot % 2 === 0 ? 2100 : 1500, 0.022, 0.055, at)),
+  },
   harbourWave: {
     channel: 'world',
     moment: 'A wave in the shared harbour - this player waving, or somebody waving at them',

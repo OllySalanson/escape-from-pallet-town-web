@@ -40,16 +40,16 @@ function cushionAt(at: GridPosition, room: 'bolthole' | 'bolthole-upstairs' = 'b
   return { ...game, raidProgress: { ...game.raidProgress, homeLayout: [...layout, { id: PARTNER_BED_ID, room, x: at.x, y: at.y, facing: 0 }] } };
 }
 
-function house(options: { game: RestoredGame; room?: typeof DOWNSTAIRS; player: GridPosition; partner: GridPosition; bed?: GridPosition | null; visit?: boolean }) {
+function house(options: { game: RestoredGame; room?: typeof DOWNSTAIRS; player: GridPosition; partner: GridPosition; bed?: GridPosition | null; visit?: boolean; zoomiesDue?: boolean }) {
   const built = buildRoom(options.room ?? DOWNSTAIRS, options.game, JUNE);
-  const told: { goToBed?: { bed: GridPosition; path: readonly GridPosition[] }; comeToHeel?: readonly GridPosition[]; leaveBed?: boolean } = {};
+  const told: { goToBed?: { bed: GridPosition; path: readonly GridPosition[]; zooming: boolean }; comeToHeel?: readonly GridPosition[]; leaveBed?: boolean } = {};
   const partner = {
     place: { tile: options.partner, out: true, facing: 'up' },
     bedTile: options.bed ?? null,
     tucking: false,
     appearing: false,
     goingItsOwnWay: false,
-    goToBed: (bed: GridPosition, path: readonly GridPosition[]) => (told.goToBed = { bed, path }),
+    goToBed: (bed: GridPosition, path: readonly GridPosition[], zooming: boolean) => (told.goToBed = { bed, path, zooming }),
     comeToHeel: (path: readonly GridPosition[]) => (told.comeToHeel = path),
     leaveBed: () => (told.leaveBed = true),
   };
@@ -64,6 +64,8 @@ function house(options: { game: RestoredGame; room?: typeof DOWNSTAIRS; player: 
     leaving: false,
     partner,
     walkers: [],
+    zoomiesDue: options.zoomiesDue ?? false,
+    add: { graphics: () => ({ setDepth: () => undefined }) },
   });
   (scene.sendThePartnerToBed as () => void).call(scene);
   const blocked = (at: GridPosition) => (scene.isBlocked as (at: GridPosition) => boolean).call(scene, at);
@@ -72,7 +74,8 @@ function house(options: { game: RestoredGame; room?: typeof DOWNSTAIRS; player: 
     scene.currentTile = at;
     (scene.sendThePartnerToBed as () => void).call(scene);
   };
-  return { told, blocked, playerTo };
+  const again = (): void => void delete told.goToBed;
+  return { told, blocked, playerTo, again };
 }
 
 describe('the partner and its cushion at home', () => {
@@ -90,6 +93,17 @@ describe('the partner and its cushion at home', () => {
     // The cushion is a piece of furniture nobody else may walk onto: the player
     // never steps onto the partner resting there.
     expect(blocked(CUSHION)).toBe(true);
+  });
+
+  it('tears round the rug to it the first time it is let in, and once', () => {
+    const { told, playerTo, again } = house({ game: cushionAt(CUSHION), player: { x: 7, y: 7 }, partner: { x: 7, y: 8 }, zoomiesDue: true });
+    expect(told.goToBed?.zooming).toBe(true);
+    expect(told.goToBed!.path.length).toBeGreaterThan(20);
+    expect(told.goToBed!.path.at(-1)).toEqual(CUSHION);
+    again();
+    playerTo({ x: 7, y: 6 });
+    expect(told.goToBed?.zooming).toBe(false);
+    expect(told.goToBed!.path.length).toBeLessThan(8);
   });
 
   it('rests on it while the player walks about the room', () => {
