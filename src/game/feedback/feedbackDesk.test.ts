@@ -41,7 +41,7 @@ describe('the F key', () => {
     const kept = new Set(/ownKeys = new Set\(\[\.\.\.'(\w+)'/.exec(page)?.[1]);
     expect(ROOM_CODE_LETTERS).toContain('F');
     const window = { addEventListener: () => undefined, removeEventListener: () => undefined };
-    const letGo = claimOverlayKeyboard(() => undefined, window as never, () => kept);
+    const letGo = claimOverlayKeyboard(() => undefined, window, () => kept);
     expect(isFeedbackKey(press('f'), running('base'))).toBe(false);
     expect(isFeedbackKey(press('F'), running('base'))).toBe(false);
     letGo();
