@@ -18,6 +18,7 @@ vi.mock('../audio/AudioManager', () => ({
 }));
 
 import { COMES_IN_MS, LEAPS_AFTER_MS } from '../feel/theCast';
+import { DUCKS_AT_MS, GRINS_AT_MS } from '../feel/looksUp';
 import { restoreBase } from '../base/baseGames.testkit';
 import { Bag } from '../items';
 import type { GridPosition } from '../movement/gridMovement';
@@ -311,7 +312,7 @@ describe('fishing in a raid', () => {
       };
       const player = { setFrame: vi.fn() };
       Object.assign(world.scene as object, { textures: { exists: () => true }, add: { graphics: thing, image: thing }, player, reducedMotion: false });
-      const scene = world.scene as Driven & { theCast: { update(deltaMs: number): boolean } | undefined };
+      const scene = world.scene as Driven & { theCast: { update(deltaMs: number, isRead?: boolean): boolean } | undefined };
       const answered = (): void => {
         while (scene.fishing) {
           scene.theCast!.update(50);
@@ -341,7 +342,19 @@ describe('fishing in a raid', () => {
       answered();
       expect(said).toEqual([NOT_EVEN_A_NIBBLE]);
       expect(scene.theCast!.update(COMES_IN_MS - 1)).toBe(true);
-      expect(scene.theCast!.update(1)).toBe(false);
+      // The first thing not caught comes up for a look at them, and is gone once that is read.
+      expect(scene.theCast!.update(GRINS_AT_MS)).toBe(true);
+      expect(played.at(-1)).toBe('floatLands');
+      expect(scene.theCast!.update(1, true)).toBe(true);
+      expect(scene.theCast!.update(DUCKS_AT_MS, true)).toBe(false);
+      expect(drawn.every(({ gone }) => gone)).toBe(true);
+    });
+
+    it('has nobody come up the next time, so the look is not the clock', () => {
+      const { scene, water, drawn, answered } = drawnAtTheWater([0, 0.9]);
+      scene.tryFishAt(water);
+      answered();
+      expect(scene.theCast!.update(COMES_IN_MS)).toBe(false);
       expect(drawn.every(({ gone }) => gone)).toBe(true);
     });
 

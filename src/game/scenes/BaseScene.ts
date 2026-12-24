@@ -260,7 +260,7 @@ import {
 import { HARBOUR_PLACES, harbourPlaceAt } from '../base/harbourPlaces';
 import { PlaceNameSign } from '../base/placeNameSign';
 import { FloatingBoats } from '../base/floatingBoats';
-import { anglerLines, harbourBite, openWater, reeledInLines, type HarbourBite } from '../base/harbourFishing';
+import { anglerLines, harbourBite, harbourTable, openWater, reeledInLines, type HarbourBite } from '../base/harbourFishing';
 import { sawThemGoOver, spyglassLines } from '../base/spyglass';
 import { seagallopLines } from '../base/seagallopLog';
 import { paintFloat } from '../world/fishingFloat';
@@ -2909,7 +2909,7 @@ export class BaseScene extends Phaser.Scene {
     if (this.cameBack?.update(deltaMs) === false) {
       this.cameBack = undefined;
     }
-    if (this.theCast && !this.theCast.update(deltaMs)) {
+    if (this.theCast && !this.theCast.update(deltaMs, !this.dialogBox.visible)) {
       this.theCast = undefined;
     }
     if (this.reeledIn && !this.reeledIn.update(deltaMs)) {
@@ -9823,7 +9823,7 @@ export class BaseScene extends Phaser.Scene {
     const bite = cast.plan.bites ? harbourBite(cast.tile) : null;
     if (!bite) {
       cast.float?.destroy();
-      this.theCast?.comesIn();
+      this.theCast?.comesIn(harbourTable(cast.tile).entries[0].speciesId);
       this.say([NOT_EVEN_A_NIBBLE], [cast.tile, cast.lands]);
       return;
     }
