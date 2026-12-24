@@ -52,6 +52,11 @@ const isOff = ({ x, y }: { readonly x: number; readonly y: number }, eye: Planet
  * those, and on a small phone that was off the top of the screen: THE BOSS's only
  * line in a raid was one row of pixels (a playtest, 22 Dec 2026). There they
  * hang under the speaker instead, from `feet`, until there is room again to spare.
+ *
+ * And where whoever is reading them stands in the way of that as well, they are
+ * wherever is nearest `stands`, which is what the speaker takes up: his line was
+ * put off the bottom of a small phone instead, with the hole they are in by the
+ * right of it (24 Dec 2026).
  */
 export function seatWords(
   bubble: SpeechBubble,
@@ -59,6 +64,7 @@ export function seatWords(
   eye: PlanetEye,
   clearOf: () => readonly BubbleBox[],
   feet = at.y + CHARACTER_FEET_PIXEL_Y + 1,
+  stands: BubbleBox = { x: at.x, y: at.y + CHARACTER_HEAD_PIXEL_Y, width: TILE_SIZE, height: Math.max(1, feet - at.y - CHARACTER_HEAD_PIXEL_Y) },
 ): void {
   const within = (value: number, least: number, most: number): number => Math.min(most, Math.max(least, value));
   const x = within(at.x + TILE_SIZE / 2, eye.left + EDGE, eye.right - EDGE);
@@ -67,7 +73,10 @@ export function seatWords(
   if (bubble.wouldSit(x, Math.round(tip), null, seated).y >= eye.top + (bubble.hangs ? TILE_SIZE : 0)) {
     bubble.place(x, Math.round(tip), null, seated);
   } else {
-    bubble.placeUnder(x, Math.round(within(feet, eye.top + EDGE, eye.bottom - bubble.height - EDGE * 2)), null, seated);
+    const under = bubble.placeUnder(x, Math.round(within(feet, eye.top + EDGE, eye.bottom - bubble.height - EDGE * 2)), null, seated);
+    if (under.y + under.height > eye.bottom) {
+      bubble.placeNear(stands, { left: eye.left, top: eye.top, width: eye.right - eye.left, height: eye.bottom - eye.top }, seated);
+    }
   }
 }
 
