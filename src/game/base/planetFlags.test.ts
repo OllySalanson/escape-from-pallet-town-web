@@ -8,7 +8,7 @@ import { PLANET_THINGS_PATH } from './planetHeist';
 
 const PUBLIC_ROOT = join(__dirname, '../../../public');
 
-describe("TEAM PLANET's flags over the harbour's cloud (the captain, 22 Dec 2026)", () => {
+describe("TEAM PLANET's flags over the harbour's cloud (Olly, 22 Dec 2026)", () => {
   it('stands one on every shut place, its foot in that place’s own cloud', () => {
     CLOUD_BANKS.forEach((bank, index) => {
       const foot = PLANET_FLAGS[bank.id];

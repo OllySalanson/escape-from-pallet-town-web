@@ -1,6 +1,6 @@
-# The captain's homecoming
+# Olly's homecoming
 
-The captain, 10 Dec 2026: "I think Oak should lead you to the policeman you
+Olly, 10 Dec 2026: "I think Oak should lead you to the policeman you
 talk to the policeman and then Oak leads you back to the rail and you jump back
 in. Then when you get the bolt hole, he should take you to the bolt hole and
 show you your new home, and your Pokemon can jump on its little bed, and it's
@@ -11,9 +11,9 @@ the harbour."
 
 His go, on the draft: "just do whatever you think is best". Built as he
 described it - brisk, shown rather than told, the jump after raid 1 the
-player's to take when they choose - with firstmate's three picks made final:
+player's to take when they choose - with the lead's three picks made final:
 Oak walks a step ahead of the player, not beside them; the partner stays on its
-bed until the door, as the captain picked on 7 Dec; and Oak's free-to-explore
+bed until the door, as Olly picked on 7 Dec; and Oak's free-to-explore
 line is the one below. Every picture is the game at 1280x720 in a test-mode
 build: before is main at `ab58db9e8` (round 9's build), after is this branch.
 
@@ -68,7 +68,7 @@ arc twice a hop's height.
 ![The last step onto the cushion: a step before, a jump after](3-bed-onto-it-before-after.png)
 
 Then it rests on its cushion while the player walks about the room, and comes
-back to their heel at the door mat, as the captain picked on 7 Dec: unchanged.
+back to their heel at the door mat, as Olly picked on 7 Dec: unchanged.
 
 ## 4. Out of the house: free to explore, and the parcel at his lab
 
@@ -103,4 +103,4 @@ on the same main build. The before of beat 1 is `oaksTour.mjs --mission=1` on
 set side by side with ffmpeg's `hstack`. Beats 1 and 2's after pictures are this
 branch at `759a918a7`, the lead pictured by the tour itself the first frame Oak
 is a step ahead (`oak-a-step-ahead`); beats 3 and 4's are its build before
-firstmate's picks, `6e1ccd193`, whose bed jump, line and parcel are unchanged.
+the lead's picks, `6e1ccd193`, whose bed jump, line and parcel are unchanged.

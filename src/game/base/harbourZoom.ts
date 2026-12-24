@@ -3,7 +3,7 @@ import { TILE_SIZE } from '../worldMap';
 
 /**
  * The harbour on a phone held upright is drawn twice over: its rooms
- * (firstmate's pick, 10 Dec 2026, from the phone hunt's picture of the POKéMON
+ * (the lead's pick, 10 Dec 2026, from the phone hunt's picture of the POKéMON
  * CENTER) and its yard (the same day, so that every safe place reads the same
  * size). The game's screen there is about 390 game pixels wide and 460 tall
  * (`display/stage.ts`; an SE's is 374 by 282, wider than tall over its pad,

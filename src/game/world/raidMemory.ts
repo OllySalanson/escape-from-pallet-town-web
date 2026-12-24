@@ -123,7 +123,7 @@ export function closeCallLine(
   // left is the hunters' grace, and "OUT WITH 0:15 LEFT" over a result saying
   // "5:00 used of 5:00" read as the game contradicting itself (the overnight
   // retest's dawdler, 23 Nov 2026). So it is named for what
-  // the hunters were by then: "OUT AFTER THE CLOCK RAN OUT" read, to the captain
+  // the hunters were by then: "OUT AFTER THE CLOCK RAN OUT" read, to Olly
   // home from a last stand he had won (16 Dec 2026), as out by no exit at all.
   if (clockLeft.pastTheEnd) {
     return 'OUT WITH THE HUNTERS ENRAGED';

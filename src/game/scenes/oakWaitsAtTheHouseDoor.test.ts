@@ -122,7 +122,7 @@ describe("Oak's own want at THE BOLTHOLE's door", () => {
     scene.advanceStep(1000);
 
     // The parcel waits as a mission at his lab's cloud rather than on the
-    // doorstep (the captain's homecoming, 10 Dec 2026). And he sends nobody to
+    // doorstep (Olly's homecoming, 10 Dec 2026). And he sends nobody to
     // jump: Olly went, and was out for a parcel nobody had asked them for (22 Dec 2026).
     expect(OAK_COME_AND_FIND_ME).not.toMatch(/jump|free/i);
     expect(said).toEqual([OAK_SENDS_YOU_IN, OAK_COME_AND_FIND_ME]);

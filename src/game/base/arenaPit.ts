@@ -333,7 +333,7 @@ function overGround(cloud: readonly [number, number, number, number] | null, gro
 }
 
 /**
- * How walked ground goes into the cloud (`harbourCloudPaint.ts`, the captain,
+ * How walked ground goes into the cloud (`harbourCloudPaint.ts`, Olly,
  * 4 Dec 2026: the edge must not turn at right angles): the harbour's edge at
  * the pit's scale, a pixel to the tile. It spills out over walked ground a
  * pixel or three from the cloud with its corners rounded, wandering as it

@@ -25,7 +25,7 @@ interface Driven {
 }
 
 /**
- * The captain on 29 Oct, fleeing Blue: once the hunter stopped searching and
+ * Olly on 29 Oct, fleeing Blue: once the hunter stopped searching and
  * came back on the trail, every step walked at half pace, and walking back
  * into it and fleeing again (another search, so no chase) put the pace right.
  * The chase was the cost: every step the player took paid for a search of the

@@ -3,7 +3,7 @@
 //
 //   node tools/playtest/stackedFinds.mjs <test-mode build url> <out dir> [--device=desktop|portrait] [--port=N]
 //
-// The captain, 3 Dec 2026: "there's often like a repel, a rare find, and then
+// Olly, 3 Dec 2026: "there's often like a repel, a rare find, and then
 // another repel right afterwards". A search listed a thing once per unit, so a
 // pair found as the prize read LOCKPICK - RARE FIND and then a plain LOCKPICK.
 // Now a thing is one row, LOCKPICK x2 - RARE FIND, and its key - or, on a

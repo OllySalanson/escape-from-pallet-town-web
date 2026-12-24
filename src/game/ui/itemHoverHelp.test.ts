@@ -5,7 +5,7 @@ import { HOVER_HELP_DELAY_MS, hoverHelpMarkup, hoverHelpPlacement, hoverHelpWord
 const SCREEN = { left: 0, top: 0, right: 640, bottom: 480 };
 const TIP = { width: 200, height: 40 };
 
-describe('what an item does, once the pointer rests on it (the captain, 2026-10-29)', () => {
+describe('what an item does, once the pointer rests on it (Olly, 2026-10-29)', () => {
   it('waits well under a second, not the two or three a tooltip reads as nothing happening in', () => {
     expect(HOVER_HELP_DELAY_MS).toBeGreaterThanOrEqual(600);
     expect(HOVER_HELP_DELAY_MS).toBeLessThanOrEqual(800);

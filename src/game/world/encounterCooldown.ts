@@ -7,8 +7,8 @@ import { rollEncounter, type EncounterRng, type WildEncounter, type WildEncounte
  * (`localEncounters.ts`'s `stepRolls`) used to roll its table's rate and
  * nothing else, so a fight could follow a fight on the very next step: in a
  * cave at 5% a step, nearly one fight in four came within five steps of the
- * last, and a player running through one was stopped over and over (the
- * captain, 16 Dec 2026). FireRed keeps the same average and almost never does
+ * last, and a player running through one was stopped over and over (Olly,
+ * 16 Dec 2026). FireRed keeps the same average and almost never does
  * that, by two rules in pret/pokefirered's `src/wild_encounter.c`, ported here
  * as they stand:
  *

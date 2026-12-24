@@ -73,10 +73,10 @@ export const FIRST_WORDS: Readonly<Record<FirstWordsId, FirstWords>> = {
       // (usability tests, 12 and 15 Dec 2026), and at THE RAID ARENA's door
       // there was no cloud in sight to be anybody's (22 Dec 2026). The first mission is
       // not said here: JOY gives it herself, ringing in after the first catch
-      // with why she wants her bag (the captain, 8 Dec 2026;
+      // with why she wants her bag (Olly, 8 Dec 2026;
       // `world/firstCatch.ts`), where Oak's "Bring JOY's MEDICINE BAG home
       // from MILLBROOK!" was a nurse nobody had met. It named nobody and said
-      // the town was to be grabbed until 22 Dec 2026: the captain never wants
+      // the town was to be grabbed until 22 Dec 2026: Olly never wants
       // those words again, on any screen. "Raiding? Grab what you
       // can, get out!" said what a raid was and never why (the first-session
       // critic's item 7, 7 Dec 2026); before it, "On a raid, grab what you can
@@ -181,7 +181,7 @@ export const FIRST_WORDS: Readonly<Record<FirstWordsId, FirstWords>> = {
   // clock's thump and the compass's swing to the way out cannot say. Four AI
   // newcomers waited out the clock expecting 0:00 to take them home (22 Nov
   // 2026). It was a box of Oak's over the game with every rule of the ENRAGE
-  // in it, read with the minute running (the captain, 25 Nov 2026: "show with
+  // in it, read with the minute running (Olly, 25 Nov 2026: "show with
   // animation, not text"); at 0:00 the clock itself turns red, says GET OUT
   // and counts the fifteen seconds down.
   enraged: {
@@ -192,7 +192,7 @@ export const FIRST_WORDS: Readonly<Record<FirstWordsId, FirstWords>> = {
   // Said by Oak as his board is walked up to, the first time it would pin up
   // a survey job (`base/labBoard.ts`, `oakExplainsStakes`), and the job is on
   // the board he shows straight after. Until then no survey job is dealt (`objectives/standingBoard.ts`):
-  // the captain was offered "read all 3 survey stakes" from his second raid
+  // Olly was offered "read all 3 survey stakes" from his second raid
   // and was only told what one was on his fifth (25 Nov 2026). The Gym Guide
   // said it after any raid until he stopped reading the board out (2 Dec 2026).
   stakes: {
@@ -239,12 +239,12 @@ export const FIRST_WORDS: Readonly<Record<FirstWordsId, FirstWords>> = {
   },
   // Said by Oak as the first chapter ends, his parcel home and THE BOSS seen
   // (`base/firstChapter.ts`): the harbour is theirs now, and the two ways on
-  // from here (the captain's homecoming, 10 Dec 2026: "Oak says, You're now
+  // from here (Olly's homecoming, 10 Dec 2026: "Oak says, You're now
   // free to explore ... it should also be clear that you can just free play and
   // raid if you want to, or do missions to unlock more of the harbour"). Said
   // out of THE BOLTHOLE, a mission sooner, it sent Olly into the pit past the
   // very person with the next one to ask (22 Dec 2026). One box
-  // (`base/oakEscort.ts`, `oakGoodbye`). The words are the captain's to
+  // (`base/oakEscort.ts`, `oakGoodbye`). The words are Olly's to
   // set; these are his, cut to a box, and with what a raid is in place of the
   // word: nobody had said it (a player who does not play games, 22 Dec 2026).
   freeToExplore: {

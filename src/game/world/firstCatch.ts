@@ -272,7 +272,7 @@ export const LIFT_CHASE_HEAD_START_MS = 3_000;
  * Said on the way back from the fight that caught it: one box, whoever is
  * hurt - the one at the player's heel shows that itself, and what would put it
  * right (`base/partnerWear.ts`). It once said how many of the pack's squares
- * the catch took (the captain's first-hour words pass, 1 Dec 2026), and then
+ * the catch took (Olly's first-hour words pass, 1 Dec 2026), and then
  * three boxes - the pack, that a faint loses it, and a choice between the way
  * out and the money - read with the clock running (the menus hunt, 2 Dec
  * 2026). The way out is what this moment needs: the compass and THE MAP's pin

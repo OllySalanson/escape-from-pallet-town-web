@@ -6,8 +6,8 @@ once the key was home its light was gone from the pit, and every raid from
 mission 3 on landed at MILL SQUARE - through mission 15 on the saves of the
 mid-game look, 150 steps from PINE HOLLOW and 157 from THE KITCHEN GARDEN. A way
 in landed by is now kept as one walked to is (`WorldScene.keepTheWayInLandedBy`),
-quietly, and the rest of the vale's ways in are still found on foot. The
-captain's pick of three, 10 Dec 2026.
+quietly, and the rest of the vale's ways in are still found on foot. Olly's
+pick of three, 10 Dec 2026.
 
 | | before | after |
 | --- | --- | --- |

@@ -4,7 +4,7 @@
 
 ## The problem
 
-Round 7 of the first-session critic (9 Dec 2026) replayed the opening on #1759, which had put Oak's walks on the player's own feet. Its fresh-eyes judge still called the homecoming "an escort, not a hub": Oak said where they were going at the rail, led them out of the hall and down the avenue to JOY, and later on to the POLICEMAN, with the player a step behind him. Firstmate's call on `homecoming-hub` was option B: home, the player has their feet at THE RAID ARENA's door, the keeper whose thing came home waits at their shore under the yard's chevron, Oak says his one line at the door and walks over to stand with them rather than taking them, and the captain's 6 Dec beats, lines and order stay exactly as scripted.
+Round 7 of the first-session critic (9 Dec 2026) replayed the opening on #1759, which had put Oak's walks on the player's own feet. Its fresh-eyes judge still called the homecoming "an escort, not a hub": Oak said where they were going at the rail, led them out of the hall and down the avenue to JOY, and later on to the POLICEMAN, with the player a step behind him. The lead's call on `homecoming-hub` was option B: home, the player has their feet at THE RAID ARENA's door, the keeper whose thing came home waits at their shore under the yard's chevron, Oak says his one line at the door and walks over to stand with them rather than taking them, and Olly's 6 Dec beats, lines and order stay exactly as scripted.
 
 ## The change
 
@@ -12,7 +12,7 @@ Round 7 of the first-session critic (9 Dec 2026) replayed the opening on #1759, 
 - **Oak's one line is said at the door, beside them.** Out of THE RAID ARENA, Oak stands at the player's side, not in front of them, and says who is waiting: "Let's get CHARMANDER to JOY!", or after raid 2 "The BOLTHOLE KEY! Let's give it back.". "Follow me!" is cut from his line, since he no longer leads; no words are new.
 - **Oak comes along; he does not lead.** He sets off for his place in the line once the player steps, or 0.9 seconds after if they stand, so a player who goes at once is ahead of him and one who stands sees him walk over. The chevron stands over where they are to stand.
 - **The yard is theirs on the way.** Its doors open, and its lists work. Back out of a room, Oak is waiting in his place with the chevron over theirs, and a reload finds him beside the keeper too. Walked back into the hall, nobody takes them anywhere, and Oak is not at the rail: there is one of him.
-- **Unchanged:** every beat, line and order of the captain's script, the ribbon stamped as now, JOY taking them in, and Oak's walk to JOY's door when the partner comes home fainted.
+- **Unchanged:** every beat, line and order of Olly's script, the ribbon stamped as now, JOY taking them in, and Oak's walk to JOY's door when the partner comes home fainted.
 
 | Before | After |
 |---|---|

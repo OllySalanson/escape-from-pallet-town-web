@@ -1,6 +1,6 @@
 # THE CHEST's card stays on what the mouse last rested on
 
-The captain, 29 Nov 2026, on THE CHEST's POKéMON tab: hovering TO GIVE did not
+Olly, 29 Nov 2026, on THE CHEST's POKéMON tab: hovering TO GIVE did not
 say what the berries and the held item were for, and every time the mouse came
 off a Pokémon the card went back to Squirtle, the keyboard cursor's.
 

@@ -59,7 +59,7 @@ describe('who a thing is held up for first', () => {
 });
 
 /**
- * The captain, 3 Dec 2026, on a phone: an Antidote's list "didn't tell me which
+ * Olly, 3 Dec 2026, on a phone: an Antidote's list "didn't tell me which
  * Pokemon was poisoned". Whoever it would do nothing for stands back in the
  * shade, by the same rules that spend it.
  */

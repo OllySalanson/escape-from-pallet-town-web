@@ -26,7 +26,8 @@ import { spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
-import { dirname, join, resolve } from 'node:path';
+import { homedir } from 'node:os';
+import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { LOGIC_WINDOW, reattachPage, sleep, writeScreenshot } from '../browser.mjs';
 import { GAME, createHands } from './game.mjs';
@@ -56,7 +57,10 @@ const here = dirname(fileURLToPath(import.meta.url));
 const repo = resolve(here, '../../..');
 const BUILD_ROOT = resolve(process.env.EPTW_AI_BUILD ?? join(here, '.build'));
 const BUILD_DIR = join(BUILD_ROOT, 'escape-from-pallet-town-web');
-const FM_BROWSER = process.env.EPTW_AI_FM_BROWSER ?? '/home/ollys/firstmate/data/tools/fm-browser.sh';
+/** Where this machine keeps its browser helper is the machine's own business: the path is one line in a file at home. */
+const BROWSER_HELPER_NOTE = join(homedir(), '.config/pallet-town/browser-helper');
+const BROWSER_HELPER =
+  process.env.EPTW_AI_BROWSER_HELPER ?? (existsSync(BROWSER_HELPER_NOTE) ? readFileSync(BROWSER_HELPER_NOTE, 'utf8').trim() : '');
 /**
  * One browser per copy of the repository: several workers on this machine play
  * at once, each from its own worktree, and under one shared name each one's
@@ -97,10 +101,13 @@ const browserEnv = () => {
 
 /** Starts (or reattaches to) the machine's watched headless browser, and gives its CDP port. */
 function startBrowser() {
-  if (!existsSync(FM_BROWSER)) {
-    fail(`no browser helper at ${FM_BROWSER}: start a headless Chromium yourself and pass --port=<its CDP port>`);
+  if (!existsSync(BROWSER_HELPER)) {
+    fail(
+      `no browser helper${BROWSER_HELPER ? ` at ${BROWSER_HELPER}` : ` named in ${BROWSER_HELPER_NOTE}`}: ` +
+        'start a headless Chromium yourself and pass --port=<its CDP port>',
+    );
   }
-  const out = spawnSync('bash', [FM_BROWSER, 'start', BROWSER_NAME], { encoding: 'utf8', env: browserEnv() });
+  const out = spawnSync('bash', [BROWSER_HELPER, 'start', BROWSER_NAME], { encoding: 'utf8', env: browserEnv() });
   const port = /BROWSER_URL=http:\/\/127\.0\.0\.1:(\d+)/.exec(out.stdout ?? '')?.[1];
   if (!port) fail(`the browser helper did not start a browser: ${out.stderr || out.stdout}`);
   return Number(port);
@@ -318,7 +325,7 @@ async function stopRun(runId, why) {
       // The tab is already gone: its save is whatever was last copied out.
     }
     if (session.serverPid && alive(session.serverPid)) process.kill(session.serverPid, 'SIGTERM');
-    if (session.browserName) spawnSync('bash', [FM_BROWSER, 'stop', session.browserName], { env: browserEnv() });
+    if (session.browserName) spawnSync('bash', [BROWSER_HELPER, 'stop', session.browserName], { env: browserEnv() });
   }
   if (status) {
     writeStatus({ ...status, state: status.finished ? 'finished' : 'stopped', doing: why ? `stopped: ${why}` : 'stopped', stoppedAt: Date.now() });
@@ -340,7 +347,7 @@ async function act(runId) {
   let status = readStatus(runId);
   if (!session || !status) fail(`run ${runId} has no session: start it first`);
   if (session.browserName && Date.now() - (session.touchedAt ?? 0) > TOUCH_BROWSER_EVERY_MS) {
-    spawnSync('bash', [FM_BROWSER, 'start', session.browserName], { env: browserEnv() });
+    spawnSync('bash', [BROWSER_HELPER, 'start', session.browserName], { env: browserEnv() });
     writeSession(runId, { ...session, touchedAt: Date.now() });
   }
   let page;
@@ -533,7 +540,7 @@ async function act(runId) {
 /** A browser's memory as the kernel shares it out (PSS), summed over its process group, in MB. */
 export function browserMb(name = BROWSER_NAME) {
   try {
-    const leader = Number(readFileSync(`/tmp/fm-browser/${name}/pid`, 'utf8').trim());
+    const leader = Number(readFileSync(`/tmp/${basename(BROWSER_HELPER, '.sh')}/${name}/pid`, 'utf8').trim());
     const listed = spawnSync('ps', ['-o', 'pid=', '-g', String(leader)], { encoding: 'utf8' }).stdout.split('\n').map(Number).filter(Boolean);
     let kb = 0;
     for (const pid of listed) {

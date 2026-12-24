@@ -7,7 +7,7 @@ import type { Picture } from './pixels';
  * A film: one of the few moments where the game stops being a map and becomes
  * a picture.
  *
- * The captain, 22 Dec 2026, on the first one: "Wow, the animations are really
+ * Olly, 22 Dec 2026, on the first one: "Wow, the animations are really
  * good ... keep repetitively going over this and seeing where we can introduce
  * animations". And before it, on 1 Nov, that the way into a first raid had "too
  * many barriers to entry". So the rules every one of them is held to
@@ -18,7 +18,7 @@ import type { Picture } from './pixels';
  *   press that started it never does, nor its double (`FILM_ARMING_MS`);
  * - **it plays once a save** (`SaveManager.filmHasBeenSeen`), and is over in
  *   `FILM_CAP_MS`;
- * - **it is a moment of the story or a reward, never a lesson** (the captain,
+ * - **it is a moment of the story or a reward, never a lesson** (Olly,
  *   22 Dec 2026, of four little teaching films: "I don't like them");
  * - TEAM PLANET's colour is gold, and red is TEAM ROCKET's.
  *
@@ -173,7 +173,7 @@ export function checkFilm(film: Omit<Film, 'open' | 'music' | 'cut'>): readonly 
     wrong.push(`${film.id} has a cry that is nobody's, or a Pokemon named for a sound that is not one`);
   }
   if (film.words.some((line) => /grab it back/i.test(line))) {
-    wrong.push(`${film.id} says "Grab it back", which the captain has thrown out`);
+    wrong.push(`${film.id} says "Grab it back", which Olly has thrown out`);
   }
   return wrong;
 }

@@ -21,14 +21,14 @@ import { oakExplainsStakes, rumourNotices } from './labBoard';
 
 /**
  * Oak's cork board, looked at close: every job and favour a slip of paper with
- * a picture on it, pinned to the cork (the captain's pick of 3 Dec 2026, "the
+ * a picture on it, pinned to the cork (Olly's pick of 3 Dec 2026, "the
  * cork board as picture slips").
  *
  * The board was read out, a notice a box: "THE CASE: Find the blue case in
  * Greystone Vale and carry it home." and then "Only one bike can carry it
  * home. Reward: 1× Mooring rope, waiting at base." for each, which with two
- * jobs, a favour and a rumour was eight boxes to press through, and the
- * captain's "walls of text". A slip says the same as pictures: what the thing
+ * jobs, a favour and a rumour was eight boxes to press through, and Olly's
+ * "walls of text". A slip says the same as pictures: what the thing
  * is and how many, where it is as a red pin on a little map of the place as
  * this save has walked it, the one ride that carries it as a green pin, and
  * what it pays as the things themselves. Oak says one line about the slip the

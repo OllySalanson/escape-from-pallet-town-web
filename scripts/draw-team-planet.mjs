@@ -8,7 +8,7 @@
 //
 // Who they are is in the shape before the colours: a black dome of a hat with a
 // gold ring round it, tipped, which is a planet from across a room, and one big
-// gold P on a black tunic. TEAM PLANET is the captain's (4 and 22 Dec 2026): "a
+// gold P on a black tunic. TEAM PLANET is Olly's (4 and 22 Dec 2026): "a
 // close copy of a Team Rocket" in look and manner, with our own art and lines.
 //
 // Writes `public/assets/characters/planet-grunt.png` and

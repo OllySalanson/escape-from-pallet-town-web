@@ -8,7 +8,7 @@ import type { FindTier } from './trainerBags';
  * Searching a cache: what is in it comes to light a piece at a time, and the
  * player takes what they want of it while the world goes on.
  *
- * The captain, 2026-10-29: "in Tarkov you search dead bodies and you search
+ * Olly, 2026-10-29: "in Tarkov you search dead bodies and you search
  * crates; here it's just like there's a crate that has two Poke Balls and you
  * pick it up. I feel like we should search crates." A cache used to pay out
  * whole the moment it was touched, so it was a waypoint rather than a choice.
@@ -192,7 +192,7 @@ export function countWord(count: number): string {
  * The pieces a search lists on one row each: a run of the same thing is one
  * row. A pair of Lockpicks is one find, and listed one to a row it read
  * "LOCKPICK - RARE FIND" then a plain "LOCKPICK", as if an everyday thing had
- * turned up after the prize (the captain, 3 Dec 2026: "a repel, a rare find,
+ * turned up after the prize (Olly, 3 Dec 2026: "a repel, a rare find,
  * and then another repel right afterwards"). Pokemon's bag, a pile on the
  * ground and a Tarkov stack all say it once, with how many.
  */
@@ -291,7 +291,7 @@ export const SEARCH_RESEATED = 'YOUR PACK RE-PACKED ITSELF';
 /**
  * What a phone says for the number keys: a finger has none, and a row is
  * taken by tapping it where it is drawn (`ui/SearchPanel.ts`'s `rowAt`).
- * The captain, 1 Dec 2026: "it brings up one, two, three to pick things up.
+ * Olly, 1 Dec 2026: "it brings up one, two, three to pick things up.
  * But I obviously can't press those on a mobile."
  */
 export const SEARCH_TAP_WORDS = 'Tap one to take';

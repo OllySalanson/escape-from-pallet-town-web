@@ -1,5 +1,5 @@
-// A mission said as a person says it and shown as a picture shows it (the
-// captain, 1 Dec 2026, as a new player: "my mind wandered and I've forgotten
+// A mission said as a person says it and shown as a picture shows it (Olly,
+// 1 Dec 2026, as a new player: "my mind wandered and I've forgotten
 // what to do ... just a one-liner if you speak to Oak again", and of the
 // favours list's "In Millbrook, Greystone Vale, two squares of your pack":
 // "It's just not very human, is it?"). On a test-mode build, stepped: a new

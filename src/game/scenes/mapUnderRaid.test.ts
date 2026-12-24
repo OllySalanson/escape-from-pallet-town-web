@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 /**
  * THE MAP over a raid (`WorldScene.keepMapOpen`): the world goes on under it -
- * the captain asked for the raid clock to keep running - so the map keeps the
+ * Olly asked for the raid clock to keep running - so the map keeps the
  * clock on it in step, and gets out of the way the moment the world wants the
  * screen. The world's own frame, the clock included, runs before this is asked
  * (`updateRaid`), which `tools/playtest/mapScreen.mjs` plays in the real game.

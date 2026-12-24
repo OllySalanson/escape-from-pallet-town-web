@@ -7,7 +7,7 @@
  * (`raidProgress.wardrobe`), and nothing else. A raid-only piece is never on
  * the boutique's shelves to buy, so it is owned only by being found.
  *
- * Paying is the economy's whole point, so the rules are the captain's: a piece
+ * Paying is the economy's whole point, so the rules are Olly's: a piece
  * with a price is paid in Pokédollars out of the vault (there is no wallet -
  * money is loot), a barter piece in found goods and never in money, and a
  * raid piece cannot be paid for at all.

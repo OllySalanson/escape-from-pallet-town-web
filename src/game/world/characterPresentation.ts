@@ -218,7 +218,7 @@ export function outlineRects(rects: readonly MarkerRect[]): MarkerRect[] {
  * ring under the boots as well (#73, when every figure was the one shared
  * sheet), painted over the sprite so it cut the player's feet off; once the
  * player wore a look of their own and stood among designed figures, all it
- * said was "a blue circle under you", which FireRed never draws (the captain,
+ * said was "a blue circle under you", which FireRed never draws (Olly,
  * 2026-11-05). The chevron is drawn over every figure, so it is the mark that
  * still finds the player when somebody stands in front of them. It is not
  * animated: it travels with the player, so it needs no motion of its own to be

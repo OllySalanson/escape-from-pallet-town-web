@@ -1,6 +1,6 @@
 # The portal: THE RAID ARENA's pit, seen whole
 
-The captain, 25 Nov 2026: "I really like the big portal that we've got, but it is very janky at the moment. It doesn't feel intuitive to use, and the animation isn't good, and the camera kind of hovers half over the arena floor and half over the map, and you can't really see that it's like a whole portal. But I really like that, and I really like the fog of war in the portal, so I really want to keep that."
+Olly, 25 Nov 2026: "I really like the big portal that we've got, but it is very janky at the moment. It doesn't feel intuitive to use, and the animation isn't good, and the camera kind of hovers half over the arena floor and half over the map, and you can't really see that it's like a whole portal. But I really like that, and I really like the fog of war in the portal, so I really want to keep that."
 
 ## What was janky (played before the change)
 

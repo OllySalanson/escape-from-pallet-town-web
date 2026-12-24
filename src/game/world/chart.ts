@@ -7,7 +7,7 @@ import { cloudAt } from '../base/cloudNoise';
  * the very tiles the raid is drawn with and shrunk, with fog over every tile the
  * player has never stood on.
  *
- * It is the captain's pick of 25 Nov 2026 ("a real map, fog where Sam has not
+ * It is Olly's pick of 25 Nov 2026 ("a real map, fog where Sam has not
  * walked ... just the tiles where Sam has walked, not the entire areas"): not
  * the drop-in screen's character art (`minimap.ts`), which is a diagram of
  * materials, and not the pit's cloud (`base/arenaPit.ts`), which hides whole

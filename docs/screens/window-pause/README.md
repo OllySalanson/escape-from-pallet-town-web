@@ -2,7 +2,7 @@
 
 Playtest 14 found that a raid kept running in a window that was on screen but
 not in use - a second monitor, a chat window over the corner - so a player who
-looked away came back to a hunter beside them and a minute gone. The captain
+looked away came back to a hunter beside them and a minute gone. Olly
 chose to pause, with a plate that says so, and to carry on only on a click or a
 key (`src/game/world/windowPause.ts`, drawn by `src/game/ui/PausePlate.ts`).
 

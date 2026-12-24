@@ -6,7 +6,7 @@ import { KOGA_BOSS_ID, MISTY_BOSS_ID } from '../world/valeQuarters';
  * How far through a full run a save is: the finish line an AI playtester
  * plays to, and what its dashboard draws as a bar.
  *
- * A finished run is the captain's (19 Nov 2026): **the authored contract chain
+ * A finished run is Olly's (19 Nov 2026): **the authored contract chain
  * banked, both gym leaders beaten, and the treasure map done.** Each of those
  * is a `finish` milestone; the others are the steps on the way, so a bar moves
  * before the first of the big three falls.
@@ -37,7 +37,7 @@ export interface Milestone {
   /** In plain words, for the dashboard. */
   readonly label: string;
   readonly done: boolean;
-  /** One of the captain's finish-line milestones. */
+  /** One of Olly's finish-line milestones. */
   readonly finish: boolean;
   /** Where a counted milestone stands, when it is counted: `2 of 4`. */
   readonly count?: { readonly have: number; readonly need: number };

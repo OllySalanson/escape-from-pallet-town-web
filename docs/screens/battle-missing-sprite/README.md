@@ -1,6 +1,6 @@
 # A Pokémon whose picture never arrived
 
-The captain's LORELEI fight (1 Dec 2026): her SHELLDER stood on its platform as a black square with a green line across it - Phaser's missing-texture square - while its plate said SHELLDER Lv 13.
+Olly's LORELEI fight (1 Dec 2026): her SHELLDER stood on its platform as a black square with a green line across it - Phaser's missing-texture square - while its plate said SHELLDER Lv 13.
 
 ![](reported.png)
 

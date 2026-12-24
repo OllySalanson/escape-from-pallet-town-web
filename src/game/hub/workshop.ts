@@ -21,7 +21,7 @@ import { formatRecoveryClock, RECOVERY_REVIVE_MS, recoveryPrices } from './recov
  * unless the secure slot names it, and leaves the game only here, so it is a
  * sink-feeder and not a second economy.
  *
- * And never Pokemon, though it was until 2026-10-12 (the captain's answer to
+ * And never Pokemon, though it was until 2026-10-12 (Olly's answer to
  * playtest 42, option A). Every rung cost one to four Pokemon the player named,
  * and a wipe takes the team: so the raid that cost a player their team also
  * froze the base, because the Pokemon were the base's currency as well. Eleven

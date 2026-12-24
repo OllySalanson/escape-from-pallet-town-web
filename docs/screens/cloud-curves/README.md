@@ -1,6 +1,6 @@
 # The cloud's edge curves, as fog does
 
-The captain, 4 Dec 2026, of THE HARBOUR's cloud: he likes it as it is - not the "cumulus sea" of big round balls - but its edges "change direction at right angles, which is not how fog behaves". The plan's "rolling mist" came closest. So the cloud keeps its lumps, inks, gaps and wandering spill (`docs/screens/softer-cloud/`), and only its outline changes: every corner curves. The pit's cloud over the unwalked vale is now the same cloud, with the same edge.
+Olly, 4 Dec 2026, of THE HARBOUR's cloud: he likes it as it is - not the "cumulus sea" of big round balls - but its edges "change direction at right angles, which is not how fog behaves". The plan's "rolling mist" came closest. So the cloud keeps its lumps, inks, gaps and wandering spill (`docs/screens/softer-cloud/`), and only its outline changes: every corner curves. The pit's cloud over the unwalked vale is now the same cloud, with the same edge.
 
 ## Four edges, one picked
 

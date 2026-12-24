@@ -273,7 +273,7 @@ function openDirection(driven: Driven): Direction {
 
 const OPPOSITE: Record<Direction, Direction> = { up: 'down', down: 'up', left: 'right', right: 'left' };
 
-// The captain, 22 Dec 2026: show it, in place of Oak's "CHARMANDER's hurt!
+// Olly, 22 Dec 2026: show it, in place of Oak's "CHARMANDER's hurt!
 // PACK (B) has a POTION." over the game.
 describe('a hurt Pokemon at the heel on a raid', () => {
   interface Wanting {

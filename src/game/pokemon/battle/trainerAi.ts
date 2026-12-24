@@ -30,7 +30,7 @@ import { WeatherId } from './weather';
  *
  * Past that, every enemy in this game picks at random from what is left
  * (`chooseEnemyMove`), which is right for a wild Pokemon and for the hunters,
- * whom the captain ruled easy - and wrong for a gym, whose whole design is a
+ * whom Olly ruled easy - and wrong for a gym, whose whole design is a
  * combo the leader plays on purpose. A Staryu that might use Rain Dance on any
  * turn, or never, and throws Water at a Water Absorb Poliwag, is not a puzzle
  * anybody can be asked to read.

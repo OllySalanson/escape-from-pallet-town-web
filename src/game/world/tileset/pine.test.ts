@@ -52,7 +52,7 @@ function rowsWithInk(catalogue: TilesetCatalogue<string>, prop: PropDefinition):
  * The FireRed sheet's pine was cut without its trunk: the tree's art sat in the
  * lower two rows of a three-row footprint and stopped at its last branches, so
  * every pine on Viridian Forest, Route 1 and the Floodplain ended in a flat
- * line (the captain, on the palette board, 2026-10-10: "bottom of tre is cut
+ * line (Olly, on the palette board, 2026-10-10: "bottom of tre is cut
  * off"). A tree is drawn into every row of the ground it stands on.
  */
 describe('the pine', () => {

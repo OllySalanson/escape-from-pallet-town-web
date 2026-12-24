@@ -65,7 +65,7 @@ export interface SecureSlot {
   readonly items?: readonly ItemStack[];
   /**
    * The partner, when it came on this raid: protected in a place of its own
-   * beside the container rather than in it (the captain's call of 11 Nov
+   * beside the container rather than in it (Olly's call of 11 Nov
    * 2026). It takes none of the container's squares and none of its Pokemon,
    * so evolving - which makes a Pokemon too tall for a container that only
    * grows columns - can never cost it its protection.

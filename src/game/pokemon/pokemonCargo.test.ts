@@ -11,7 +11,7 @@ import {
 } from './pokemonCargo';
 
 describe('what a Pokemon costs to carry home', () => {
-  /** The captain's ruling, 2026-09-19: four squares, then six, then nine. */
+  /** Olly's ruling, 2026-09-19: four squares, then six, then nine. */
   it('is four squares, six and nine by evolution stage', () => {
     expect(POKEMON_STAGE_FOOTPRINTS.map((piece) => piece.width * piece.height)).toEqual([4, 6, 9]);
     expect(pokemonCargoCells('bulbasaur')).toBe(4);

@@ -148,7 +148,7 @@ interface VerifiedRow {
 }
 
 /**
- * The captain's ruling of 2026-09-23: no stat is written from memory. Every
+ * Olly's ruling of 2026-09-23: no stat is written from memory. Every
  * number below is one the FireRed disassembly, Bulbapedia's generation II-V
  * table and PokeAPI's `past_stats` all print - `tools/species/verifyStats.mjs`
  * refuses to write a row they disagree on, and `--check` re-asks all three.
@@ -254,14 +254,14 @@ describe('what the game decided, against what canon says', () => {
    * places they disagree with FireRed are a decision rather than a drift.
    *
    * Three of them, over three moves, and all three are PP. Tackle and Vine
-   * Whip were two more, on a later generation's numbers, until the captain
+   * Whip were two more, on a later generation's numbers, until Olly
    * ruled on 2026-10-12 that they match FireRed exactly; they are the import's
    * own rows now. Sing, Supersonic and Poison Powder carried the Unity
    * original's accuracy of 100 until this game took FireRed's own formulas
    * (22 Nov 2026), and now carry FireRed's 55, 55 and 75, re-measured with
    * everything else. **PP is shorter** here, which is a raid game's answer
    * rather than an overworld one - except Sing's, which is the Unity
-   * original's 20 to FireRed's 15, and is left for the captain to rule on.
+   * original's 20 to FireRed's 15, and is left for Olly to rule on.
    */
   it('names every authored move that does not match its own dex entry', () => {
     const differs: string[] = [];

@@ -1,6 +1,6 @@
 # After the first catch, JOY rings in and gives her bag
 
-The captain, 8 Dec 2026, three asks about the first hour:
+Olly, 8 Dec 2026, three asks about the first hour:
 
 1. "After the first catch, the guide pops up congratulating you and takes you to the healer to get
    it healed. The healer says she needs her medicine bag and sets that mission, so the bag mission

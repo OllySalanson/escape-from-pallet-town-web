@@ -1,6 +1,6 @@
 # Tester personas for Escape from Pallet Town: every candidate, ranked
 
-Research for the captain's question of 2 Dec 2026: is there a well-known tester whose published way of working could be made into a playtest skill, and which one suits this game best? This file keeps **everybody considered**, so that if the first skill earns its place the rest can be written from these notes.
+Research for Olly's question of 2 Dec 2026: is there a well-known tester whose published way of working could be made into a playtest skill, and which one suits this game best? This file keeps **everybody considered**, so that if the first skill earns its place the rest can be written from these notes.
 
 The pick is **1, the softlock picker** (modelled on Pikasprey Yellow). The runner-up is **2, the tourist** (modelled on James Whittaker). The skill for the pick is `.claude/skills/softlock-picker-playtest/`; what it found on its first night is `docs/screens/softlock-picker-first-night/README.md`. Every candidate now has a skill of its own: `README.md` beside this file lists them.
 
@@ -341,7 +341,7 @@ Decided when the personas were written (2 Dec 2026): nobody who has died is mode
 
 ## One piece of research that backs the whole idea
 
-Holmgard, Green, Liapis and Togelius, "Automated Playtesting with Procedural Personas through MCTS with Evolved Heuristics" (`https://arxiv.org/abs/1802.06881`): different artificial players with different aims find different things in the same level. That is the captain's idea, tested.
+Holmgard, Green, Liapis and Togelius, "Automated Playtesting with Procedural Personas through MCTS with Evolved Heuristics" (`https://arxiv.org/abs/1802.06881`): different artificial players with different aims find different things in the same level. That is Olly's idea, tested.
 
 ## If the first skill works: the order to build the rest
 

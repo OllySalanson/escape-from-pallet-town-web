@@ -35,5 +35,5 @@ At JOY's counter the arrow already stands on her mat while Oak waits outside wit
 
 ## Rejected
 
-- **A "!" over the keeper.** The captain, 1 Dec 2026: nobody spoken to about a part of the map wears one, and the thought bubble already says what they want.
-- **Oak naming the next step in his hand-off line.** That fixes words with more words. Naming keys on screen is the captain's decision 1 in the usability report, so it is not decided here.
+- **A "!" over the keeper.** Olly, 1 Dec 2026: nobody spoken to about a part of the map wears one, and the thought bubble already says what they want.
+- **Oak naming the next step in his hand-off line.** That fixes words with more words. Naming keys on screen is Olly's decision 1 in the usability report, so it is not decided here.

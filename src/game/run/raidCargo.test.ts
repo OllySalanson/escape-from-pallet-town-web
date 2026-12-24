@@ -106,8 +106,8 @@ describe('what a raid is carrying home', () => {
 
 /**
  * The other half of a refusal: what the player could put down to answer it.
- * A refusal that names a price and offers no way to pay it is the trap the
- * captain walked into on 2026-09-20 - see `scenes/BattleScene.test.ts`.
+ * A refusal that names a price and offers no way to pay it is the trap Olly
+ * walked into on 2026-09-20 - see `scenes/BattleScene.test.ts`.
  */
 describe('what the pack could put down to make room', () => {
   const full = () => new Bag({ potion: 17, 'poke-ball': 1 }, RAID_BAG_GRID);

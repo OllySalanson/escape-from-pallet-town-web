@@ -51,7 +51,7 @@ import { courseFaults, coursePath, sailingLinks } from './sailing';
 /**
  * Whether a map works - and nothing else.
  *
- * The captain's rule for player maps (2026-10-03, D2 and P3): no design rules,
+ * Olly's rule for player maps (2026-10-03, D2 and P3): no design rules,
  * only "does it work" checks. A map may be one open field or one long corridor;
  * what it may not be is a raid somebody cannot finish. Every check here is a
  * way a map can break a raid, said in the words a maker reads, and they are the
@@ -67,7 +67,7 @@ import { courseFaults, coursePath, sailingLinks } from './sailing';
  * cannot walk into, so
  * every walk below is measured with them standing where they were put: a
  * person in the only lane to an exit is a raid with no way out, which is the
- * trap a figure on a door once sprang on the captain. A trainer is walked
+ * trap a figure on a door once sprang on Olly. A trainer is walked
  * into - that is the fight - so a trainer never shuts a walk; what one may not
  * do is watch a drop-in or an exit, because a fight forced on the first step
  * or the last is a raid nobody chose. A boulder is a wall for the way out -

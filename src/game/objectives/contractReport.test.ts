@@ -101,7 +101,7 @@ describe('the way a job was lost at its very last step', () => {
 
   /**
    * The later-missions hunt, 6 Dec 2026: stepping onto any open ride left at
-   * once, case in hand, and the job went unpaid without a word. Firstmate's
+   * once, case in hand, and the job went unpaid without a word. The lead's
    * call: the wrong ride asks first, and NO keeps the player in the raid.
    */
   it('is asked on the wrong ride before it leaves, NO first, and only with the job in hand', () => {

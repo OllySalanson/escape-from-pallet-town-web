@@ -1,8 +1,8 @@
 # Misty holds the Coast
 
-The captain, 5 November 2026: gyms as access levels into different quarters of
+Olly, 5 November 2026: gyms as access levels into different quarters of
 the vale, each quarter with a best team to bring. This is the first step of
-firstmate's plan (`eptw-gyms-loadouts-plan`): one gym gating one quarter with one
+the lead's plan (`eptw-gyms-loadouts-plan`): one gym gating one quarter with one
 designed puzzle. `src/game/world/valeQuarters.ts` is the quarter as data.
 
 Played as a player through a test-mode build (`tools/playtest/raid.mjs`, stepped):

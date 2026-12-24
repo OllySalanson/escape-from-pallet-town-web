@@ -15,7 +15,7 @@ Now, while Oak's box is up, the view glides from the rail out over the pit and h
 
 ## Why the pit's cloud and not the P.C.
 
-The report suggested gliding the camera up the harbour's carpet to the P.C. under its cloud. But Oak says this line inside the great hall, which is a room with no harbour in it. Going out to the harbour and back means building the harbour scene and then the hall again. `measure.mjs` (here) timed that on a production build. On a phone-speed browser (CPU slowed 4x), the first build of the harbour under its full cloud took 3.4 s and 3.1 s in two runs, and building the hall again took another 0.6 s. That is about four seconds of a frozen screen in the middle of a two-second beat. On a laptop it is about 0.9 s plus 0.3 s. Firstmate's call was the harbour if the wait was not noticeable and the pit's cloud if it was, so the hall's own cloud is what this shows.
+The report suggested gliding the camera up the harbour's carpet to the P.C. under its cloud. But Oak says this line inside the great hall, which is a room with no harbour in it. Going out to the harbour and back means building the harbour scene and then the hall again. `measure.mjs` (here) timed that on a production build. On a phone-speed browser (CPU slowed 4x), the first build of the harbour under its full cloud took 3.4 s and 3.1 s in two runs, and building the hall again took another 0.6 s. That is about four seconds of a frozen screen in the middle of a two-second beat. On a laptop it is about 0.9 s plus 0.3 s. The lead's call was the harbour if the wait was not noticeable and the pit's cloud if it was, so the hall's own cloud is what this shows.
 
 ## How the pictures were made
 

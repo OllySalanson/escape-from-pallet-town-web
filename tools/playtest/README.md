@@ -16,7 +16,7 @@ renderer it forks are born polite, and `vite.config.ts` and `vitest.config.ts`
 do the same for the dev server, a build and the test suite with its workers
 (`tools/lowPriority.mjs`, every thread, never raised). Asking each brief to say
 `nice -n 15` was measured not to work - on 2026-09-20 several browsers and test
-runs were at nice 0, lagging a game on the captain's desktop. It is politeness,
+runs were at nice 0, lagging a game on Olly's desktop. It is politeness,
 not a limit: nothing caps how many run at once. To check one, `ps -L -o ni,comm
 -g <pid>` on the browser's process group reads 15 on every line. A new tool
 that spawns a browser goes through `launchBrowser()`; one that spawns anything
@@ -235,11 +235,11 @@ must bring the menu back on FIGHT, not POKéMON (`docs/screens/graveyard-battle/
 
 `missingSprite.mjs <test-mode build dir> <dir> [--drop=front/90] [--before]` serves a build with a battle picture refused from boot until a fight is under way, has LORELEI's hunter catch a new save, photographs the fight and fails any Pokémon on the field drawn from Phaser's missing-texture square or still unseen once the picture could be fetched (`docs/screens/battle-missing-sprite/`).
 
-`leanPack.mjs <test-mode build dir> <dir> [--before]` starts a new game with one Poké Ball and one Potion in the chest, jumps in with the rack as it was packed for the player, then gives the chest six of each and opens the rack again: it fails unless the default packs three Poké Balls and more than one Potion again, because the door used to save the lean default as the player's own choice (bug hunt of 12 Dec 2026, F1; `docs/screens/lean-pack/`). `--save=<file>` plays a real save instead (a save's JSON, or a page's storage holding one): CONTINUE, the rack, over the rim and home to the same chest, failing unless both racks pack the default's Poké Balls - a save written before that fix had remembered its lean pack whole (old-saves bug hunt of 15 Dec 2026, F1; `docs/screens/lean-pack-old-saves/`). `--port=<CDP port>` drives a browser already running, such as `fm-browser.sh`'s.
+`leanPack.mjs <test-mode build dir> <dir> [--before]` starts a new game with one Poké Ball and one Potion in the chest, jumps in with the rack as it was packed for the player, then gives the chest six of each and opens the rack again: it fails unless the default packs three Poké Balls and more than one Potion again, because the door used to save the lean default as the player's own choice (bug hunt of 12 Dec 2026, F1; `docs/screens/lean-pack/`). `--save=<file>` plays a real save instead (a save's JSON, or a page's storage holding one): CONTINUE, the rack, over the rim and home to the same chest, failing unless both racks pack the default's Poké Balls - a save written before that fix had remembered its lean pack whole (old-saves bug hunt of 15 Dec 2026, F1; `docs/screens/lean-pack-old-saves/`). `--port=<CDP port>` drives a browser already running.
 
 `packStays.mjs <test-mode pixels build url> <dir> [--device=small|iphone|narrow] [--before]` packs a GREAT BALL and a SUPER POTION by finger on a phone, and reads the pack before and after every way it is put down and picked up: BAG shut and opened, the page opened again, a bigger pack put on, and the jump. It fails if anything has gone (`docs/screens/pack-stays/`).
 
-`rackPicture.mjs <test-mode build dir> <dir> [--drop=poke-ball] [--before]` serves a build with a menu icon refused from boot until BAG is open at THE RAID ARENA's rack, plays a save whose last raid's pack held one Poke Ball onto the rack, and fails if the ball's square is still empty a few seconds after its picture could be fetched, with nothing pressed; then it takes the ball out and puts it back, the captain's own way out (`docs/screens/rack-picture/`).
+`rackPicture.mjs <test-mode build dir> <dir> [--drop=poke-ball] [--before]` serves a build with a menu icon refused from boot until BAG is open at THE RAID ARENA's rack, plays a save whose last raid's pack held one Poke Ball onto the rack, and fails if the ball's square is still empty a few seconds after its picture could be fetched, with nothing pressed; then it takes the ball out and puts it back, Olly's own way out (`docs/screens/rack-picture/`).
 
 `battleLines.mjs <test-mode build url> <dir> [--port=N]` prints and photographs
 every line of a wild Gastly fight against a Charmander on 7 HP, through one SCRATCH,
@@ -1414,7 +1414,7 @@ field, carried through every fight, and still that way next time.
 `packArrange.mjs <url> <out dir> [--plain]` is the other end of it, at base:
 the bag at the rack laid out by pointer drag and turned with R, carried into a
 raid and read back there. Both are
-how the captain's case of 2026-09-20 is walked rather than reasoned about.
+how Olly's case of 2026-09-20 is walked rather than reasoned about.
 
 `packFull.mjs <url> <out dir>` is the pack filled to its last square and walked
 into each refusal that fullness causes: the catch a fight has to make room for

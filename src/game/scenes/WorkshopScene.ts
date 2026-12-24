@@ -43,7 +43,7 @@ const CHIP_GAP = 3;
 /**
  * BROCK'S WORKSHOP, over his room: his slate with every machine on it, and the
  * one looked at between the player and him, filling with its colours as its
- * parts come in (the captain, 22 Dec 2026: "the room should be the picture").
+ * parts come in (Olly, 22 Dec 2026: "the room should be the picture").
  * `base/workshopShown.ts` is what is said, `base/workshopRoomArt.ts` the room
  * and `ui/workshopScreen.ts` what stands in it.
  *

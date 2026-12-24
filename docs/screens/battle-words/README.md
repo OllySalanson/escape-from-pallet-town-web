@@ -1,6 +1,6 @@
 # The first fight talks like a game
 
-The captain, playing as a new player on 1 Dec 2026, could not act on words he
+Olly, playing as a new player on 1 Dec 2026, could not act on words he
 did not understand. The first raid's fight with the Pidgey is where a new player
 learns to fight and catch. Its lessons came from nobody, and they read like a
 manual: "FIGHT shows each move's POWER and type matchup.", "Hurt? ITEM drinks a

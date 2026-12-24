@@ -12,7 +12,7 @@ import type { Faller } from './theDive';
  * where they fell with their partner, whoever is safe on their cap and what THE
  * LOCKER kept, up past the view and away; and the bag they dropped is left behind,
  * the last light in a valley getting smaller and going dark: "fade to black if you
- * don't make it" (the captain, 16 Dec 2026). It is the bag the next look into the
+ * don't make it" (Olly, 16 Dec 2026). It is the bag the next look into the
  * pit has hanging over the place, and the next dive comes down past it
  * (`bagLeftBehind.ts`), so they have seen where to go back to (Olly's go-ahead of
  * 22 Dec 2026, after the dive). A raid whose last seconds had taken the colour out

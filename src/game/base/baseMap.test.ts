@@ -60,7 +60,7 @@ describe('the base map', () => {
   /**
    * The walks this map is designed against, measured with every rung built,
    * which is the longest they ever get. The harbour was a tight yard with
-   * every door seven steps from the spawn; the captain asked for room
+   * every door seven steps from the spawn; Olly asked for room
    * (2026-10-23: "more open space, all the pathways need to be a bit wider"),
    * and then for THE RAID ARENA in the middle of it, at the top of an avenue
    * of statues on the line of the square, the pier and the ship, with Oak's

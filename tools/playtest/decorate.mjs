@@ -273,7 +273,7 @@ try {
   await click({ x: 10, y: 6 });
   await expectStanding(['doll-143', 'bolthole', 10, 5, 1], 'the Snorlax doll, turned');
 
-  // The wheel turns a piece while it is dragged (the captain, 29 Nov 2026),
+  // The wheel turns a piece while it is dragged (Olly, 29 Nov 2026),
   // and walks the box only when nothing is carried.
   const wheel = async (tile, deltaY, buttons) => {
     const at = await page.evaluate(tileOnPage(tile));

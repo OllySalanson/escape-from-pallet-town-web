@@ -1,8 +1,8 @@
 # Every Pokémon stands right in a fight, and a test says so for all 151
 
-The captain, 1 Dec 2026: "I've just entered this battle, and it looks like my Wartortle is halfway through the platform. What the hell? We definitely really need to be testing all of these things, these animation bugs of the Pokemon. They can't be wrong."
+Olly, 1 Dec 2026: "I've just entered this battle, and it looks like my Wartortle is halfway through the platform. What the hell? We definitely really need to be testing all of these things, these animation bugs of the Pokemon. They can't be wrong."
 
-![The captain's fight: WARTORTLE sunk into its platform](reported.png)
+![Olly's fight: WARTORTLE sunk into its platform](reported.png)
 
 ## Why it sank
 
@@ -17,7 +17,7 @@ Nothing was out of place by its own rule. FireRed draws every back picture **cut
 
 | | before | after |
 |---|---|---|
-| 1280x800, the captain's fight | ![](before-1280x800.png) | ![](after-1280x800.png) |
+| 1280x800, Olly's fight | ![](before-1280x800.png) | ![](after-1280x800.png) |
 | 390x844 (a phone) | ![](before-390x844.png) | ![](after-390x844.png) |
 | single, drawn by the test kit | ![](before-single-wartortle-gyarados.png) | ![](after-single-wartortle-gyarados.png) |
 | double: Gyarados and Articuno | ![](before-double-gyarados-articuno.png) | ![](after-double-gyarados-articuno.png) |

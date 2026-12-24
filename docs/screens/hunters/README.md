@@ -1,6 +1,6 @@
 # Five hunters, a hunter that mirrors the party, medicine packed by default
 
-Playtest 5's three calls from the captain (2026-09-23), photographed from a
+Playtest 5's three calls from Olly (2026-09-23), photographed from a
 `VITE_EPTW_TEST_MODE=pixels` build at 1200x768 by
 `tools/playtest/hunterShots.mjs`, on a fresh save with a Lv 5 Bulbasaur.
 

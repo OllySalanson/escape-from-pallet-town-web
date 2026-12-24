@@ -3,7 +3,7 @@
 CONTINUE and NEW GAME over a save carry a second line (`1 POKÉMON · 0 CONTRACTS`,
 `ERASES THE SAVE`). In a 32-high window that line was centred four pixels off the
 bottom, so it sat on the frame's shaded edge while the one-line buttons under it
-looked right (the captain, 25 Nov 2026).
+looked right (Olly, 25 Nov 2026).
 
 The two-line window is 34 high now (`TITLE_ROW_HEIGHT_WITH_DETAIL` in
 `src/game/ui/titleMenu.ts`), and the label and detail are centred at 11 and 23

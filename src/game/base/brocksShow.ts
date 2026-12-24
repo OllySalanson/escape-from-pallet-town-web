@@ -6,7 +6,7 @@ import type { Rect } from '../ui/labelPlacement';
 
 /**
  * Brock's workshop shown, the first time he leads the player in with his
- * crate home (the captain, 16 Dec 2026: "we didn't go in and see Brock after
+ * crate home (Olly, 16 Dec 2026: "we didn't go in and see Brock after
  * he finished the mission and unlocked something. The whole purpose is for
  * you to learn about that thing"). Shown, never told: up at his bench, the
  * parts the next build takes hop out of his crate one by one into the bay he

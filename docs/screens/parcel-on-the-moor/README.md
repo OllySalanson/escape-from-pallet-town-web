@@ -42,7 +42,7 @@ Oak's lines say where the parcel is, as they always did: "Wait! My PARCEL's lost
 - **The parcel at THE MOOR GATE itself** (98 steps out, 10 home). The find and the ride would be the same place, so the raid would be one straight walk with nothing to decide after the find.
 - **The parcel by the water, at THE OLD LIGHT** (106 out, 25 home by SMUGGLERS' PATH). That is a good raid too, but the moor is FireRed's road out of the first town, and the Peaks trail leaves from it for mission 4.
 - **REEDMERE**: the parcel lay in tall grass on 24 seeds of 40.
-- **Landing raid 3 on Moor Top**, the moor's own landing. That would be stronger still, but which landings the rim offers is the portal jump-spot design, the captain's open call. The parcel's place needs no new landing.
+- **Landing raid 3 on Moor Top**, the moor's own landing. That would be stronger still, but which landings the rim offers is the portal jump-spot design, Olly's open call. The parcel's place needs no new landing.
 
 ## How they were made
 

@@ -4,7 +4,7 @@ import { tanglewood } from './tanglewood';
 import { bareDistrict, valeSolid, walkDistrict } from './walkedTwoAbreast.testkit';
 
 /**
- * The captain, 11 Nov 2026, of the filled vale: "when you're walking around,
+ * Olly, 11 Nov 2026, of the filled vale: "when you're walking around,
  * there's just often things in your way, and it's quite fiddly to get through
  * places". Millbrook was fixed first and THE HARBOUR second; TANGLEWOOD is the
  * third area, and held to the same rule (`millbrook.test.ts`): a walker two

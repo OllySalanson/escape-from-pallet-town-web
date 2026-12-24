@@ -102,7 +102,7 @@ describe('a harbour minigame is one press from playing, with somebody playing', 
  * The scenes, read as text: none of them opens on a form. Each game's list of
  * who plays is still there, behind TAB from its ready beat or its result card:
  * the menu redesign restyled those lists (#1016), and it takes precedence
- * (the captain, 27 Nov 2026), so they are drawn by the very markup it made.
+ * (Olly, 27 Nov 2026), so they are drawn by the very markup it made.
  */
 const source = (path: string): string => readFileSync(new URL(path, import.meta.url), 'utf8');
 

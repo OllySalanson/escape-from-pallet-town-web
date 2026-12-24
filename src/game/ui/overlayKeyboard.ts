@@ -124,7 +124,7 @@ const STANDS_FOR: Readonly<Record<string, string>> = {
  * A field being typed in never gets here (`isTypingTarget`), so there they
  * stay letters and Backspace deletes; with Ctrl, Alt or Meta they are the
  * browser's. Backspace is still a delete where it already was one: on a piece
- * of a pack, the twin of DEL and a right-click (the captain, 2026-10-29), and
+ * of a pack, the twin of DEL and a right-click (Olly, 2026-10-29), and
  * on an overlay that keeps it as its own (`ownKeys`) - the map maker, where it
  * takes the chosen thing off the map.
  */

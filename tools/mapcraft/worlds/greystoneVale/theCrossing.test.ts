@@ -4,7 +4,7 @@ import { theCrossing } from './theCrossing';
 import { bareDistrict, valeSolid, walkDistrict } from './walkedTwoAbreast.testkit';
 
 /**
- * The captain, 11 Nov 2026, of the filled vale: "when you're walking around,
+ * Olly, 11 Nov 2026, of the filled vale: "when you're walking around,
  * there's just often things in your way, and it's quite fiddly to get through
  * places". Millbrook, THE HARBOUR, TANGLEWOOD and PINE HOLLOW were fixed first;
  * THE CROSSING is the fifth area, held to the same rule (`tanglewood.test.ts`):

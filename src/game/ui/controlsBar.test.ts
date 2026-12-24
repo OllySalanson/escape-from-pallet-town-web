@@ -177,7 +177,7 @@ describe('the controls bar short of room', () => {
     }
   });
 
-  it('never hides a key\'s word or picture at any step (the captain, 28 Nov 2026: "Please revert this menu bar to the old version")', () => {
+  it('never hides a key\'s word or picture at any step (Olly, 28 Nov 2026: "Please revert this menu bar to the old version")', () => {
     for (const step of BAR_FIT_STEPS) {
       for (const rule of rulesFor(step).filter((each) => /display:\s*none/.test(each))) {
         const selector = rule.slice(0, rule.indexOf('{'));

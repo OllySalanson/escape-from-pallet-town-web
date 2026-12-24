@@ -31,7 +31,7 @@ import type { RaceTrail } from './raceGhost';
  * pays what walking straight out already pays - a coin for taking part, a
  * little more for winning - and the reward is once a day: the first GOLD of the
  * day takes the day's purse, an evolution stone of the player's own choosing.
- * That is the captain's rule for a Cut shortcut (25 Nov 2026: worth at least
+ * That is Olly's rule for a Cut shortcut (25 Nov 2026: worth at least
  * double what Cut costs, so finding it is a thing to be proud of and to come
  * back to): HM01 is a linen roll and a parts crate at Bill's, and a stone is
  * five materials there (`hub/trader.ts`), two and a half times as much. The
@@ -423,7 +423,7 @@ function payLine(course: RaceCourse, purseTakenToday: boolean): string {
   );
 }
 
-/** The captain's question, word for word. */
+/** Olly's question, word for word. */
 export function raceQuestion(course: RaceCourse): string {
   return `Do you want to race ${course.racer.name} to ${course.finish.name}?`;
 }

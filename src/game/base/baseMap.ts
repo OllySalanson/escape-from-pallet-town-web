@@ -18,8 +18,8 @@ import { START_X as DERBY_START_X } from '../minigames/derbyLevels';
  * of work and the wall map, the Pokémon Center for the team, Brock's Workshop
  * for the base, and the quay where Bill takes what you dragged home.
  *
- * It was a tight yard with every door seven steps from the spawn, and the
- * captain asked for room (2026-10-23: "more open space, all the pathways need
+ * It was a tight yard with every door seven steps from the spawn, and Olly
+ * asked for room (2026-10-23: "more open space, all the pathways need
  * to be a bit wider"), so it was redrawn wider: two tiles of lawn between
  * every pair of buildings and a yard five rows deep. Then THE RAID ARENA, the
  * one door every raid goes through, left its forecourt by the jetty for the

@@ -1,4 +1,4 @@
-# The captain's rule: no em dash anywhere, a plain dash instead.
+# Olly's rule: no em dash anywhere, a plain dash instead.
 extends: existence
 message: "Em dash: use a plain dash."
 level: error

@@ -4,7 +4,7 @@
 
 ## The problem
 
-Home from raid 1, Oak takes the player to JOY at the cloud's edge, and later on to the POLICEMAN. Every line is the captain's script from 6 Dec 2026. The game walked the player there beside him, a step at a time, with no key answered. Three fresh-eyes judges running, in rounds 4 to 6 of the first-session critic (9 Dec 2026), named the first homecoming as where they would close the tab. Firstmate's call on `homecoming-feet` was option B: both of Oak's walks on the player's own feet, the yard's chevron to JOY and then to the POLICEMAN, Oak walking alongside, every line kept, as JOY's walk-in already is (#1746).
+Home from raid 1, Oak takes the player to JOY at the cloud's edge, and later on to the POLICEMAN. Every line is Olly's script from 6 Dec 2026. The game walked the player there beside him, a step at a time, with no key answered. Three fresh-eyes judges running, in rounds 4 to 6 of the first-session critic (9 Dec 2026), named the first homecoming as where they would close the tab. The lead's call on `homecoming-feet` was option B: both of Oak's walks on the player's own feet, the yard's chevron to JOY and then to the POLICEMAN, Oak walking alongside, every line kept, as JOY's walk-in already is (#1746).
 
 ## The change
 

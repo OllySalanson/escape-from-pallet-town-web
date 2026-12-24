@@ -2,7 +2,7 @@
 // the harbour's own screens open over it - YOUR THINGS (B), TEAM (P), THE
 // MAP (M), THE POKéDEX (X) and the pause menu (Escape) - at the window sizes a
 // player brings, so a screen that dims more than the game it is opened over
-// shows at once (the captain, 28 Nov 2026: the pattern round the game went
+// shows at once (Olly, 28 Nov 2026: the pattern round the game went
 // black whenever a menu came up).
 //
 //   node tools/playtest/menuSurround.mjs <test-mode build url> <out dir> [--sizes=WxH[@dpr],...] [--keys=KeyB,...]

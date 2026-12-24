@@ -1,6 +1,6 @@
 # A friend's Pokemon follows them on a raid
 
-The captain, 1 Dec 2026, two players in one raid room: "I can't see the other
+Olly, 1 Dec 2026, two players in one raid room: "I can't see the other
 players' Pokemon following them around". Each player's own lead walked at their
 heel on their own screen, but the room's messages never said who it was, so
 on everybody else's screen the friend walked alone.

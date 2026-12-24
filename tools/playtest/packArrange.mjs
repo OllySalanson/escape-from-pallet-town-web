@@ -7,7 +7,7 @@
 // inside the raid, and after the page has been reloaded off the save. Every
 // move is a real pointer or key event on a real control.
 //
-// The case it was written for is the captain's own (2026-09-20): a pack with
+// The case it was written for is Olly's own (2026-09-20): a pack with
 // seven of eighteen squares free and no seat for a four-square find, because
 // nothing could be turned on its side.
 import { mkdirSync } from 'node:fs';

@@ -68,8 +68,8 @@ function aScene(fields: Record<string, unknown>) {
  * outlasted the raid before it, and two fresh-eyes judges in a row named it
  * as where they would close the tab. Between Joy's "Come with me!" and her
  * bag on the counter the player was walked, six seconds watching their own
- * figure move. Firstmate's call: pace only, every line kept, and the player
- * walks themselves in, shown the way by the floor arrow. The captain, 12 Dec
+ * figure move. The lead's call: pace only, every line kept, and the player
+ * walks themselves in, shown the way by the floor arrow. Olly, 12 Dec
  * 2026, put it back the other way for every walk of the homecoming: "Oak
  * should just walk you. You shouldn't have control over the keys". Followed
  * in, the player is walked after her as they are after him; inside, the walk
@@ -99,7 +99,7 @@ describe('Joy followed in', () => {
     scene.keeperLeadsYouIn(scene.escort, JOY_HOME, joyComeWithMe());
 
     expect(said).toEqual([joyComeWithMe()]);
-    // Walked in behind her, as Oak's walks are (the captain, 12 Dec 2026): to her doorstep and up into her doorway.
+    // Walked in behind her, as Oak's walks are (Olly, 12 Dec 2026): to her doorstep and up into her doorway.
     expect(scene.escort).toBeNull();
     expect(scene.toJoysDoor).toEqual({ pause: null, oak: joy, trail: [{ x: door.x, y: door.y + 1 }, door], doorway: door, sentIn: true, tells: false });
     expect(joy.walk).toHaveBeenCalledOnce();

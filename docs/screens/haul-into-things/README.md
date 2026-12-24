@@ -1,6 +1,6 @@
 # The haul goes into YOUR THINGS on the result card, not onto the quay
 
-The captain, 25 Nov 2026: after a raid home through the Arena, the haul stood on
+Olly, 25 Nov 2026: after a raid home through the Arena, the haul stood on
 the quay as a row of pictures under a sign, YOUR HAUL / For the vault. It looked
 like loot and could not be picked up, and "the vault" is no place anybody can
 find: the things were in YOUR THINGS (B) all along, put there the moment the raid

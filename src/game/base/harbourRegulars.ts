@@ -136,7 +136,7 @@ export class HarbourRegulars {
       // The crowd is told only steps it has not heard, as a player's browser
       // sends them: told the step they are on again every frame, it queued
       // the tile just left as a step back, and walked them to and fro at
-      // catch-up pace (the captain, 29 Oct: "one step forward and one step back").
+      // catch-up pace (Olly, 29 Oct: "one step forward and one step back").
       const heading = this.crowd.headingTo(id)!;
       const target = at.next ?? at.tile;
       const inTheWay = this.occupied(id, at.place, player);

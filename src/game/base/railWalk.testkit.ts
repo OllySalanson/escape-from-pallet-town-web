@@ -2,7 +2,7 @@
 // it - the unit-test half of `tools/playtest/railCamera.mjs`, with the same
 // limits, so a camera can be held to them without a browser.
 //
-// The captain, 28 Nov 2026, of the rail lean built in #990: "when you're walking
+// Olly, 28 Nov 2026, of the rail lean built in #990: "when you're walking
 // along the edge, it ... snaps out, snaps in, snaps out, out, in, out, in, and it
 // makes shuddery effects". The fence is a curve of whole tiles, so a walk hugging
 // it goes in a staircase, and every other tile on a curve has the fence only

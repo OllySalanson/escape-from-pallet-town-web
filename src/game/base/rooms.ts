@@ -137,7 +137,7 @@ import {
  * The walkable base (`baseMap.ts`) made the lobby a place; this makes each of
  * its buildings one. Walking onto a doorway takes the player inside, where the
  * keeper stands behind their counter and the room shows what the player has
- * built - which is the captain's rule for the whole base, and the reason the
+ * built - which is Olly's rule for the whole base, and the reason the
  * rooms exist at all: **every upgrade puts a thing in a room**, so the base is
  * something you look at rather than a ledger.
  *
@@ -1902,7 +1902,7 @@ function drawCenter(room: BaseRoom, game: RestoredGame): Drawn {
     return thing;
   };
   const things: RoomThing[] = [
-    // BILL'S PC kept the player's things until THE CHEST (the captain, 26 Nov
+    // BILL'S PC kept the player's things until THE CHEST (Olly, 26 Nov
     // 2026: "your vault should be your storage chest in your house"). A
     // player who walks up to it from habit is told where everything went.
     { name: "BILL'S PC", note: 'Sent home to THE CHEST', tiles: [CENTER_PC], lines: BILLS_PC_LINES },
@@ -2699,7 +2699,7 @@ function buildArenaHall(
  * own parcel is the mission in hand, when he waits at his lab's cloud instead
  * (`keeperAtTheShore`), and there is one of him. Home from THE BOLTHOLE with
  * its key turned, he stood at the rail and at his cloud by the Pokémon Center
- * at once (the captain, 12 Dec 2026). He still meets a raid at the rail when
+ * at once (Olly, 12 Dec 2026). He still meets a raid at the rail when
  * he has somewhere to take the player (`BaseScene.oakTakesYouTo`).
  */
 export function oakWaitsAtTheRail(game: Pick<RestoredGame, 'raidProgress'>): boolean {
@@ -2723,7 +2723,7 @@ function oakAtTheRailOf(
   // sends them over; after it, with his lab still under the cloud, he says so
   // and shows what is on his board, which is the lab's whole errand.
   // While a mission is open, he reminds them of it instead, in one line of his
-  // own (the captain, 1 Dec 2026: "my mind wandered and I've forgotten what to
+  // own (Olly, 1 Dec 2026: "my mind wandered and I've forgotten what to
   // do ... just a one-liner if you speak to Oak again").
   const open = missionAskedFor(game.raidProgress);
   // Nobody can jump: Joy first, whatever else is open.

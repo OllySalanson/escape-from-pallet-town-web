@@ -37,12 +37,12 @@ exciting." And the day before: "way too much words ... I always just skip past i
 
 `before/` is `main` at d4842b8f and `after/` is this branch, both made with
 `node tools/playtest/resultMoment.mjs <test-mode build dir> <dir> [--window=800x600] [--clip]`:
-the same four raids (the captain's haul at Deer Gap, a catch, a job with six
+the same four raids (Olly's haul at Deer Gap, a catch, a job with six
 kinds of thing and a hunter on its tail, and an empty raid) on a save one raid in.
 
 | Raid | Before | After 1280x800 | After 800x600 |
 |---|---|---|---|
-| The captain's haul | ![](before/haul-1280x800.png) | ![](after/haul-1280x800.png) | ![](after/haul-800x600.png) |
+| Olly's haul | ![](before/haul-1280x800.png) | ![](after/haul-1280x800.png) | ![](after/haul-800x600.png) |
 | A catch | ![](before/catch-1280x800.png) | ![](after/catch-1280x800.png) | ![](after/catch-800x600.png) |
 | A job done | ![](before/job-1280x800.png) | ![](after/job-1280x800.png) | ![](after/job-800x600.png) |
 | Empty | ![](before/empty-1280x800.png) | ![](after/empty-1280x800.png) | ![](after/empty-800x600.png) |

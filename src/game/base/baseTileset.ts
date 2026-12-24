@@ -332,7 +332,7 @@ export const BASE_TILESET: TilesetCatalogue<BasePropName> = {
   props: {
     ...FLOOD_TOWN_TILESET.props,
     // 27x26. THE RAID ARENA: a colosseum round the pit, drawn for this game
-    // by `scripts/draw-raid-arena.mjs` (the captain's pick, 30 Nov 2026: the
+    // by `scripts/draw-raid-arena.mjs` (Olly's pick, 30 Nov 2026: the
     // Gym it was "looks pretty shit"), with a stone AERODACTYL either side of
     // its tunnel and OMASTAR and KABUTOPS half way down FOSSIL AVENUE. The
     // tunnel's mouth is its door.

@@ -10,11 +10,11 @@ import { sketchViridianForest } from './maps/viridianForest';
  * None of these is a signed-off design. The grids that first stood here were:
  * three maps authored and measured before any of this was built, reviewed tile
  * by tile and approved as drawn. Every map has since been redrawn by hand on
- * the FireRed sheet - the Floodplain because the captain asked for the approved
+ * the FireRed sheet - the Floodplain because Olly asked for the approved
  * one to be replaced outright, then Pallet Town, Route 1 and Viridian Forest in
  * the same hand - and each grid below is the drawing PROPOSED in an approved
  * one's place, pinned so that the change which proposes it is also where it is
- * reviewed tile by tile. Until the captain approves one as drawn, no grid in
+ * reviewed tile by tile. Until Olly approves one as drawn, no grid in
  * this file is more than that.
  *
  * What the pin is for has not changed. A map file composes its picture from
@@ -226,7 +226,7 @@ const DRAWN_ROUTE_1 = [
 /**
  * Floodplain Relay as redrawn and then grown: a 128x128 river country cut out
  * of solid forest, and NOT yet signed off. The grid that stood here was the
- * approved 32x32 design, replaced at the captain's word by a 64x64 river town;
+ * approved 32x32 design, replaced at Olly's word by a 64x64 river town;
  * this is that town with four times the ground round it, and the town itself
  * is in it tile for tile - the top-left sixty-four columns of the top-left
  * sixty-four rows are the drawing that was reviewed, unchanged except where a

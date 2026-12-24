@@ -7,7 +7,7 @@ import type { ExtractionReport, ReportItem, ReportMission, ReportPokemon, Report
  * What a raid that got out opens on: one moment, before the ledger.
  *
  * The overnight critic: "The results screen is a ledger" (problem 10, 25 Nov
- * 2026). Then the captain, of the moment that replaced it: "way too much words
+ * 2026). Then Olly, of the moment that replaced it: "way too much words
  * ... I always just skip past it" (25 Nov), and "It's so white after you come
  * out of the game ... I have no idea what the image means, and then the
  * sentence 'in your things, B at base'" (26 Nov). So a raid that got out

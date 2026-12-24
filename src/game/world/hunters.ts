@@ -3,7 +3,7 @@ import type { CastCharacterDesignId } from './characterDesigns';
 /**
  * Who is hunting you this raid.
  *
- * The captain, 2026-09-23: "we should have Blue to start with and then there
+ * Olly, 2026-09-23: "we should have Blue to start with and then there
  * should be someone else and then someone else ... let's just make 5 hunters
  * to begin with ... all the same apart from their names and their
  * personalities and their art and their lines when they speak to you. But keep
@@ -14,11 +14,11 @@ import type { CastCharacterDesignId } from './characterDesigns';
  * So a hunter is a name, a figure, four lines and one Pokemon of their own.
  * The levels, the arrival and the pursuit are the one ladder in `hunter.ts`,
  * and every rival fights on it. What a rival changes about a fight is only
- * its `signature`: the captain, 2026-10-11, answering playtest 33 - "each
+ * its `signature`: Olly, 2026-10-11, answering playtest 33 - "each
  * rival leads with a signature Pokemon instead of the shared Rattata", because
  * five rivals who all sent out the same Rattata were one hunter with five
- * names. The signature leads, and the rival's own `escorts` follow it (the
- * captain, 22 Nov 2026: "give each hunter its own type-true second Pokemon",
+ * names. The signature leads, and the rival's own `escorts` follow it (Olly,
+ * 22 Nov 2026: "give each hunter its own type-true second Pokemon",
  * because a shared Raticate behind every lead was the same enemy in a
  * different hat - the 20 Nov playtest met it behind three hunters
  * alike). An escort is typed like the person, which a signature may not be:
@@ -65,10 +65,10 @@ import type { CastCharacterDesignId } from './characterDesigns';
  * The other field that changes a fight is `temperament`: the five are
  * `ordinary`, and `GIOVANNI` below is the one `hard` hunter, who fights on a
  * ladder of his own (`HARD_HUNTER_TIERS` in `hunter.ts`) and is the one
- * exception to the captain's rule that a hunter is easy ("keep everyone else
+ * exception to Olly's rule that a hunter is easy ("keep everyone else
  * easy").
  *
- * Blue leads because the captain named him. The other four are the Elite Four
+ * Blue leads because Olly named him. The other four are the Elite Four
  * of FireRed/LeafGreen, whose own lines already read as somebody who hunts
  * you - the ice queen, a fighter, an old woman with a grudge and a dragon
  * tamer. Giovanni was kept back on purpose, for the harder hunter, and is
@@ -127,7 +127,7 @@ export interface HunterRival {
    * it replaced, and the first of them is about your loot. Nothing else a rival
    * says is said out loud until then - the arrival is a red glow at the screen's
    * edge and the chip naming them (`hunterWarning.ts`), never a box that stops
-   * the player - so the catch is where they get to gloat (the captain,
+   * the player - so the catch is where they get to gloat (Olly,
    * 2026-10-29: "whatever you found, loser, it's mine").
    */
   readonly caught: readonly [string, string];
@@ -192,8 +192,8 @@ export type HunterRivalId = OrdinaryRivalId | 'giovanni';
  * The five, in the order they come round. Lines stay short enough for one
  * dialogue box each, and each borrows the person's own voice from FireRed where
  * it can ("Smell ya later!", "frozen solid", "Hoo hah!", "that old duff", "Dragons are mythical").
- * Each catch opens on the pack in a sentence of its own: BLUE keeps the
- * captain's "whatever you found ... it's mine", and the other four, and
+ * Each catch opens on the pack in a sentence of its own: BLUE keeps Olly's
+ * "whatever you found ... it's mine", and the other four, and
  * GIOVANNI, said it after him in turn ("Whatever you found out here is mine
  * now", "That loot you found? It's mine now!") until the AI-stank hunt of
  * 8 Dec 2026.
@@ -398,12 +398,12 @@ export const HUNTER_RIVALS: readonly OrdinaryHunterRival[] = [
 /**
  * **The one hard hunter: GIOVANNI, from a save's sixth raid.**
  *
- * The captain, 2026-09-23: the hunters are easy, like Tarkov's AI raiders,
+ * Olly, 2026-09-23: the hunters are easy, like Tarkov's AI raiders,
  * and "later down the line in single player mode I'll introduce one who's
  * harder to beat and keep everyone else easy". The raid critic of 26 Nov 2026
  * asked for a hunter worth fearing by raid five - early parties beat every
- * ordinary rung 96-100%, so a hunter coming for you was a free fight - and the
- * captain said yes (28 Nov 2026): Giovanni, from raid five, and the five stay
+ * ordinary rung 96-100%, so a hunter coming for you was a free fight - and Olly
+ * said yes (28 Nov 2026): Giovanni, from raid five, and the five stay
  * easy. So he is the one exception to "every hunter sits below the party", and
  * nothing about him is a reason to raise anybody else.
  *

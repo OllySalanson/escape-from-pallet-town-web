@@ -27,7 +27,7 @@ const onTheirWay = new Map<string, Promise<boolean>>();
  * Never a scene's `preload`: Phaser holds a scene's `create` until its loader
  * is done, and a battle with nothing drawn yet is a black screen. A fight
  * fielding a shiny waited on these downloads before its first frame - two
- * seconds on a slow line, and the captain saw five (25 Nov 2026) - so the
+ * seconds on a slow line, and Olly saw five (25 Nov 2026) - so the
  * world asks for them when the raid starts, a wild shiny's as it is rolled,
  * and the battle draws at once in the ordinary colours if they are still on
  * their way (`BattleScene.spriteTexture`), recolouring when they come.

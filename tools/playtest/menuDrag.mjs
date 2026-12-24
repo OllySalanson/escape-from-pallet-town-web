@@ -1,4 +1,4 @@
-// One mouse rule on every menu (the captain, 28 Nov 2026): hovering shows what
+// One mouse rule on every menu (Olly, 28 Nov 2026): hovering shows what
 // a thing is, press-drag-release is the only mouse way to move or give it, a
 // release leaves nothing picked up, and a click on its own moves nothing. THE
 // CHEST was first (gone since, TEAM is `team.mjs`'s); this plays the raid's screens with a
@@ -673,7 +673,7 @@ try {
       check((await carried()) === 0, 'a drag let go off the pack leaves nothing carried');
       check((await layout()) === settled, 'and the piece is back where it was');
 
-      // The wheel turns the piece being dragged, a notch a quarter turn (the captain, 29 Nov 2026).
+      // The wheel turns the piece being dragged, a notch a quarter turn (Olly, 29 Nov 2026).
       const ghostSize = () => page.evaluate(`(() => { const r = document.querySelector('${grid} .px-grid-ghost')?.getBoundingClientRect(); return r ? Math.round(r.width) + 'x' + Math.round(r.height) : null; })()`);
       const longOne = await page.evaluate(`[...document.querySelectorAll('${grid} [data-grid-piece]')].find((b) => { const r = b.getBoundingClientRect(); return Math.abs(r.width - r.height) > 4; })?.dataset.gridPiece ?? null`);
       check(longOne !== null, `the pack holds a piece longer one way than the other (${longOne})`);

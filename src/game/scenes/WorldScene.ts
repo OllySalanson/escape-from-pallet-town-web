@@ -983,7 +983,7 @@ const LANDING_BREATH_MS = 1_500;
 const PIDGEY_CLOCK_KEPT_MS = COMPASS_TURNS_OUT_MS + 15_000;
 /**
  * A raid the clock and its grace ran out on fades to black over this long
- * (`WorldScene.resolveExpiredRun`): the captain's "fade to black if you don't
+ * (`WorldScene.resolveExpiredRun`): Olly's "fade to black if you don't
  * make it" (16 Dec 2026), as long as the clock's last bell rings.
  */
 const TIME_UP_FADE_MS = 1_000;
@@ -5892,7 +5892,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         continue;
       }
       // A local wears nothing that says so: finding the one whose tale fills in
-      // the map, by chatting to everybody, is the reward (the captain, 1 Dec 2026).
+      // the map, by chatting to everybody, is the reward (Olly, 1 Dec 2026).
       this.createFigure(entity.id, entity.position, entity.facing, 'npc', entity.design);
     }
 
@@ -8279,7 +8279,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     return (!this.raceStarted(here.race) || place.home) && place.tile.x === tile.x && place.tile.y === tile.y;
   }
 
-  /** The racer asks: who, where, what for - and then the captain's question. */
+  /** The racer asks: who, where, what for - and then Olly's question. */
   private offerRace(course: RaceCourse): void {
     if (!this.racesOffered()) {
       this.dialogBox.showMessages(raceNotYetLines(course));
@@ -12381,7 +12381,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    * fight begins, as a wild one. Beaten or caught, it is not there again this
    * raid (`ActiveRunSession.pokemonMet`, written by the fight); run from, it
    * stays, follows the player a little way and goes home (`fledPursuit.ts`,
-   * the captain, 16 Dec 2026: the Sleeper on B3F vanished when he ran). The
+   * Olly, 16 Dec 2026: the Sleeper on B3F vanished when he ran). The
    * first raid's catch, a legend and a secret's Pokemon are still marked met
    * as the fight is promised, gone whatever comes of it: each has its own
    * after (the other Pidgey, the sky, the secret found).
@@ -12646,7 +12646,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    * on the first catch's nickname used to lose the question, "Let's get PIDGEY
    * to JOY!", JOY on the line for her MEDICINE BAG and mission 1's ribbon,
    * every word of why the raid was on (the veteran of 22 Dec 2026, finding 5;
-   * the captain's yes to saying a cut-off line again, 22 Dec 2026).
+   * Olly's yes to saying a cut-off line again, 22 Dec 2026).
    */
   private pickUpTheTalk(data: WorldSceneData, session: ActiveRunSession, catchSettled: FirstCatchSettled | undefined): void {
     const cutOff = data.cutOff ?? [];
@@ -13266,7 +13266,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
 
   /**
    * THE MAP over the raid (`ui/MapScreen.ts`). The world is not paused under it,
-   * as it is under the pack: the captain asked for the raid clock to keep
+   * as it is under the pack: Olly asked for the raid clock to keep
    * running while the map is open (25 Nov 2026), and a clock that runs while
    * the hunter stands still would be a pause by another name. So the player
    * stands where they are, the clock is drawn on the map, and the map is
@@ -15263,7 +15263,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    * What a step sounds of. The player's own feet, now and then (`feel/ownFeet.ts`);
    * something louder over them in the last ten seconds; and stepping *into* tall
    * grass rustles, because that is the step that puts a risk under your feet.
-   * Never every step: that is the kind of thing the captain turned the music off
+   * Never every step: that is the kind of thing Olly turned the music off
    * to be rid of. Anything the step goes on to find - loot, a wild Pokemon, a
    * door - takes the rustle's channel and is heard instead of it.
    */
@@ -15368,7 +15368,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // Two things or more on one tile are a pile, searched from the panel once
     // the player stands on it (`openSearchUnderfoot`) rather than picked up
     // whole by the step: what would not fit was refused in the same line as
-    // what did, under whichever picture lay on top (the captain, 1 Dec 2026).
+    // what did, under whichever picture lay on top (Olly, 1 Dec 2026).
     const onAPile = this.isLootAvailable() && isPile(this.pileHere());
     const alone = (line: string | null): readonly string[] | null => (line === null ? null : [line]);
     // A find taken with nothing to read is a step like any other: the hunter
@@ -17041,7 +17041,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    * a search, and a player walking onto a trainer's bag is holding one, so the
    * panel flashed up and was gone on the next frame - and a bag once opened is
    * not opened again by a passing step, so what was in it could not be seen at
-   * all (the captain, Cerulean Gym, 29 Nov 2026). Walking away is a fresh press.
+   * all (Olly, Cerulean Gym, 29 Nov 2026). Walking away is a fresh press.
    */
   private beginSearch(poi: WorldPoi): void {
     recordAction(`Search opened: ${poi.label}`);
@@ -17369,7 +17369,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   }
 
   /**
-   * The one mouse rule for a search (the captain, 28 Nov 2026,
+   * The one mouse rule for a search (Olly, 28 Nov 2026,
    * `ui/menuDrag.ts`): a piece's row is pressed and dragged out of the panel
    * onto the controls bar's PACK tile, which is lit while one is carried, and
    * the drop takes it exactly as its number key does - a refusal for room
@@ -17450,7 +17450,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       }
       // A finger has no number keys and no PACK tile under it to drag to: the
       // row tapped is the row taken, as a question's answer is
-      // (`ui/ChoicePrompt.ts`). The captain, 1 Dec 2026: "I obviously can't
+      // (`ui/ChoicePrompt.ts`). Olly, 1 Dec 2026: "I obviously can't
       // press those on a mobile."
       if (!fromMouse(event)) {
         event.preventDefault();
@@ -17629,7 +17629,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    * nothing on screen to read, and so never while a direction is held: a bag
    * in a lane is walked over on the way through, as it always was, and opens
    * for whoever stops on it. Stepping back on to a bag offered nothing at all
-   * (the captain, 1 Dec 2026). `asked` is SPACE: it opens one walked away
+   * (Olly, 1 Dec 2026). `asked` is SPACE: it opens one walked away
    * from by a step that was refused, too. True when a search was opened.
    */
   /** A cache this raid has opened, under the player, with something still in it or a Pokemon of the last raid waiting by it. */
@@ -18319,7 +18319,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         : `${ride}'s coming to ${exit.label.toUpperCase()}!`;
     // At the minute without it, the compass has just turned from the thing to
     // the ride, green, with a spin and a flash: on the way, Oak says to follow
-    // it (the captain, 8 Dec 2026: the message "telling you where to get out
+    // it (Olly, 8 Dec 2026: the message "telling you where to get out
     // should also remind you to follow the compass"). Stood on the ride there
     // is nothing to follow.
     const follow = !exit || standingOnIt ? '' : ' Follow the compass!';
@@ -18848,7 +18848,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   /**
    * Hands a raid that got out to its result with a picture of where it got
    * out: the stage it opens on stands in that place, gone dim, rather than in
-   * a black room (the captain, 26 Nov 2026: "We still need to improve on the
+   * a black room (Olly, 26 Nov 2026: "We still need to improve on the
    * overall screen"; `ExtractionScene`). The picture is the frame the world
    * draws next, with everything pinned to the screen - the clock, the chips, a
    * line of dialogue - left out of it, since none of that is the place. A
@@ -19003,7 +19003,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    * their side, not on a timer screen. Played only while the last stand is on
    * (`run/lastStand.ts`), which it is not at launch: the raid fades to black
    * instead (`resolveExpiredRun`). "A fight I can win is drama. The clock
-   * ran out is admin" (critic's review, problem 14; firstmate's call, 26 Nov
+   * ran out is admin" (critic's review, problem 14; the lead's call, 26 Nov
    * 2026). Won, the player fights their way out by the nearest open exit; lost
    * or fled, the raid is lost as it always was. Answers whether it has the
    * raid in hand, so the clock does not also end it.
@@ -20302,7 +20302,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
    * A figure is collision, and a hunter that has lost the trail holds its tile
    * blind for `HUNTER_SEARCH_MS` - so for that whole window it was a thing that
    * would neither fight the player nor get out of their way, and in a neck that
-   * is a door with nobody's hand on it. The captain played into one on
+   * is a door with nobody's hand on it. Olly played into one on
    * 2026-09-19 and could not move: "it wouldn't attack me or do anything. It's
    * just in my way and I was stuck in an area."
    *

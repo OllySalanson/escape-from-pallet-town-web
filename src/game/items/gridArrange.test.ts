@@ -23,17 +23,17 @@ import {
 } from './itemGrid';
 
 /**
- * The captain's own pack, on his first raid with the grid (2026-09-20).
+ * Olly's own pack, on his first raid with the grid (2026-09-20).
  *
  * A caught Pidgey at four squares, a cable coil at four, a Super Potion at two
  * and a Potion at one: eleven of eighteen. He then found a mooring rope, also
  * four, and the pack refused it with seven squares free - and said so in a way
  * that gave him nothing to do about it.
  */
-const CAPTAIN_PACK = { 'cable-coil': 1, 'super-potion': 1, potion: 1 } as const;
+const OLLYS_PACK = { 'cable-coil': 1, 'super-potion': 1, potion: 1 } as const;
 const CAUGHT_PIDGEY: GridCargo = { cargoId: 'carried-0', name: 'Pidgey', width: 2, height: 2 };
 
-describe("the captain's pack", () => {
+describe("Olly's pack", () => {
   it('fills eleven of eighteen squares, with no seat for a 2x2 among them', () => {
     // His pack, laid out the way first-fit laid it out for him: everything
     // upright, biggest first, left to right.
@@ -45,18 +45,18 @@ describe("the captain's pack", () => {
       ],
       cargo: [{ cargoId: 'carried-0', x: 0, y: 0, rotated: false }],
     };
-    const packing = packContents(CAPTAIN_PACK, RAID_BAG_GRID, [CAUGHT_PIDGEY], upright);
+    const packing = packContents(OLLYS_PACK, RAID_BAG_GRID, [CAUGHT_PIDGEY], upright);
     expect(packing.cellsUsed).toBe(11);
     expect(packing.cellsTotal).toBe(18);
     // Seven squares free and not one pair of adjacent rows among them, so a
     // four-square find is refused with room for it on the board.
-    expect(fitsInGrid({ ...CAPTAIN_PACK, 'mooring-rope': 1 }, RAID_BAG_GRID, [CAUGHT_PIDGEY], upright)).toBe(
+    expect(fitsInGrid({ ...OLLYS_PACK, 'mooring-rope': 1 }, RAID_BAG_GRID, [CAUGHT_PIDGEY], upright)).toBe(
       false,
     );
   });
 
   it('seats the mooring rope once the pack is tidied, by laying the Super Potion down', () => {
-    const withRope = { ...CAPTAIN_PACK, 'mooring-rope': 1 };
+    const withRope = { ...OLLYS_PACK, 'mooring-rope': 1 };
     expect(fitsInGrid(withRope, RAID_BAG_GRID, [CAUGHT_PIDGEY])).toBe(true);
     const packing = packContents(withRope, RAID_BAG_GRID, [CAUGHT_PIDGEY]);
     expect(packing.overflow).toEqual([]);
@@ -68,7 +68,7 @@ describe("the captain's pack", () => {
   });
 
   it('tells a pack that has no room from a pack that is only packed badly', () => {
-    const bag = new Bag(CAPTAIN_PACK, RAID_BAG_GRID);
+    const bag = new Bag(OLLYS_PACK, RAID_BAG_GRID);
     bag.setCargo([CAUGHT_PIDGEY]);
     // Arranged his way - everything upright, first-fit - the rope will not go
     // in; tidied, it will. The refusal has to be able to say which.

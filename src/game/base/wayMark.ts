@@ -15,7 +15,7 @@ import { FLOOR_FURNITURE_DEPTH, HARBOUR_CLOUD_SPILL_DEPTH } from '../world/depth
  * newcomer's first six missions (`showsTheWayToTheArena` in
  * `hub/firstRaid.ts`), and Oak's walks and Joy's floor put it on the spot
  * they lead to. It was a gold chevron stood over the spot, drawn at twice the
- * world's pixels, on a keeper's face or a thought; the captain said it "looks
+ * world's pixels, on a keeper's face or a thought; Olly said it "looks
  * really silly" (9 Dec 2026) and chose this from four looks shot in the game
  * (`docs/screens/way-mark-designs/`). Where each goes is a pure function of
  * the time and the view, so it is held by a test rather than by eye.

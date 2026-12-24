@@ -87,7 +87,7 @@ function sprite(): unknown {
 }
 
 /**
- * The captain's homecoming, 10 Dec 2026: "I think Oak should lead you to the
+ * Olly's homecoming, 10 Dec 2026: "I think Oak should lead you to the
  * policeman you talk to the policeman and then Oak leads you back to the rail
  * and you jump back in." Home from the first raid, the POLICEMAN's want said,
  * Oak went back up the avenue alone and left the player in the yard.
@@ -228,7 +228,7 @@ describe('home from the first raid, Oak leads the player back to the rail', () =
     });
 
     scene.oakLeadsYouUpTheHall();
-    // Walked up behind him (the captain, 12 Dec 2026): their steps are his to take, up the runner to its top at the rail.
+    // Walked up behind him (Olly, 12 Dec 2026): their steps are his to take, up the runner to its top at the rail.
     expect(scene.upTheHall!.trail.at(-1)).toEqual(top);
     expect(scene.upTheHall!.trail.every((tile) => tile.x === ARENA_MAT.x || tile.y <= OAK_AT_THE_RAIL.y + 1)).toBe(true);
     return { scene, seated, doors, collision, wasSolid, pushes: () => pushes };
@@ -374,7 +374,7 @@ describe('home from the first raid, Oak leads the player back to the rail', () =
 });
 
 /**
- * The captain's homecoming, 10 Dec 2026: the parcel waits as a mission rather
+ * Olly's homecoming, 10 Dec 2026: the parcel waits as a mission rather
  * than on THE BOLTHOLE's doorstep. Walked up to at his lab's cloud, Oak says
  * it, and its ribbon comes down the first time.
  */

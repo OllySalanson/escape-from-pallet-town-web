@@ -18,7 +18,7 @@ import { trainerChallengeLine } from '../pokemon/battle/battleFlow';
  * The question is FireRed's own words and nothing else. It read "SCOUT TAM: 2
  * Pokémon, lead Lv 3 to your Lv 12." and "A trainer battle cannot be fled.",
  * a stat card and a rule FireRed never shows (the Millbrook critic, 26 Nov
- * 2026, under the captain's rule that a message is one the original games
+ * 2026, under Olly's rule that a message is one the original games
  * would show). How strong a trainer is shows on the field, once it is taken.
  */
 

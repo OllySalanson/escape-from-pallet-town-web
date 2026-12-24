@@ -1,6 +1,6 @@
 # The FEEDBACK tab reads Feedback
 
-**The ask.** The captain, 10 Dec 2026: "Can we change the feedbackLabel to feedback plz". The tab on the window's edge read FEEDBACK in capitals.
+**The ask.** Olly, 10 Dec 2026: "Can we change the feedbackLabel to feedback plz". The tab on the window's edge read FEEDBACK in capitals.
 
 **The change.** The tab's word was already `Feedback` (`FEEDBACK_TAB_LABEL` in `src/game/feedback/feedbackWords.ts`); the capitals came from `text-transform: uppercase` on `.feedback-tab` in `src/style.css`. That is now `none`, so the tab shows its word as it is written, in every window. The panel's title bar and the SETTINGS row keep their own capitals. The tab's size is unchanged: the word is shorter than it was, so it has more room, not less.
 

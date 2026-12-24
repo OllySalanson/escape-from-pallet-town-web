@@ -14,7 +14,7 @@ side. Each sheet shows three pictures, top to bottom:
 
 Under each picture is the line the foot of the screen said, or NOTHING SAID.
 
-The captain's own case, a Gym dropped on a block of trees:
+Olly's own case, a Gym dropped on a block of trees:
 
 - `gym-in-forest.png`: dropped in the middle of a wood.
 - `gym-on-forest-edge.png`: its roof on grass and its walls in the trees.

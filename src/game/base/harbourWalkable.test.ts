@@ -10,7 +10,7 @@ import { gardenTiles } from './homeGarden';
 import { HARBOUR_LANDMARKS } from './landmarks';
 
 /**
- * The captain, 11 Nov 2026, of the filled maps: "when you're walking around,
+ * Olly, 11 Nov 2026, of the filled maps: "when you're walking around,
  * there's just often things in your way, and it's quite fiddly to get through
  * places. For instance, like in the harbour, when you walk directly to the
  * east, in between it going from gravel to stone or whatever, there's just a
@@ -185,7 +185,7 @@ describe.each([
     });
 
     it('walks straight east from the gravel to the foot of THE POINT, two abreast, with nothing in the way', () => {
-      // The captain's bench stood across this. KEEPERS' ROW's gravel runs on
+      // Olly's bench stood across this. KEEPERS' ROW's gravel runs on
       // over THE GREEN, both rows of it, to the DERBY's start line, where THE
       // PROMENADE's walk carries it on: rows 36 and 37 all the way to THE
       // POINT, across PIER SQUARE too, from the row's west end by the

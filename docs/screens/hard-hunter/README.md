@@ -1,8 +1,8 @@
 # GIOVANNI, the one hard hunter
 
 From a save's fifth raid, GIOVANNI keeps a district beside the landing. His Pokémon stand a level
-above yours, and two above after three minutes. The five ordinary hunters stay below you, as the
-captain asked on 23 Sep 2026. Nothing here existed before, so there is no "before" picture: before
+above yours, and two above after three minutes. The five ordinary hunters stay below you, as Olly
+asked on 23 Sep 2026. Nothing here existed before, so there is no "before" picture: before
 this change no hunter was ever above the party, and none was warned of from far off.
 
 | Picture | What it shows |

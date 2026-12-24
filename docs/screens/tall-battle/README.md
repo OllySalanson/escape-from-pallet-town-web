@@ -3,7 +3,7 @@
 The missions tester's phone pass, 6 Dec 2026: on a phone held upright a fight was "two-thirds plain
 sky" - the battle is composed 320x240, a 412x915 phone gives it 360x464, and all of the difference
 was a blue band over a field squeezed into the bottom third. The move list was small type in a
-64-pixel strip. Firstmate picked the deep field (option A) and asked for thumb-sized moves.
+64-pixel strip. The lead picked the deep field (option A) and asked for thumb-sized moves.
 
 Now a tall screen's spare height goes three ways (`battleDepth` in
 `src/game/scenes/battlePresentation.ts`):

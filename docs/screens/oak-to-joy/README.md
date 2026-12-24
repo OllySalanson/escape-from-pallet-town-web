@@ -1,6 +1,6 @@
 # Home from the first raid, Oak takes you to Joy
 
-The captain, 1 Dec 2026, home from his first raid as a new player: "I thought Oak was going to take me to Nurse Joy to get my Charmander healed, and that's how you unlock the first bit of smoke." `src/game/base/oakEscort.ts` is the beat and its words, `src/game/base/scriptedWalker.ts` walks Oak and Joy, and `docs/agents/harbour.md` has the note.
+Olly, 1 Dec 2026, home from his first raid as a new player: "I thought Oak was going to take me to Nurse Joy to get my Charmander healed, and that's how you unlock the first bit of smoke." `src/game/base/oakEscort.ts` is the beat and its words, `src/game/base/scriptedWalker.ts` walks Oak and Joy, and `docs/agents/harbour.md` has the note.
 
 | | |
 |---|---|

@@ -80,7 +80,7 @@ function halfTrees(file: MapFile): string[] {
 
 const keyOf = ({ x, y }: { x: number; y: number }): string => `${x},${y}`;
 
-describe('a building dropped on a wood (the captain, 2026-10-12)', () => {
+describe('a building dropped on a wood (Olly, 2026-10-12)', () => {
   const wood = map(forest([6, 6, 25, 19]));
   const plan: PlacementPlan = planPiece(wood, 'gym', { x: 11, y: 9 });
 

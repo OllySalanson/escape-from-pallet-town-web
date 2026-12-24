@@ -54,7 +54,7 @@ export interface PokemonGift {
  * nothing tells the starters apart but their kit). FireRed's Pikachu knows
  * Thunder Shock from level 1, so no level keeps a typed attack out of its kit -
  * it was a level 4 with Tackle and Growl until every species took FireRed's own
- * learnset (the captain, 2026-10-11), and a FireRed one at 4 won 90% of the
+ * learnset (Olly, 2026-10-11), and a FireRed one at 4 won 90% of the
  * Floodplain's wild fights against a starter's 75-82%, and 82% at 3. At 2 it
  * wins 70%, less than every starter, and `gifts.test.ts` holds that
  * measurement rather than a list of moves. Its worth is a second body, and an

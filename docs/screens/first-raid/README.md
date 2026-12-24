@@ -1,6 +1,6 @@
 # The way into a first raid
 
-The captain, 1 Nov 2026: "Feels like there's too many barriers to entry. I feel like it's all jumbled. Make it really slick and smooth." And on the hall: "The benches ... just simply aren't visible enough ... two corners squared off when you come in, and they're in those corners." The rule is in `src/game/hub/firstRaid.ts`.
+Olly, 1 Nov 2026: "Feels like there's too many barriers to entry. I feel like it's all jumbled. Make it really slick and smooth." And on the hall: "The benches ... just simply aren't visible enough ... two corners squared off when you come in, and they're in those corners." The rule is in `src/game/hub/firstRaid.ts`.
 
 Counted by `tools/playtest/firstRaid.mjs`, which plays a brand new save as somebody who does not read: SPACE on anything that asks, and the key that goes where they can see they want to go. Game seconds, with a quarter of a second of reaction before each press.
 

@@ -13,7 +13,7 @@ import {
 } from './items';
 
 /**
- * The money is the Pokedollar (the captain, 2026-09-23: "why are we using
+ * The money is the Pokedollar (Olly, 2026-09-23: "why are we using
  * scrip ... what do they use in pokemon"), and an amount of it is written the
  * way those games write one. These hold the name, the sign, and the one thing a
  * rename can silently get wrong: a word left behind on some screen.

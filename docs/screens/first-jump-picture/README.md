@@ -1,6 +1,6 @@
 # The first jump asks with a picture
 
-The captain, playing as a new player on 1 Dec 2026: "I don't like on Pallet Town
+Olly, playing as a new player on 1 Dec 2026: "I don't like on Pallet Town
 when it says Charmander off the bench, three Pokeballs off the rack, three potions
 safe in the locker, jump in. I'm a new player ... I have no idea what any of that
 means. How can I make a decision off of something that I don't know what it means?"

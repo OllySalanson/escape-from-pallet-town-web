@@ -6,7 +6,7 @@
  * dyed in one of FireRed's own colour ramps (`WEARABLE_RAMPS`), which is how
  * the game itself makes a camper out of a youngster.
  *
- * The economy is the captain's standing rules, and the tiers say how each is
+ * The economy is Olly's standing rules, and the tiers say how each is
  * kept:
  *
  *  - **Everyday** and **smart** pieces are sold for Pokédollars, which is the

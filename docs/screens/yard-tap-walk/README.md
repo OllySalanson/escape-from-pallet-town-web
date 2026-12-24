@@ -1,6 +1,6 @@
 # A tap on a person or thing in the harbour yard walks up to it
 
-The phone hunt, 6 Dec 2026 (firstmate: "same rule everywhere"). THE RAID ARENA's hall, the keepers'
+The phone hunt, 6 Dec 2026 (the lead: "same rule everywhere"). THE RAID ARENA's hall, the keepers'
 rooms and now the raid all walk up to what they are tapped on, but the yard ignored a tap. A phone
 player tapped the GYM GUIDE and nothing happened. Now a tap on a person, a door, a sign, the
 bottle, the coin telescope or anything else SPACE answers in the yard walks up beside it, turns to

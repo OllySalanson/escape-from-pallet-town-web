@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { itemRefAt, pieceRefKey, type GridPacking } from '../items';
 import { ghostClass, pixelGrid } from './pixelUi';
 
-// The captain, 12 Dec 2026: "when I rotate the pickaxe, it does rotate to two
+// Olly, 12 Dec 2026: "when I rotate the pickaxe, it does rotate to two
 // squares side by side instead of on top of one another, but the image stays
 // upright instead of rotating with the squares".
 

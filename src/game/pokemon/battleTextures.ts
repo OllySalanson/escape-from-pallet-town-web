@@ -13,7 +13,7 @@ import { shinyTexturesFor } from './shiny';
  * there already). But one that failed - a dropped request on a poor line, all
  * three of Phaser's tries at it - was missing for the rest of the session, and
  * every fight with that species drew Phaser's missing-texture square, a black
- * box with a green line across it, where the Pokemon stands (the captain's
+ * box with a green line across it, where the Pokemon stands (Olly's
  * LORELEI fight, 1 Dec 2026: her SHELLDER). Asked for again by the fight that
  * needs it, it arrives a moment into the fight and is drawn then.
  */

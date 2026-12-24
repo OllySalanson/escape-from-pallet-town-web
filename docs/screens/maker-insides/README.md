@@ -1,6 +1,6 @@
 # Going inside a building
 
-The captain, on the map maker (2026-10-10): *every building in the map maker the
+Olly, on the map maker (2026-10-10): *every building in the map maker the
 user should have an option to customise the inside of the house and then it
 takes them inside the building.* This is the first step of that, and the ground
 the caves and the warps are built on (`docs/maker-areas.md`).

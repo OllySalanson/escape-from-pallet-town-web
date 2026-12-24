@@ -166,7 +166,7 @@ describe('the pixel-ui stylesheet', () => {
   it('ranks a heading above its own body: the face has no bold cut and one size', () => {
     // Weight and size are both off the table (`strong` is 400, one font-size),
     // so a heading is told from the sentences under it by inversion and ink.
-    // Plain ink over a `--paper-sunk` hairline is what the captain read as a
+    // Plain ink over a `--paper-sunk` hairline is what Olly read as a
     // wall of equal text, and it must not come back. The strip is the rim's
     // shade, a step lighter than the title bar's navy, so the two ranks differ.
     const heading = /:where\(\.pixel-ui\) \.px-heading \{([^}]*)\}/.exec(pixelUiRules)?.[1] ?? '';
@@ -757,7 +757,7 @@ describe('the last white screens on the wood floor', () => {
 });
 
 describe('the FEEDBACK tab', () => {
-  // The captain, 10 Dec 2026: "instead of the label saying feedback, it should
+  // Olly, 10 Dec 2026: "instead of the label saying feedback, it should
   // say \"feedback plz\"" - the tab reads his words as written, in every window.
   // Innermost rules only, so one inside an @media is read by its own selector, not the query's.
   const rules = [...stylesheet.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{};]+)\{([^{}]*)\}/g)].filter(([, selectors]) =>

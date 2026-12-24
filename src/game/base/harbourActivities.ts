@@ -27,8 +27,8 @@ import {
 } from './harbourBots';
 
 /**
- * What the harbour's regulars (`harbourBots.ts`) do while they are in: the
- * captain, 30 Oct - "some people can [walk about], and some people should be
+ * What the harbour's regulars (`harbourBots.ts`) do while they are in: Olly,
+ * 30 Oct - "some people can [walk about], and some people should be
  * doing things... when a new fake human is spawned it could pick one of those
  * activities to do".
  *

@@ -1,6 +1,6 @@
 # THE BOLTHOLE carries your name
 
-The captain, 21 Nov 2026: "you shouldn't have to walk in your house first to give
+Olly, 21 Nov 2026: "you shouldn't have to walk in your house first to give
 it a name. It should just have your name, right?"
 
 | | Before | After |

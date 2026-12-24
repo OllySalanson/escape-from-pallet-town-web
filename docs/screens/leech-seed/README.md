@@ -1,6 +1,6 @@
 # Leech Seed
 
-The captain ruled on 2026-10-11 that every learnset matches FireRed exactly, so a
+Olly ruled on 2026-10-11 that every learnset matches FireRed exactly, so a
 Bulbasaur learns Leech Seed at 7 and Vine Whip at 10, as it does in FireRed. Leech
 Seed is now playable (`MoveEffects.seed`). It follows FireRed's own rules
 (pret/pokefirered at 037335f): it seeds the target, and at the end of every turn

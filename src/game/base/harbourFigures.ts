@@ -225,7 +225,7 @@ export class HarbourFigures {
    * plate is not drawn while its figure is under this player's, and comes back
    * once either has walked half a tile away.
    *
-   * A speech bubble takes the place of the name (the captain, 30 Oct: "a speech
+   * A speech bubble takes the place of the name (Olly, 30 Oct: "a speech
    * bubble pops up above their head and replaces their name"): the speaker's
    * plate is not drawn while they say something, and comes back when they have
    * said it. Nor is anybody else's plate under it - a name and a bubble never

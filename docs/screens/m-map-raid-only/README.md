@@ -1,6 +1,6 @@
 # M is only ever the raid's map
 
-The captain, 26 Nov 2026: "I've just pressed M for map, but it's brought up the
+Olly, 26 Nov 2026: "I've just pressed M for map, but it's brought up the
 map of the harbour. We don't want the map of the harbour, we just want the map
 of the raid." So M in the harbour (yard or room) opens the map the next raid
 lands on, as it does in a raid, and the harbour map M reached is gone.

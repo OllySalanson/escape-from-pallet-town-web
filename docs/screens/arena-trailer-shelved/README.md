@@ -1,6 +1,6 @@
 # THE RAID ARENA's trailer, shelved
 
-The captain, 1 Dec 2026, testing as a new player: "the video that plays at the beginning where the Charizard flies down and attacks you ... I just want to get rid of that completely now. We can save it for later".
+Olly, 1 Dec 2026, testing as a new player: "the video that plays at the beginning where the Charizard flies down and attacks you ... I just want to get rid of that completely now. We can save it for later".
 
 `ARENA_INTRO_SHOWN` in `src/game/cutscene/arenaIntro.ts` is the one switch, and it is off: the Arena's door is a door on every save, and the Gym Guide no longer asks WATCH THE REEL AGAIN?. The scene, script and forest stay; setting the switch back to `true` brings it all back (`docs/agents/raid-arena.md`).
 

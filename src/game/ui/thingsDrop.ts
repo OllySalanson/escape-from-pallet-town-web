@@ -3,7 +3,7 @@ import type { ForeignDrop } from './gridArranging';
 import { itemIcon } from './icons';
 
 /**
- * Where a thing dragged into the bag lands, square by square (the captain, 12
+ * Where a thing dragged into the bag lands, square by square (Olly, 12
  * Dec 2026: "I'm dropping it into a specific square"). Pure, so the rule is
  * asked without a screen; `ThingsScene` hands it the bag as it would stand and
  * `GridArranging` draws the answer.

@@ -3,7 +3,7 @@ import { STEP_DURATION_MS } from '../movement/stepClock';
 
 /**
  * A standing Pokemon the player ran from stays, follows them a little way and
- * goes home (the captain, 16 Dec 2026, after running from the Sleeper on B3F:
+ * goes home (Olly, 16 Dec 2026, after running from the Sleeper on B3F:
  * "it should stay at least, if not, chase you as well ... slowly and then it
  * should give up and go back to its spot").
  *

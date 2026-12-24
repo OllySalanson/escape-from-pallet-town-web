@@ -1,5 +1,5 @@
 /**
- * Talking in THE HARBOUR (the captain, 29 Oct): a dozen quick phrases and no
+ * Talking in THE HARBOUR (Olly, 29 Oct): a dozen quick phrases and no
  * typed chat, as a raid room talks (`raidRoom/roomTalk.ts`).
  *
  * The harbour is public, and the strangers in it may be children, so nobody

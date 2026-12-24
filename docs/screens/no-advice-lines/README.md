@@ -1,6 +1,6 @@
 # No advice lines on a screen
 
-The captain, 25 Nov 2026: "it's a rule that we don't have these AI advice
+Olly, 25 Nov 2026: "it's a rule that we don't have these AI advice
 lines. Obviously, things that we need to tell people we do, but in a normal
 game fashion, not just AI lines slapped on." The rule is
 `docs/ai-feel/no-advice-lines.md`.

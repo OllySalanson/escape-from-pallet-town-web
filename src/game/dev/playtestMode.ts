@@ -1,5 +1,5 @@
 /**
- * The explorer run: a second, separate game the captain plays to *look* at the
+ * The explorer run: a second, separate game Olly plays to *look* at the
  * maps rather than to survive them.
  *
  * Four maps have just grown to roughly four times the ground they shipped in,

@@ -111,7 +111,7 @@ describe('a friend on this player\'s tile in a raid room', () => {
     expect(calls[0].figures[0]).toMatchObject({ name: 'AMY', saying: 'OVER HERE!' });
   });
 
-  it("tells the room who walks at this player's heel, and nobody once the party has fainted (the captain, 1 Dec 2026)", () => {
+  it("tells the room who walks at this player's heel, and nobody once the party has fainted (Olly, 1 Dec 2026)", () => {
     room.carried = [];
     const lead = { isFainted: false, shiny: true, base: { id: 'pikachu' } };
     friendsOnOneTile([lead]).updateFriend(16);

@@ -1,6 +1,6 @@
 // How long a Pokemon just caught takes to appear in the raid's PACK.
 //
-// The captain, 28 Nov 2026: he caught a Doduo, pressed B, and its squares in
+// Olly, 28 Nov 2026: he caught a Doduo, pressed B, and its squares in
 // the PACK stood empty for three or four seconds before the Doduo came in
 // beside the Antidote and the Radio valve - "whenever he first gets something".
 // So this serves a build as Pages does, deploys into the vale, starts a wild

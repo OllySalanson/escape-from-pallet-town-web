@@ -364,7 +364,7 @@ const spotOf = <T extends MapFileSpot>(spot: T): MapFileSpot => spot;
  * of landmark. A new one of a kind is put down as the last one of that kind
  * was chosen (`placeSpot`'s `chosen`), because putting down a row of Charmander
  * one at a time and choosing Charmander again for each came out as a row of
- * Pikachu (the captain, 2026-11-07). Names, words and numbers are not
+ * Pikachu (Olly, 2026-11-07). Names, words and numbers are not
  * choices: each thing is named and spoken for on its own.
  */
 export const REMEMBERED_CHOICES = ['species', 'berry', 'look', 'facing', 'team', 'kind'] as const;

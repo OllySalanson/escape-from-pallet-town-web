@@ -12,7 +12,7 @@ import type { GridPosition } from '../movement/gridMovement';
  *
  * The rules here are the ones the header of `interiors.ts` argues for, turned
  * into questions a suite can ask. The two that matter most are both about the
- * same fault - the captain sealed into a dead end by a hunter that had settled
+ * same fault - Olly sealed into a dead end by a hunter that had settled
  * in the gap he came through - so an interior must have **two mouths**, and no
  * single tile of it may be a dead end. The third is that a cave is a *choice*:
  * seal it and every place on the map must still be reachable, or the hole in

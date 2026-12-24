@@ -84,7 +84,7 @@ export class TestLabScene extends Phaser.Scene {
           <dl><dt>SETUP</dt><dd>${scenario.setup}</dd><dt>EXPECT</dt><dd>${scenario.expected}</dd></dl>
           <div class="test-lab-actions"><button class="button primary-button" data-route>Open prepared scenario →</button><button class="button" data-fresh>Reset game profile</button></div>
           <fieldset><legend>Checklist result</legend>${(['not-tested', 'pass', 'fail'] as const).map((result) => `<button class="lab-result ${record.result === result ? 'selected' : ''}" data-result="${result}">${result === 'not-tested' ? 'Not yet tested' : result === 'pass' ? 'Pass' : 'Fail'}</button>`).join('')}</fieldset>
-          <label class="test-lab-notes">Captain notes<textarea data-notes maxlength="500" placeholder="Optional observations">${escapeHtml(record.notes)}</textarea></label>
+          <label class="test-lab-notes">Notes<textarea data-notes maxlength="500" placeholder="Optional observations">${escapeHtml(record.notes)}</textarea></label>
           <button class="button reset-button" data-reset>Reset all checklist results</button>
           ${this.status ? `<p class="menu-status" role="status">${this.status}</p>` : ''}
         </section>

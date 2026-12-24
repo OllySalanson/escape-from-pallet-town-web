@@ -12,7 +12,7 @@ import { escapeAttribute } from './pixelUi';
  * A cabinet's screen was a list and nothing else: three lines of names in a
  * pane as tall as the window, 86% of it plain white and the emptiest screen in
  * the game (the menu study of 26 Nov 2026 and the stock-take of 27 Nov,
- * `docs/screens/wood-floor/`). The captain, 12 Nov 2026: a menu shows things
+ * `docs/screens/wood-floor/`). Olly, 12 Nov 2026: a menu shows things
  * rather than listing them. So the ones chosen stand in a line as big as they
  * stand in a fight, each on its own shadow, with a sunk square kept for every
  * place still free - which is also how many more may go in, said without a

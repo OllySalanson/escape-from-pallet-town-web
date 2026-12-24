@@ -17,7 +17,7 @@ import { PlanetFlagsView } from './planetFlagsView';
  * the first time only, the square it leaves standing grey and still until the
  * player's first step on it sends FireRed's flash through it.
  *
- * Restraint is the brief (the captain preferred the plan's first, quieter film):
+ * Restraint is the brief (Olly preferred the plan's first, quieter film):
  * the cloud lies still, and only the teases, a bump and a breath move it.
  */
 

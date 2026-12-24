@@ -1,6 +1,6 @@
 # The team on the controls bar, home from a raid with some fainted
 
-The captain, 1 Dec 2026, home with the Soul Badge: the TEAM tile on the controls
+Olly, 1 Dec 2026, home with the Soul Badge: the TEAM tile on the controls
 bar showed one Pokémon where a whole team had gone down, and showed them all
 again only once Nurse Joy had healed them.
 

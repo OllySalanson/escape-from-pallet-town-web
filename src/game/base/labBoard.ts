@@ -15,7 +15,7 @@ import { secretById, secretSpent } from '../world/secrets';
  * the door mat without taking a step, of rows that all did nothing when chosen,
  * because a contract is taken by choosing where to drop in. Then it was read
  * out, a notice a box in the room's dialogue box, which with two jobs, a
- * favour and a rumour was eight boxes of sentences: the captain's "walls of
+ * favour and a rumour was eight boxes of sentences: Olly's "walls of
  * text" (3 Dec 2026). Walked up to now, or asked of Oak at THE RAID ARENA's
  * rail while his lab is under the cloud, it is looked at close: every notice
  * a slip with a picture on it (`corkBoard.ts`, `BaseScene.readTheBoard`).

@@ -16,7 +16,7 @@
 // On the fix it fails loudly if tab B was let near the Pidgey or the
 // Leftovers, or if the wipe did not take the Pidgey; `--before` reports what a
 // build without the fix does instead of failing on it. --port=N drives a
-// browser already running on that CDP port (one from `fm-browser.sh`).
+// browser already running on that CDP port.
 //
 // `--frozen` plays the vale hunt's case instead: tab A is frozen mid-raid and
 // its pulse goes stale (taken away here rather than waited ninety seconds

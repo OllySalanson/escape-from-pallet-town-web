@@ -4,7 +4,7 @@
  *
  * It is how a phone player goes back, and the page used to let the browser
  * have it: in a menu it left the game altogether, and in a raid it brought up
- * the browser's own "Leave site?" box (the phone hunt, 6 Dec 2026; firstmate's
+ * the browser's own "Leave site?" box (the phone hunt, 6 Dec 2026; the lead's
  * pick A). A page cannot hear that Back; it can only stand one entry of its
  * own on the browser's history, so Back steps off that entry onto the page's
  * first one, which is a `popstate` this answers by pressing BACK and standing

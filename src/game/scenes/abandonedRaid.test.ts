@@ -30,7 +30,7 @@ import { HubScene } from './HubScene';
 import { calendarLines } from '../base/homeLines';
 
 /**
- * What abandoning a raid costs (the captain's ruling on playtest 11's B1): a
+ * What abandoning a raid costs (Olly's ruling on playtest 11's B1): a
  * raid that never reaches an ending - the tab closed, a reload, a crash - loses
  * the pack and everything in it, and the team comes home.
  *

@@ -1,6 +1,6 @@
 # The second ring: 80 to 130 steps out from Mill Square
 
-The captain, 30 October 2026: start where you start and work outwards on the sparsest
+Olly, 30 October 2026: start where you start and work outwards on the sparsest
 bits, to the harbour's standard. [Millbrook](../millbrook/README.md) was the first ring;
 this is the next one out, which is most of Reedmere, The Crossing, High Moor and the
 heath at Gull Strand, with the feet of the peaks and the edge of Tanglewood.

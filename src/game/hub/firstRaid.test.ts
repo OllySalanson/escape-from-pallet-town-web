@@ -54,7 +54,7 @@ describe('the way into a first raid', () => {
 });
 
 /**
- * The critic's problem 5: the first jump had no confirm. Then the captain, playing
+ * The critic's problem 5: the first jump had no confirm. Then Olly, playing
  * new (1 Dec 2026): the words that answered it - "CHARMANDER off the BENCH, 3 POKÉ
  * BALLS off the RACK, 3 POTIONS safe in the LOCKER" - named three things he had
  * never seen. So the question is a picture of what goes and what stays.

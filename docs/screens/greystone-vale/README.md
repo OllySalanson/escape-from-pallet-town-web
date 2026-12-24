@@ -35,7 +35,7 @@ The rings out from Mill Square, filled a ring at a time to the harbour's standar
 
 The mill village and the vale's front door, where a new game lands: every road
 starts at Mill Square, and the brook runs through all of it. It was redrawn on
-30 October 2026, when the captain found the vale sparse beside the harbour; the
+30 October 2026, when Olly found the vale sparse beside the harbour; the
 whole account, with before and after, is in [`../millbrook/`](../millbrook/README.md).
 
 - **The square:** stone, on market day. You land under the fountain, with
@@ -1282,7 +1282,7 @@ map points to it.
 - **The garden's wildlife**, the `garden` habitat (`LOST_GARDEN_WILDLIFE`).
   Oddish and Bellsprout, Paras and Venonat eating the beds, Exeggcute, and
   Tangela, which lives nowhere else in the game.
-  - **A wild Bulbasaur**, one encounter in 105: the captain's call. It is the
+  - **A wild Bulbasaur**, one encounter in 105: Olly's call. It is the
     one place in the game a starter grows wild.
   - It is a Water starter's hard ground, as the plan meant. Measured by
     `tools/encounters/report.mts`, a level-8 Squirtle wins 49% of what it
@@ -1979,7 +1979,7 @@ player's map is built by).
 - **It is built only when asked for** (`LAZY_MAPS`): never at boot, and in a
   raid's content only when the raid is on it, so no seeded roll on any other map
   moves and nothing else pays its 86 MB.
-- **Whether a save may go there is the captain's call** (the playtest of 14
+- **Whether a save may go there is Olly's call** (the playtest of 14
   October, call C6), so it stays on `MAPS_IN_PROGRESS`: only the explorer run
   (PLAYTEST on the title) reaches it, the wall map does not hang it, and the
   pennants and the badge case leave its place out. **Opening it is one line** -

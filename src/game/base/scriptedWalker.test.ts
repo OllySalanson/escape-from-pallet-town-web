@@ -89,9 +89,9 @@ describe('somebody walked by a script, stood in the way of', () => {
 });
 
 /**
- * Oak leading the player to a keeper, or up the hall to the rail: the captain's
+ * Oak leading the player to a keeper, or up the hall to the rail: Olly's
  * homecoming, 10 Dec 2026 ("Oak should lead you to the policeman"), a step
- * ahead of them as firstmate picked.
+ * ahead of them as the lead picked.
  */
 describe('somebody walked a step ahead of somebody they lead', () => {
   const apart = (a: { x: number; y: number }, b: { x: number; y: number }): number => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);

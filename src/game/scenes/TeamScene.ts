@@ -145,7 +145,7 @@ export class TeamScene extends Phaser.Scene implements ProvidesFeedbackContext {
     const { root } = this.overlay;
     root.setAttribute('aria-label', 'Team');
     root.addEventListener('focusin', (event) => this.lookedAt(event.target));
-    // A mouse looks by hovering and moves by dragging (the captain, 28 Nov
+    // A mouse looks by hovering and moves by dragging (Olly, 28 Nov
     // 2026): its press never takes the cursor.
     root.addEventListener('pointerdown', (event) => {
       const target = event.target as Element | null;

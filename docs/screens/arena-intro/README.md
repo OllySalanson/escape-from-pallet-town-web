@@ -1,6 +1,6 @@
 # THE RAID ARENA's trailer
 
-The captain, 2026-10-29: "when I walk into the gym for the first time ... there should be an epic
+Olly, 2026-10-29: "when I walk into the gym for the first time ... there should be an epic
 cutscene of me in a raid with my Charizard ... sneaking around finding pieces, then we get into a
 battle and it looks like it's going to be OK but then all of a sudden we get swarmed and attacked by
 the trainer. But then Charizard flies in, saves the day and we get out and we extract ... Are you
@@ -38,7 +38,7 @@ plays it with a SKIP. Any key or click ends it in the hall.
 All of them are `tools/playtest/arenaIntro.mjs` against a test-mode build at the real 3x window,
 which also checks that it is seen once, that the door goes straight in after that, and that the Gym Guide runs it again.
 
-Charizard's part in the run was redrawn on the captain's note of 2026-10-30, that in the last quarter it
+Charizard's part in the run was redrawn on Olly's note of 2026-10-30, that in the last quarter it
 "just follows you, flying behind you": it was pinned to the player at a fixed offset, doing nothing,
 while the hunter's chase ran through the player. Now the escape is something it buys. `--every=FROM:TO:STEP`
 on the driver photographs a stretch of the trailer at a step, which is how that was watched.

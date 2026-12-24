@@ -40,7 +40,7 @@ export const EXIT_VEHICLES: readonly ExitVehicle[] = ['boat', 'bike', 'bird', 'm
 /**
  * What a ride is called in a sentence: "Only one bike can carry it home." A
  * way out is named by its ride and never by its gate, because the ride is the
- * thing a player can see (the captain, 3 Dec 2026, of "Only PICKERS' PATH
+ * thing a player can see (Olly, 3 Dec 2026, of "Only PICKERS' PATH
  * takes it home": "What does that mean?").
  */
 export const RIDE_NOUNS: Readonly<Record<ExitVehicle, string>> = {

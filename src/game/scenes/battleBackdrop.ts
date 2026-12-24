@@ -126,7 +126,7 @@ export const platformRowMask = (art: RgbaImage, y: number): readonly boolean[] =
  * front of its middle (the art's row 138), because the back picture stood on
  * it ends in FireRed's straight cut and is stood with that cut on the panel's
  * edge: stood on the middle of a whole platform instead, every back picture
- * read as sunk into it (the captain's Wartortle, 1 Dec 2026). Its front rim is
+ * read as sunk into it (Olly's Wartortle, 1 Dec 2026). Its front rim is
  * below the art's foot and is never drawn.
  */
 export const SINGLE_FOE_PLATFORM = { left: FOE_PLATFORM.left, top: 64 } as const;

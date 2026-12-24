@@ -57,7 +57,7 @@ export class ScriptedWalker {
   /**
    * Somebody this one walks a step ahead of - where they stand or are stepping
    * to, and where they are going - or null with nobody: Oak leading the player
-   * to a keeper or the rail (firstmate's pick, 10 Dec 2026). While they are
+   * to a keeper or the rail (the lead's pick, 10 Dec 2026). While they are
    * further from where they are going than its next step is, it takes that
    * step only if it leaves it within `LEAD_REACH` steps of them, and waits for
    * them otherwise, for as long as it takes. Level with them or behind, it

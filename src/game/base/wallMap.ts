@@ -30,7 +30,7 @@ import { getWorldMap, isMapOffered, type WorldMapDefinition, type WorldMapId, wo
  * and all at once, which is the one thing the drop-in screen cannot show: how
  * far the player has got across the whole game. Everywhere a raid has walked
  * is lit and everywhere else is still dark, so the base answers "where have I
- * been" by being looked at - the captain's rule for the whole base, that
+ * been" by being looked at - Olly's rule for the whole base, that
  * progress is something you see in a room rather than a number on a ledger.
  *
  * **Every keeper beaten leaves their gate's sign pinned beside the map they

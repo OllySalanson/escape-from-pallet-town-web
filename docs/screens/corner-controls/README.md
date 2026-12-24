@@ -5,7 +5,7 @@ fills the window at its zoom, so there is no room for the controls bar and no
 margin for the frame's buttons. No key opens SETTINGS or HELP, so nothing in
 play led to either. Now the two stand over the game's own top-right corner,
 24 CSS pixels each (the web's floor for a target), a game pixel in from the
-ring, under every menu. The captain chose this over drawing the game a zoom
+ring, under every menu. Olly chose this over drawing the game a zoom
 step smaller.
 
 The game keeps that corner clear. At 1024x768 the raid's clock stood under the

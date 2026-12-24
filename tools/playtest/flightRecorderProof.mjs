@@ -7,7 +7,7 @@
 //    project is answered by `tools/feedback/standIn.mjs` instead: deploys,
 //    stands still long enough for the recorder to copy the game, then walks
 //    onto the nearest cache holding the arrow down the whole way, and a beat
-//    after (the captain's crate that flashed, fixed by #1075 - on a build from
+//    after (Olly's crate that flashed, fixed by #1075 - on a build from
 //    before it the search opens and the held arrow shuts it on the next frame).
 // 2. Says what happened on screen there, presses F, types a line and SENDs,
 //    and checks the stand-in now holds the message with its recording.

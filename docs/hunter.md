@@ -4,7 +4,7 @@ What the hunters are, why, and the numbers they were tuned to. The rule is
 `src/game/world/hunterPack.ts`; the scene that draws it is `WorldScene`
 (`advanceHunterPack`, `drawHunterPack`, `catchByPack`, `settlePackAfterFight`).
 
-## What the captain asked for
+## What Olly asked for
 
 > "maybe there should be a hunter in each area ... If you get out there the
 > hunter stops chasing you I guess unless it's right on your tail ... if you
@@ -75,7 +75,7 @@ at walking pace, every tall-grass step rolling a fight at 10%.
 | stops 1 s every 25 steps | 55% (7.5 s) | 29% | 23% | 17% | 2.0 | 0.7 |
 | stops 2 s every 25 steps | 72% (4.8 s) | 28% | 21% | 1% | 2.2 | 0.7 |
 
-Read it as the captain's sentence. Same speed: a player who never stops is
+Read it as Olly's sentence. Same speed: a player who never stops is
 never caught, and nothing on open ground gains them a tile. The chances to get
 away are the snag (about one a chase), breaking sight, and the edge of its
 district (about half of all escapes). What gets you caught is everything you
@@ -100,7 +100,7 @@ so they are not the measure. Hunters further than 40 tiles off hold still,
 the pack's searches reuse their arrays, a walk home or round its loop is
 searched once, and the world view it reads is built only when a hunter asks.
 
-## Captain's calls left open
+## Olly's calls left open
 
 - Should a hunter's cone be drawn on the ground, as a trainer's watch is? Today
   you read it from the way it faces.

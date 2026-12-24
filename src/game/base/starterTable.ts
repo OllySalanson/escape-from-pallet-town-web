@@ -5,14 +5,14 @@ import { fireRedCaps } from '../ui/fireRedCaps';
 
 /**
  * The three Poké Balls Oak brings to THE RAID ARENA's rail, which is where a new
- * game chooses its partner (the captain's pick of 30 Nov 2026, the first-hour
+ * game chooses its partner (Olly's pick of 30 Nov 2026, the first-hour
  * plan's NEW GAME): Oak at the rail with three balls on its ledge, the portal
  * below and people in the stands. It is FireRed's own choice
  * (`PalletTown_ProfessorOaksLab`) - walk up to a ball, see who is in it, press,
  * and say yes - at the edge of the pit, because the town it used to be made in is
  * the town a raid wins back. Who is in it is out of it, stood on the rail and
  * looking at you (`feel/partnerWaits.ts`), so nobody picks by reading.
- * It used to be a screen of three cards, and the captain's word for the menu
+ * It used to be a screen of three cards, and Olly's word for the menu
  * screens was disengaging. Three rules came across from that screen, each paid
  * for by a playtest (47, and the new-game test of 31 Oct):
  * - **Looking commits nothing.** Facing a ball, or resting the pointer on one,
@@ -159,7 +159,7 @@ export const oakSays = (line: string): string => `OAK: "${line}"`;
  * it, with TEAM PLANET's ship going down the pit behind his box and the pair of
  * them hopping the rail (`planetHeist.ts`). "There you are! Pick a partner." let
  * ten fresh players in two tests jump with no idea who the baddies were or what
- * had been lost (the captain, 22 Dec 2026: the story first).
+ * had been lost (Olly, 22 Dec 2026: the story first).
  */
 export function oakOpeningLines(): readonly string[] {
   return [oakSays('TEAM PLANET robbed us! Pick a partner!')];

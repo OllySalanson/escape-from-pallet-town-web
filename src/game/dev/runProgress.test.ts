@@ -18,7 +18,7 @@ const doneIds = (fields: ProgressFields): string[] =>
   runProgress(fields).milestones.filter((milestone) => milestone.done).map((milestone) => milestone.id);
 
 describe('runProgress', () => {
-  it('has nothing done on a new save, and the four finish-line milestones are the captain’s', () => {
+  it('has nothing done on a new save, and the four finish-line milestones are Olly’s', () => {
     const progress = runProgress({});
     expect(progress.done).toBe(0);
     expect(progress.finished).toBe(false);

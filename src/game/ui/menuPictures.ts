@@ -6,7 +6,7 @@ import { ICON_NAMES, iconUrl } from './icons';
  * The pictures the DOM menus draw, kept loaded for the life of the page so a
  * menu's first open is drawn at once.
  *
- * The captain, 26 Nov 2026: "I've just gone into Bill's cottage and looked at
+ * Olly, 26 Nov 2026: "I've just gone into Bill's cottage and looked at
  * the menu here, and it took a while for everything to load again" - and the
  * second time, everything was there. Phaser's loader had already fetched every
  * icon at boot, but into its own textures, which an `<img>` cannot use: the
@@ -71,7 +71,7 @@ interface RetriedPicture {
  * browser says it is back online.
  *
  * A browser gives up on an `<img>` whose download failed and never asks again,
- * so the picture is blank for as long as that markup stands: the captain's
+ * so the picture is blank for as long as that markup stands: Olly's
  * rack, 25 Nov 2026 - home from a raid, the rack said one Poke Ball was packed
  * and the pack's squares showed nothing until he took the ball out and put it
  * back, which drew the square afresh and asked again. A held copy
@@ -191,7 +191,7 @@ export const STAND_IN_ATTRIBUTE = 'data-stand-in';
  *
  * The pictures a menu draws are held from boot (`keepPicturesLoaded`), and on
  * the machines here that is enough: a Pokemon just caught is drawn in the
- * frame its pack opens. The captain's raid, 28 Nov 2026, was not: a Doduo's
+ * frame its pack opens. Olly's raid, 28 Nov 2026, was not: a Doduo's
  * squares stood empty for three or four seconds the first time the pack showed
  * it. However a browser comes to have let go of a picture - it is free to,
  * a held copy is only a hint - this is what stands between that and an empty

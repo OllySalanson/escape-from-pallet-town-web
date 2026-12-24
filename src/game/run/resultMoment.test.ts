@@ -14,7 +14,7 @@ const report = (more: Partial<ExtractionReport>): ExtractionReport =>
 const pidgey = { name: 'Pidgey', dexId: 16, level: 3, currentHp: 5, maxHp: 15 };
 
 /**
- * The critic's problem 10: the result was a ledger. Then the captain: "way too
+ * The critic's problem 10: the result was a ledger. Then Olly: "way too
  * much words" (25 Nov 2026). A raid that got out opens on its deed in a few
  * big words, and shows the rest.
  */

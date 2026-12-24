@@ -1,5 +1,5 @@
 /**
- * How loud the music is, apart from the sound effects (the captain, 22 Dec
+ * How loud the music is, apart from the sound effects (Olly, 22 Dec
  * 2026: music is coming back, and whoever finds it annoying has one place to
  * turn it down without losing the game's noises). Changed in SETTINGS
  * (`scenes/ControlsScene.ts`), heard through `AudioManager.setMusicVolume`.

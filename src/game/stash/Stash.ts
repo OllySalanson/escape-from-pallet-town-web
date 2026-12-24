@@ -94,7 +94,7 @@ export interface StashContents {
   readonly pokemon: readonly StashedPokemon[];
   readonly items: BagContents;
   /**
-   * The boxes a save from before THE CHEST kept its Pokémon in (the captain,
+   * The boxes a save from before THE CHEST kept its Pokémon in (Olly,
    * 26 Nov 2026: no boxes, one grid). Read only, for the order: box one's
    * Pokémon first, each box in its own order, then any no box named - and
    * from then on `pokemon` is written in that order and no box is written.
@@ -703,7 +703,7 @@ export class Stash {
    * unavailable secure-slot entries do not protect anything.
    *
    * The partner is not the container's to protect: it has a place of its own
-   * beside it (the captain's call of 11 Nov 2026, option B), so it is kept
+   * beside it (Olly's call of 11 Nov 2026, option B), so it is kept
    * here by the vault's own mark whatever the slot says, and it never counts
    * against the container's Pokemon or its squares. The container only ever
    * grows columns, so an evolved starter used to be too tall for it, and a

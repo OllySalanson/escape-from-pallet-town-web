@@ -5,7 +5,7 @@ import { viewportSize } from '../display/viewport';
 
 /**
  * A screen that stands down the right of the window, with the game still there
- * beside it (the captain, 30 Oct: a full screen over a raid "felt disengaging").
+ * beside it (Olly, 30 Oct: a full screen over a raid "felt disengaging").
  *
  * The FEEDBACK panel is what it is copied from, and the raid's pack, party and
  * disc-reading and the harbour's favours open this way. Two halves. The panel

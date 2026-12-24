@@ -8,7 +8,7 @@ import { KOGA_BOSS_ID, MISTY_BOSS_ID, valeGyms } from './valeQuarters';
 
 /**
  * A gym is a puzzle with a best team, and that is measured, never argued
- * (firstmate's gyms-and-loadouts plan, section 2.1). Every quarter is held to
+ * (the lead's gyms-and-loadouts plan, section 2.1). Every quarter is held to
  * the same bands, over the real engine with the leader playing its combo
  * (`trainerAi.ts`) and the player playing a plan (`PartyPlan`: a setter opens
  * with its move, then everybody hits), three Potions in the pack as a raid

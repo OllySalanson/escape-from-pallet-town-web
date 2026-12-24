@@ -1,6 +1,6 @@
 # The menu overhaul: show, don't list
 
-The captain, 12 Nov 2026: "We just don't want these boring menu screens - they're
+Olly, 12 Nov 2026: "We just don't want these boring menu screens - they're
 so cluttered and boring and make the game not fun to play." His standing rules
 are the brief: progress he can **see** beats a ledger; menu screens use the whole
 window and lay collections across it; a screen is judged by someone who does not

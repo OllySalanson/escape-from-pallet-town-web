@@ -355,8 +355,8 @@ function tunnelFloorLevel(x: number, y: number): number {
 
 /**
  * THE RAID ARENA's tunnel in, under the south stands: the hall's own stone from
- * end to end, so it is part of the colosseum and not a room built on to it (the
- * captain, 25 Nov 2026: the old room's pale flags and blue wall "don't fit with the
+ * end to end, so it is part of the colosseum and not a room built on to it (Olly,
+ * 25 Nov 2026: the old room's pale flags and blue wall "don't fit with the
  * background of the raid arena"). Its walls' tops are the dark cap the oval's wall
  * has, lipped where they drop to the floor; the wall over the room at its end is
  * the face the oval's north wall shows, blocks lit by the torches before it; the
@@ -1303,7 +1303,7 @@ const STEP_SEAM: Rgb = [96, 64, 40];
  * stand on its front, so the place to look from is part of the telescope and not
  * a plate on the floor beside it. Planks run across, worn pale in the middle where
  * people stand, a brass edge along the front that catches the light, and a riser
- * below that in shade. It took the captain ages to find a telescope once, so the
+ * below that in shade. It took Olly ages to find a telescope once, so the
  * step is as plain to see as the plate it replaced was.
  */
 function paintTelescopeStep({ tile, stance }: ArenaTelescope): void {

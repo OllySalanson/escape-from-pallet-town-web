@@ -4,7 +4,7 @@
  * by the nearest open exit; lost or fled, the raid is lost to the clock) -
  * `WorldScene.makeLastStand`, `ActiveRunSession.lastStand`.
  *
- * Off at launch. The captain came back to a raid left standing at 0:00, beat
+ * Off at launch. Olly came back to a raid left standing at 0:00, beat
  * the hunter it ended in, and was told YOU GOT OUT without reaching an exit,
  * and decided (16 Dec 2026): "I think I just want to fade to black if you
  * don't make it for now. We'll just keep it simple for now. And you die if you

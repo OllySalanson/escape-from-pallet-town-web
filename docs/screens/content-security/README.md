@@ -15,7 +15,7 @@ show the parts that could have broken still working under it.
   through a new game into the yard, a walk, and the FEEDBACK panel, on desktop
   and as a phone. No violation either way.
 
-How they were made, in the WSL headless Chromium (`fm-browser.sh`), one
+How they were made, in the WSL headless Chromium, one
 browser at a time:
 
 - `node tools/playtest/botCheck.mjs <dev url> <dir> --port=<cdp port> [--phone] [--real]`:

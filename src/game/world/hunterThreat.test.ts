@@ -13,7 +13,7 @@ const fainted = (pokemon: Pokemon): Pokemon => {
 
 describe('hunterThreatFor', () => {
   /**
-   * The captain, 2026-09-23: "when you've just got one Pokemon the Hunter
+   * Olly, 2026-09-23: "when you've just got one Pokemon the Hunter
    * should also have one Pokemon". The team is counted off the party, and every
    * one of its Pokemon stands below the one of yours it is paired with.
    */

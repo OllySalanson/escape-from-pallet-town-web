@@ -8,7 +8,7 @@ import type { WorldLoot } from './loot';
  * cache is: the search panel lists every thing with its own picture and the
  * number key - or, on a phone, the tap - that takes it, and SPACE takes all.
  *
- * The captain, 1 Dec 2026: a Great Ball the full pack refused, and the Poke
+ * Olly, 1 Dec 2026: a Great Ball the full pack refused, and the Poke
  * Ball put down to make room for it, lay on one tile. Stepping back picked up
  * what fitted and refused the rest in one line, with only the top piece's
  * picture on the ground to say what was there: "when multiple items are

@@ -35,7 +35,7 @@ class FakeScreen implements RedrawnRoot {
 const LOADOUT = '<div class="px-screen"><div class="px-list px-scroll"></div><div class="px-list px-scroll"></div><div class="px-grid"></div></div>';
 
 describe('redrawKeepingScroll', () => {
-  it('keeps each list where it was scrolled when the same screen is drawn again (the captain, 2026-10-29)', () => {
+  it('keeps each list where it was scrolled when the same screen is drawn again (Olly, 2026-10-29)', () => {
     const screen = new FakeScreen();
     screen.innerHTML = LOADOUT;
     // The second list - the stash's supplies - scrolled down to pack one.

@@ -23,7 +23,7 @@ import { wirelessSays } from '../ui/oakWirelessWords';
  *
  * Calling Oak used to be a monologue: five boxes on a first raid and eight by
  * the sixth, everything he knew every time, in words like "nearest landmark
- * still to work" and "banks this job" (the captain, 3 Dec 2026: "walls of
+ * still to work" and "banks this job" (Olly, 3 Dec 2026: "walls of
  * text ... way, way too wordy"). Now the call brings up a wooden set
  * (`ui/OakWireless.ts`) with a key for each thing out here - the job, the way
  * home, a hunter, a favour, the gym - and Oak says one line about the one
@@ -236,7 +236,7 @@ export function buildWireless(session: ActiveRunSession, context: WirelessContex
 /**
  * What the player stands facing when they call, as far as the scene can tell
  * (`WorldScene.facedForOak`): walk up to a thing, face it and press O, and Oak
- * says one line about that thing (the captain's pick of 3 Dec 2026). The call
+ * says one line about that thing (Olly's pick of 3 Dec 2026). The call
  * is the same call and the set the same set; it only opens on what is in
  * front of the player, with a key for it when it had none.
  */

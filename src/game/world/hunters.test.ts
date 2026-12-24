@@ -18,7 +18,7 @@ import {
 import { valeGyms } from './valeQuarters';
 
 describe('the five hunters', () => {
-  it('opens with Blue, as the captain asked', () => {
+  it('opens with Blue, as Olly asked', () => {
     expect(FIRST_HUNTER_RIVAL).toBe('blue');
     expect(HUNTER_RIVALS[0].id).toBe('blue');
     expect(rivalForRaid(0)).toBe('blue');
@@ -72,7 +72,7 @@ describe('the five hunters', () => {
   });
 
   /**
-   * The captain, 2026-10-29: "when he catches you it should say whatever you
+   * Olly, 2026-10-29: "when he catches you it should say whatever you
    * found loser it's mine". The catch is the only time a rival speaks before
    * the fight now that the arrival is a glow, so its first line gloats about
    * the pack - in each rival's own voice, never one sentence five times.
@@ -209,7 +209,7 @@ describe('a hunter is never a gym leader', () => {
 });
 
 /**
- * GIOVANNI, the one hard hunter (the captain, 28 Nov 2026: yes to a hunter
+ * GIOVANNI, the one hard hunter (Olly, 28 Nov 2026: yes to a hunter
  * worth fearing from raid five, with the five kept easy). He is not one of
  * the five: not in the rotation, not in the hall, and the only `hard` one.
  */

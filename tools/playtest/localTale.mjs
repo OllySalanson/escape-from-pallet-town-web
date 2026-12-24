@@ -99,7 +99,7 @@ try {
   await readThrough();
   const local = await page.evaluate(`(() => { const e = ${WORLD}.currentMap.entities.find((one) => one.local?.name === ${JSON.stringify(localName)}); return e ? { x: e.position.x, y: e.position.y, id: e.id } : null; })()`);
   // Nothing over their head says so: finding them by chatting to everybody is
-  // the reward (the captain, 1 Dec 2026).
+  // the reward (Olly, 1 Dec 2026).
   check(local !== null, `${localName} stands on the map, with nothing marking them out`);
   await shot('1-local');
   await walkUpTo(local);

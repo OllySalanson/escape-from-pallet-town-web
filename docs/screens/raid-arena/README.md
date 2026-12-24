@@ -1,6 +1,6 @@
 # The Raid Arena, and a roomier harbour
 
-The captain, 2026-10-23: "add a raid arena into the harbour on the western side which looks super
+Olly, 2026-10-23: "add a raid arena into the harbour on the western side which looks super
 cool and you go into it and then that's when the loadout screen goes and that's how you get into
 Raids ... Also I feel like there needs to be a bit more space, more open space, all the pathways
 need to be a bit wider."
@@ -18,7 +18,7 @@ are `tools/playtest/raidArena.mjs`, which plays the whole loop against a test-mo
 
 ## Its own front (2026-10-29)
 
-The captain: "making new Sprite for the raid arena so we're not just reusing the gym one basically
+Olly: "making new Sprite for the raid arena so we're not just reusing the gym one basically
 maybe where it says Gym it can say Raid and then have a badge on the other side saying Arena".
 
 | Picture | What it shows |

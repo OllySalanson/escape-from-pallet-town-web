@@ -4,7 +4,7 @@
 //   node tools/playtest/arenaHall.mjs <url> <out-dir> [--window=1200x768] [--port=N] [--tour] [--still]
 //
 // A new game walks across the harbour and through the Arena's door, skips the
-// trailer and lands on the hall's mat, and from there it asks what the captain
+// trailer and lands on the hall's mat, and from there it asks what Olly
 // asked for: nobody speaks on arrival; the marshal says what the room is once,
 // when spoken to, and opens no screen; the bench and the rack each
 // open a panel over the room and backing out of one stands the player where they

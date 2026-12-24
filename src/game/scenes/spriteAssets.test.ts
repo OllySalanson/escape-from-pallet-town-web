@@ -61,7 +61,7 @@ describe('Pokemon sprite assets', () => {
     expect(source).not.toContain('svg');
   });
 
-  // The captain's LORELEI fight (1 Dec 2026): SHELLDER was a black square with
+  // Olly's LORELEI fight (1 Dec 2026): SHELLDER was a black square with
   // a green line across it, Phaser's missing texture. Every picture a fight can
   // ask for - each side of every species, in either colours - is a file there.
   it('has a file for every battle picture any fight can ask for', async () => {

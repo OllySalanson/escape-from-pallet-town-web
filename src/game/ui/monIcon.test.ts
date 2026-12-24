@@ -57,7 +57,7 @@ describe('a stack of a thing', () => {
   });
 });
 
-describe('a figure shown by its own rows, where a whole frame has no room (the captain, 1 Dec 2026)', () => {
+describe('a figure shown by its own rows, where a whole frame has no room (Olly, 1 Dec 2026)', () => {
   const sheet = decodePng(readFileSync(new URL(`../../../public/${POKEMON_ICON_SHEET.imagePath}`, import.meta.url)));
   /** The rows of a species' two frames that hold any of its figure. */
   const figureRows = (index: number): { readonly top: number; readonly bottom: number } => {

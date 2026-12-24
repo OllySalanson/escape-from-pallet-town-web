@@ -137,7 +137,7 @@ describe('Millbrook, walked in the stitched vale', () => {
 });
 
 /**
- * The captain, 11 Nov 2026, of the vale after it was filled: "when you're
+ * Olly, 11 Nov 2026, of the vale after it was filled: "when you're
  * walking around, there's just often things in your way, and it's quite fiddly
  * to get through places". So the village a new game lands in is held to walking
  * two abreast: a walker two tiles wide - which is what a street is - gets from

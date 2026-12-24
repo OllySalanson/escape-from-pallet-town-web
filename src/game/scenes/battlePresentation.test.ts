@@ -1045,7 +1045,7 @@ describe('where a Pokemon stands on the field', () => {
     expect(base(seatedSpriteY(spot, 'player', 6), spot.scale, 4)).toBeCloseTo(spot.ground);
   });
 
-  it("stands every back picture's cut on the panel's edge, its platform running on under the panel behind it (the captain's Wartortle)", () => {
+  it("stands every back picture's cut on the panel's edge, its platform running on under the panel behind it (Olly's Wartortle)", () => {
     const spot = combatantSpot('player', 0, 1);
     // Stood on the middle of a whole platform, the straight cut every back
     // picture ends in read as the Pokemon sunk halfway into it; stood on a

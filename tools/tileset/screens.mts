@@ -1,6 +1,6 @@
 /**
  * What a player's screen holds, walked tile by walked tile: a map against the
- * harbour, which is the standard (the captain, 30 October 2026: he liked the
+ * harbour, which is the standard (Olly, 30 October 2026: he liked the
  * harbour and found Greystone Vale sparse).
  *
  * `density.mts` says how far it is to the nearest authored thing, and a wood with

@@ -3,7 +3,7 @@
 // --area=the-crossing, or HIGH MOOR, with --area=high-moor - walked the way a
 // player walks it, to count what gets in the way.
 //
-// The captain, 11 Nov 2026: "when you're walking around, there's just often
+// Olly, 11 Nov 2026: "when you're walking around, there's just often
 // things in your way, and it's quite fiddly to get through places". So this
 // lands where a new game lands (Mill Square) and walks every main route out of
 // it - the four roads, the doors that open and the doors that do not, the
@@ -21,7 +21,7 @@
 // `docs/screens/walkable-pine-hollow/`, `docs/screens/walkable-the-crossing/`,
 // `docs/screens/walkable-high-moor/`).
 //
-// --area=harbour walks THE HARBOUR instead (the captain's bench on the way east
+// --area=harbour walks THE HARBOUR instead (Olly's bench on the way east
 // and the parasols on the beach were the two things he named): a new game is
 // started, and the routes are walked from where a visit starts (the yard) and
 // from where a raid comes home (the jetty), each to a corner the old harbour

@@ -1,6 +1,6 @@
 # YOUR TEAM's chest is one size, and every place on the stage takes a Pokémon
 
-The captain, 29 Nov 2026, at the Raid Arena's bench: with all six of his Pokémon in the team, the IN THE CHEST strip went really small, and grew back when one was dragged home. With six out it was unclear where they were meant to go. And a Pokémon could only be dragged to the lead's place; places two to six could not be arranged.
+Olly, 29 Nov 2026, at the Raid Arena's bench: with all six of his Pokémon in the team, the IN THE CHEST strip went really small, and grew back when one was dragged home. With six out it was unclear where they were meant to go. And a Pokémon could only be dragged to the lead's place; places two to six could not be arranged.
 
 **The chest.** Its rows were planned from the tiles in it, so an empty chest was one line of words and the stage grew over the rest. Now its rows are planned for everybody who could be in it - all kept but the one who must go (`data-room-for`, `chestListRows` in `src/game/ui/chestList.ts`) - so it is the same height whoever is going, and a FIND that hides tiles does not shrink it either. With everybody going its room is a ruled box that says one can be dragged back there, and it lights as a drop target while one is carried. In a small window (800x600) the card over the chest also grew a row for a Pokémon with three or four moves, which took that row from the chest; the card now keeps two rows of moves whatever it knows.
 

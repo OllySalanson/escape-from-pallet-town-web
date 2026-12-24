@@ -1,7 +1,7 @@
 /**
  * The game's small pictures, shipped a folder to a file.
  *
- * The captain, 3 Dec 2026, on a phone: "I have to load it a few times to get
+ * Olly, 3 Dec 2026, on a phone: "I have to load it a few times to get
  * the bar to go all the way". The boot asked for some seven hundred pictures
  * one request each - every Pokemon front and back, every follower, every icon,
  * every figure - and on a phone's network it is the asking, not the bytes,

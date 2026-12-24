@@ -2,8 +2,8 @@
  * How far is the nearest authored thing, from anywhere on a map?
  *
  * `mapReport.mts` says whether a map is a network of passages. This says
- * whether it is a network with anything *in* it, which is the other half of the
- * captain's standing complaint: "quite thin paths, still quite computer
+ * whether it is a network with anything *in* it, which is the other half of Olly's
+ * standing complaint: "quite thin paths, still quite computer
  * generated, not how a human would do it". A map can pass every structural rule
  * and still be a trail through trees.
  *

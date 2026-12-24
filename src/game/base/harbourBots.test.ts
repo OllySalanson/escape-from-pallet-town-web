@@ -49,7 +49,7 @@ describe('the harbour\'s regulars', () => {
   });
 
   it('go by the kind of name players type for themselves, not a register of first names', () => {
-    // The captain, 29 Oct: "names that are actually realistic of what people
+    // Olly, 29 Oct: "names that are actually realistic of what people
     // would put. Not just like Ivo and Rowan" - so most carry a number, a mark
     // or a Pokémon, and no two are the same kind of plain word.
     const decorated = HARBOUR_BOTS.filter((bot) => /[0-9.!?'-]/.test(bot.name) || /BULBA|KARP|DEX|TOISE|ZARD/.test(bot.name));

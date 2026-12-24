@@ -350,7 +350,7 @@ describe('searching a cache in a raid', () => {
   });
 
   it('stays open under the arrow that walked the player onto it, and closes on the next press', () => {
-    // The captain's trainer bags in Cerulean Gym: walked onto with the arrow
+    // Olly's trainer bags in Cerulean Gym: walked onto with the arrow
     // held, the search flashed up and closed on the next frame, and a bag once
     // opened does not open again for a passing step.
     const { scene, press, controls, cache } = searchingWithTheHunterNear();

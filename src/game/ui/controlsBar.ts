@@ -13,7 +13,7 @@ const escapeHtml = escapeAttribute;
 
 /**
  * The controls bar: the game's keys as buttons, in the page beside the game
- * (the captain, 25 Nov 2026: "the six key tiles ... let's do the team front and
+ * (Olly, 25 Nov 2026: "the six key tiles ... let's do the team front and
  * center, and then that gives us space to add the settings in as well").
  *
  * - **The team, front and centre**: who is in the party, each at its pace, a

@@ -3,7 +3,7 @@
  *
  * A player map's names, signs and lines are the only free text anyone but the
  * game's own authors writes, and the people who play it include children. Every
- * map is read by the captain before it is published, so this is the first line
+ * map is read by Olly before it is published, so this is the first line
  * and not the last: it catches what a maker types without thinking and the
  * usual spellings round it, and leaves the rest to a person.
  *

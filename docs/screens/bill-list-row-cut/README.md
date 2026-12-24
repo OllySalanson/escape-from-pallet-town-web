@@ -24,7 +24,7 @@ is the `tight` room.
 
 ## The narrow room, fixed
 
-The captain chose what Bill drops there: his picture and his two sentences, as
+Olly chose what Bill drops there: his picture and his two sentences, as
 he already did in the tight room. His standing is its heading strip alone, which
 still names the tier and counts the points to the next. Brock keeps his band -
 his ladder is one list and has the room.

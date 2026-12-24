@@ -38,7 +38,7 @@ const browser = option('port') ? attachBrowser(Number(option('port')), { window:
 const world = `${GAME}.scene.getScene('world')`;
 const faults = [];
 
-/** Words the board used that nobody was taught (the captain, 25 Nov and 3 Dec 2026). */
+/** Words the board used that nobody was taught (Olly, 25 Nov and 3 Dec 2026). */
 const JARGON = /survey|stake|dispatch|outpost|resupply|sealed|\bcache\b/i;
 const NAMES = /^(THE CASE|THREE POSTS|[A-ZÉé .]+ RUN|BEHIND THE GATE)$/;
 

@@ -10,7 +10,7 @@ import { paintPixelArt } from './shinyGlint';
  *
  * It trotted along at the player's heel on 1 HP exactly as it did on full, and
  * the only sign of it was a box of Oak's, "CHARMANDER's hurt! PACK (B) has a
- * POTION.", over the game (the captain, 22 Dec 2026: show it, and "stuff like
+ * POTION.", over the game (Olly, 22 Dec 2026: show it, and "stuff like
  * that" in place of the words). Now below half its health it pants - its
  * whole body sinks a pixel on its feet and rises again, and a bead of sweat
  * flies off its head with every breath - and it drops a step behind. At a

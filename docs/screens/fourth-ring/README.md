@@ -1,6 +1,6 @@
 # The fourth ring: 200 to 300 steps out from Mill Square
 
-The captain, 30 October 2026: start where you start and work outwards on the sparsest
+Olly, 30 October 2026: start where you start and work outwards on the sparsest
 bits, to the harbour's standard. [Millbrook](../millbrook/README.md), the
 [second ring](../second-ring/README.md) and the [third](../third-ring/README.md) came first.
 This is the fourth: the east column of the vale, which is the Power Station, Safari Marsh and

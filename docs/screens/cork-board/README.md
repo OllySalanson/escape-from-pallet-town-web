@@ -1,6 +1,6 @@
 # Oak's cork board is picture slips
 
-The captain, 3 Dec 2026, of calling Oak and "that whole design of the
+Olly, 3 Dec 2026, of calling Oak and "that whole design of the
 objectives": "I feel like just getting walls of text isn't a good way to achieve
 that ... it's just way too wordy, way, way too wordy." On the design board he
 picked the cork board as picture slips (question 4). This is that board, and

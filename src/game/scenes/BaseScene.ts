@@ -698,7 +698,7 @@ import { furnitureDepth, furnitureImage, furnitureRect } from '../base/furniture
  *
  * It is deliberately not `WorldScene`. A raid scene carries a clock, a hunter, a
  * pack, wild encounters, loot, contracts, extraction, trainer watches, cutscenes
- * and a settlement, and the base has exactly none of those - the captain's one
+ * and a settlement, and the base has exactly none of those - Olly's one
  * hard rule for it is that it is safe. What the two do share is the walking and
  * the drawing, and those are shared as modules (`movement/`, `world/tiles`,
  * `world/characterPresentation`, `ui/WorldLabel`) rather than by inheritance.
@@ -1727,7 +1727,7 @@ export class BaseScene extends Phaser.Scene {
   private harbourMarks = new Map<string, Phaser.GameObjects.Graphics>();
   /**
    * What each mission's giver in sight is thinking of while it is in hand: the
-   * thing in a thought bubble over them, never a "!" (the captain, 1 Dec 2026:
+   * thing in a thought bubble over them, never a "!" (Olly, 1 Dec 2026:
    * nobody spoken to about a part of the map wears one; `missionWantedBy`). By
    * harbour person, or `ROOM_THOUGHT` for the keeper of the room stood in.
    */
@@ -5064,7 +5064,7 @@ export class BaseScene extends Phaser.Scene {
    * (`oakLeavesHisShore`). Never while he is out in the yard waiting on a walk
    * of his (`oakWaitsThere`): there is one of him. Home from THE BOLTHOLE with
    * its key turned, he stood at the rail and at his lab's cloud by the Pokémon
-   * Center at once (the captain, 12 Dec 2026).
+   * Center at once (Olly, 12 Dec 2026).
    */
   private oakStandsAtTheRail(data: BaseSceneData, game: RestoredGame, visiting: boolean): boolean {
     if (this.choosing || data.chose !== undefined) {
@@ -5590,7 +5590,7 @@ export class BaseScene extends Phaser.Scene {
    * they are off to, and walks them there - the keeper whose thing came home
    * waits at the cloud's edge, and Oak leads a step ahead with the player's
    * steps taken for them behind him (`setOffWithOak`, `oakWalksThePlayer`,
-   * `planEscort`), telling his tale of THE RAID ARENA as they go (the captain,
+   * `planEscort`), telling his tale of THE RAID ARENA as they go (Olly,
    * 12 Dec 2026: "I think Oak should just walk you"). His short walk from the
    * third mission on said its line at the rail, or says it here to a game come
    * back to (`continued`). The same walk takes them to Joy with the partner
@@ -6068,7 +6068,7 @@ export class BaseScene extends Phaser.Scene {
   }
 
   /**
-   * Oak walks the player to the spot (the captain, 12 Dec 2026: "I think Oak
+   * Oak walks the player to the spot (Olly, 12 Dec 2026: "I think Oak
    * should just walk you. You shouldn't have control over the keys, he'd take
    * you to the place"): their steps are taken for them, behind him along the
    * way he leads (`leadWay`), as FireRed's Oak walks the player from the
@@ -6096,7 +6096,7 @@ export class BaseScene extends Phaser.Scene {
   /**
    * Oak sets off and walks the player to the spot: a step ahead of them all
    * the way (`ScriptedWalker.leads`, `LEAD_REACH`), their steps taken for them
-   * behind him along the way he leads (`oakWalksThePlayer`). The captain's
+   * behind him along the way he leads (`oakWalksThePlayer`). Olly's
    * homecoming (10 Dec 2026): "Oak should lead you to the policeman"; and on
    * 12 Dec: "Oak should just walk you. You shouldn't have control over the
    * keys". A walk that is not the keeper whose thing came home's is
@@ -6758,7 +6758,7 @@ export class BaseScene extends Phaser.Scene {
     // Home with the key: the POLICEMAN goes back to his beat, and Oak on to
     // the door. From the third mission on, the keeper goes home and Oak walks
     // them on to whoever wants the next thing - but Brock, whose workshop is
-    // what his crate unlocks, leads them in to see it first (the captain, 16
+    // what his crate unlocks, leads them in to see it first (Olly, 16
     // Dec 2026: "just like with the bolt hole, you should be taken into
     // Brock's pad").
     if (escort.mission.bank === 'workshop') {
@@ -6791,14 +6791,14 @@ export class BaseScene extends Phaser.Scene {
   }
 
   /**
-   * Her square awake, Joy leads them in (the captain, 6 Dec 2026: "and then
+   * Her square awake, Joy leads them in (Olly, 6 Dec 2026: "and then
    * you all walk together into the Pokemon Center"): she sets off for her
    * door, Oak walks behind her to stand aside at it and wait there
    * (`oakWaitsOutside`), and the player is walked in after her, their keys
-   * moving nothing, as Oak's walks are (the captain, 12 Dec 2026). Walked in a step behind her, the first
+   * moving nothing, as Oak's walks are (Olly, 12 Dec 2026). Walked in a step behind her, the first
    * homecoming outlasted the raid before it, two judges in a row naming it
    * where they would have closed the tab (the first-session critic's rounds 4
-   * and 5, 9 Dec 2026; firstmate's call: pace only, every line kept). Inside,
+   * and 5, 9 Dec 2026; the lead's call: pace only, every line kept). Inside,
    * she is at her counter (`joyTakesHerBag`). With no clear way, she goes home
    * and Oak walks them on, as he did before she led anybody in. Brock leads
    * them into his workshop the same way, with his crate home, to show them
@@ -6894,7 +6894,7 @@ export class BaseScene extends Phaser.Scene {
   }
 
   /**
-   * Followed in by the player with her bag (the captain, 6 Dec 2026: "you give
+   * Followed in by the player with her bag (Olly, 6 Dec 2026: "you give
    * the bag to her, she puts it on the table, then she heals your Squirtle for
    * you, and then she gives you the leftovers"). She went in ahead and is at
    * her counter as they come in, and they walk up to it themselves, the
@@ -6952,7 +6952,7 @@ export class BaseScene extends Phaser.Scene {
   }
 
   /**
-   * Followed in by the player with his crate home (the captain, 16 Dec 2026:
+   * Followed in by the player with his crate home (Olly, 16 Dec 2026:
    * "The whole purpose is for you to learn about that thing"): Brock went in
    * ahead and is at his bench as they come in, and they walk up to it
    * themselves, the floor arrow on the tile before him, as Joy's counter is
@@ -7598,7 +7598,7 @@ export class BaseScene extends Phaser.Scene {
 
   /**
    * Home from the first raid, the POLICEMAN's want said: Oak leads the player
-   * back to the rail and they jump back in (the captain's homecoming, 10 Dec
+   * back to the rail and they jump back in (Olly's homecoming, 10 Dec
    * 2026: "Oak leads you back to the rail and you jump back in"). To THE RAID
    * ARENA's door it is a walk like his others (`setOffWithOak`) - and in they
    * go together, as they came out; up the hall he walks them, to the top of
@@ -8132,7 +8132,7 @@ export class BaseScene extends Phaser.Scene {
    * once they are, `oakGoodbye`). Then he goes to stand at his lab's cloud
    * with his own want, the parcel, in his thought bubble, said when they walk
    * up to him (`speakToShoreKeeper`), rather than called after them here with
-   * its ribbon (the captain's homecoming, 10 Dec 2026: the parcel waits as a
+   * its ribbon (Olly's homecoming, 10 Dec 2026: the parcel waits as a
    * mission, not on the doorstep). The player has their feet as he turns to go,
    * his parcel over his head all the way and the way mark ahead of him at his
    * shore, so they walk after him. The view used to go with him and come back,
@@ -8872,7 +8872,7 @@ export class BaseScene extends Phaser.Scene {
   /**
    * The yard answers a tap as the hall, the keepers' rooms and the raid do: a
    * tap on a person, a door, a sign or anything else SPACE answers walks up
-   * beside it, turns to it and does what SPACE does there (firstmate, 6 Dec
+   * beside it, turns to it and does what SPACE does there (the lead, 6 Dec
    * 2026: "same rule everywhere" - a phone player who learned to tap in the
    * hall tapped a keeper in the yard and nothing happened). Bare ground,
    * tapped by a finger, is walked to (`walkToGround`); a mouse on it does
@@ -10277,7 +10277,7 @@ export class BaseScene extends Phaser.Scene {
   }
 
   /**
-   * The one mouse rule in the yard (the captain, 28 Nov 2026): press on the
+   * The one mouse rule in the yard (Olly, 28 Nov 2026): press on the
    * build and drag it onto another of its places, and the release chooses that
    * place - as the arrows do - or, let go anywhere else, puts it back where it
    * was. Choosing never builds: parts are spent by ENTER, or by the BUILD IT
@@ -11122,7 +11122,7 @@ export class BaseScene extends Phaser.Scene {
       // (playtest 48). The decorate key comes before the partner, who is
       // always beside the mat on the way in and took the line from it, so
       // furniture bought or found came home to a house that never said how
-      // to put it out (the captain, 7 Nov 2026).
+      // to put it out (Olly, 7 Nov 2026).
       // A keeper is spoken to from the mat whoever is in front of them.
       const speak = (wave ? undefined : this.houseKeys()) || ((this.keeperFromMat(room) ? keeper : partner) ?? wave ?? keeper);
       return speak ? `${speak}   [DOWN] OUT` : '[DOWN] OUT';
@@ -14000,7 +14000,7 @@ export class BaseScene extends Phaser.Scene {
 
   /**
    * THE MAP at home (`ui/MapScreen.ts`): the raid's map, never the harbour's
-   * (the captain, 26 Nov 2026: "we don't want the map of the harbour, we just
+   * (Olly, 26 Nov 2026: "we don't want the map of the harbour, we just
    * want the map of the raid"). It is the place the next raid's landings are
    * on, in colour wherever the player has ever stood there, with nobody on it.
    * Nothing runs at home, so the harbour waits under it as it does under the

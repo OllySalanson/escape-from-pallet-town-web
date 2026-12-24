@@ -138,7 +138,7 @@ describe('the price of the Floodplain checkpoint', () => {
 });
 
 /**
- * The captain's answer (2026-10-12) to new players wiping at her on their first
+ * Olly's answer (2026-10-12) to new players wiping at her on their first
  * raids: softened a bit, on the first contract only. `tools/encounters/firstRaid.mts`
  * plays the whole of that raid - the teaching Pidgey, the reeds, then her.
  */

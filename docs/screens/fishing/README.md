@@ -2,7 +2,7 @@
 
 Playtest 25 asked whether wild tables should follow FireRed or stay habitat by
 place, and noted that water had no encounters anywhere: Magikarp, Poliwag,
-Krabby and the rest lived in the tall grass beside it. The captain's answer was
+Krabby and the rest lived in the tall grass beside it. Olly's answer was
 option (c): give water species their FireRed method. This is the first half of
 that, fishing. Surfing is still to come.
 

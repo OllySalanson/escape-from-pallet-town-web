@@ -51,7 +51,7 @@ function fakeLayer(): { style: Record<string, string> & { setProperty(name: stri
 }
 
 describe('the menu screens are laid out against the window', () => {
-  it('stands in the game\'s own screen: the canvas\'s box on the glass, never across the page (the captain, 25 Nov 2026)', () => {
+  it('stands in the game\'s own screen: the canvas\'s box on the glass, never across the page (Olly, 25 Nov 2026)', () => {
     for (const [width, height] of [[1280, 800], [1366, 768], [1440, 900], [1920, 1080], [2560, 1440], [3840, 2160]]) {
       const canvas = computeStage(width, height);
       const menu = computeMenuStage(width, height);

@@ -33,7 +33,7 @@ beforeEach(() => {
 });
 
 /**
- * Firstmate's bar for it (22 Dec 2026): "the screen people open most and in the
+ * The lead's bar for it (22 Dec 2026): "the screen people open most and in the
  * most danger, so it has to be as quick as the list was: the same number of
  * presses to use a potion". B, ENTER, ENTER; on a phone PACK, tap, tap.
  */

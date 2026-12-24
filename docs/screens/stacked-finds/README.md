@@ -1,6 +1,6 @@
 # One thing, one row
 
-The captain, 3 Dec 2026: "In the crates, when you beat a trainer or something, there's often like a repel, a rare find, and then another repel right afterwards."
+Olly, 3 Dec 2026: "In the crates, when you beat a trainer or something, there's often like a repel, a rare find, and then another repel right afterwards."
 
 A search listed a thing once per unit. So when a bag's prize was a pair, the first one came to light as `LOCKPICK - RARE FIND` and the second as a plain `LOCKPICK`, which read as an everyday thing turning up after the prize. One rare find or treasure in four is a pair or three of something, and 24 of the 56 caches listed one thing twice. Now a thing is one row with how many, as a pile on the ground, FireRed's bag and a Tarkov stack say it, and its key or tap takes all of it.
 

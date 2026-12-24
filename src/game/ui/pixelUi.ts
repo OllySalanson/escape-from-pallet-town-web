@@ -81,7 +81,7 @@ export interface PixelScreenOptions {
    * The little X at the top right that puts the screen away, and the attribute
    * that wires it. It is what Escape does, so a screen that has one answers
    * Escape the same way. A screen never also carries a Done or Back button that
-   * only closes it (the captain, 25 Nov 2026: "just that little X or escape").
+   * only closes it (Olly, 25 Nov 2026: "just that little X or escape").
    */
   readonly close?: { readonly attribute: string };
   /**
@@ -333,7 +333,7 @@ export function pixelTypeBadge(type: string): string {
 
 /**
  * A place, pinned: the red pin and its name, which is how a favour shows where
- * its thing lies or who waits for it (the captain, 1 Dec 2026, of "In
+ * its thing lies or who waits for it (Olly, 1 Dec 2026, of "In
  * Millbrook, Greystone Vale, two squares of your pack": "It's just not very
  * human, is it?").
  */
@@ -425,7 +425,7 @@ export interface PixelGridGhost {
   readonly valid: boolean;
   /**
    * Whether it is carried lying the other way from how it stands: the thing
-   * drawn in the ghost turns with its squares (the captain, 12 Dec 2026: the
+   * drawn in the ghost turns with its squares (Olly, 12 Dec 2026: the
    * Pickaxe turned to two squares side by side "but the image stays upright").
    */
   readonly rotated?: boolean;
@@ -575,7 +575,7 @@ export function pixelGrid(packing: GridPacking, icon: (itemId: string) => string
   // "will this go here" answer, which is why it is a shape on the grid and not
   // a line of text under it; and the picture is in it because a ghost that
   // turned while the thing stayed upright where it was picked up read as the
-  // squares turning and the thing not (the captain, 12 Dec 2026).
+  // squares turning and the thing not (Olly, 12 Dec 2026).
   const ghost = held
     ? `<span class="${ghostClass({ valid: held.valid, rotated: held.rotated === true, big: carried?.big === true })}" aria-hidden="true" style="grid-column:${held.x + 1}/span ${held.width};grid-row:${held.y + 1}/span ${held.height}">${carried?.body ?? ''}</span>`
     : '';

@@ -1,6 +1,6 @@
 # Phone lettering
 
-The captain on his phone, 3 Dec 2026: "grab the loot, the R's the wrong way
+Olly on his phone, 3 Dec 2026: "grab the loot, the R's the wrong way
 around ... all of the lettering is all deformed". The only phone the game's
 server saw that day was Chrome on Android.
 

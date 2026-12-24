@@ -1,6 +1,6 @@
 # A menu's pictures, there the first time it opens
 
-The captain, 26 Nov 2026, in Bill's Cottage: "it took a while for everything to
+Olly, 26 Nov 2026, in Bill's Cottage: "it took a while for everything to
 load again" - and the second time he opened the shelf, everything was there at
 once. The pictures and the prices (a price for parts is drawn as the parts'
 icons) came in late, but only on the first open.

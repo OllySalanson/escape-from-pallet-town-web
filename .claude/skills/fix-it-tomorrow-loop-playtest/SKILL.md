@@ -21,7 +21,7 @@ It is modelled on **RITE** (Rapid Iterative Testing and Evaluation), published i
 ```
  HUNT (a persona, one session)
    -> TRIAGE its findings: obvious cause + small fix?  -> FIX NOW (a small PR)
-                                                       -> WAIT (design question: to the captain)
+                                                       -> WAIT (design question: to Olly)
    -> NEXT HUNT on the fixed build, with the old findings as checks
    -> repeat until a round finds nothing new on the question
 ```
@@ -34,7 +34,7 @@ It is modelled on **RITE** (Rapid Iterative Testing and Evaluation), published i
 4. **Fix** the FIX NOW findings, each as its own small pull request through the usual checks; wait for them to merge.
 5. **Brief the next hunt** on the new `main`: the same question, a persona (the same or another), and the fixed findings listed as checks to confirm.
 6. **Record the round** (section 4).
-7. **Stop** when a round finds nothing new, or after the number of rounds the captain set.
+7. **Stop** when a round finds nothing new, or after the number of rounds Olly set.
 
 ## 4. How a round is written down
 
