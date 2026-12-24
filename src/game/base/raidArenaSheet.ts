@@ -4,7 +4,7 @@ import { COLOSSEUM_IN_PIECE, RAID_ARENA_CROWD, RAID_ARENA_PIECES, RAID_ARENA_SHE
 /**
  * THE RAID ARENA's outside, drawn by `scripts/draw-raid-arena.mjs` onto
  * `public/assets/raid-arena.png`: a colosseum at the top of an avenue of stone
- * statues of the three Kanto fossils, the Pokémon that died out (the captain's
+ * statues of the three Kanto fossils, the Pokémon that died out (Olly's
  * pick of 30 Nov 2026, from the first-hour plan). The building is real geometry
  * painted in FireRed's conventions, the statues are carved from FireRed's own
  * fronts, and the four statues stand over each other and over the colosseum's

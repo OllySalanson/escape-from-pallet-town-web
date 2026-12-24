@@ -196,8 +196,8 @@ function onePiece(file: MapFile, map: TileMap): HardCheck {
  * A path that comes up to a building comes up to its door. When a building is
  * moved a tile, or swapped for one whose door is elsewhere, the path drawn to
  * its door is left as a spur against the blank wall beside it, the door opens
- * onto the lawn, and the place looks broken: THE WRECK's two houses did, in the
- * captain's screenshot of 1 Dec 2026. A door with no path near it at all is a
+ * onto the lawn, and the place looks broken: THE WRECK's two houses did, in Olly's
+ * screenshot of 1 Dec 2026. A door with no path near it at all is a
  * cottage in a field, and fine.
  */
 function doorsOnTheirPaths(file: MapFile, map: TileMap): HardCheck {

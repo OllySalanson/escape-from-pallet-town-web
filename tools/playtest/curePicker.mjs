@@ -5,7 +5,7 @@
 //     stand back in the shade, and the cursor opens on it;
 //   - ENTER on the Potion: the hurt one stays in the light, the full ones do not.
 //
-// The captain, 3 Dec 2026, on a phone: "I just clicked on an antidote to use it
+// Olly, 3 Dec 2026, on a phone: "I just clicked on an antidote to use it
 // when I was in my pack, but it didn't tell me which Pokemon was poisoned."
 // `--device=portrait` is that phone (`phone.mjs`); the default is a 1280x800
 // desktop window. `--before` drives a build from before the badge and only

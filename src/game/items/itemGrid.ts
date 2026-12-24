@@ -22,7 +22,7 @@ import { getItemById, type ItemFootprint } from './items';
  * rotation - which is fast, stable and what the containers have always drawn.
  * Only when that leaves something over does `searchSeats` run: an exact
  * backtracking search, rotation allowed, over the pieces first-fit could not
- * seat. The captain's own pack is why - a caught Pokemon, a cable coil, a Super
+ * seat. Olly's own pack is why - a caught Pokemon, a cable coil, a Super
  * Potion and a Potion leave seven of eighteen squares free in a 6x3 pack and no
  * two adjacent rows anywhere, so a mooring rope was refused with room for it on
  * the board. Three 2x2 blocks in a 6x3 fill two whole rows between them, so the
@@ -373,7 +373,7 @@ export function tidyArrangement(
  *
  * It is the difference between "there is no room" and "there is no room *the
  * way you have packed it*", and a refusal that cannot tell those apart is the
- * refusal the captain met: seven squares free and a four-square find turned
+ * refusal Olly met: seven squares free and a four-square find turned
  * away with nothing said about why.
  */
 export function tidyWouldFit(

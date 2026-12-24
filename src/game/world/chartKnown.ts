@@ -25,7 +25,7 @@ export function knownOnChart(
 
 /**
  * Which map THE MAP shows at home: the one the next raid's landings are on,
- * because M is only ever a raid's map, never the harbour's (the captain,
+ * because M is only ever a raid's map, never the harbour's (Olly,
  * 26 Nov 2026). Greystone Vale when no landing is offered.
  */
 export function homeChartMap(progress: Parameters<typeof availableInsertionIds>[0]): WorldMapId {

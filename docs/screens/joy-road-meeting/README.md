@@ -1,6 +1,6 @@
 # Joy meets you on the road, and takes you in to her counter
 
-The captain, 6 Dec 2026: "go and meet Joy on the road where she stands, and she says something like 'Oh great, thanks, you're getting the medicine bag - come with me', and then you all walk together into the Pokemon Center; you give the bag to her, she puts it on the table, then she heals your Squirtle (your partner) for you, and then she gives you the leftovers."
+Olly, 6 Dec 2026: "go and meet Joy on the road where she stands, and she says something like 'Oh great, thanks, you're getting the medicine bag - come with me', and then you all walk together into the Pokemon Center; you give the bag to her, she puts it on the table, then she heals your Squirtle (your partner) for you, and then she gives you the leftovers."
 
 `src/game/scenes/BaseScene.ts` plays it (`joyLeadsYouIn`, `joyTakesHerBag`, `handJoyHerBag`, `joysMachine`, `oakMeetsYouAtJoysDoor`), `src/game/base/joysCounter.ts` is where things stand at her counter, `src/game/base/oakEscort.ts` has her words, and `docs/agents/harbour.md` has the note.
 

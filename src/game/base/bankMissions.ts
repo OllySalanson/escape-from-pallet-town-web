@@ -6,7 +6,7 @@ import { CLOUD_BANK_COUNT, CLOUD_BANKS, cloudBankIndex, cloudBanksEarned, cloudB
 
 /**
  * The harbour's missions: what the people of each bank of the portal's cloud
- * want carried home (the captain, 30 Nov 2026: "on each of these raids we
+ * want carried home (Olly, 30 Nov 2026: "on each of these raids we
  * should be given a mission ... to find something for the people that we're
  * unlocking, and then when we come out and we've unlocked that bit, we go and
  * give them the thing and then they give us something"; the plan's keepers
@@ -123,7 +123,7 @@ export function keeperAtTheShore(progress: Pick<RaidProgress, 'cloudEarned' | 'c
 /**
  * The mission this giver is waiting on, in hand and not yet home: what they
  * are thinking of. Their thing in a thought bubble over them says so, and
- * never a "!" (the captain, 1 Dec 2026: nobody spoken to about a part of the
+ * never a "!" (Olly, 1 Dec 2026: nobody spoken to about a part of the
  * map wears one).
  */
 export function missionWantedBy(giver: ErrandGiver, progress: Pick<RaidProgress, 'errands'>): MissionErrand | undefined {
@@ -151,7 +151,7 @@ export function missionAskedFor(progress: Pick<RaidProgress, 'errands'>): BankMi
 
 /**
  * The pieces of the harbour's cloud a raid come home has earned: only a
- * mission brought home lifts cloud (the captain's pick of the guided-missions
+ * mission brought home lifts cloud (Olly's pick of the guided-missions
  * plan, 4 Dec 2026: "the harbour should grow by what Sam did, not by turning
  * up"). Each piece still under cloud, in order, is earned while its mission's
  * thing is at base - in the vault, carried home - or already handed over; a

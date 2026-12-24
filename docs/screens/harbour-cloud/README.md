@@ -1,6 +1,6 @@
 # THE HARBOUR under the portal's cloud
 
-The captain's pick of the first-hour plan (30 Nov 2026): SEA OF CLOUD, built to the feel of its first, quieter film. The town's shut parts lie under the same cloud that hides the unwalked vale in the pit; every raid the player comes home from, the pit breathes a bank of it back in and that part of town wakes up. His changes to the plan: home opens with the patch of cloud in front of its door; the sixth bank is the Battle Arena alone, the seventh the Game Corner, the eighth the rest; and players already playing see the new order as a new player does. The rules are `src/game/base/harbourCloud.ts`; `docs/agents/harbour.md` has the note.
+Olly's pick of the first-hour plan (30 Nov 2026): SEA OF CLOUD, built to the feel of its first, quieter film. The town's shut parts lie under the same cloud that hides the unwalked vale in the pit; every raid the player comes home from, the pit breathes a bank of it back in and that part of town wakes up. His changes to the plan: home opens with the patch of cloud in front of its door; the sixth bank is the Battle Arena alone, the seventh the Game Corner, the eighth the rest; and players already playing see the new order as a new player does. The rules are `src/game/base/harbourCloud.ts`; `docs/agents/harbour.md` has the note.
 
 ## The town
 

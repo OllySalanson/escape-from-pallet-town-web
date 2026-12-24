@@ -10,7 +10,7 @@ import { MACHINES, MACHINE_DEFINITIONS, canLearnFromMachine, machineMovesFor } f
 
 /**
  * The committed PokeAPI snapshot this catalogue is lifted out of. Reading it
- * back here is the whole point: the captain's rule is that nothing about the
+ * back here is the whole point: Olly's rule is that nothing about the
  * 151 is invented, and a per-species compatibility list is exactly the kind of
  * thing that gets quietly guessed at. A TM this game refuses is FireRed
  * refusing it.

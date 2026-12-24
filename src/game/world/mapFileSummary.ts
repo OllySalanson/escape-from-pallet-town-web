@@ -13,7 +13,7 @@ import { trainerSightTiles } from './trainerSight';
  * What a reviewer is told about a player's map before playing it: the facts a
  * fair map and a cheat map differ on, as advice and never as a rule.
  *
- * The captain's answer to playtest 12's owner call (2026-10-11): player maps get
+ * Olly's answer to playtest 12's owner call (2026-10-11): player maps get
  * no fairness or economy limits beyond "does it work" (`mapFileChecks.ts`), so
  * nothing here can refuse a map. What it does is put in front of the owner the
  * four things review has to judge by eye otherwise - how many fights stand in a

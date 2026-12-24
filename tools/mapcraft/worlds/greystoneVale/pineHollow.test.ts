@@ -4,7 +4,7 @@ import { pineHollow } from './pineHollow';
 import { bareDistrict, valeSolid, walkDistrict } from './walkedTwoAbreast.testkit';
 
 /**
- * The captain, 11 Nov 2026, of the filled vale: "when you're walking around,
+ * Olly, 11 Nov 2026, of the filled vale: "when you're walking around,
  * there's just often things in your way, and it's quite fiddly to get through
  * places". Millbrook, THE HARBOUR and TANGLEWOOD were fixed first; PINE HOLLOW
  * is the fourth area, held to Tanglewood's rule (`tanglewood.test.ts`): a walker

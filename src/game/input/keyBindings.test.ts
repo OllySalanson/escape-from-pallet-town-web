@@ -216,7 +216,7 @@ describe('the keys the house names', () => {
   it('always names the decorate key on H, and never names a knock key', () => {
     // Named for good: a piece bought or found after the first decorating
     // still has to be found in the box, and the explorer run has learned
-    // every key (the captain, 7 Nov 2026).
+    // every key (Olly, 7 Nov 2026).
     expect(HOME_KEY_LETTERS.decorate).toBe('H');
     expect(houseKeyHintLine()).toBe('[H] DECORATE');
     // Knocking is THE BOLTHOLE's garden sign, read like any other sign.

@@ -55,7 +55,7 @@ import {
  * whole map used to be graded, which put the starting map a rung above the
  * maps it unlocks: the Floodplain's far reaches are behind three keepers, and
  * the first number a new player read said the tutorial was the second-hardest
- * place in the game (playtest 6, D3; the captain chose this reading). What the
+ * place in the game (playtest 6, D3; Olly chose this reading). What the
  * rest of the map fields is still said, as the facts beside the grade. The
  * rungs are the levels the hunter ladder used to open on (Lv 6, 9, 12 and 15)
  * and were kept when that ladder became a mirror of the party
@@ -121,7 +121,7 @@ export function doorHolder(door: DoorLine): string {
 
 /**
  * What a list of ways out or doors says about the ones not found yet: how many,
- * and nothing else (playtest 6, D2 - the captain's "and 17 more to find").
+ * and nothing else (playtest 6, D2 - Olly's "and 17 more to find").
  * Empty when there are none left to find.
  */
 export function stillToFind(hidden: number, found: number, what: 'way out' | 'door'): string {

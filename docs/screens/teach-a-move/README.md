@@ -1,7 +1,7 @@
 # Teaching a move
 
 Reading a TM or an HM in the raid's own pack, and the move chooser a full
-moveset opens (the captain, 2026-09-27: "when you apply moves to Pokemon it's a
+moveset opens (Olly, 2026-09-27: "when you apply moves to Pokemon it's a
 bit unclear", and resting the mouse on a Pokemon changed which one was
 selected).
 

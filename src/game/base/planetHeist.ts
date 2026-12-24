@@ -9,7 +9,7 @@ import { ballTile, RAIL_BALLS } from './starterTable';
  * TEAM PLANET getting away with the town: what a new game sees at THE RAID
  * ARENA's rail before anybody says a word.
  *
- * The captain, 22 Dec 2026, on getting "the story and the flow of the game down
+ * Olly, 22 Dec 2026, on getting "the story and the flow of the game down
  * at the beginning for a new player" first: ten fresh players in two tests, and a
  * tester who had finished four missions, could not say who the baddies were,
  * what they took or why anybody jumps into a hole. So the answer is a picture in

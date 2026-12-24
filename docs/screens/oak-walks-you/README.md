@@ -1,6 +1,6 @@
 # Oak walks you, and tells you why the arena is there
 
-The captain, 12 Dec 2026: "I think Oak should just walk you. You shouldn't have
+Olly, 12 Dec 2026: "I think Oak should just walk you. You shouldn't have
 control over the keys, he'd take you to the place, and then you chat with the
 person, then he takes you back, and maybe along the way, he can explain a bit
 of the backstory of why the Raid Arena is there and why you need to go in, and
@@ -68,8 +68,8 @@ piece of the cloud.
 
 ## Directions weighed
 
-- **Oak's tale in his dialogue box, as a stop at each keeper.** Rejected: the
-  captain asked for it said "as you're walking along", and a box held on a
+- **Oak's tale in his dialogue box, as a stop at each keeper.** Rejected: Olly
+  asked for it said "as you're walking along", and a box held on a
   walk is the wall of words his taste bans.
 - **The whole tale on the first walk.** Rejected: a 20-tile walk takes three
   seconds, so it holds one line read in stride. Ten lines would have meant a

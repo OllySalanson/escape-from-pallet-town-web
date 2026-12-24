@@ -37,7 +37,7 @@ export const CLOUD_SPILL_OVER_WOOD = 44;
 const WOOD = -3;
 
 /**
- * The edge, the film's way (the captain, 1 Dec 2026, of the first cloud: "I
+ * The edge, the film's way (Olly, 1 Dec 2026, of the first cloud: "I
  * don't like how squared off the smokes are. They're huge squares of smoke"):
  * the line between the tiles it lies on and the open ground is buried in
  * cloud, and the edge wanders out past it over the open ground in long slow
@@ -65,7 +65,7 @@ const LEAST_WAVE = 2;
 const LEAST_SOLID = 3;
 
 /**
- * How the edge turns (the captain, 4 Dec 2026: he likes the cloud as it is,
+ * How the edge turns (Olly, 4 Dec 2026: he likes the cloud as it is,
  * but its edge "changes direction at right angles, which is not how fog
  * behaves"). It is drawn from the distance to the cloud with its corners
  * rounded off (`cloudEdge.ts`): a corner the cloud wraps round fills in with a

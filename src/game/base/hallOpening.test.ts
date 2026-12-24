@@ -6,7 +6,7 @@ import { OPENING_HOLD_MS, OPENING_MS, openingFrame, openingShare, opensWithAFirs
 const rest = { view: { x: 560, y: 760 }, eye: { x: 560, y: 820 } };
 
 describe("a new game's first look at the hall", () => {
-  it('is never longer than a second (firstmate, 7 Dec 2026: a first view, not a trailer)', () => {
+  it('is never longer than a second (the lead, 7 Dec 2026: a first view, not a trailer)', () => {
     expect(OPENING_MS).toBeLessThanOrEqual(1000);
     expect(openingFrame(OPENING_MS, rest).done).toBe(true);
     expect(openingFrame(OPENING_MS - 1, rest).done).toBe(false);

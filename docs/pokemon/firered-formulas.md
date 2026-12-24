@@ -1,6 +1,6 @@
 # FireRed's stat, damage and accuracy formulas - what they moved
 
-The captain's ruling of 2026-11-22, after a playtest found the stats on THE
+Olly's ruling of 2026-11-22, after a playtest found the stats on THE
 BENCH at about half of FireRed's: "just do everything on Fire Red now and get
 rid of the old Unity stuff". Three battle rules were still the Unity original's,
 which took them from a tutorial. All three are now FireRed's own, read off
@@ -74,7 +74,7 @@ chipping weathers still cost the hunter fight and sun still gives. Every gap
 is narrower: Brook Head's rain is now the largest a wild fight pays, not one it
 decides.
 
-## Left as they are, on purpose or for the captain
+## Left as they are, on purpose or for Olly
 
 - **Speed ties** go to the player's side, so seeded measurements replay; FireRed flips a coin.
 - **Escape odds** are capped at certain, where FireRed's `u8` wraps and makes the next try worse.

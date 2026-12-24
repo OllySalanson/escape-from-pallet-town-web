@@ -43,7 +43,7 @@ function stubGraphics() {
 }
 
 /**
- * The captain's raid of 2026-09-19, as a position: he fled, and the hunter
+ * Olly's raid of 2026-09-19, as a position: he fled, and the hunter
  * settled into its search in the one gap he could have walked out through.
  *
  * The pocket is found on the real map rather than typed - the first tile with a
@@ -151,7 +151,7 @@ describe('a hunter standing in the only way out', () => {
     harness = sealedInAPocket();
   });
 
-  it('is the wall the captain hit: a solid tile that will not engage', () => {
+  it('is the wall Olly hit: a solid tile that will not engage', () => {
     // Both halves of the fault, in the state a flee leaves behind. Either one
     // alone is fine - a trainer is solid and a searching hunter that is not in
     // the way costs nothing - and together they are a sealed door.

@@ -1,6 +1,6 @@
 # The jump-in card: arrows between the drop-ins, Enter jumps in
 
-The captain, 26 Nov 2026: "you need to be able to navigate around the drop-ins
+Olly, 26 Nov 2026: "you need to be able to navigate around the drop-ins
 with the arrow keys and enter the raid with Enter."
 
 Taken by `tools/playtest/rimCard.mjs` against a test-mode build at 1280x800, on

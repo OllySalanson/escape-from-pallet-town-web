@@ -23,8 +23,8 @@ import type { WorldMapId } from '../worldMap';
  *
  * Four things follow, and each is a rule rather than a flourish.
  *
- * **Two mouths, always.** A room with one door is the shape of the fault the
- * captain hit on 2026-09-19, where the hunter settled in the gap he had come
+ * **Two mouths, always.** A room with one door is the shape of the fault Olly
+ * hit on 2026-09-19, where the hunter settled in the gap he had come
  * through and there was nothing to do about it. Two mouths make an interior a
  * *route* rather than a pocket: whoever is inside always has somewhere to go,
  * and a figure standing in one passage never shuts the place. `interiors.test.ts`
@@ -133,7 +133,7 @@ export interface Rect {
  * deliberate: Pallet's valley is authored as two lobes with no new crossing
  * between them (`maps/palletTown.ts`), and a cave that joined THE QUARRY to
  * THE KILNS would undo 143 steps of that decision. That cave is the obvious
- * next one and it is the captain's call, not a side effect of this one.
+ * next one and it is Olly's call, not a side effect of this one.
  */
 export const WORLD_INTERIORS: readonly MapInterior[] = [
   {

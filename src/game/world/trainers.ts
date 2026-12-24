@@ -235,8 +235,8 @@ const createTrainer = (
  * Raider Maya is the one toll on the first road and is met at level 5, so she
  * is held to her own numbers in `floodplainCheckpoint.test.ts` instead.
  *
- * The band was set when every species took FireRed's own learnset (the
- * captain, 2026-10-11), which left a Bulbasaur with nothing typed before Vine
+ * The band was set when every species took FireRed's own learnset (Olly,
+ * 2026-10-11), which left a Bulbasaur with nothing typed before Vine
  * Whip at 10 and a Squirtle with nothing but a 20-power Bubble before Water Gun
  * at 13, against a Charmander with Ember from 7.
  *
@@ -429,7 +429,7 @@ export const createRunTrainerEncounters = (): readonly RunTrainerEncounter[] => 
       // critical roll that decided it when one hit was a third of the bar.
       //
       // She fielded a Pikachu behind the Pidgey until every species took
-      // FireRed's own learnset (the captain, 2026-10-11): a FireRed Pikachu
+      // FireRed's own learnset (Olly, 2026-10-11): a FireRed Pikachu
       // knows Thunder Shock from level 1, and a level-5 Squirtle with the pack
       // beat her 2% of the time against a Bulbasaur's 89% - a starter lottery
       // on the first road of the game.
@@ -459,7 +459,7 @@ export const createRunTrainerEncounters = (): readonly RunTrainerEncounter[] => 
       [new Pokemon(PIDGEY, 4), new Pokemon(PIDGEY, 4), new Pokemon(getSpeciesById('sandshrew')!, 4)],
       'The checkpoint is open. Move before the hunter closes in.',
     ),
-    // The first contract meets her a little softer, which is the captain's
+    // The first contract meets her a little softer, which is Olly's
     // answer (2026-10-12) to a new player wiping at her on their first raids:
     // the same three, her lead a level down, at the teaching Pidgey's own
     // level. A fresh level-5 starter arriving healthy with the pack wins
@@ -524,7 +524,7 @@ export const createRunTrainerEncounters = (): readonly RunTrainerEncounter[] => 
       'floodplain-sluice-keeper-dane',
       'SLUICE KEEPER DANE',
       // Re-measured once every species fought with FireRed's own learnset and
-      // Tackle with FireRed's own numbers (the captain, 2026-10-11): the party
+      // Tackle with FireRed's own numbers (Olly, 2026-10-11): the party
       // was an 83% rung, a rung easier than Gatekeeper Ross before him -
       // FireRed's Tackle is 35 and misses one time in twenty, and every one of
       // his three throws it. His Squirtle two levels up puts it at 71%
@@ -759,8 +759,8 @@ export const createRunTrainerEncounters = (): readonly RunTrainerEncounter[] => 
       // won 77%, over the band; the Squirtle a level up (9 to 10) puts it at
       // 81% with the Charmander on 61% (`trainerLadder.test.ts`).
       //
-      // Re-measured once every species fought with FireRed's own learnset (the
-      // captain, 2026-10-11): FireRed's Butterfree knows Confusion from the
+      // Re-measured once every species fought with FireRed's own learnset (Olly,
+      // 2026-10-11): FireRed's Butterfree knows Confusion from the
       // moment it evolves, which took a Bulbasaur 14 to nil against this mill
       // and the door to a 53% rung - a starter lottery, and harder than Salter
       // Cobb behind it. The mill's own rats instead: a Rattata 11 makes it a

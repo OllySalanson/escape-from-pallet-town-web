@@ -28,7 +28,7 @@ tools/playtest/ai-player/act stop                       # closes the tab, the br
 
 `start` makes a test-mode build in `.build/` (once; `--rebuild` makes it again),
 serves it, opens it in the machine's watched headless browser
-(`fm-browser.sh`, named `eptw-ai-player-` and a short hash of the repository's path, so two worktrees never share one - `EPTW_AI_BROWSER_NAME` overrides it; `--port=N` uses a CDP browser you
+(its helper script's path is the one line of `~/.config/pallet-town/browser-helper`, or `EPTW_AI_BROWSER_HELPER`; named `eptw-ai-player-` and a short hash of the repository's path, so two worktrees never share one - `EPTW_AI_BROWSER_NAME` overrides it; `--port=N` uses a CDP browser you
 started instead) and pauses it. The game only moves when a command steps it.
 `start --resume=<run-id>` carries a run on in a new browser from the save its
 folder holds, and `start --save=<file>` starts from a save of your own (a

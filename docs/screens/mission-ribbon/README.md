@@ -1,6 +1,6 @@
 # Oak's red ribbon: a mission looks like a mission
 
-The captain, 4 Dec 2026, of the guided-missions plan: "I really like Oak's Red
+Olly, 4 Dec 2026, of the guided-missions plan: "I really like Oak's Red
 Ribbon." Before, a mission's name was set in the same plain capitals as
 everything else: BROCK'S CRATE on the cork board looked like the job beside it, and
 Joy's bag came home as one more thing in the chest.
@@ -48,7 +48,7 @@ Close up, at 4x: the full ribbon on the board, and the canvas one on the wireles
 
 From the plan's three: **a gilded place-sign** (FireRed's place-name plank,
 gilded) already means "where you are"; **Oak's telegram** ("OAK'S ORDERS: ...
-STOP.") is wordy and pale on the vale's grass. The captain picked the ribbon.
+STOP.") is wordy and pale on the vale's grass. Olly picked the ribbon.
 
 ## How these were made
 

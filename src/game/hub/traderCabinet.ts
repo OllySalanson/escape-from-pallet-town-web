@@ -8,7 +8,7 @@ import { TRADER_BARTERS, type TraderBarter, type TraderStack } from './trader';
  *
  * He is the collector who trades oddity for oddity, so the things he takes do
  * not vanish into a sink: they turn up on a shelf in his cottage, and over
- * weeks the shelves fill with the player's own history. That is the captain's
+ * weeks the shelves fill with the player's own history. That is Olly's
  * rule for the base - progress you can see beats progress on a ledger - kept
  * for the one keeper whose deals left nothing behind.
  *

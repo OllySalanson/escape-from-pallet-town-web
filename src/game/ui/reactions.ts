@@ -2,7 +2,7 @@
  * The small things a raid does back when something happens to it: a shake of
  * the head, a thump, a stamp, a number knocked off the clock.
  *
- * The captain, 22 Dec 2026: "when you click on something, there's a little
+ * Olly, 22 Dec 2026: "when you click on something, there's a little
  * rumble and stuff like that". They stand where a box of words stood, so each
  * says its one thing at a glance and is over: about a third of a second
  * (`REACTION_MS`), on the scene's clock and never the raid's, with no key to

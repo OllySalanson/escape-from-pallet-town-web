@@ -7,7 +7,7 @@ import { builtInFileMaps } from './playerMaps';
  * A flight of steps is a way up, so it is walked up.
  *
  * Gull Strand's cliff path came down to the cove by a flight of stone steps
- * cut in the rock, and the steps were the only ground in it: the captain stood
+ * cut in the rock, and the steps were the only ground in it: Olly stood
  * on them at night and could go no higher (26 Nov 2026), because the stair
  * planted was the extraction stair, whose steps are the end of a raid rather
  * than a way through. Every flight a shipped map file plants is walked here,

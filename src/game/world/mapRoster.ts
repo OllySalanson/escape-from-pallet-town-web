@@ -5,7 +5,7 @@
  *
  * Two lists, two reasons, one question (`isMapOffered`):
  *
- * - **Retired** maps are kept whole and switched off (the captain, 2026-10-22:
+ * - **Retired** maps are kept whole and switched off (Olly, 2026-10-22:
  *   Greystone Vale, the map drawn the new way with `tools/mapcraft`, is the one
  *   map the game plays for now, and the five drawn the old way are put away
  *   rather than deleted, because they may come back). Every file, sketch,
@@ -14,7 +14,7 @@
  *   is moot, so the chain reads as finished and the standing board deals on
  *   what is left (`availableContracts`). Bringing a map back is taking it off
  *   `RETIRED_MAPS`, and nothing else.
- * - A map **in progress** is drawn and not yet the captain's to open.
+ * - A map **in progress** is drawn and not yet Olly's to open.
  *
  * The suite runs with nothing retired (`mapRoster.testkit.ts`, loaded by
  * `vitest.config.ts`), so every rule a map is held to goes on being asked of

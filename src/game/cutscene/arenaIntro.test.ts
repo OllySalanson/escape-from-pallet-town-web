@@ -17,7 +17,7 @@ import {
 } from './arenaIntro';
 
 describe('THE RAID ARENA trailer', () => {
-  it('is shelved: the door and the Gym Guide play it to nobody until the captain asks for it back', () => {
+  it('is shelved: the door and the Gym Guide play it to nobody until Olly asks for it back', () => {
     expect(ARENA_INTRO_SHOWN).toBe(false);
   });
 
@@ -42,7 +42,7 @@ describe('THE RAID ARENA trailer', () => {
     expect(new Set(starts).size).toBe(starts.length);
     expect(ARENA_INTRO_BEATS.at(-1)?.id).toBe('loadout');
     expect(ARENA_INTRO_BEATS.at(-1)!.at).toBeLessThan(60_000);
-    // The story the captain asked for, in his order.
+    // The story Olly asked for, in his order.
     expect(ARENA_INTRO_BEATS.map((beat) => beat.id)).toEqual([
       'sneak',
       'rustle',

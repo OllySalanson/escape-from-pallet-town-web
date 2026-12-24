@@ -26,8 +26,8 @@ import { PokemonType as Types } from '../PokemonType';
  * attacking type's `past_damage_relations` entry for the earliest generation at
  * or after III, else its current relations). The three cells Unity had wrong -
  * Water and Grass both doing double damage to Electric, Electric doing double
- * to Ice, all three neutral in canon - were corrected when the roster grew (the
- * captain's ruling of 2026-09-19) and are still neutral here.
+ * to Ice, all three neutral in canon - were corrected when the roster grew (Olly's
+ * ruling of 2026-09-19) and are still neutral here.
  *
  * Three back-dated cells are worth naming, because a modern chart disagrees
  * with all three and copying one in would be the easy mistake: in generation

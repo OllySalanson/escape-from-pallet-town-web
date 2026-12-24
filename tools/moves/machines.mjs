@@ -4,7 +4,7 @@
 //   node tools/moves/machines.mjs             # read the committed snapshot
 //   node tools/moves/machines.mjs --move=aerial-ace
 //
-// The captain's standing rule is that nothing about the 151 is invented, so the
+// Olly's standing rule is that nothing about the 151 is invented, so the
 // per-species TM list in `src/game/pokemon/machineMoves.ts` is not written by
 // hand: it is lifted out of `frlg-machines.json` beside this file, which is a
 // committed PokeAPI snapshot in the same manner as `frlg-level-up-moves.json`.

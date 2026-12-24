@@ -1,6 +1,6 @@
 # The first coin on the way to a stake puts nobody on air
 
-**The fault.** ON AIR (`world/onAir.ts`) is the captain's decision 6 from the first-hour plan: "When Sam lifts the parcel, the pit's beam comes down on Sam, and the stands are heard on the radio". Before the lift, nobody is watching.
+**The fault.** ON AIR (`world/onAir.ts`) is Olly's decision 6 from the first-hour plan: "When Sam lifts the parcel, the pit's beam comes down on Sam, and the stands are heard on the radio". Before the lift, nobody is watching.
 
 The money on the way to a raid's stake (`raidStake.ts`, `stake-money-1` and `stake-money-2`) is laid as a prize, with `chance: 1`, so it keeps a prize's light and chip. `WorldScene.collectLootHere` put the raid on air for any prize. The first coin, ₽10, is laid in sight of the landing. So on mission 8 the raid went on air seven steps after landing in Mill Square:
 - the stands said "Ooooooh!" for ten Pokédollars;

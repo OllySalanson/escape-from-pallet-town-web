@@ -35,8 +35,8 @@ const EITHER = {
 };
 
 /**
- * Which tune is which moment's, in each of the two ways they were written. The
- * captain's letter (`BACKGROUND_MUSIC`, `../AudioManager.ts`) is the one that
+ * Which tune is which moment's, in each of the two ways they were written. Olly's
+ * letter (`BACKGROUND_MUSIC`, `../AudioManager.ts`) is the one that
  * is played; the other goes, with the tunes only it has, once he has said it.
  */
 const TUNES: Readonly<Record<MusicStyle, Tunes>> = {

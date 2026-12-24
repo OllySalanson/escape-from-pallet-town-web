@@ -9,11 +9,11 @@ Checked against the code on 2026-10-20 (base 95c45b13).
 ### Playtest 48 (map maker and shared harbour)
 - F1 maker undo lost on maps with an inside: fixed (#347).
 - F2 174-row palette: fixed, groups fold (#347).
-- F3 cave and room fights drawn on grass: captain's call (art), not touched.
+- F3 cave and room fights drawn on grass: Olly's call (art), not touched.
 - F4 moving a building leaves cleared wood gone: fixed (#347).
 - F5 Cut tree speaks Viridian Forest's words: fixed (#347).
 - F6 another player's name plate on your head: fixed (#347), raid half too.
-- F7 other players have no partner: captain's call.
+- F7 other players have no partner: Olly's call.
 - F8 a stopped knock still asks the host: fixed (#347).
 - Small: building anchored top-left (nudge, open, low); dropdown arrow keys fixed; overview over the corner fixed; cave encounters thick (luck, open, needs measuring); knock-screen back label, "Knock anyway?", H as a visitor, house hint all fixed.
 
@@ -26,13 +26,13 @@ Checked against the code on 2026-10-20 (base 95c45b13).
 - F6 newcomer told the partner can be swapped: fixed (#344).
 - F7 lone Pokemon not packed by default: fixed (packLonePokemon). Starter confirm bar follows the cursor: fixed. TM note at base: fixed. Objective chip bearing after the kit: fixed. First contract payoff under the fold: fixed. Next raid clock at Oak's: fixed.
 - F8 polish: Sing on a sleeper says "is already asleep!": fixed. Title POKéMON: fixed. Oak's first words use the name: fixed. "Packed for you" wrap: fixed. Jigglypuff harmless fight: FireRed canon, left.
-- C1-C5: captain's calls.
+- C1-C5: Olly's calls.
 
 ### Greystone Vale playtest
 - B1 boats ignore a short clock, B2 hunter on Ember Isle: fixed (#343).
 - B3 "still being drawn" landing text: fixed (test holds it).
-- B4 strand boulders on lawn, B5 chapel plate by day: map drawing, needs the captain (map edits are off limits here).
-- B6 silent bump at a jetty outside the tide: captain's call (by design).
+- B4 strand boulders on lawn, B5 chapel plate by day: map drawing, needs Olly (map edits are off limits here).
+- B6 silent bump at a jetty outside the tide: Olly's call (by design).
 - Explorer-only: Oak's errand completes from the explorer vault: very low, left.
 
 ## Iterations
@@ -55,7 +55,7 @@ Checked against the code on 2026-10-20 (base 95c45b13).
 - How reproduced: `menuShots.mjs <url> <out> --window=640x480 --raid` and the party picture; probing the pane showed the strip raised 118 screen px. At the smallest stage the dossier stacks its blocks (vitals, gear, then the portrait), the portrait is one 64-pixel row, and the fold never cuts a row through its waist, so the strip took the whole portrait and nothing else.
 - What changed: in tight room the portrait is ordered last (`style.css`, `.px-dossier-figure { order: 1 }` under `[data-room='tight']`); experience, stats and moves are a line at a time, so the fold falls between two of them and the pane is full to its strip. Test: `ui/dossierFold.test.ts` (stacks the blocks in the stylesheet's tight order with the measured row heights and runs the real `scrollCoverHeight`; 47 px of blank before, under a line after).
 - How to use it: play in a small window and press P in a raid - the pane under the party shows the experience and stats down to its MORE strip.
-- Seen and left: at 640x480 the FEEDBACK tab sits over menu text on the right (Lv numbers, "EXTRACTION", "Route 1"); AGENTS.md records that 640x480 has room on neither edge and keeps the tab on the right, so moving it is the captain's call. A `px-label` (STATS) can still be the last line above a MORE strip, because only `.px-subheading` counts as a heading for the orphan rule.
+- Seen and left: at 640x480 the FEEDBACK tab sits over menu text on the right (Lv numbers, "EXTRACTION", "Route 1"); AGENTS.md records that 640x480 has room on neither edge and keeps the tab on the right, so moving it is Olly's call. A `px-label` (STATS) can still be the last line above a MORE strip, because only `.px-subheading` counts as a heading for the orphan rule.
 
 ### 4. A pane's STATS (or MOVES, EXPERIENCE) label left last above its MORE strip
 - What a player met: in a small window the Pokemon pane under a list (the raid's party, the stash, the loadout) could end on the word STATS over a "MORE" strip, with none of the stats under it - it reads as a Pokemon with no stats. Iteration 3 saw it and left it.
@@ -146,7 +146,7 @@ Checked against the code on 2026-10-20 (base 95c45b13).
 - How reproduced: `botCheck.mjs <url>?testmode=pixels <out>` - its 2-feedback-check-asking.png is taken while the retried check asks, and showed the jammed headline beside the check asking.
 - What changed: `outcomeMarkup` takes `retrying` and then says `RETRYING_WORDS` ("Taking the check again." / "One more go at the bot check. If it passes, your message goes now.") with TRY AGAIN `aria-disabled`; `FeedbackScene.retryCheck` shows it before the check is asked. Test: `feedbackPanel.test.ts` "says the check is being taken again while TRY AGAIN runs, never that it jammed" (fails before: the third argument did not exist and the panel said jammed). Checked live with botCheck.mjs: every promise kept, and the picture shows the new heading.
 - How to use it: press TRY AGAIN on a jammed check - the radio says it is taking the check again until it has an answer.
-- Needs the captain: the map maker's Bike Shop carries leftover Cerulean ground (a pale green and tan speck below its sign, a green corner at the top right of its roof). It is in `public/assets/frlg-towns.png` from `scripts/cut-frlg-towns.mjs` (the speck touches the sign's shadow diagonally, so `sweepSpecks` keeps it); fixing it means regenerating the sheet and `world/generated/townPieces.ts`, which this run may not touch.
+- Needs Olly: the map maker's Bike Shop carries leftover Cerulean ground (a pale green and tan speck below its sign, a green corner at the top right of its roof). It is in `public/assets/frlg-towns.png` from `scripts/cut-frlg-towns.mjs` (the speck touches the sign's shadow diagonally, so `sweepSpecks` keeps it); fixing it means regenerating the sheet and `world/generated/townPieces.ts`, which this run may not touch.
 - Also checked and clean: makerCaves.mjs, makerBuildings.mjs, botCheck.mjs, a standing-board raid ("Past the Toll Bridge") from The Staithe at level 14.
 
 ### 17. Raiding with a friend, the hunter on your doorstep went after the friend down the lane
@@ -196,7 +196,7 @@ Checked against the code on 2026-10-20 (base 95c45b13).
 - How reproduced: a scratch probe started a wild battle from the title through the game's own modules (party Ivysaur, Butterfree, Pidgeotto, a fainted Nidoran) at 640x480 and 1200x768 and photographed each command; measured on the real face the row is 141 px against 125 px of room.
 - What changed: `formatPartyRow` (`scenes/battlePresentation.ts`) has three forms - the full row, then without "HP", then without the level - and `partyRowForm` picks the longest that every row fits (`partyRowRoom`), one form for the whole list so the columns read alike; the two columns now share the panel's inner width evenly, as the command grid's do, so a ten-letter name keeps its level ("BUTTERFREE Lv 14 32/32"). Tests: `BattleScene.test.ts` "keeps every party row inside the panel, a ten-letter name with two-digit HP included" (fails before: the row ended at 316 against 302) and `battlePresentation.test.ts` "writes the party list in the longest form every row fits".
 - How to use it: open POKéMON in a fight with a long-named Pokémon - every row sits inside the panel with its level and HP.
-- Also checked this iteration and clean: a Viridian Forest raid (night, rain chip, result screen), a first-contract Floodplain raid at 640x480, the wall map and its close-ups, the Day-Care at 640x480 (the FEEDBACK tab over text there is the known captain's call).
+- Also checked this iteration and clean: a Viridian Forest raid (night, rain chip, result screen), a first-contract Floodplain raid at 640x480, the wall map and its close-ups, the Day-Care at 640x480 (the FEEDBACK tab over text there is the known Olly's call).
 
 ### 24. The make-room panel ran a disc's row out past the battle panel's frame
 - What a player met: throwing a ball with a full pack opens the panel that asks what to put down. With a TM in the pack, its row ("TM09 BULLET SEED x1 · 1sq") sat in the right-hand column and ran into the panel's right border; the same was true of any long name (HM06 ROCK SMASH, the furniture finds).
@@ -434,7 +434,7 @@ Checked against the code on 2026-10-20 (base 95c45b13).
 - How reproduced: a probe that opens the maker from the title at 640x480, 800x600 and 1024x700 and photographs it. `.maker-zooms` was a flex row with no wrap, and `showOverview` only asked whether the map fits its window, never whether the overview does.
 - What changed: the zoom row wraps (`style.css`), and the overview stands aside while it would cover more than half the map window across or down (`overviewLeavesRoom` in `maker/overview.ts`, asked by `MapMakerScene.showOverview`); the OVERVIEW button's help says so. Tests: `style.test.ts` "the map maker's zoom buttons wrap..." (fails before) and `maker/overview.test.ts`.
 - How to use it: open MAKE A MAP in a small window - the zoom buttons stay in the map's window, on two rows if they must, and the overview shows only where there is room for it.
-- Needs the captain: at 640x480 (the smallest menu stage) the maker's two side columns (132 and 188 game pixels) leave the map column no width at all, so there is nothing to draw on; a small-window layout for the maker is a design call. Also checked this iteration: baseRooms.mjs at 640x480 --hurt=3 (clean) and a Viridian City raid at 640x480. Seen and left: at Viridian City's front door the follower arrives behind the player on JOY'S NIGHT HATCH (the only landing where it stands on a cache; walking up swaps with it and works the hatch).
+- Needs Olly: at 640x480 (the smallest menu stage) the maker's two side columns (132 and 188 game pixels) leave the map column no width at all, so there is nothing to draw on; a small-window layout for the maker is a design call. Also checked this iteration: baseRooms.mjs at 640x480 --hurt=3 (clean) and a Viridian City raid at 640x480. Seen and left: at Viridian City's front door the follower arrives behind the player on JOY'S NIGHT HATCH (the only landing where it stands on a cache; walking up swaps with it and works the hatch).
 
 ### 58. A prize's gleam stayed over the empty tile after it was picked up
 - What a player met: picking up a rare find (a TM, a key, a stone) took its icon and its gold caption away, but the pulsing gold star over it stayed - first over the player's face while "Found TM28 Dig!" was read, then over an empty tile for the rest of the raid, until the next fight rebuilt the map.
@@ -598,7 +598,7 @@ Checked against the code on 2026-10-20 (base 95c45b13).
 - How reproduced: `raid.mjs <url> --stepped --window=640x480 --insertion=town-square --completed=recover-lost-field-kit,survey-the-braid --level=14 --shot=... --shot-dialogs` (the opening briefing and the ledger's line); the words are typed by hand in `objectives/contracts.ts`.
 - What changed: the four contracts' briefings, raid-opening lines and stop lines name each place as the map captions it (THE ALLOTMENTS, WEST CULVERT, SLUICE WHEEL, THE FLOOD, SOUTH GATE, THE LANDING, RANGER STATION - the "ranger hut" of the first contract is that landmark - WEST ROAD, MIDDLE FIELD, EAST ROAD, THE MEADOWS, ROUTE HEAD, THE OUTPOST, EAST RISE, FIRE TOWER, TOWER STEPS, FOREST CLEARING, BROOK FORD). The board's own one-line descriptions keep title case, as the standing board's do. Test: `contracts.test.ts` "names every place the way the map captions it" (every exit, landmark and district on a contract's map, in every line a raid says about it; fails before with 44 lines).
 - How to use it: take the cordon ledger - the briefing, the field guide and the ledger's line all say WEST CULVERT and SLUICE WHEEL as the chip and the captions do.
-- Needs the captain: every battle line names the player's own Pokémon "Your BULBASAUR used ..." where FireRed says only "BULBASAUR used ..." (pret's `HANDLE_NICKNAME_STRING_CASE` puts a prefix on the foe's side only). It is the game's "always by side" rule (`combatantName`) and touches nearly every battle test, so it is a design call. Also seen: `raid.mjs --fight` presses whatever move the cursor remembers, so a Bulbasaur 16 sits on Leech Seed until its PP runs out and the driver stops ("interruption never cleared") - a driver limit, not the game's; the night Pallet Town raid otherwise played clean, as did a Route 1 raid from THE STEADING.
+- Needs Olly: every battle line names the player's own Pokémon "Your BULBASAUR used ..." where FireRed says only "BULBASAUR used ..." (pret's `HANDLE_NICKNAME_STRING_CASE` puts a prefix on the foe's side only). It is the game's "always by side" rule (`combatantName`) and touches nearly every battle test, so it is a design call. Also seen: `raid.mjs --fight` presses whatever move the cursor remembers, so a Bulbasaur 16 sits on Leech Seed until its PP runs out and the driver stops ("interruption never cleared") - a driver limit, not the game's; the night Pallet Town raid otherwise played clean, as did a Route 1 raid from THE STEADING.
 
 ### 82. Two worked landmarks named themselves in lowercase on the result screen
 - What a player met: banking the braid survey, the result screen's reward said "Oak's field station is signed off: the STATION RELAY is open..." and banking the warden's resupply said "The warden keeps the fire tower lit: the TOWER STEPS are open..." - the landmark in lowercase beside its exit in capitals, while the caption over it on the map reads OAK'S FIELD STATION and FIRE TOWER (and the other two notes already said RANGER STATION and SLUICE WHEEL).

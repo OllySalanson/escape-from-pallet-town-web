@@ -35,7 +35,7 @@ function walk(tale: WalkingTale, steps: number, frameMs = 16): string[] {
 }
 
 /**
- * The captain, 12 Dec 2026: "along the way, he can explain a bit of the
+ * Olly, 12 Dec 2026: "along the way, he can explain a bit of the
  * backstory of why the Raid Arena is there and why you need to go in, and what
  * you can do in the raid arena. And you can just say it as you're walking
  * along". The brief: a short line at a time while walking, spread across

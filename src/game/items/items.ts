@@ -459,14 +459,14 @@ export const ITEMS = {
    *
    * It is deliberately in the same pocket and under the same found-only rules
    * as a material rather than in a wallet of its own: a wallet is a number that
-   * survives everything, and the captain's ruling is that money is loot. In the
+   * survives everything, and Olly's ruling is that money is loot. In the
    * pack it can be dropped by a wipe, protected by the secure slot, and - once
    * the grid pack lands - it will cost cells like anything else.
    *
    * It is the Pokedollar because that is what these games pay in, and an amount
    * of it is always written the way they write one - `₽40`, through
-   * `formatMoney` - never as a count of a thing. The id was `scrip` until the
-   * captain asked for money that sounds like Pokemon (2026-09-23); a save that
+   * `formatMoney` - never as a count of a thing. The id was `scrip` until Olly
+   * asked for money that sounds like Pokemon (2026-09-23); a save that
    * still says `scrip` is read through `currentItemId`.
    */
   money: {

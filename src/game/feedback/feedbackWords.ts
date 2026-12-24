@@ -11,8 +11,8 @@ import type { SignInTrouble } from '../maker/playerSignIn';
  * line that says a message got through carries its tag, because the tag is what
  * a player quotes if they write again.
  *
- * The tab says what it is before anybody presses it, and says it the way the
- * captain wrote it (10 Dec 2026): "instead of the label saying feedback, it
+ * The tab says what it is before anybody presses it, and says it the way Olly
+ * wrote it (10 Dec 2026): "instead of the label saying feedback, it
  * should say \"feedback plz\"".
  */
 

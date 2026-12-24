@@ -11,7 +11,7 @@ import { HUNTER_ENRAGED_STEPS_PER_PLAYER_STEP } from './hunter';
 import { HUNTER_RIVALS, type HunterRivalId } from './hunters';
 
 /**
- * **A hunter in every district** (the captain, 29 Oct: "maybe there should be
+ * **A hunter in every district** (Olly, 29 Oct: "maybe there should be
  * a hunter in each area ... If you get out there the hunter stops chasing you
  * I guess unless it's right on your tail ... if you lose it then it goes back
  * to its own one", and the same night: "they should just chase you down and

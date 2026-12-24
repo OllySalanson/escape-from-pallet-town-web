@@ -125,8 +125,8 @@ export const FIRST_RAID_BRIEFING: readonly string[] = [
  * (`base/overTheShoulder.ts`, 22 Dec 2026).
  *
  * It first asked in words - "CHARMANDER off the BENCH, 3 POKÉ BALLS off the
- * RACK, 3 POTIONS safe in the LOCKER" - and the
- * captain, playing new (1 Dec 2026): "I have no idea what any of that means. How
+ * RACK, 3 POTIONS safe in the LOCKER" - and Olly,
+ * playing new (1 Dec 2026): "I have no idea what any of that means. How
  * can I make a decision off of something that I don't know what it means?" A
  * newcomer at the rail has never seen the bench, the rack or the locker, which
  * stand in the tunnel behind them. So the question is a picture: what is going

@@ -1,6 +1,6 @@
 # The menu look: "a Poke Ball, opened"
 
-The captain picked one look for every menu on 25 Nov 2026, from the round-3 mock-ups:
+Olly picked one look for every menu on 25 Nov 2026, from the round-3 mock-ups:
 "It must be the new way of doing it. And yeah, build all of this all in this style. Do not
 keep any of the old menu style." This folder is the before and after of building it.
 

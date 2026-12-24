@@ -2,7 +2,7 @@
 // the spawn and every regular's drawn figure is sampled each animation frame
 // for ten seconds of sixty-frame steps. A regular must never step straight back
 // onto the tile it has just left, nor take a step quicker than a player walks
-// - the captain saw them shake "one step forward and one step back" (29 Oct).
+// - Olly saw them shake "one step forward and one step back" (29 Oct).
 //
 //   node tools/playtest/regularsWalk.mjs <test-mode url> <out dir> [--port=N]
 import { mkdirSync } from 'node:fs';

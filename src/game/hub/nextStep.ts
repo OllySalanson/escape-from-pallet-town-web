@@ -166,8 +166,8 @@ export function landingToWalkTo(progress: NextStepProgress): RunInsertion | unde
 
 /**
  * Oak's next thing as a card, for the screen a raid that got out opens on: a
- * heading saying what kind of thing it is, its name, and where it is. The
- * captain, 26 Nov 2026, of that screen's sentence "Next, a job: SEALED
+ * heading saying what kind of thing it is, its name, and where it is. Olly,
+ * 26 Nov 2026, of that screen's sentence "Next, a job: SEALED
  * DISPATCH. Pick it at the RAID ARENA, before you jump.": "Next job is okay,
  * but this is just terribly formatted, and it should be way more exciting."
  */
@@ -334,7 +334,7 @@ export function nextStepCard(progress: NextStepProgress, vault: NextStepVault = 
     return { heading: `NEXT ${said[1].toUpperCase()}`, name: '', where: said[2] };
   }
   // Everything done, and the rail still deals the standing board's jobs: the
-  // card names the one it offers rather than nothing at all (the captain's
+  // card names the one it offers rather than nothing at all (Olly's
   // call, 7 Dec 2026: a save with every gym, the treasure and every legend
   // came home to a screen with no next thing on it).
   return job ? railJobCard(progress, job, 'NEXT JOB') : undefined;

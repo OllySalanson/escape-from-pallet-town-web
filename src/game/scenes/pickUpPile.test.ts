@@ -47,7 +47,7 @@ interface Driven {
 }
 
 /**
- * The captain's pile, 1 Dec 2026: a Great Ball the full pack refused, and the
+ * Olly's pile, 1 Dec 2026: a Great Ball the full pack refused, and the
  * Poke Ball put down from the pack to make room for it, on the tile the player
  * stands on. `room` is how many more things the pack takes.
  */
@@ -244,7 +244,7 @@ describe('a search played by touch', () => {
     expect(taken).toEqual(['great-ball']);
   });
 
-  it('leaves a mouse click to the drag on to the PACK tile, as the captain asked of the mouse', () => {
+  it('leaves a mouse click to the drag on to the PACK tile, as Olly asked of the mouse', () => {
     // A press on a row with the mouse starts following the pointer, on the page.
     vi.stubGlobal('window', { addEventListener: vi.fn(), removeEventListener: vi.fn() });
     try {

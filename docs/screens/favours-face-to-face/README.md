@@ -1,6 +1,6 @@
 # Favours, asked face to face
 
-The captain, 29 Oct: being given a quest was "an overlay when you go into a
+Olly, 29 Oct: being given a quest was "an overlay when you go into a
 house and speak to someone ... it ruins the flow of the game. It's difficult
 to see what's going on, there's too much writing". He asked for "a normal
 Pokémon chat": somebody sets the scene, says what to do, and you accept or

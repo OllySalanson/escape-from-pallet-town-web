@@ -2,8 +2,8 @@
  * The pattern language as checks: what human mappers do, asked of a map.
  *
  * Every check here is advice, never a gate - the only gate on a map is whether
- * it works (`checks.ts`, and the game's own `checkMapFile`), the rule the
- * captain set for every map on 2026-10-03. Advice is what an author reads
+ * it works (`checks.ts`, and the game's own `checkMapFile`), the rule Olly
+ * set for every map on 2026-10-03. Advice is what an author reads
  * before the look-and-fix round, so each one names the move, the number, what
  * FireRed's routes do and what to change.
  *

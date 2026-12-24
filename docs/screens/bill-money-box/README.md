@@ -8,7 +8,7 @@ white pill that stood there before. A buy rolls it down to what is left in
 eight steps, and the box keeps one width while it rolls; the old pill grew and
 shrank by a few pixels with each step.
 
-Asked for by the captain on 28 Nov 2026 ("your Pokédollars should be displayed
+Asked for by Olly on 28 Nov 2026 ("your Pokédollars should be displayed
 in the top corner"). He picked the framed box over the pill: "bigger and easy
 to see".
 

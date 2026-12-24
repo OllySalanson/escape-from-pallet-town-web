@@ -7,7 +7,7 @@ import { monIconCell } from './pokemonIconCell';
 /**
  * What a Pokemon costs to carry home, in squares of the pack.
  *
- * The captain's ruling, 2026-09-19: "Pokemon should take up four squares in the
+ * Olly's ruling, 2026-09-19: "Pokemon should take up four squares in the
  * bag, and then when it evolves it should take up six squares, and then when it
  * evolves after that it should take up nine squares." It is the same instinct
  * as the rest of the grid - the good thing you found has to fit, and something

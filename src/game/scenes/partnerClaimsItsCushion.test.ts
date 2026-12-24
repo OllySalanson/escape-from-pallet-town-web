@@ -107,7 +107,7 @@ describe('the partner and its cushion at home', () => {
   });
 
   it('rests on it while the player walks about the room', () => {
-    // The captain's pick, 7 Dec 2026, kept for his homecoming by firstmate's on 10 Dec: on its bed until the door.
+    // Olly's pick, 7 Dec 2026, kept for his homecoming by the lead's on 10 Dec: on its bed until the door.
     const { told, playerTo } = house({ game: cushionAt(CUSHION), player: { x: 10, y: 4 }, partner: CUSHION, bed: CUSHION });
     expect(told).toEqual({});
     for (const player of [{ x: 9, y: 4 }, { x: 9, y: 6 }, { x: 6, y: 6 }]) {

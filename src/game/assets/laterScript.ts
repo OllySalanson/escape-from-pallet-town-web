@@ -1,7 +1,7 @@
 /**
  * The game's script comes in two parts: what the title needs, and the rest.
  *
- * The captain, 3 Dec 2026, on a phone: "I have to load it a few times to get
+ * Olly, 3 Dec 2026, on a phone: "I have to load it a few times to get
  * the bar to go all the way". With the boot's pictures in packs (`assetPacks.ts`)
  * the biggest thing a first load waited for was the game's one script, 5.3 MB
  * (1.5 MB gzipped), which had to arrive whole before even the loading bar could

@@ -3,13 +3,13 @@
 The harbour audit of 27 Nov 2026 (fault 3): SPACE at a GAME CORNER cabinet, a promenade
 board, THE DIG's spot or the course gate opened a form - who plays, a find field, the rules
 and a pay table - and not a game. The games contest put three designs side by side; both
-judges and the blind new player ranked **A, straight in** first, and the captain took it
+judges and the blind new player ranked **A, straight in** first, and Olly took it
 on 28 Nov ("do all of your suggestions for everything").
 
 One change from the design as it was judged. Its ready beat stepped through who plays with
 LEFT and RIGHT. But the menu redesign had just restyled each game's list of who plays
-(#1016), and the captain's rule is that a menu redesign wins any clash with the harbour
-work. So firstmate ruled on 28 Nov: the list stays exactly as it looks, behind **P**, and
+(#1016), and Olly's rule is that a menu redesign wins any clash with the harbour
+work. So the lead ruled on 28 Nov: the list stays exactly as it looks, behind **P**, and
 the LEFT and RIGHT step goes. That also cured the one fault the blind player found in A:
 at THE DIG, LEFT in the ready beat swapped the Pokémon instead of moving the spade. Now the
 first arrow there starts the dig and moves the spade.

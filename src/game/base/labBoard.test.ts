@@ -27,8 +27,8 @@ const lab = roomNamed('oaks-lab')!;
 const BEEN_OUT = { raidRecord: { 'greystone-vale': { deployed: 1, extracted: 1, wiped: 0 } } };
 
 /**
- * No survey job is dealt until somebody has said what a survey stake is: the
- * captain was asked to "read all 3 survey stakes" from his second raid and only
+ * No survey job is dealt until somebody has said what a survey stake is: Olly
+ * was asked to "read all 3 survey stakes" from his second raid and only
  * heard what one was on his fifth (25 Nov 2026). The stakes are Oak's, so Oak
  * says it, as his board is walked up to, the first time it would pin one up.
  */

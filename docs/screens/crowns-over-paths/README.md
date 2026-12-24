@@ -14,7 +14,7 @@ between the two frames is not the change.
 
 | | |
 |---|---|
-| `route1-steading.png` | The captain's finding: THE STEADING yard at 53,40. Before, only the chevron shows above the crown. After, the lane is edged in thicket and the trees stand one row back. |
+| `route1-steading.png` | Olly's finding: THE STEADING yard at 53,40. Before, only the chevron shows above the crown. After, the lane is edged in thicket and the trees stand one row back. |
 | `route1-drove.png` | THE DROVE at 40,64, an eight-tile run that was all under crowns. |
 | `floodplain-lane.png` | The Floodplain's longest lane under crowns, row 56 from 72 to 91. It hid a sign and a townsperson as well as the player. |
 | `floodplain-south.png` | 36,88, where the crowns hid a ford as well as the player. |

@@ -1,6 +1,6 @@
 # THE RAID ARENA, walked on one key
 
-The captain, 1 Nov 2026: "I have to zigzag with the arrow keys the whole way ... and I keep getting stuck behind things, and I don't feel like the two tables are very obvious."
+Olly, 1 Nov 2026: "I have to zigzag with the arrow keys the whole way ... and I keep getting stuck behind things, and I don't feel like the two tables are very obvious."
 
 The two tables are the bench and the armoury rack: the two things a player has to find to get going (with the locker beside the rack, which reads the same).
 

@@ -7,7 +7,7 @@ import { HOME_KEY_LETTERS } from '../input/keyBindings';
 /**
  * The things a player can pick up and put down in THE BOLTHOLE.
  *
- * The captain grew up on Habbo Hotel, where the fun was a room you filled with
+ * Olly grew up on Habbo Hotel, where the fun was a room you filled with
  * things you had got hold of and arranged yourself. This is that, in the
  * game's own grain: a piece is a thing in a place (the base's rule - progress
  * you can see beats a ledger), and where a piece comes from is the point of it.
@@ -168,8 +168,8 @@ const found = (itemId: string): FurnitureSource => ({ kind: 'found', itemId });
  */
 const PIECES: readonly FurnitureDefinition[] = [
   // --- the house's own ------------------------------------------------------
-  // THE CHEST is where the player keeps everything between raids (the
-  // captain, 26 Nov 2026: "your vault should be your storage chest in your
+  // THE CHEST is where the player keeps everything between raids (Olly,
+  // 26 Nov 2026: "your vault should be your storage chest in your
   // house"). It moves as any piece does and never goes in the box.
   {
     id: CHEST_ID,

@@ -149,7 +149,7 @@ describe('the rooms behind the base doors', () => {
   });
 
   /**
-   * The captain's rule for the base: walking must never become a toll for a
+   * Olly's rule for the base: walking must never become a toll for a
    * player re-kitting many times an hour. The screen is one key from the mat,
    * so the toll is the yard; the room only asks a few steps of a player who
    * wants to walk up to the keeper and look at what is standing there.
@@ -160,7 +160,7 @@ describe('the rooms behind the base doors', () => {
     // ARENA, and from the quay at the other end of the harbour (measured with
     // every rung built: 39 and 42). The Arena stood beside the jetty with the
     // keepers' doors seven to eighteen steps off; it is the middle of the
-    // harbour now (the captain's pick, 30 Nov 2026), with Joy and the house
+    // harbour now (Olly's pick, 30 Nov 2026), with Joy and the house
     // at the avenue's foot and Oak, Brock and Bill at the quay's west end.
     const limits: Record<string, number> = { 'the yard': 40, 'the quay': 43 };
     for (const start of BASE_STARTS) {

@@ -2,7 +2,7 @@ import type { GridPosition } from '../movement/gridMovement';
 
 /**
  * THE RAID ARENA's gate: the way through the rail into the pit, at the head of
- * the runner (the captain's pick of 22 Dec 2026). It is a Poké Ball split down
+ * the runner (Olly's pick of 22 Dec 2026). It is a Poké Ball split down
  * the middle, half on each leaf, between two great posts with a fire on each.
  * Coming up the runner to it, it swings open out over the pit, and the way in
  * is plain: the carpet runs through the gate and off the edge, an arrow in it is

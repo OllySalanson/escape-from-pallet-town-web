@@ -11,7 +11,7 @@ import { itemIconName } from './icons';
  * flies off the player's head into a picture of the pack they are wearing, and
  * the picture fills from the bottom as the pack does - the dim pack is the room
  * left, the bright part is what is in it - with nothing to read. It is the
- * animation that taught the captain the pack: "Now I've seen the animation,
+ * animation that taught Olly the pack: "Now I've seen the animation,
  * the stuff going into the loot bag, I do kind of get that now" (26 Nov 2026).
  */
 

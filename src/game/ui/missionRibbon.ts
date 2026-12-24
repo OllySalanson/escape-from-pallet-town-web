@@ -2,7 +2,7 @@ import type { MissionTitle } from '../base/bankMissions';
 
 /**
  * Oak's red ribbon: what a mission's name is written on, wherever a mission
- * appears, and nothing else is (the captain, 4 Dec 2026: "I really like Oak's
+ * appears, and nothing else is (Olly, 4 Dec 2026: "I really like Oak's
  * Red Ribbon"). A job on the cork board is plain paper and a favour is blue
  * paper; a mission is a crimson banner with forked tails and a gold trim, so
  * it is never mistaken for either.

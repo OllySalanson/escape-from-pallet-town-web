@@ -1284,7 +1284,7 @@ every frame lifted four pixels so the wheels stand on row 27, the sole line
 every walking figure stands on. Colours are pret's palette as written.
 `scripts/cut-frlg-bicycle.mjs` is the whole method. Nothing from pret is
 committed. It is the figure the player becomes while riding the Bicycle in a
-raid (`src/game/world/bicycle.ts`), the captain's ask of 2026-10-12. The
+raid (`src/game/world/bicycle.ts`), Olly's ask of 2026-10-12. The
 Bicycle's bag icon is not a cut: it is `icons/bicycle.png`, drawn here (see the
 pixel icons above).
 
@@ -1409,7 +1409,7 @@ look right in every frame - a stride that reaches under the soles, a camera
 held over the face - was left out. `scripts/cut-frlg-wearables.mjs` is the
 whole method; colour variants are not cut at all but dyed at run time from
 FireRed's own colour ramps (`src/game/look/composeLook.ts`). Nothing from pret
-is committed. It is what the player wears (`src/game/look/`), the captain's ask
+is committed. It is what the player wears (`src/game/look/`), Olly's ask
 of 2026-10-28.
 
 Twenty-six more heads were cut the same way on 2026-10-29 from

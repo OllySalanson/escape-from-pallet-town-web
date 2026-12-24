@@ -1,6 +1,6 @@
 # The rail: no snapping, the pit invites, and the player peeks over
 
-The captain, 28 Nov 2026, of the rail lean from #990: "It just snaps from one
+Olly, 28 Nov 2026, of the rail lean from #990: "It just snaps from one
 place to another too much ... snaps out, snaps in, snaps out, out, in, out, in,
 and it makes shuddery effects." Contest portal-1 tried three ways to show off
 the portal; on 29 Nov he picked the peek, with the glow as its invitation.

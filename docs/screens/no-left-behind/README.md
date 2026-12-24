@@ -1,6 +1,6 @@
 # Nothing you walked past is shown
 
-The captain, 12 Dec 2026, on the win card: "I just don't want to display the
+Olly, 12 Dec 2026, on the win card: "I just don't want to display the
 things that you've missed ... don't think we should display them at all".
 
 The win card used to show what a raid saw and walked out past. First it was a

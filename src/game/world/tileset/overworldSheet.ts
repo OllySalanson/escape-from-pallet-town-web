@@ -17,7 +17,7 @@ export const FLAG_ROW = 29;
  * The column of each of the flag's four flapping frames, its pole in that
  * column and the flag flying into the next. The sheet packs them so close that
  * each flag's tail touches the next one's pole: cut a column off and it is the
- * tail of one flag beside the pole of the next (the captain's screenshot at
+ * tail of one flag beside the pole of the next (Olly's screenshot at
  * THE WRECK's signal station, 1 Dec 2026).
  */
 export const FLAG_FRAMES = [3, 5, 7, 9] as const;

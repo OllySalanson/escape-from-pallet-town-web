@@ -12,9 +12,9 @@ import { isWorldMapId, worldMapName } from '../worldMap';
  * the player has just come home from, read off the raid itself.
  *
  * He was the board read aloud - the day's job, what it paid, then the next gym
- * and a tip - and the captain found he "basically reminds you of your mission
+ * and a tip - and Olly found he "basically reminds you of your mission
  * and it just doesn't work very well" (1 Dec 2026). Then he was offered a job
- * of his own, a bookie, an announcer or BLUE's corner man, and the captain
+ * of his own, a bookie, an announcer or BLUE's corner man, and Olly
  * wanted none of them: "he can just be pretty simple, he doesn't need this
  * whole backstory" (2 Dec 2026). He picked WELCOME HOME
  * (`docs/screens/door-man/`): FireRed's Gym Guide cheering a badge, and Hades'
@@ -26,7 +26,7 @@ import { isWorldMapId, worldMapName } from '../worldMap';
  * townsperson says the same thing twice. Nothing about jobs or gyms: the board
  * is Oak's, and the gym's level is on its door.
  *
- * He wears no "!" (the captain, 1 Dec 2026: "with the guys that reveal the
+ * He wears no "!" (Olly, 1 Dec 2026: "with the guys that reveal the
  * map, they shouldn't have the exclamation mark or any indication"). The one
  * hint that he has something to say is that he turns and watches the player go
  * by (`gymGuideWatches`, `BaseScene`), until they have talked to him.

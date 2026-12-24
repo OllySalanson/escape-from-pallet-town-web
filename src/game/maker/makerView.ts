@@ -76,7 +76,7 @@ export type MakerPanel = 'map' | 'drafts' | 'send' | 'sent' | 'review';
 /**
  * On a phone the map fills the screen and the three columns are tabs along its
  * foot, each sliding its panel up over the map and back, as a drawing app on a
- * phone keeps its tools (firstmate's pick, the phone hunt, 6 Dec 2026): three
+ * phone keeps its tools (the lead's pick, the phone hunt, 6 Dec 2026): three
  * columns in a phone's width left the map a sliver forty pixels wide. None
  * open is the map alone. Anywhere else the tabs are never shown and the three
  * columns stand side by side as they always have.
@@ -396,7 +396,7 @@ function toolRow(
 
 /**
  * The map maker is drawn with a pointer, and says so where its tools are
- * chosen: the captain's answer to playtest 27 (2026-10-11) is that it stays a
+ * chosen: Olly's answer to playtest 27 (2026-10-11) is that it stays a
  * mouse tool rather than growing a tile cursor, so a keyboard player is told
  * up front instead of finding the map deaf to the arrows. The keys it does
  * have still work, and are named.

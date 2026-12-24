@@ -1,6 +1,6 @@
 # Every menu closes with a little X, and with ESC
 
-The captain, 25 Nov 2026: "surely there should just be a little X on the top
+Olly, 25 Nov 2026: "surely there should just be a little X on the top
 right-hand corner to get rid of things instead of having to click done or back
 to the hall, or yeah, just that little X or escape".
 

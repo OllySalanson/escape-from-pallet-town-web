@@ -1,8 +1,8 @@
 # What is drawn over what, and what is cut off, on a phone
 
 From the fresh-phone hunt (2 Dec 2026). The `before-` pictures are the hunt's.
-The `after-` pictures were taken in the machine's headless Chromium
-(`fm-browser.sh`), emulating a 390x844 phone at device pixel ratio 3 with real
+The `after-` pictures were taken in the machine's headless Chromium,
+emulating a 390x844 phone at device pixel ratio 3 with real
 touch events, against a `?testmode=pixels` build.
 
 | Finding | Before | After |

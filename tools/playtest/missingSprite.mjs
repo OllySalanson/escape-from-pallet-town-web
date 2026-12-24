@@ -1,4 +1,4 @@
-// A fight whose foe's picture never downloaded: the captain's LORELEI fight
+// A fight whose foe's picture never downloaded: Olly's LORELEI fight
 // (1 Dec 2026), where SHELLDER's front picture was Phaser's black square with
 // a green line across it, because one of the 302 battle pictures the game
 // fetches as it boots had failed, and nothing ever asked for it again.
@@ -97,8 +97,8 @@ try {
   await page.waitFor(`document.readyState === 'complete'`);
   await deploy(page, url, { press, click, until, wait: sleep, starter: 'Squirtle', team: ['wartortle:17'], lead: 'Wartortle' });
   await until(sceneIs('world'), 'the world');
-  // LORELEI's hunter, stood beside the player, catches them: the fight the
-  // captain was in, SHELLDER against the WARTORTLE.
+  // LORELEI's hunter, stood beside the player, catches them: the fight Olly
+  // was in, SHELLDER against the WARTORTLE.
   await page.evaluate(`(() => {
     const w = ${GAME}.scene.getScene('world');
     const party = w.party.pokemon;

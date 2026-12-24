@@ -19,7 +19,7 @@ describe("the cloud's edge, with its corners rounded", () => {
     }
   });
 
-  // The captain, 4 Dec 2026: the cloud's edge "changes direction at right angles,
+  // Olly, 4 Dec 2026: the cloud's edge "changes direction at right angles,
   // which is not how fog behaves".
   it('fills a corner the cloud wraps round with a curve, and draws a corner it pokes out at back into one', () => {
     // Cloud to the left and above: open ground is the corner of a room.

@@ -116,7 +116,7 @@ export function flowForGame(game: RestoredGame): DeploymentFlow {
  * would stand it, with whoever on the team has fainted kept in their place. The
  * bar showed only who could go, so a team home from a raid with two fainted
  * came back two short, and looked whole again only once Nurse Joy had healed
- * them (the captain, 1 Dec 2026, home with the Soul Badge). A fainted one stands
+ * them (Olly, 1 Dec 2026, home with the Soul Badge). A fainted one stands
  * there still, grey and with its bar empty (`ui/controlsBar.ts`), as in a raid.
  */
 export function teamOnTheBar(game: RestoredGame, hall?: Pick<DeploymentFlow, 'party'>): readonly Pokemon[] {

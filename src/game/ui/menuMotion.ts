@@ -5,7 +5,7 @@ import { prefersReducedMotion } from './reducedMotion';
  * How a screen arrives and how it leaves.
  *
  * Every screen used to cut: one frame was the harbour and the next was the
- * whole menu, with nothing moving on it or between them (the captain, 25 Nov
+ * whole menu, with nothing moving on it or between them (Olly, 25 Nov
  * 2026: "show with animation, not text"; the menu study of 26 Nov, cause 5,
  * `docs/screens/wood-floor/`). A screen now takes a fifth of a second to
  * arrive - the place behind it dims, its title strip drops in, its cards step

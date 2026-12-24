@@ -1,6 +1,6 @@
 // Photographs the team on the controls bar at base just home from a raid that
-// left two of a team of three fainted (`base/arenaKit.ts`, `teamOnTheBar`): the
-// captain came home with the Soul Badge on 1 Dec 2026 and the bar showed one of
+// left two of a team of three fainted (`base/arenaKit.ts`, `teamOnTheBar`): Olly
+// came home with the Soul Badge on 1 Dec 2026 and the bar showed one of
 // his team until Nurse Joy healed the rest.
 //
 //   npx vite-node tools/playtest/barFainted.mts -- <test-mode build url> <out dir> [--devices=desktop,narrow,portrait]

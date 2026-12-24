@@ -1,7 +1,7 @@
 // A fight's field at every window size: the player's own Pokémon stands on its
 // platform with its back picture's straight cut on the panel's edge, and the
 // panel is a framed window a few pixels in from the screen's edges, with the
-// field round it (the cynic's menu teardown, 28 Nov 2026, row 1; the captain's
+// field round it (the cynic's menu teardown, 28 Nov 2026, row 1; Olly's
 // Wartortle, 1 Dec 2026; the first session's look, 9 Dec 2026;
 // `docs/screens/battle-field/`, `docs/screens/battle-sprite-placement/`,
 // `docs/screens/battle-panel-frame/`).

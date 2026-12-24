@@ -6,7 +6,7 @@
  * Why a glow and not a box. The hunter used to arrive with its rival's line in
  * a dialogue box, which stopped the player dead at the one moment they most
  * want to be moving, and could land over a crate they were halfway through
- * searching (the captain, 2026-10-29: "some sort of subtle red flash that
+ * searching (Olly, 2026-10-29: "some sort of subtle red flash that
  * indicates to you that there is a hunter on your tail, even if you're
  * searching a crate"). The glow says the same thing without taking a key or a
  * frame from anybody: it sits at the screen's edges, never over the middle

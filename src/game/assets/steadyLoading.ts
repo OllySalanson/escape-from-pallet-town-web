@@ -2,7 +2,7 @@
  * A download that stops, or fails for a moment, is asked for again rather than
  * waited on for ever.
  *
- * The captain, 3 Dec 2026: on a phone he had to "load it a few times to get
+ * Olly, 3 Dec 2026: on a phone he had to "load it a few times to get
  * the bar to go all the way". Phaser's loader gives a request no time limit -
  * its `loader.timeout` never reaches a file, because each file's own settings
  * carry a timeout of 0 that is merged over it - so one request on a mobile

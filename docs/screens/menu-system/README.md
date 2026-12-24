@@ -1,6 +1,6 @@
 # The menu system: one window, FireRed's
 
-The captain, 25 Nov 2026, on every menu and pop-up: "shite colours, shite
+Olly, 25 Nov 2026, on every menu and pop-up: "shite colours, shite
 design". This folder is the record of the redraw, one pull request at a time.
 
 ## 1. The pop-ups over the world
@@ -61,7 +61,7 @@ and `popupShots.mjs`. How the screens sit in a big window is the next step.
 
 ## 3. A menu stands in the game's own box
 
-The captain: menus "look stretched full screen on a big screen while the game
+Olly: menus "look stretched full screen on a big screen while the game
 itself sits in a smaller window". They were laid out against the whole window
 (up to 1120 game pixels across, at 2x-4x); now a menu stands in exactly the
 canvas's box, drawn as fine as keeps the room it was laid out for
@@ -79,7 +79,7 @@ The bench at 2560x1440 and Bill's PC at 1920x1080:
 
 ## 4. YOUR THINGS's pockets are tabs
 
-The captain could not tell why the top row of storage said "Medicine": the
+Olly could not tell why the top row of storage said "Medicine": the
 pocket's name stood alone beside a row of grey icons. The pockets are tabs
 now - the one the cursor is in raised, in paper, marked red along its top and
 joined to the list under it, the others sunk - and the name says how many kinds
@@ -91,7 +91,7 @@ the pocket holds (`pocketStrip` in `ui/thingsView.ts`).
 
 ## 5. The raid's prize chip is a picture of the find
 
-The captain: "the big yellow square saying two parts crates". The chip that
+Olly: "the big yellow square saying two parts crates". The chip that
 names a find seen and not yet picked up was a slab of mustard with the find
 spelled out in it. It is the HUD's cream now, like every chip beside it, with
 the find's own icon, a gold edge down its left to keep it marked as an offer,
@@ -264,7 +264,7 @@ in one row.
 
 ## 20. The wild fight's sixth command: HEAL
 
-A wild fight's 3x2 command grid had an empty sixth cell. The captain kept the
+A wild fight's 3x2 command grid had an empty sixth cell. Olly kept the
 grid, so catching stays one press, and asked for something useful there that
 was not already one press away. HEAL gives the Pokémon fighting the weakest
 Potion that makes its missing HP up (else the strongest), by ITEM's own path and

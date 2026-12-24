@@ -7,7 +7,7 @@
 //        [--window=1920x950] [--disc=tm13-ice-beam] [--insertion=id] [--hover-check]
 //
 // --hover-check fails the run if resting the pointer on a Pokemon moves the
-// cursor, the way the captain found it doing on 2026-09-27: pointing is a
+// cursor, the way Olly found it doing on 2026-09-27: pointing is a
 // question and only a click or ENTER is an answer (`ui/MenuOverlay.ts`).
 import { mkdirSync } from 'node:fs';
 import { launchBrowser, sleep } from './browser.mjs';

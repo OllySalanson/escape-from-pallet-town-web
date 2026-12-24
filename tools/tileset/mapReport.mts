@@ -77,7 +77,7 @@ if (components.length > 1) {
   }
 }
 
-// Where the long straight runs are: the captain's own test, located.
+// Where the long straight runs are: Olly's own test, located.
 const runs: string[] = [];
 for (const tile of walkable) {
   for (const [dx, dy, name] of [[0, 1, 'down'], [1, 0, 'right']] as const) {

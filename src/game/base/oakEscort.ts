@@ -9,12 +9,12 @@ import { CLOUD_BANK_COUNT, cloudBankIndex, cloudBanksEarned, cloudBanksLifted, h
 
 /**
  * Home from the first raid, Oak takes the player to Nurse Joy, and her
- * healing their partner is what breathes the first cloud away (the captain,
+ * healing their partner is what breathes the first cloud away (Olly,
  * 1 Dec 2026, home from his first raid as a new player: "I thought Oak was
  * going to take me to Nurse Joy to get my Charmander healed, and that's how
  * you unlock the first bit of smoke"). Out at THE RAID ARENA's door he says
  * so, and walks them down FOSSIL AVENUE to Joy at the cloud's edge, a step
- * ahead of them, their keys moving nothing (the captain, 12 Dec 2026: "Oak
+ * ahead of them, their keys moving nothing (Olly, 12 Dec 2026: "Oak
  * should just walk you ... he'd take you to the place, and then you chat with
  * the person, then he takes you back"), telling his tale of THE RAID ARENA as
  * they go (`arenaTale.ts`). She sees her bag
@@ -177,7 +177,7 @@ export const oakTakesYou = (hurt: string | undefined): string =>
 
 /**
  * Joy at the shore, as she sees the bag in the player's pack: the one line on
- * the road (the captain, 6 Dec 2026: "she says something like 'Oh great,
+ * the road (Olly, 6 Dec 2026: "she says something like 'Oh great,
  * thanks, you're getting the medicine bag - come with me', and then you all
  * walk together into the Pokemon Center"). Named, as every keeper's own words are.
  */
@@ -593,9 +593,9 @@ export function oakStandsAside(
 }
 
 /**
- * Oak's way when he leads the player to the spot (the captain's homecoming, 10
+ * Oak's way when he leads the player to the spot (Olly's homecoming, 10
  * Dec 2026: "Oak should lead you to the policeman", a step ahead of them as
- * firstmate picked). Beside them he cannot get ahead at their own pace, so he
+ * the lead picked). Beside them he cannot get ahead at their own pace, so he
  * steps out in front while they stand, as he says where they are off to: onto
  * the walk they will take to the spot (`straightestPath` from where they
  * stand, the way they face), round them and never through where they stand or

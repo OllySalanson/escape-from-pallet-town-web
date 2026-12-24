@@ -1,6 +1,6 @@
 # Learn before you risk it
 
-Step 2 of firstmate's gyms plan (`eptw-gyms-loadouts-plan`): once a gym leader
+Step 2 of the lead's gyms plan (`eptw-gyms-loadouts-plan`): once a gym leader
 has been met in a raid, won or lost, they spar in THE RAID ARENA with their real
 gym team for nothing; a fight lost says what beat you; the Gym Guide names the
 next gym and what does well there; the telescope shows a quarter a gym holds

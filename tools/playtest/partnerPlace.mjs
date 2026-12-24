@@ -1,4 +1,4 @@
-// The partner's own place (the captain's call of 11 Nov 2026, option B), played
+// The partner's own place (Olly's call of 11 Nov 2026, option B), played
 // where the hunt of that day found the fault: a Charmander that has just become
 // a Charmeleon, a level-6 Rattata beside it, no locker built. The hunt saw the
 // container take the Rattata, the rim say "Charmeleon (your partner): lost for

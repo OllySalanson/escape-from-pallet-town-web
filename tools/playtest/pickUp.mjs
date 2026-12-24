@@ -4,7 +4,7 @@
 //
 //   node tools/playtest/pickUp.mjs <test-mode build url> <out dir> [--device=portrait|landscape|small]
 //
-// The captain, 1 Dec 2026: the search's numbered rows could not be pressed on a
+// Olly, 1 Dec 2026: the search's numbered rows could not be pressed on a
 // phone, a bag stepped off and back on to offered nothing, and a pile picked
 // itself up under the wrong picture. Everything after the deploy is touch: the
 // d-pad is tapped to walk, OK and the rows are tapped where they are drawn.

@@ -1,6 +1,6 @@
 # THE PROMENADE runs round a bay
 
-The captain, 25 Nov 2026: "The leisure end of town, or the harbour, with the beach and all the games and the battle arena etc. seems really underdesigned. Make it utterly perfect ... more spread out and beautiful, and more like a human would make it. Make it make sense."
+Olly, 25 Nov 2026: "The leisure end of town, or the harbour, with the beach and all the games and the battle arena etc. seems really underdesigned. Make it utterly perfect ... more spread out and beautiful, and more like a human would make it. Make it make sense."
 
 ## Before
 

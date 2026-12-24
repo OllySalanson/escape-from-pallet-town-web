@@ -4,7 +4,7 @@ import { playRefusal, screensMove } from './menuMotion';
 
 /**
  * Every menu button answers a press: it dips a game pixel into its ledge and
- * pops back, for a mouse, a key and a thumb alike (the captain, 22 Dec 2026:
+ * pops back, for a mouse, a key and a thumb alike (Olly, 22 Dec 2026:
  * "when you click on something, there's a little rumble").
  *
  * One listener on the page does it for every button there is, so no screen

@@ -2076,7 +2076,7 @@ describe('SaveManager', () => {
     expect(after.stash.itemCount('quick-claw')).toBe(1);
     expect(after.stash.itemCount('parts-crate')).toBe(crates - 2);
     expect(after.stash.itemCount('cable-coil')).toBe(coils - 1);
-    // Not a penny: these are the things the captain's ruling puts beyond money,
+    // Not a penny: these are the things Olly's ruling puts beyond money,
     // so a barter can never raise standing either.
     expect(after.stash.itemCount('money')).toBe(1_000);
     expect(after.raidProgress.traderMoneySpent).toBe(0);
@@ -3482,7 +3482,7 @@ describe("THE GAME CORNER's tickets, kept at home", () => {
   });
 
   it('puts every piece of furniture bought at the prize window in THE BOLTHOLE\'s box', () => {
-    // The captain bought furniture with tickets and found none of it at home
+    // Olly bought furniture with tickets and found none of it at home
     // (7 Nov 2026). The pieces were in the box all along - the house had
     // stopped naming the key that opens it - and this holds the half that
     // must never break: what the window sells is what the box offers.

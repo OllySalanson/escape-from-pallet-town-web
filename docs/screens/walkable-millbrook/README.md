@@ -1,6 +1,6 @@
 # Millbrook, walkable
 
-The captain, 11 November 2026, of the vale after it was filled: "I really like
+Olly, 11 November 2026, of the vale after it was filled: "I really like
 the idea of what you've built, but ... when you're walking around, there's just
 often things in your way, and it's quite fiddly to get through places." He gave
 the harbour's bench and the beach's parasols as examples, and asked for one area

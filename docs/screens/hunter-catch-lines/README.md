@@ -1,6 +1,6 @@
 # Each hunter catches you in their own words
 
-The captain asked for BLUE's catch on 29 Oct 2026: "whatever you found loser it's mine". Every hunter after him then said the same sentence with its words moved round, so a newcomer heard one line in six mouths, raid after raid:
+Olly asked for BLUE's catch on 29 Oct 2026: "whatever you found loser it's mine". Every hunter after him then said the same sentence with its words moved round, so a newcomer heard one line in six mouths, raid after raid:
 
 | Hunter | Before | After |
 |---|---|---|

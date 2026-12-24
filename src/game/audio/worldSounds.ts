@@ -44,7 +44,7 @@ export const HUNTER_NEAR_RELEASE_STEPS = 6;
 
 /**
  * A pursuit has no sound of its own - anything that tracked it continuously
- * would be music, and the captain has asked for none. What it has is one
+ * would be music, and Olly has asked for none. What it has is one
  * heartbeat when the hunter closes inside `HUNTER_NEAR_STEPS`, and the gap
  * between the two thresholds is what stops a hunter pacing the player at the
  * boundary from sounding it on every step.

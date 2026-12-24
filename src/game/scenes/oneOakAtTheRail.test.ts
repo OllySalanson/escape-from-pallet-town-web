@@ -65,7 +65,7 @@ function hallScene(game: RestoredGame, { partnerFainted = false }: { readonly pa
 }
 
 /**
- * The captain, 12 Dec 2026, playtesting the live game: "I've just returned
+ * Olly, 12 Dec 2026, playtesting the live game: "I've just returned
  * the key to the bolt hole, and it's confusing because Oak's at the rail, but
  * he's also in the cloud by the poker center." Home with THE BOLTHOLE's key,
  * Oak walks to his lab's cloud with his parcel in his thoughts and waits

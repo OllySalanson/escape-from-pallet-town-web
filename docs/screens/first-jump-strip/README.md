@@ -4,7 +4,7 @@ Five fresh players tried the first hour on 12 Dec 2026. Jo, Pat and Nia jumped
 into their first raid without knowing a raid could cost them anything: the first
 look down was the pit, the landing's name and JUMP IN, and the SAFE / AT RISK /
 AT HOME strip waited for the second jump. Leo, who saw it there, called it the
-clearest thing in the hour. The captain's pick from that report: show the strip
+clearest thing in the hour. Olly's pick from that report: show the strip
 at the first jump, pictures only, no button, gone when JUMP IN is pressed.
 
 **The feeling:** at the rail, before the first fall, the player sees their

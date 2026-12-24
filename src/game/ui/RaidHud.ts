@@ -45,7 +45,7 @@ const WINDOW_BORDER = UI.frameLine.value;
  * clock is the one chip that is always up, small, because running out of time
  * loses the raid, and under it the compass, which says with no words which way
  * the raid is going (`world/raidCompass.ts`). There is no job chip, no hunter
- * chip and no find chip (the captain, 28 Nov 2026): the job and the hunter are
+ * chip and no find chip (Olly, 28 Nov 2026): the job and the hunter are
  * Oak's to say on the radio (O), and everything else appears only while it is
  * true.
  */

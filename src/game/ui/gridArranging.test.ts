@@ -43,7 +43,7 @@ describe('what a key means while a container is being arranged', () => {
     }
   });
 
-  it('takes the piece the cursor is on out with DEL or Backspace, the twin of a right-click (the captain, 2026-10-29)', () => {
+  it('takes the piece the cursor is on out with DEL or Backspace, the twin of a right-click (Olly, 2026-10-29)', () => {
     expect(arrangeIntentFor(press('Delete'), false)).toEqual({ kind: 'remove' });
     expect(arrangeIntentFor(press('Backspace'), false)).toEqual({ kind: 'remove' });
     // A piece in the hand is put down or put back first.
@@ -52,7 +52,7 @@ describe('what a key means while a container is being arranged', () => {
 });
 
 /**
- * THE CHEST's mouse (the captain, 28 Nov 2026): hovering is the look, press,
+ * THE CHEST's mouse (Olly, 28 Nov 2026): hovering is the look, press,
  * drag and release the only move, and a click nothing. Driven through the
  * controller's own listeners on stand-in elements, as a browser would call them.
  */
@@ -478,7 +478,7 @@ describe('a piece put down where it will not go', () => {
 });
 
 /**
- * One drag across YOUR THINGS (the captain, 12 Dec 2026): over the other
+ * One drag across YOUR THINGS (Olly, 12 Dec 2026): over the other
  * container the carried piece is a ghost on the squares it would land on there
  * - the container's own answer, gold or red - never the whole container lit;
  * let go on a red one it is refused as a square in its own container is.

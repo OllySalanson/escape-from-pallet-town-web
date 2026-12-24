@@ -1,6 +1,6 @@
 # Survey stakes are explained before a survey job is dealt
 
-The captain was offered "Line survey: read all 3 survey stakes" from his second raid,
+Olly was offered "Line survey: read all 3 survey stakes" from his second raid,
 and only heard what a survey stake was on his fifth, from the Gym Guide outside THE
 RAID ARENA.
 

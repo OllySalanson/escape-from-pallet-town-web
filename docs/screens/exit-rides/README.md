@@ -1,6 +1,6 @@
 # Exit rides: every way out is a vehicle
 
-The captain, 5 Nov 2026: extraction points stop being green squares and become
+Olly, 5 Nov 2026: extraction points stop being green squares and become
 the vehicles a Pokemon game leaves a place by. `src/game/world/exitVehicles.ts`
 picks the ride from the ground round the exit, first rule that applies:
 

@@ -62,7 +62,7 @@ const lost = (foe?: RaidFoe): Partial<RaidLogEntry> => ({
 
 /**
  * The Gym Guide at THE RAID ARENA's door has one line about the raid the
- * player has just come home from, read off the raid: the captain picked it
+ * player has just come home from, read off the raid: Olly picked it
  * from three simple ways for him (2 Dec 2026, `docs/screens/door-man/`).
  */
 describe("the Gym Guide's word on the raid just had", () => {
@@ -157,7 +157,7 @@ describe("the Gym Guide's word on the raid just had", () => {
 });
 
 /**
- * He wears no "!" (the captain: "with the guys that reveal the map, they
+ * He wears no "!" (Olly: "with the guys that reveal the map, they
  * shouldn't have the exclamation mark or any indication"): while he has
  * something to say he turns to watch the player go by, and stops once said.
  */

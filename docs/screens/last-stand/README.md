@@ -1,6 +1,6 @@
 # The raid ends in a fight, not on a timer screen
 
-The critic's review, problem 14, on the enrage's last fifteen seconds: "A fight I can win is drama. 'The clock ran out' is admin." Firstmate's call (26 Nov 2026): at 0:15 the raid ends in the enraged hunter's fight.
+The critic's review, problem 14, on the enrage's last fifteen seconds: "A fight I can win is drama. 'The clock ran out' is admin." The lead's call (26 Nov 2026): at 0:15 the raid ends in the enraged hunter's fight.
 
 When the enrage's fifteen seconds run out, the hunter after the player (else the keeper of where they stand) is brought to their side and the fight starts, with its own late lines ("Time's up, loser! Now you get my best team."). Win it and the player fights their way out by the nearest open exit. Lose it, or flee (FLEE reads RAID LOST), and the raid is lost as it always was.
 

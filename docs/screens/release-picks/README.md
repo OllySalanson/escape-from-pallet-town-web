@@ -1,6 +1,6 @@
 # Release picks: EXPLORE, and the vale's ending
 
-Two of the captain's calls before the first friends get the link (28 Nov 2026).
+Two of Olly's calls before the first friends get the link (28 Nov 2026).
 
 ## PLAYTEST is EXPLORE
 

@@ -1,6 +1,6 @@
 # YOUR TEAM: a platform and a plate for every one going
 
-The captain picked his team at the bench in a window about 1213x869, and with
+Olly picked his team at the bench in a window about 1213x869, and with
 four going it was "completely wrong and bugged out": Squirtle, Pikachu, Drowzee
 and Doduo over three overlapping platforms, Pikachu with no platform and no
 plate, the plates in a broken row, and the card over the right of the stage. Bug
@@ -29,7 +29,7 @@ for. The field stops at the card's side, so the card covers nobody.
 
 ## Pictures
 
-`before-1213x869-<n>.png` and `after-1213x869-<n>.png` are the captain's window
+`before-1213x869-<n>.png` and `after-1213x869-<n>.png` are Olly's window
 with one to six going, the cursor on the last. `<before|after>-<W>x<H>-1-to-6.png`
 are the other five windows, one to six left to right and top to bottom, at half
 size.

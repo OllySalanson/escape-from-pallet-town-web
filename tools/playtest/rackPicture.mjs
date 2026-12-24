@@ -1,5 +1,5 @@
-// A Poke Ball packed at the rack whose picture failed to download: the
-// captain's own (25 Nov 2026) - home from a raid, the rack said one Poke Ball
+// A Poke Ball packed at the rack whose picture failed to download: Olly's
+// own (25 Nov 2026) - home from a raid, the rack said one Poke Ball
 // was in the pack and the pack's squares showed nothing, until he took the
 // ball out and put it back.
 //
@@ -10,8 +10,8 @@
 // rack is open; then served again), plays a save whose last raid's pack held
 // one Poke Ball into THE RAID ARENA and opens the rack (YOUR THINGS). The line
 // comes back, and with nothing pressed the ball's square must be drawn within a
-// few seconds (`retry.png`). Then it takes the ball out and puts it back, the
-// captain's own way out (`out-and-back.png`). `--before` reports what a build
+// few seconds (`retry.png`). Then it takes the ball out and puts it back, Olly's
+// own way out (`out-and-back.png`). `--before` reports what a build
 // without the fix does rather than failing on it.
 import { createServer } from 'node:http';
 import { mkdirSync } from 'node:fs';
@@ -127,7 +127,7 @@ try {
   console.log(drawnAfter === null ? 'with the line back, the ball was still not drawn 8s later' : `with the line back, the ball was drawn within ${drawnAfter}ms, nothing pressed`);
   if (drawnAfter === null) faults.push("the Poke Ball's square stayed empty after its picture could be fetched");
 
-  // The captain's way out: the ball out of the pack and back in.
+  // Olly's way out: the ball out of the pack and back in.
   await page.evaluate(`document.querySelector('[data-grid="pack"] [data-grid-piece$=":poke-ball"]')?.focus()`);
   await press('Backspace');
   await until(`Boolean(document.querySelector('[data-grid="stash"] [data-grid-piece="cargo:poke-ball"]'))`, 'the ball at home');

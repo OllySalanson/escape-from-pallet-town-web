@@ -6,7 +6,7 @@ import { stepCostAt, type StepCosts } from './mapStructure';
  * The raid's compass: one small dial in the corner under the clock, and the
  * only thing on the raid screen that says which way to go.
  *
- * It replaced three things (the captain, 28 Nov 2026): the gold arrow beside
+ * It replaced three things (Olly, 28 Nov 2026): the gold arrow beside
  * the player that led to the raid's prize, the green one that came back for the
  * way out in a raid's last thirty seconds, and the job chip in the top-left
  * that named the job and its heading. A compass says no words, and points
@@ -24,7 +24,7 @@ import { stepCostAt, type StepCosts } from './mapStructure';
  * switch is seen with the eye on the road. What it is after is drawn beside
  * it (`CompassPicture`).
  *
- * **The player chooses what it hunts for** (the captain's pick of 3 Dec 2026):
+ * **The player chooses what it hunts for** (Olly's pick of 3 Dec 2026):
  * tune Oak's wireless to a thing and put the set away, and the compass follows
  * that thing until it is got, gone, or something else is asked for
  * (`compassThing` in `objectives/oakWireless.ts`) - red to a hunter, who is
@@ -57,7 +57,7 @@ export type CompassPicture =
  * How long before 0:00 the compass turns to the way out, on every raid. Equal
  * to the clock's yellow (`RAID_CLOCK_CAUTION_MS`), so the clock thumps and the
  * needle swings on one frame: it was half a minute, with a box of Oak's at the
- * minute to say what the two of them now show (the captain, 22 Dec 2026).
+ * minute to say what the two of them now show (Olly, 22 Dec 2026).
  */
 export const COMPASS_TURNS_OUT_MS = 60_000;
 

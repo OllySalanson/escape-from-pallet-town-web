@@ -105,7 +105,7 @@ export interface MoveChooserPlace {
  * hand has rested, forgets it; looking at any other puts it back. ESC goes back
  * a step at a time and never forgets.
  *
- * To a mouse it keeps the one rule every menu keeps (the captain, 28 Nov 2026,
+ * To a mouse it keeps the one rule every menu keeps (Olly, 28 Nov 2026,
  * `ui/menuDrag.ts`): the new move is dragged on to the one it would replace,
  * and a click on a move only looks at it.
  */

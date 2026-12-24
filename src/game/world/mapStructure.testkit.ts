@@ -47,7 +47,7 @@ import { playerLinks } from './sailing';
  *
  * This suite used to hold every map to a design rule as well as to whether it
  * works: the four maps drawn before Viridian City were capped at a nine-step
- * straight walk and forbidden any open ground. The captain retired both on
+ * straight walk and forbidden any open ground. Olly retired both on
  * 2026-10-03 (the player map maker's P8) - players draw their own maps now and
  * the only gate on a map is whether it works, so the game's own maps are held
  * to the same. What stays below is every "does it work" rule.
@@ -812,7 +812,7 @@ export function describeMapStructure(partName: string): void {
      * Who may stand where, asked as one rule about doors.
      *
      * A figure is collision, so wherever one stops is a door, and a door in the
-     * neck of a pocket is a wall round whoever is inside it. The captain played
+     * neck of a pocket is a wall round whoever is inside it. Olly played
      * into one on 2026-09-19: he fled, the hunter settled in the gap he had come
      * through, and it would neither fight him nor move. So every figure that can
      * stand on walkable ground is held to one of two things, and `doorsFrom` is

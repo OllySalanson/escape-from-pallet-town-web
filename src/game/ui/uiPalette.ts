@@ -4,7 +4,7 @@
  * One palette for the canvas (dialogue, questions, the phrase list) and the DOM
  * menus alike, so a question asked in the yard and the shop it opens are one
  * surface. It is the round-3 menu look, "a Poke Ball, opened": white paper in
- * a line of ink, a red cursor, gold for the row under it (the captain, 25 Nov
+ * a line of ink, a red cursor, gold for the row under it (Olly, 25 Nov
  * 2026: "Do not keep any of the old menu style"). `docs/screens/menu-look/` is
  * the why and the before and after.
  *

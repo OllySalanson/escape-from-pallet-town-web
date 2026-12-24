@@ -4,7 +4,7 @@ The contract board is work from nobody in particular. An errand is a favour
 asked by one of the four people at base, in their own building, and the thing
 they want is real: it lies in one place on one map, takes its squares in the
 pack like any find, and is lost with the pack. `src/game/hub/errands.ts` holds
-the four and the rules; the captain's own idea spark was "when Brock asks you
+the four and the rules; Olly's own idea spark was "when Brock asks you
 to fetch a parts crate, the crate is real and takes four squares; doing a
 favour means leaving loot behind, and a wipe means telling Brock you lost it".
 

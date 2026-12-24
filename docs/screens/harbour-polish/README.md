@@ -1,6 +1,6 @@
 # Harbour polish
 
-Four things the captain reported about the Harbour on 1 October: Brock's
+Four things Olly reported about the Harbour on 1 October: Brock's
 workshop was the wrong way round, the inside of it did not look very good, the
 tops of the trees were cut off, and one of the barrels was covered by the dirt
 walkway.

@@ -1,6 +1,6 @@
 # THE WRECK's signal station, and every door its path missed
 
-The captain's screenshot of 1 Dec 2026, in a raid at THE WRECK: "there's something wrong with this
+Olly's screenshot of 1 Dec 2026, in a raid at THE WRECK: "there's something wrong with this
 flag, and also the pathway between the two houses is all a bit messed up."
 
 ## What was wrong

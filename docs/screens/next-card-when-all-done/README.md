@@ -1,6 +1,6 @@
 # When everything is done, the card names the rail's job
 
-Some saves have finished everything: every mission home, every landing walked, both gyms, the treasure dug up and every legend caught. The result screen showed those saves no next thing at all, even though the rail at THE RAID ARENA still deals the standing board's jobs. On the captain's call (7 Dec 2026), the card now names the job the rail offers, just as it does for a newer save: NEXT JOB, ANOTHER CASE, On the rail at the RAID ARENA.
+Some saves have finished everything: every mission home, every landing walked, both gyms, the treasure dug up and every legend caught. The result screen showed those saves no next thing at all, even though the rail at THE RAID ARENA still deals the standing board's jobs. On Olly's call (7 Dec 2026), the card now names the job the rail offers, just as it does for a newer save: NEXT JOB, ANOTHER CASE, On the rail at the RAID ARENA.
 
 | Before | After |
 | --- | --- |

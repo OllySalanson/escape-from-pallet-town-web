@@ -226,7 +226,7 @@ describe('the partner going to its bed', () => {
   });
 
   it('jumps up onto it: the last step is twice a trot step, up in an arc higher than a hop, and lands on the cushion', () => {
-    // The captain's homecoming, 10 Dec 2026: "your Pokemon can jump on its little bed".
+    // Olly's homecoming, 10 Dec 2026: "your Pokemon can jump on its little bed".
     const { partner, sprite } = home();
     partner.goToBed(BED, PATH);
     partner.update(TROT_STEP_MS * (PATH.length - 1));

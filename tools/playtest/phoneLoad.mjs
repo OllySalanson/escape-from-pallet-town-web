@@ -12,8 +12,8 @@
 // `src/game/assets/laterScript.ts`; the same moment as the bar on a build from
 // before the split), and the requests and bytes it took. `--stall=p` holds
 // that fraction of the game's own image requests forever, as a dropped
-// connection on a phone does, which is how the bar that stopped part-way (the
-// captain, 3 Dec 2026) is played on purpose; `--hold=<regex>` holds the first
+// connection on a phone does, which is how the bar that stopped part-way (Olly,
+// 3 Dec 2026) is played on purpose; `--hold=<regex>` holds the first
 // request whose address matches, such as `--hold=gameScenes-` for the later
 // part. Chromium keeps nothing in its cache from a server whose certificate it
 // was told to ignore, as `pagesLikeServer.mjs`'s is, so there the later part's

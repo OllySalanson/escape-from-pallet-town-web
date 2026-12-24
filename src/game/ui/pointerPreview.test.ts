@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { pointerHasMoved, pointerIs, POINTABLE, POINTER_GROUP, PointerPreview, type PointerTarget } from './pointerPreview';
 
 /**
- * The captain's complaint of 2026-09-27, held as a rule: on the screen where a
+ * Olly's complaint of 2026-09-27, held as a rule: on the screen where a
  * move is taught, resting the pointer on a Pokemon made it the chosen one.
  *
  * There is no DOM in this suite, so an element is faked down to what the rule
@@ -171,7 +171,7 @@ describe('a pointer on any screen', () => {
 });
 
 /**
- * The captain, 29 Nov 2026, on THE CHEST: every time the mouse came off a
+ * Olly, 29 Nov 2026, on THE CHEST: every time the mouse came off a
  * Pokémon the card went back to Squirtle, the keyboard cursor's. A screen whose
  * preview is sticky keeps answering for the last thing pointed at.
  */

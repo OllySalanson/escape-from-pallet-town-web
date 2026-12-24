@@ -11,7 +11,7 @@ has walked (`world/minimap.ts`). Nothing about any map's layout or size changed.
 
 It was a thumbnail in a banner a fixed 100 game pixels tall, so the Floodplain
 was squeezed to two tiles to the pixel in a 64-pixel square while most of the
-window sat empty. Menus use the whole window (the captain's rule), so now the
+window sat empty. Menus use the whole window (Olly's rule), so now the
 map is a window down the whole left of the screen, drawn at the largest whole
 number of game pixels to the tile that fits (`fitPicture`). That is 2x for the
 Floodplain and 3x for the other three at the usual 1200x768 window, and up to

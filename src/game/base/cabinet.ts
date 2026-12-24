@@ -8,7 +8,7 @@ import { cabinetDayLabel, type Oddity } from '../hub/traderCabinet';
  * Bill is the collector who trades oddity for oddity, so what he takes turns up
  * on a shelf in his cottage - the mooring rope, the radio valve - and over weeks
  * the cabinet fills with the player's own history (`../hub/traderCabinet.ts` is
- * the book it is read from). It is the captain's rule for the whole base: a
+ * the book it is read from). It is Olly's rule for the whole base: a
  * thing in a room rather than a line in a ledger.
  *
  * Three things were designed rather than fell out:

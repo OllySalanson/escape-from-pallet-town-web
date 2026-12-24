@@ -7,7 +7,7 @@ import { hasRinger, ringerFaceMarkup } from '../ui/ringerFace';
 
 /**
  * The frame round the game: what fills the window the whole-pixel stage leaves
- * over (the captain, 26 Nov 2026: keep the pixels crisp and "fill the leftover
+ * over (Olly, 26 Nov 2026: keep the pixels crisp and "fill the leftover
  * edges with a frame in the game's own style so it looks deliberate rather
  * than stretched").
  *
@@ -280,7 +280,7 @@ export function frameLayout(input: FrameInput): FrameLayout {
       // SETTINGS or HELP (the visual hunt, 6 Dec 2026). There the two stand
       // over the game's own top-right corner, a game pixel in from the ring,
       // as small as a target may be, and under every menu (`style.css`):
-      // the captain's choice, over a game drawn a zoom step smaller. FULL
+      // Olly's choice, over a game drawn a zoom step smaller. FULL
       // SCREEN stays ALT ENTER there.
       const px = Math.max(FRAME_BUTTON_MIN, Math.ceil(FRAME_BUTTON_MIN_CSS / unit)) * unit;
       const right = canvas.x + canvas.width - unit;

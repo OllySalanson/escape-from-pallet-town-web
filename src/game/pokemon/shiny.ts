@@ -4,7 +4,7 @@ import type { SeededRng } from '../run/rng';
 
 /**
  * A shiny is a wild Pokemon in its other colours: rare enough to be an event,
- * not so rare that a player never meets one (the captain, 2026-10-11).
+ * not so rare that a player never meets one (Olly, 2026-10-11).
  *
  * FireRed's odds are 1 in 8,192 - `SHINY_ODDS` is 8, out of the 65,536 values
  * of `IsMonShiny`'s personality-and-trainer-id xor (pret/pokefirered,

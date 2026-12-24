@@ -1,6 +1,6 @@
 # The telescopes' step
 
-Before: the brass plate sat on the floor below the tripod and read as a loose coin (`before-floor-plate.png`, the captain's own picture).
+Before: the brass plate sat on the floor below the tripod and read as a loose coin (`before-floor-plate.png`, Olly's own picture).
 
 After: each telescope stands on a worn wooden step with a brass front edge; its front is the tile a player stands on to look (`after-both-telescopes.png`, `after-standing-on-the-step.png`).
 

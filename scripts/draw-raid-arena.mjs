@@ -4,7 +4,7 @@
 //   node scripts/draw-raid-arena.mjs
 //
 // The Arena stood at the west end of the harbour as Saffron's Gym with RAID on
-// its plate, until the captain called it "pretty shit" (29 Nov 2026) and picked
+// its plate, until Olly called it "pretty shit" (29 Nov 2026) and picked
 // the first-hour plan's colosseum instead: a round building of stepped stands
 // round the pit, at the top of an avenue of stone statues of the three Kanto
 // fossils - the Pokémon that died out. Everything here is drawn a pixel at a

@@ -83,7 +83,7 @@ describe('H in a house', () => {
 });
 
 /**
- * Knocking is a sign, not a key (the captain, 23 Oct): THE BOLTHOLE's garden
+ * Knocking is a sign, not a key (Olly, 23 Oct): THE BOLTHOLE's garden
  * sign is read like any other, says in the ordinary text box whose door to
  * pick, and once that line is read the list of players comes up, opened from
  * the yard so ESC goes back to it.
@@ -185,7 +185,7 @@ describe('the knock sign in the garden', () => {
  * is no knock key to name: knocking is the garden sign. And it is named for
  * good, ahead of the partner beside the mat: the explorer run has learned every
  * key and the partner took the line, so furniture bought with tickets came home
- * to a house that never said how to put it out (the captain, 7 Nov 2026).
+ * to a house that never said how to put it out (Olly, 7 Nov 2026).
  */
 describe('the hint on the house mat', () => {
   function hintOnMat(visit: boolean, keysLearned: string[] = [], facing = 'down', partnerInFront = false): string {
@@ -409,8 +409,8 @@ describe("the owner's CHEST in somebody else's house", () => {
 });
 
 /**
- * A visit lasts until the visitor walks out or the owner sees them out (the
- * captain, 12 Nov 2026: why only ten minutes?). The owner's side: facing
+ * A visit lasts until the visitor walks out or the owner sees them out (Olly,
+ * 12 Nov 2026: why only ten minutes?). The owner's side: facing
  * somebody in their own house asks whether to see them out, the cursor on
  * NOT NOW. The visitor's side: told why, and walked out to their own step.
  */

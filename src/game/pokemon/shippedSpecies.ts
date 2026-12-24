@@ -1,5 +1,5 @@
 /**
- * A move FireRed teaches, taught sooner, and never a stat. The captain's ruling
+ * A move FireRed teaches, taught sooner, and never a stat. Olly's ruling
  * (2026-09-23) is that every base stat is FireRed's, so a deviation has nowhere
  * to put one: the type is what keeps a guessed number out, not a reviewer.
  */
@@ -12,7 +12,7 @@ export interface SpeciesDeviation {
  * Every place the shipped game and generation III canon disagree, in one list.
  *
  * The seventeen species that were here before the import took FireRed's own
- * learnsets too on the captain's ruling of 2026-10-11, and the list was empty
+ * learnsets too on Olly's ruling of 2026-10-11, and the list was empty
  * until 22 Dec 2026, when a new phone player's first catches could not hurt
  * anything: **every catch in the first hour can hit**. These three are met below
  * the level FireRed teaches their first attack at, so each is taught that same

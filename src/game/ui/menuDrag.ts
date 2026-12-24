@@ -1,7 +1,7 @@
 import { fromMouse } from './gridArranging';
 
 /**
- * The one mouse rule on every menu (the captain, 28 Nov 2026), for screens of
+ * The one mouse rule on every menu (Olly, 28 Nov 2026), for screens of
  * cards, tiles and rows: hovering is the look, press, drag and release is the
  * only mouse way to move or give a thing, a release leaves nothing picked up,
  * and a click on its own moves nothing. THE CHEST's squares were first

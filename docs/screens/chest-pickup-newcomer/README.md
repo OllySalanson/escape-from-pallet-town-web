@@ -1,6 +1,6 @@
 # The chest's partner swap and a full pack, said plainly
 
-The captain, playing as a new player on 1 Dec 2026, could not act on words he
+Olly, playing as a new player on 1 Dec 2026, could not act on words he
 did not understand. Three lines a new player can meet in the first hour, at THE
 CHEST and on the way out of a raid with a full pack, read like small print.
 

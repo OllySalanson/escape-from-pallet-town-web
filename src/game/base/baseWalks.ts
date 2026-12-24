@@ -8,7 +8,7 @@ import { buildRoom, roomNamed, type BaseRoom } from './rooms';
  * How far the base makes a player walk, which is the number it is designed
  * against.
  *
- * The captain's rule for the base is that walking must never become a toll for
+ * Olly's rule for the base is that walking must never become a toll for
  * a player re-kitting many times an hour, and a rule about a walk is only as
  * good as the walk is measured. These are the measures `baseMap.test.ts`,
  * `rooms.test.ts` and `tools/base/renderBase.mts` all ask, so the test and the

@@ -71,7 +71,7 @@ export const BUILT_IN_FILE_PRIZES: Readonly<Partial<Record<WorldMapId, readonly 
     // Charmander scratching at a Jigglypuff for twenty turns, an Oddish with
     // Absorb alone until 15 - and teaching the wild side to fight back made
     // the first raids deadlier, so the answer is the player's to read (critic's
-    // review, problem 19; firstmate's call, 26 Nov 2026). Dig for Charmander
+    // review, problem 19; the lead's call, 26 Nov 2026). Dig for Charmander
     // and Squirtle, Bullet Seed for Bulbasaur and the allotment's own Oddish.
     // As common as a prize may be (`loot.test.ts`), rather than a quarter:
     // these answer the first hour's fights, and at three raids in ten a

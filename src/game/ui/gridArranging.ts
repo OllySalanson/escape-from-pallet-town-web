@@ -52,7 +52,7 @@ export interface HeldPiece {
  * answers it (`GridArrangingHost.dropAt`): the squares it would stand on there,
  * drawn as the ghost is in its own container - so the gold squares under the
  * pointer carry on from the pack into the chest and back, and the player puts a
- * thing on a square, never into a container (the captain, 12 Dec 2026).
+ * thing on a square, never into a container (Olly, 12 Dec 2026).
  */
 export interface ForeignDrop {
   /** The container the ghost is drawn in, when it is not the one under the pointer. */
@@ -131,8 +131,8 @@ export interface GridArrangingHost {
   sound(name: 'take' | 'place' | 'refused'): void;
   /**
    * Takes one of a piece out of the container and back to the vault: a
-   * right-click on it, or Delete or Backspace with the cursor on it (the
-   * captain, 2026-10-29: "just be a quick way of removing things"). Answers
+   * right-click on it, or Delete or Backspace with the cursor on it (Olly,
+   * 2026-10-29: "just be a quick way of removing things"). Answers
    * whether that container takes things out this way at all; a screen without
    * it - the raid's own pack, where taking out is dropping loot - leaves the
    * gesture to the browser.
@@ -168,7 +168,7 @@ export interface GridArrangingHost {
    */
   letGoElsewhere?(ref: GridPieceRef, over: Element): boolean;
   /**
-   * THE CHEST's rule for a mouse (the captain, 28 Nov 2026): hovering is the
+   * THE CHEST's rule for a mouse (Olly, 28 Nov 2026): hovering is the
    * look and press, drag, release is the only move. A mouse press neither takes
    * the cursor nor picks anything up, a mouse click or right-click does
    * nothing, and a drag let go anywhere - over a square nothing fits on, or

@@ -144,7 +144,7 @@ describe('a cache opened and left', () => {
   });
 
   it('lists a pair as one thing with how many, never the find and then a plain copy of it', () => {
-    // The captain, 3 Dec 2026: "a repel, a rare find, and then another repel right afterwards".
+    // Olly, 3 Dec 2026: "a repel, a rare find, and then another repel right afterwards".
     const pair = searchPieces([
       { itemId: 'oran-berry', quantity: 1 },
       { itemId: 'lockpick', quantity: 2, find: 'rare' },

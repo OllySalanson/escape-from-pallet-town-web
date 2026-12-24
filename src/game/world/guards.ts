@@ -389,8 +389,8 @@ export const GUARD_LUNGE_MS = 240;
  * A guard coming at the player: they turn to it and it to them, the sting and
  * the mark go up over it, it stamps the ground and lunges, and the fight queued
  * behind the beat begins. It said its line here, "The wild GASTLY guards
- * SAILORS' REST!", over the picture of a GASTLY sat on SAILORS' REST (the
- * captain, 25 Nov 2026: "show with animation, not text"). Under a second of
+ * SAILORS' REST!", over the picture of a GASTLY sat on SAILORS' REST (Olly,
+ * 25 Nov 2026: "show with animation, not text"). Under a second of
  * the world's own time, so the raid clock does not pay for it, as it does not
  * for a trainer's approach.
  */

@@ -26,7 +26,7 @@ describe('the garden habitat', () => {
     expect(LOST_GARDEN_WILDLIFE.entries.map((entry) => entry.speciesId)).toContain('exeggcute');
   });
 
-  it("holds a wild Bulbasaur once in a hundred encounters, the captain's call, and nowhere else", () => {
+  it("holds a wild Bulbasaur once in a hundred encounters, Olly's call, and nowhere else", () => {
     const total = LOST_GARDEN_WILDLIFE.entries.reduce((sum, entry) => sum + entry.weight, 0);
     const bulbasaur = LOST_GARDEN_WILDLIFE.entries.find((entry) => entry.speciesId === 'bulbasaur');
     expect(bulbasaur?.weight).toBe(1);

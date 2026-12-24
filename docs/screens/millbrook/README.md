@@ -1,6 +1,6 @@
 # Millbrook: the vale, filled from where you start
 
-The captain, 30 October 2026: "I was looking around the Greystone Vale map and it
+Olly, 30 October 2026: "I was looking around the Greystone Vale map and it
 feels somewhat sparse", beside the harbour he had just been enjoying. And then:
 "because it's such a big map I think we should work on where you start first and
 work outwards from there on the sparsest bits."

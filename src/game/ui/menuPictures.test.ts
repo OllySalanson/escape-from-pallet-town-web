@@ -155,7 +155,7 @@ class FakeRoot {
 }
 
 describe("a menu's picture that failed to download", () => {
-  // The captain at the rack, 25 Nov 2026: one Poke Ball packed, the pack's
+  // Olly at the rack, 25 Nov 2026: one Poke Ball packed, the pack's
   // squares empty, until he took the ball out and put it back.
   it('is asked for again, and again, each wait longer, until it comes', () => {
     vi.useFakeTimers();
@@ -237,7 +237,7 @@ describe("a menu's picture that failed to download", () => {
 });
 
 describe("a carried Pokemon's squares, never empty", () => {
-  // The captain, 28 Nov 2026: a Doduo just caught, and its squares in the PACK
+  // Olly, 28 Nov 2026: a Doduo just caught, and its squares in the PACK
   // stood empty for three or four seconds before its picture came.
   it('shows the stand-in while the sprite is not drawn, and takes it down once it is', async () => {
     vi.stubGlobal('MutationObserver', FakeObserver);

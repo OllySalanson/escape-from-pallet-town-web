@@ -131,7 +131,7 @@ describe('the team on the controls bar at base', () => {
   }
 
   /**
-   * The captain, 1 Dec 2026, home from a raid with the Soul Badge: the bar
+   * Olly, 1 Dec 2026, home from a raid with the Soul Badge: the bar
    * showed one of the team that went down, and the whole team again only once
    * Nurse Joy had healed them. Fainted, they could not go on the next raid, and
    * the bar showed only who could.

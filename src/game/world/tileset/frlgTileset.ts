@@ -27,8 +27,8 @@ import { spinnerFallback, tileReader, withMirroredCell } from './catalogue';
  * here instead of ending in a rectangular step, and no map ever names an edge.
  *
  * `src/game/world/frlgSheet.ts` is the addressing layer and the authority on
- * where things sit; this file says what they *are*. Its provenance, and the
- * captain's decision to accept ripped commercial art knowingly, are in
+ * where things sit; this file says what they *are*. Its provenance, and Olly's
+ * decision to accept ripped commercial art knowingly, are in
  * `public/assets/ASSET_PROVENANCE.md`.
  */
 

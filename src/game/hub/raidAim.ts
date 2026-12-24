@@ -6,7 +6,7 @@ import { jobChoice, mayTurnJobDown, noJobChoice } from '../objectives/standingBo
 /**
  * What a raid is out for, as it is chosen at the pit's edge (`base/atTheEdge.ts`): the
  * mission in hand, one of Oak's jobs, or nothing (the guided-missions plan,
- * "Free play after mission 2", the captain's pick of decision 5: "the mission
+ * "Free play after mission 2", Olly's pick of decision 5: "the mission
  * rides on top" and is followed unless the player switches it off).
  *
  * A mission is always in hand once the first two are home, and never forced

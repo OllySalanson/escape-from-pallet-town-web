@@ -9,7 +9,7 @@ import { nextGym, valeGyms } from '../world/valeQuarters';
  * The release plan for the first friends (28 Nov 2026) found that a player who
  * beats the second gym - KOGA, the last the vale has - is shown the badge on the
  * result card like any other, and then nothing: no moment says that was the end
- * of something. The captain asked for one, from Oak, and prefers a small
+ * of something. Olly asked for one, from Oak, and prefers a small
  * animation to a sign. So the first time the player steps out into THE HARBOUR's
  * yard with every gym in `valeQuarters.ts` beaten, the harbour celebrates:
  * the badges rise out of the player one after another and hang over their head,

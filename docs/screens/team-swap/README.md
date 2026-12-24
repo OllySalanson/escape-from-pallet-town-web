@@ -1,6 +1,6 @@
 # YOUR TEAM: one from the chest swaps in for one of a full team
 
-The captain, 1 Dec 2026: a KOFFING caught on a raid, healed at the Pokémon
+Olly, 1 Dec 2026: a KOFFING caught on a raid, healed at the Pokémon
 Center, and dragged onto YOUR TEAM with six already going. The screen said
 "The team is full.", nothing moved, and the team went see-through with the
 harbour showing behind it. The only way in was to drag one of the six back to
@@ -55,7 +55,7 @@ The phone with one in hand: ![](after-phone-in-hand.png)
 `node tools/playtest/teamSwap.mjs <test-mode build url> <out dir> --device=desktop|landscape|portrait [--before]`
 against a test-mode build (`VITE_EPTW_TEST_MODE=1 npx vite build`, served
 under the Pages subpath) of `main` at d048fa51 for the befores and of this
-branch for the afters. It seeds the captain's team - six going and a KOFFING
+branch for the afters. It seeds Olly's team - six going and a KOFFING
 at level 14 in the chest - and plays the mouse drag, the keyboard and the
 finger (a finger drag moves nobody, as only a mouse drags on a menu; two taps
 swap). The pill pictures are its first screenshot cut to the pill and drawn

@@ -709,7 +709,7 @@ describe('where the one authored double battle is', () => {
     // fights in a five-minute raid that can charge that are a boss holding a
     // door - see the note beside Holt in `trainers.ts` - and a gym, whose
     // leader fights two on two because setter and payoff are what the gym is
-    // (the captain, 5 Nov 2026), and whose own trainers show that combo off
+    // (Olly, 5 Nov 2026), and whose own trainers show that combo off
     // the walk to her, so nobody has to fight them. The gyms plan's step 3
     // carries the gym into its quarter: the keeper behind Misty's doors plays
     // his pair as she does, and two trainers past her doors play her combo,

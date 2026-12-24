@@ -7,7 +7,7 @@ runs her road - the lane and the whole boardwalk round the mere - at the player'
 
 | picture | what it shows |
 | --- | --- |
-| `1-the-question.png` | the captain's question, after the offer |
+| `1-the-question.png` | Olly's question, after the offer |
 | `2-go.png` | GO!, the race chip (clock, where LINNET is, the line's bearing) |
 | `3-the-woodcutters-ride.png` | five seconds in, coming down the woodcutter's ride: the new gap in Millbrook's pines a Cut tree keeps shut, into the reeds |
 | `4-gold-and-the-purse.png` | over the chequered line at THE LAST HOUSE's door in 0:10.2: GOLD, and the day's purse - a stone of the player's choosing |

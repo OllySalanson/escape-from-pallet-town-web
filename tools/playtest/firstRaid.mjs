@@ -1011,7 +1011,7 @@ try {
       await shot('home-their-own-again');
       if (again) {
         // The second raid, as the same newcomer: back in the Arena - Oak walks
-        // them there from the POLICEMAN ("To the rail!", the captain's
+        // them there from the POLICEMAN ("To the rail!", Olly's
         // homecoming, 10 Dec 2026), else through its door on their own - up the
         // runner to the fence, SPACE on whatever asks, every box and every new
         // screen read and pictured, and over.

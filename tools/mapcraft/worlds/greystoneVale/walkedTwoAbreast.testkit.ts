@@ -11,7 +11,7 @@ import { registerPlayerMap, unregisterPlayerMap } from '../../../../src/game/wor
 import { getWorldMap } from '../../../../src/game/worldMap';
 
 /**
- * A district of the stitched vale walked two abreast (the captain, 11 Nov 2026:
+ * A district of the stitched vale walked two abreast (Olly, 11 Nov 2026:
  * "when you're walking around, there's just often things in your way, and it's
  * quite fiddly to get through places"). A walker two tiles wide - which is what
  * a street is - goes from where a player comes in over the stitched map's

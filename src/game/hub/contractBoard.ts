@@ -60,7 +60,7 @@ export function buildContractBoard(progress: StandingBoardProgress): ContractBoa
 /**
  * The one way home that takes a job, said as its ride: "Only one bike can
  * carry it home". It was "Only PICKERS' PATH takes it home", a gate's name
- * nobody had learned (the captain, 3 Dec 2026: "What does that mean?"). The
+ * nobody had learned (Olly, 3 Dec 2026: "What does that mean?"). The
  * gate's name is the fallback for an exit this build cannot find.
  */
 function onlyWayHome(contract: RaidContract): string {

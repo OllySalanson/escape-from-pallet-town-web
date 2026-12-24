@@ -1,6 +1,6 @@
 # THE SUNKEN QUARTER, gone over
 
-The captain, 1 December 2026: "the sunken quarter I think it needs some work ... it's too
+Olly, 1 December 2026: "the sunken quarter I think it needs some work ... it's too
 cluttered. Like the top promenade, I can't walk all the way through it because there's like a
 blue bazaar in the way. And then there's just too many crates and barrels that are kind of
 getting the way. You can't go in the houses. There isn't any grass here. So I don't really
@@ -96,7 +96,7 @@ The whole quarter: `whole-before.png`, `whole-after.png`.
 ## Directions considered
 
 - **Thin it out**: take half the props away and leave the layout. Rejected: it answers "cluttered"
-  and nothing else, and the captain also asked what the place is for.
+  and nothing else, and Olly also asked what the place is for.
 - **A flooded quarter you wade**: shallows everywhere, streets gone. Rejected: shallow water is
   walkable ground with no encounters, so it would be a big empty floor, and the drowned streets
   are what the place is named for.

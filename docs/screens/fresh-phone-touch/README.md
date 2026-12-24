@@ -5,7 +5,7 @@ phone and found letters a thumb cannot press drawn all over the menus, dead
 keys left on the tray in a fight, and FAVOURS drawn at half the size of LOOK.
 
 Every `before-` picture is the hunt's own. Every `after-` picture was taken in
-the machine's headless Chromium (`fm-browser.sh`), emulating a 390x844 phone at
+the machine's headless Chromium, emulating a 390x844 phone at
 device pixel ratio 3 with real touch events, against a `?testmode=pixels` build.
 
 | Finding | Before | After |

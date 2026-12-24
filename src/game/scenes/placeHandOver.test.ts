@@ -14,7 +14,7 @@ vi.mock('phaser', () => ({
 /**
  * A raid that got out hands the world's last frame to its result, so the stage
  * it opens on stands in the place it got out of rather than in a black room
- * (the captain, 26 Nov 2026: "We still need to improve on the overall
+ * (Olly, 26 Nov 2026: "We still need to improve on the overall
  * screen"). The hand-over must never wait on a picture for ever: a render loop
  * that is stopped never answers.
  */

@@ -108,7 +108,7 @@ describe('the workshop ladder', () => {
   });
 
   /**
-   * The captain's answer to playtest 42 (option A, 2026-10-12): materials only,
+   * Olly's answer to playtest 42 (option A, 2026-10-12): materials only,
    * and more of them, so the sink is no shallower for losing its Pokemon. The
    * ladder cost twenty units beside seventeen Pokemon, and every Pokemon became
    * one more unit of what its rung is about.

@@ -2,8 +2,8 @@ import type { HouseService } from './houseService';
 
 /**
  * A visit to somebody else's house, from the visitor's side: it lasts until the
- * visitor walks out or the owner sees them out, never for a set time (the
- * captain, 12 Nov 2026 - a yes used to stand for ten minutes).
+ * visitor walks out or the owner sees them out, never for a set time (Olly,
+ * 12 Nov 2026 - a yes used to stand for ten minutes).
  *
  * While the visitor is in the house their browser asks the database how the
  * visit stands every `VISIT_CHECK_EVERY_MS`, which also holds it open there

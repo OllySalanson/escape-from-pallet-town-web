@@ -1,6 +1,6 @@
 # A wild fight with a shiny in it went black first
 
-On a raid a level-6 Caterpie jumped out of the grass and the screen stayed black for about five seconds before the fight came up (the captain, 25 Nov 2026, on the live game). A shiny's colours are not loaded at boot, and `BattleScene.preload` fetched them for any fight that fielded one - a shiny in the party, or a shiny foe - and Phaser holds a scene's first frame until its loader is done, with the world already faded out. On a slow line that is seconds of nothing. A fight with no shiny in it waits on no download and drew in about 0.2s, then and now.
+On a raid a level-6 Caterpie jumped out of the grass and the screen stayed black for about five seconds before the fight came up (Olly, 25 Nov 2026, on the live game). A shiny's colours are not loaded at boot, and `BattleScene.preload` fetched them for any fight that fielded one - a shiny in the party, or a shiny foe - and Phaser holds a scene's first frame until its loader is done, with the world already faded out. On a slow line that is seconds of nothing. A fight with no shiny in it waits on no download and drew in about 0.2s, then and now.
 
 Now the world fetches the party's shiny battle sprites in the background when the raid starts, and a wild shiny's as it is rolled, and the battle never waits: it draws at once and swaps the shiny colours in when they arrive (`pokemon/shinyTextureFetch.ts`).
 

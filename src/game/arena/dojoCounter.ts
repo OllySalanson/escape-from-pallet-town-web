@@ -17,7 +17,7 @@ import { DOJO_LEVEL, DOJO_TEAM_SIZE } from './boutRules';
  * standing in the two lines down the sides of FireRed's dojo as its Black Belts
  * stand. They are the dojo's regulars and nothing else: they fight only here,
  * are only ever chosen at the counter, and nothing here counts or lists them as
- * players (the captain's ruling on the regulars, 30 Oct).
+ * players (Olly's ruling on the regulars, 30 Oct).
  *
  * **They fight on the gym AI** (`pokemon/battle/trainerAi.ts`, `ai: 'gym'`):
  * FireRed's own trainer AI, the one Misty plays her combo with, so a regular

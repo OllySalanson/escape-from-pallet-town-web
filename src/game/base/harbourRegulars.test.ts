@@ -39,7 +39,7 @@ describe('the regulars as drawn', () => {
     }
   });
 
-  it('walk a step at a time at walking pace unless catching up, never back and forth (the captain, 29 Oct: "one step forward and one step back")', () => {
+  it('walk a step at a time at walking pace unless catching up, never back and forth (Olly, 29 Oct: "one step forward and one step back")', () => {
     // At a real frame rate, as a player watches: a figure never steps straight
     // back onto the tile it has just left (turning back after standing about
     // is a walk, not a judder), and never steps faster than a player walks.

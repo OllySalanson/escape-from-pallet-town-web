@@ -24,7 +24,7 @@ Two changes:
 | Escape screen, desktop | ![](card-before.png) | ![](card-after.png) |
 
 How they were made: each is a `VITE_EPTW_TEST_MODE=pixels` build served by
-`vite preview` and driven in the machine's headless Chromium (`fm-browser.sh`).
+`vite preview` and driven in the machine's headless Chromium.
 The phone was emulated with `tools/playtest/phone.mjs`'s `portrait` device.
 
 - Harbour pictures: a fresh save deployed through `tools/playtest/deploy.mjs`.

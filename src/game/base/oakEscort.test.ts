@@ -496,8 +496,8 @@ describe('Oak is never in the lane the player walks in on', () => {
 });
 
 /**
- * The captain's homecoming, 10 Dec 2026: "Oak should lead you to the
- * policeman", a step ahead of them as firstmate picked. Beside them at their
+ * Olly's homecoming, 10 Dec 2026: "Oak should lead you to the
+ * policeman", a step ahead of them as the lead picked. Beside them at their
  * own pace he was level with them or behind them on most of the way (the
  * first-session critic's tenth round): he steps out in front of them first.
  */

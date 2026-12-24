@@ -1,6 +1,6 @@
 # Up against the rail, the view goes out over the portal
 
-The captain, 26 Nov 2026: "When you touch the wall that borders the big pit
+Olly, 26 Nov 2026: "When you touch the wall that borders the big pit
 with the raid portal in, the camera should shift so the edge of the screen is
 at the player and as much of the view as possible is over the portal."
 

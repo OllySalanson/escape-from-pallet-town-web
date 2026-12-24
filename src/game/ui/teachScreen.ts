@@ -6,7 +6,7 @@
  * empty backdrop - and pressing a row read the disc there and then. What the
  * move was, what each Pokemon already knew, whether anything would be forgotten
  * and whether the disc would be gone afterwards were all somewhere else or
- * nowhere (the captain, 2026-09-27: "a bit unclear").
+ * nowhere (Olly, 2026-09-27: "a bit unclear").
  *
  * So it answers every one of those questions before anything is spent: the disc
  * and the move it teaches across the top; every party member as a card with its

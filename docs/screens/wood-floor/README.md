@@ -1,6 +1,6 @@
 # The wood floor: white is a plate, never the floor
 
-The captain, 26 Nov 2026, of the round-3 menus: "Some of them look great, but the ones
+Olly, 26 Nov 2026, of the round-3 menus: "Some of them look great, but the ones
 that just have that bright white background, they're not quite there yet, are they? And
 I can't put my finger on why." A study of every menu that night found why, and he took
 its picks: "Go with all of your decisions on the menu aesthetic." Two mock-ups came out of
@@ -96,7 +96,7 @@ beside the map on a raid, where a wider column would cover the map.
 
 The screen a raid that got out opens on was the last cause of the study by another
 name: a card about the raid, in a black room, with a white bar under it. It is a scene now,
-as the study's animated mock drew it (the captain, 26 Nov 2026: "I do like that
+as the study's animated mock drew it (Olly, 26 Nov 2026: "I do like that
 animation ... We still need to improve on the overall screen"):
 
 - **the place is still there.** The world's last frame is handed to the result and stands

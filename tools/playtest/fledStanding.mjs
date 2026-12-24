@@ -1,4 +1,4 @@
-// A standing Pokemon run from, played the way the captain met it (16 Dec 2026:
+// A standing Pokemon run from, played the way Olly met it (16 Dec 2026:
 // "I just fought the Onix in the caves and I had to run away and it
 // disappeared"): deploy into Greystone Vale, stand beside THE SLEEPER, B3F's
 // Onix, press SPACE, RUN, and watch what it does after (`world/fledPursuit.ts`).

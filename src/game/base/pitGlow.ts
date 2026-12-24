@@ -7,7 +7,7 @@ import type { WindowLight } from './homeClock';
  * Phaser-free (`pitGlowView.ts` puts it on the screen). It is the invitation:
  * the camera never moves on its own at the rail, and the look over the edge is
  * the player's to take (the peek, `hallCamera.ts`), so the pit has to make them
- * want to - the captain, 29 Nov 2026, picking the peek with the glow because a
+ * want to - Olly, 29 Nov 2026, picking the peek with the glow because a
  * new player never found the peek alone. One number drives all of it, the pit's pull on the player
  * (`fenceNearness`, from their pixel and not their tile, eased again over time
  * here so nothing ever pops): out on the floor the pit lies dim under its haze

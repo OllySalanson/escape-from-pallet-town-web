@@ -1,6 +1,6 @@
 # Picking things up on a phone
 
-The captain, 1 Dec 2026, playing on a phone:
+Olly, 1 Dec 2026, playing on a phone:
 
 1. A search's rows said 1, 2, 3 to take each thing, and a phone has no number keys.
 2. Off a beaten trainer's bag and back on to it, nothing offered to pick anything up.

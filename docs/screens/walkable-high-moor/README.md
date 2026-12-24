@@ -1,6 +1,6 @@
 # HIGH MOOR, walkable
 
-The captain, 11 November 2026: "I really like the idea of what you've built,
+Olly, 11 November 2026: "I really like the idea of what you've built,
 but ... when you're walking around, there's just often things in your way, and
 it's quite fiddly to get through places." He asked for the whole vale to be
 fixed an area at a time: Millbrook (`docs/screens/walkable-millbrook/`), THE

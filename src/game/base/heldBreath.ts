@@ -64,7 +64,7 @@ const READ_ALL_MS = 1300;
 export type StakePicture = { readonly pokemon: string } | { readonly icon: string };
 
 /**
- * One thing at stake, shown as its picture with its count. Since the captain,
+ * One thing at stake, shown as its picture with its count. Since Olly,
  * playing new (1 Dec 2026), could not read the first jump's words, the breath
  * shows what the question at the rail showed, in the same pictures: RAID PACK
  * and CHARMANDER (YOUR PARTNER) were stamped in words a newcomer had no use for.

@@ -22,7 +22,7 @@ const fireRedDescription = (identifier: string): string => {
  * Tackle and Vine Whip are FireRed's own rows from the import (35/95/35 and
  * 35/100/10), not numbers written here. They were the two shipped moves on a
  * later generation's values - Tackle 40/100 and Vine Whip 45 - kept because
- * every early fight had been measured against them, until the captain ruled on
+ * every early fight had been measured against them, until Olly ruled on
  * 2026-10-11 that they match FireRed exactly. Named here because the battle
  * tests and the engine reach for them by name; `moveCatalogue.ts` sees the same
  * object the generator wrote, so there is nothing to override.

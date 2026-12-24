@@ -3,7 +3,7 @@
  * in the yard (`base/fixtures.ts`), tile for tile from the base's own sheets
  * (`base/baseTileset.ts`), so the workshop shows the mast it would put up rather
  * than a sentence about one (the menu overhaul, `docs/screens/menu-overhaul/`;
- * the captain's "progress he can see beats a ledger").
+ * Olly's "progress he can see beats a ledger").
  *
  * Where each tile goes is pure and tested (`fixtureArt`); putting the pixels on
  * a canvas is `drawFixture`, handed the sheets the game has already loaded.

@@ -12,7 +12,7 @@ shape, stock words and names, the em dash.
   uncontracted line, grouped by who says it.
 - `npm run vale -- <file.ts> ...` - just these files.
 - `--strict` exits 1 on an error-level alert (a stock AI name, an em dash), for
-  CI once the captain wants it there.
+  CI once Olly wants it there.
 
 It sweeps `src/` and the district programs under `tools/mapcraft/worlds/`
 (where Greystone Vale's people are written), and skips tests, every

@@ -1,6 +1,6 @@
 /**
  * Oak's tale of THE RAID ARENA, told a line at a time as he walks the player
- * round the harbour (the captain, 12 Dec 2026: "Oak should just walk you ...
+ * round the harbour (Olly, 12 Dec 2026: "Oak should just walk you ...
  * he'd take you to the place, and then you chat with the person, then he takes
  * you back, and maybe along the way, he can explain a bit of the backstory of
  * why the Raid Arena is there and why you need to go in, and what you can do in

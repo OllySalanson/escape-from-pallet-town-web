@@ -31,7 +31,7 @@ import type { WorldMapDefinition, WorldMapId } from '../worldMap';
  *
  * **And it is where a shiny is likeliest**, one in `SHIMMER_SHINY_ODDS`
  * against the wild's one in 500 (`pokemon/shiny.ts`). That is one roll a raid
- * at ten times the odds, which leaves a shiny what the captain asked for on
+ * at ten times the odds, which leaves a shiny what Olly asked for on
  * 11 Oct 2026 - a story somebody tells, never a thing anybody farms - and
  * gives the story somewhere to start: the glitter is honest about being the
  * place to look, and still says no forty-nine times in fifty.

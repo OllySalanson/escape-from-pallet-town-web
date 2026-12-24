@@ -15,8 +15,8 @@ import { MATERIAL_CHARS } from './tileset/materials';
  * every walk in the game go through the door exactly as they do on a player's
  * map, and nothing new has to know a room is there.
  *
- * **Two doors, always.** A room with one door is the shape of the fault the
- * captain hit on 2026-09-19: the hunter settled in the gap he had come through
+ * **Two doors, always.** A room with one door is the shape of the fault Olly
+ * hit on 2026-09-19: the hunter settled in the gap he had come through
  * and there was nothing to do about it. So every room here is behind two
  * buildings' doors that stand side by side - a range under two roofs, one room
  * inside - and `buildingInsides.test.ts` holds the stronger form the Delve is

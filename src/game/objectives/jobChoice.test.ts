@@ -57,7 +57,7 @@ describe('the jobs a raid may carry', () => {
   });
 
   it.each([0, 1, 2, 5])('deals no survey in round %i to a save nobody has told what a survey stake is', (round) => {
-    // The captain was asked to "read all 3 survey stakes" from his second raid
+    // Olly was asked to "read all 3 survey stakes" from his second raid
     // and only heard what one was on his fifth, from the Gym Guide (25 Nov 2026).
     const untold = { ...progressAt(round), firstWordsHeard: [] };
     const jobs = jobsForMap('greystone-vale', untold);

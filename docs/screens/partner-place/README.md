@@ -1,6 +1,6 @@
 # The partner's own place
 
-The captain's call of 11 Nov 2026 (option B): the partner - the starter, at any
+Olly's call of 11 Nov 2026 (option B): the partner - the starter, at any
 stage of its line - has a protected place of its own beside the secure
 container. It takes none of the container's squares or slots, and no wipe takes
 it. Every other Pokémon's risk is what the container makes it, as before.

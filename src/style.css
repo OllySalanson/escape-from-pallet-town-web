@@ -621,7 +621,7 @@ body {
    the screen's edge (wave 1's playtest: the PLAYTEST BOARD's POKéMON JUMP from
    the yard). The cover stops at the game's edge - `--game-cover` clips it to the
    canvas's box (`gameCoverClip` in `display/menuStage.ts`) - so the frame round
-   the game keeps its pattern, undimmed, with any menu up (the captain, 28 Nov
+   the game keeps its pattern, undimmed, with any menu up (Olly, 28 Nov
    2026); round the touch pad it is the pad's own surround that stays. Only a
    screen meant to be seen beside the game - a side column -
    leaves the game itself showing. Every whole screen, not only a pixel-ui one:
@@ -1306,7 +1306,7 @@ button {
   font-size: 25px;
   line-height: 26px;
   letter-spacing: 0;
-  /* Its words as the captain wrote them, feedback plz, lower case (10 Dec 2026);
+  /* Its words as Olly wrote them, feedback plz, lower case (10 Dec 2026);
      the panel's title keeps the title bar's capitals. */
   text-transform: none;
   cursor: pointer;
@@ -2197,7 +2197,7 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   height: calc(var(--u) * 16);
   image-rendering: pixelated;
 }
-/* The little X the captain asked every screen to close with (25 Nov 2026):
+/* The little X Olly asked every screen to close with (25 Nov 2026):
    a white square with an ink X, red with a white X under the pointer. */
 .chart-screen .chart-close {
   appearance: none;
@@ -2364,7 +2364,7 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
 .pixel-ui:is(.wood-floor, .dex-floor) .px-body :is(button.px-row:focus, .px-row.is-secured, .px-row.teach-pupil.is-selected, .px-chip:focus, .px-step:focus, .px-scroll[data-reads]:focus, .confirm-bar.teach-bar.is-armed),
 :root {
   /* The menus' palette (`src/game/ui/uiPalette.ts`): a Poke Ball, opened. Five
-     colours, one job each (the captain, 25 Nov 2026: "It must be the new way of
+     colours, one job each (Olly, 25 Nov 2026: "It must be the new way of
      doing it ... Do not keep any of the old menu style"; the round-3 look,
      `docs/screens/menu-look/`):
        ink and white - everything else: words, paper, lines, title strips;
@@ -2708,7 +2708,7 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
 /* The team in the pill (6 OF 6): every figure whole at half its
    size, the rows it stands in exactly the pill's twelve - at full size the pill
    cut ten rows off the top and bottom of every one, and their feet with them
-   (the captain, 1 Dec 2026). */
+   (Olly, 1 Dec 2026). */
 :where(.pixel-ui) .px-title-aside .px-mon-icon {
   --icon-u: calc(var(--u) / 2);
 }
@@ -2761,7 +2761,7 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   transform: scaleX(-1);
 }
 /* The way out of a screen is a little X at the right end of its title strip
-   (the captain, 25 Nov 2026): a white square with a drawn ink X, red with a
+   (Olly, 25 Nov 2026): a white square with a drawn ink X, red with a
    white X while the cursor is on it. Square, so a thumb has a whole tile to hit. */
 .pixel-ui .px-close {
   flex: 0 0 auto;
@@ -2905,7 +2905,7 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   box-shadow: 0 calc(var(--u) * 3) 0 calc(var(--u) * -1) var(--shade);
 }
 /* --- The wood floor ------------------------------------------------------
-   White is a plate, never the floor (the captain, 26 Nov 2026, of the screens
+   White is a plate, never the floor (Olly, 26 Nov 2026, of the screens
    "that just have that bright white background": "something's just not quite
    right"; and the next night, of the two mock-ups, "I actually prefer the kind
    of brown ... the woody colour, over the black"; `docs/screens/wood-floor/`).
@@ -4222,7 +4222,7 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
    it; the money counts up; each of the team's bars fills with what it earned;
    and the next thing comes in as a card beside the way on. It is drawn on the
    wood floor's colours, in the menus' one pixel like every other screen, so
-   nothing on it is white but a plate of words. The captain, 26 Nov 2026, of the white card and then of the dark
+   nothing on it is white but a plate of words. Olly, 26 Nov 2026, of the white card and then of the dark
    stage that replaced it: "It's so white after you come out of the game", and
    "I do like that animation ... We still need to improve on the overall
    screen". The ledger is one key away. */
@@ -5442,7 +5442,7 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
    nothing is resampled and the shape on the grid and the thing in it agree.
    The ghost is the piece in hand, so it lies down with it: a Pickaxe turned in
    hand to two squares side by side was drawn upright where it was picked up
-   (the captain, 12 Dec 2026). */
+   (Olly, 12 Dec 2026). */
 :where(.pixel-ui) :is(.px-grid-block, .px-grid-ghost).is-turned > .item-icon {
   transform: rotate(90deg);
 }
@@ -6497,7 +6497,7 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
 .pixel-ui:is([data-room='tight']) .maker-zooms > [data-overview-toggle] {
   grid-column: 1 / -1;
 }
-/* MAKE A MAP on a phone (`MakerPhoneTab`, firstmate's pick, the phone hunt,
+/* MAKE A MAP on a phone (`MakerPhoneTab`, the lead's pick, the phone hunt,
    6 Dec 2026): three columns in a phone's width left the map a sliver forty
    pixels wide, so there the map fills the screen and PAINT, DOES IT WORK and
    YOUR MAP are tabs along its foot, each sliding its column up over the map and
@@ -12009,7 +12009,7 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
    picture, in this order (`fit` in `ui/controlsBar.ts`): its gaps and the
    team's spacing, then the SETTINGS and HELP words, then its own pixel a
    step smaller, then the team's icons stand overlapped; and only then does it take a second row. Every key keeps
-   its picture and its word (the captain, 28 Nov 2026: "Please revert this
+   its picture and its word (Olly, 28 Nov 2026: "Please revert this
    menu bar to the old version"). */
 .pixel-ui.controls-bar.is-tight,
 .pixel-ui.controls-bar.is-tight :is(.cb-keys, .cb-system) {

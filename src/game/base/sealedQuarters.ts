@@ -11,7 +11,7 @@ import { cloudThickness } from './harbourCloudPaint';
 
 /**
  * A quarter a gym still holds shut, as THE RAID ARENA's telescope shows it
- * (firstmate's `eptw-gyms-loadouts-plan`, section 1.3: "a locked quarter lies
+ * (the lead's `eptw-gyms-loadouts-plan`, section 1.3: "a locked quarter lies
  * under a heavier cloud with the badge's outline pressed into it, like the empty
  * slot in the badge case. A won badge thins that cloud").
  *

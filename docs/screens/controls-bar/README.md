@@ -1,6 +1,6 @@
 # The controls bar
 
-The game's keys as buttons in the page beside the game (the captain, 25 Nov 2026:
+The game's keys as buttons in the page beside the game (Olly, 25 Nov 2026:
 "I really like the six key tiles ... let's do the team front and center, and then that
 gives us space to add the settings in as well"). `ui/controlsBar.ts`; where it stands is
 `display/controlsBarLayout.ts`; HELP and SETTINGS are `scenes/ControlsScene.ts`.
@@ -17,7 +17,7 @@ and `deploy.mjs` (open the harbour, take Squirtle, photograph; deploy and photog
 
 ## Every key keeps its picture and its word
 
-The captain, 28 Nov 2026, of a bar that had gone to bare letters (L O B, the team, X M T) in a
+Olly, 28 Nov 2026, of a bar that had gone to bare letters (L O B, the team, X M T) in a
 1290-wide window with four in the team: "Please revert this menu bar to the old version". Short of
 room, the bar now gives up its gaps, then the SETTINGS and HELP words, then its own pixel a step at a
 time (never under two), then crowds the team's icons, and only then takes a second row

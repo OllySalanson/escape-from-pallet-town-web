@@ -1,6 +1,6 @@
 # The Coast fights like Misty
 
-Step 3 of firstmate's gyms-and-loadouts plan (`eptw-gyms-loadouts-plan`, section
+Step 3 of the lead's gyms-and-loadouts plan (`eptw-gyms-loadouts-plan`, section
 5): the quarter Misty's gym holds is wet and fast everywhere, not only in her
 hall.
 

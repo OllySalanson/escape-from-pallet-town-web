@@ -5,7 +5,7 @@ card flies the Potions THE LOCKER held into THE CHEST. Then YOUR THINGS opens on
 "The chest is empty.", with those Potions in the next raid's Satchel beside it.
 
 The Potions really are at home. The default packs the chest's medicine and a few
-Poké Balls into the next pack (`DeploymentFlow.packMedicine`, the captain's rule
+Poké Balls into the next pack (`DeploymentFlow.packMedicine`, Olly's rule
 of 23 Sep 2026), so the chest is drawn packed out. The chest's pane now says
 **All packed for the next raid.** whenever it draws nothing because the pack
 holds what it had. It says "The chest is empty." only when nothing is packed

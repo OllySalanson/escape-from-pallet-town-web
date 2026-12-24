@@ -318,7 +318,7 @@ function occupancyWithout(packing: GridPacking, ref: GridPieceRef): boolean[] {
 /**
  * An arrangement read back off a save, with every seat that is not one dropped.
  *
- * A layout is stored because the captain asked for one that comes back the way
+ * A layout is stored because Olly asked for one that comes back the way
  * he left it (2026-09-20), and it is stored as *seats* rather than as a grid
  * for the same reason everything else in this save is a list of ids: a blob can
  * disagree with the contents it describes, and a list of seats cannot - the

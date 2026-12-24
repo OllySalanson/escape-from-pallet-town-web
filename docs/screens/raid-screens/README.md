@@ -1,6 +1,6 @@
 # The raid's own screens, in the game's own language
 
-The captain, playing:
+Olly, playing:
 
 > i've also noticed that the bag still uses the browser type menu screens it
 > doesn't have our aesthetic that we've installed on the new menu screens on
@@ -19,7 +19,7 @@ Test Lab is still the old style, which is a dev tool and nobody's game.
 `src/game/scenes/raidScreens.test.ts` holds all three to that rather than to a
 resemblance.
 
-## What a player can see, at the captain's window
+## What a player can see, at Olly's window
 
 Six deployed, five kinds of supply packed. Rows of the screen's own collection
 that are wholly on screen, out of rows in it - and how many columns the list

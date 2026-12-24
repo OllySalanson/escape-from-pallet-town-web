@@ -1,6 +1,6 @@
 # THE MAP: the player is found at once, and its key is a keycap
 
-This is row 12 of the cynic's menu teardown (28 Nov 2026), within THE MAP's own design. That design, the captain's (`docs/agents/raid-and-stash.md`), keeps colour only where the player has stood, fog everywhere else, and the compass as the one thing that says which way to go.
+This is row 12 of the cynic's menu teardown (28 Nov 2026), within THE MAP's own design. That design, Olly's (`docs/agents/raid-and-stash.md`), keeps colour only where the player has stood, fog everywhere else, and the compass as the one thing that says which way to go.
 
 **Changed:**
 - The player's mark is seven game pixels, up from five, with a ring beating out to sixteen.

@@ -276,7 +276,7 @@ describe('chooseHunterPursuitStep', () => {
   it('searches only as far as the hunter is, never the whole map, on every step of a chase', () => {
     // Greystone Vale's size. Flooded whole, the search behind every step of a
     // chase there cost about a tenth of a second, and walking with the hunter
-    // on your tail went at half pace (the captain, 29 Oct: "lagging me out").
+    // on your tail went at half pace (Olly, 29 Oct: "lagging me out").
     const bounds = { width: 384, height: 384 };
     const asked = new Set<number>();
     const isBlocked = (tile: { x: number; y: number }) => {
@@ -370,8 +370,8 @@ describe('hunterTierFor', () => {
   });
 
   /**
-   * Every ordinary rung sits below the party it is paired with, because the
-   * captain wants the hunter easy to beat (`hunter.ts`). A rung at or above
+   * Every ordinary rung sits below the party it is paired with, because Olly
+   * wants the hunter easy to beat (`hunter.ts`). A rung at or above
    * zero is the harder hunter, which is a rival's `temperament`, not a rung.
    */
   it('keeps every scheduled rung below the party, and never lets one step back', () => {
@@ -384,7 +384,7 @@ describe('hunterTierFor', () => {
   });
 
   /**
-   * GIOVANNI is the one exception, on purpose (the captain, 28 Nov 2026): his
+   * GIOVANNI is the one exception, on purpose (Olly, 28 Nov 2026): his
    * ladder stands above the party on every rung, it never steps back, and the
    * enrage is still above it. Every other hunter stays on the easy ladder.
    */
@@ -446,7 +446,7 @@ describe('hunterTeamFor', () => {
   });
 
   /**
-   * The captain, 22 Nov: the hunter scales to the strongest in the party, not
+   * Olly, 22 Nov: the hunter scales to the strongest in the party, not
    * the lead. Paired in the party's order, a veteran led with a weak Pokemon
    * to make every hunter trivial and switched the real one in (the 20 Nov
    * playtest, a Lv 4 Drowzee in front of a Lv 20 Ivysaur met a Lv 2 lead). So
@@ -502,7 +502,7 @@ describe('hunterTeamFor', () => {
   });
 
   /**
-   * The captain, 2026-10-11 (playtest 33): each rival leads with a signature
+   * Olly, 2026-10-11 (playtest 33): each rival leads with a signature
    * Pokemon instead of the shared Rattata, and the rest of the team follows.
    */
   it("leads with each rival's own Pokemon, then their own escorts, never one line twice", () => {
@@ -518,7 +518,7 @@ describe('hunterTeamFor', () => {
       expect(new Set(families).size).toBe(lineup.length);
       expect(lineup.slice(1).map((escort) => escort.id)).toEqual(rival.escorts);
     }
-    // The captain, 22 Nov 2026: each hunter its own second Pokemon, typed like
+    // Olly, 22 Nov 2026: each hunter its own second Pokemon, typed like
     // them. The 20 Nov playtest met the same Raticate behind three hunters, and
     // a water trainer with a Raticate read as Blue's team.
     const seconds = HUNTER_RIVALS.map((rival) => hunterLineupFor(rival.id)[1]);
@@ -1075,7 +1075,7 @@ describe('a flee that would seal the player in', () => {
   });
 
   /**
-   * The fault the captain played into on 2026-09-19: he fled, and the hunter
+   * The fault Olly played into on 2026-09-19: he fled, and the hunter
    * settled across the way he had come. It is a preference and not a promise,
    * because a lane one tile wide has no tile in it that is not the lid on the
    * jar - so the escape still buys its full separation here, and being caught by
