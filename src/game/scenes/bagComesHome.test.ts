@@ -14,12 +14,12 @@ vi.mock('phaser', () => ({
   },
 }));
 
-import { missionOfBank } from '../base/bankMissions';
+import { BANK_MISSIONS } from '../base/bankMissions';
 import { joyHasHerBag, joyWelcomesYouBack } from '../base/oakEscort';
 import { DOWN_MS, HER_JUMPS } from '../feel/bagComesHome';
 import { BaseScene } from './BaseScene';
 
-const mission = missionOfBank('center')!;
+const mission = BANK_MISSIONS.find(({ bank }) => bank === 'center')!;
 const STANDS_AT = 640;
 
 /** The player just above JOY at the shore, her bag brought home or handed over long ago. */
