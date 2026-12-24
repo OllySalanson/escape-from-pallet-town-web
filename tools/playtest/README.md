@@ -802,6 +802,10 @@ walks up to SORE LOSER RUFUS, beats him, and films it from him in sight to his o
 walks up behind TEAM PLANET at THE ANGLERS' STAGE, takes the TACKLE BOX, and films MEOWTH's paw finding the player's head
 (`docs/screens/planet-fishing/`). `tap` presses OK the whole way and says how long it was held up.
 
+`planetScarecrows.mjs <pixels test-mode build url> <out dir> [--way=take|never|tap|reload|late] [--seed=5] [--phone=portrait|small | --window=WxH] [--still] [--live] [--before]`
+takes GARDENER IVY's WATERING CAN with TEAM PLANET creeping up behind on their poles, and films it ten pictures a second
+(`docs/screens/planet-scarecrows/`). `take` turns round on them, and `never` never does: they must run either way, and leave their poles.
+
 `bayShadow.mjs <pixels test-mode build url> <out dir> [--lifted=14] [--every=1500] [--phone=portrait|small | --window=WxH] [--still]`
 stands on the shore of THE COVE for a minute and watches the great shadow come up, go round and go away; with `--lifted=4`
 it must never be there.

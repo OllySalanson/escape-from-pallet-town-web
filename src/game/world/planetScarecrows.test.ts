@@ -1,19 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_STAGE_WIDTH } from '../display/stage';
 import type { GridPosition } from '../movement/gridMovement';
 import { compassCosts, compassWalkOver } from './compassRoute';
 import { ladderErrand, missionRaid, straightLandings } from './missionWalk';
 import {
   CROWS_WIDE,
-  FOUND_OUT_MS,
   FREEZES_AT_MS,
-  HOPPED_OFF_MS,
-  HOP_MS,
-  HOP_PIXELS,
   PERCHES,
   PLANET_SCARECROWS_ERRAND,
   crowTiles,
-  hopping,
   idling,
   perched,
   scarecrowSeat,
@@ -58,19 +52,6 @@ describe('TEAM PLANET being scarecrows (mission 8, 22 Dec 2026)', () => {
     expect(FREEZES_AT_MS[1]).toBeGreaterThan(FREEZES_AT_MS[0]);
     expect(startOf(FREEZES_AT_MS[0] + 80, 0)).toBeGreaterThan(0);
     expect([startOf(0, 0), startOf(Number.POSITIVE_INFINITY, 0), startOf(Number.POSITIVE_INFINITY, 1)]).toEqual([0, 0, 0]);
-  });
-
-  it('hops them off a pole at a time, he never in step with her, and off the widest screen by the end', () => {
-    expect(hopping(FOUND_OUT_MS - 1, 0)).toEqual({ along: 0, high: 0, hop: -1 });
-    expect(hopping(FOUND_OUT_MS + HOP_MS * 2, 0)).toEqual({ along: HOP_PIXELS * 2, high: 0, hop: 2 });
-    expect(hopping(FOUND_OUT_MS + HOP_MS * 2.5, 0).high).toBeGreaterThan(hopping(FOUND_OUT_MS + HOP_MS * 2.5, 1).high);
-    for (let ms = 0; ms < HOPPED_OFF_MS; ms += 13) {
-      const { along, high } = hopping(ms, 1);
-      expect([along, high].every(Number.isInteger)).toBe(true);
-      expect(high).toBeGreaterThanOrEqual(0);
-    }
-    // The can is in the middle of the screen, and the far end of them no more than nine tiles from it.
-    expect(hopping(HOPPED_OFF_MS, 1).along).toBeGreaterThan(MAX_STAGE_WIDTH / 2 + 9 * 16);
   });
 
   it('has birds on both of them, which peck now and then and keep still for whoever asks for less motion', () => {

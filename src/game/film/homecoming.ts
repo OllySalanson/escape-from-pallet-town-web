@@ -2,6 +2,7 @@ import { BASE_MAP_WIDTH, getBaseMapFor } from '../base/baseMap';
 import { BASE_TILESET } from '../base/baseTileset';
 import { BAY_SHADOW_BANK, bayWay, onTheBayWay, shadowRuns } from '../base/bayShadow';
 import { CLOUD_BANKS, cloudBankIndex, cloudBankIndexAt, cloudBanksLifted } from '../base/harbourCloud';
+import { IVYS_SCARECROW_BANK, IVYS_SCARECROW_CUT, IVYS_SCARECROW_FOOT } from '../base/ivysScarecrow';
 import { findWindows, isPane, windowPanes } from '../base/litWindows';
 import { bossFilmOwed } from '../base/wantedPosters';
 import { DEFAULT_RAID_PROGRESS, type RaidProgress } from '../save/SaveManager';
@@ -71,6 +72,7 @@ const ON_THE_LINE = { float: 20, cat: 58, him: 70, her: 82 } as const;
 const MEOWTH_SHEET = { kind: 'follower', species: 'meowth' } as const;
 const PLUTO_SHEET = { kind: 'person', design: 'planet-grunt' } as const;
 const VENUS_SHEET = { kind: 'person', design: 'planet-grunt-woman' } as const;
+const SCARECROWS_SHEET = { kind: 'scarecrows' } as const;
 const DEEP_WATER = '#4a5890';
 const FOAM = ink('#e8f0ff');
 const FISHING_LINE = ink('#d8d0e0');
@@ -127,7 +129,7 @@ export const HOMECOMING: Film<HomecomingTold> = {
   cut: (told) => cutOf(told ?? NOBODYS_YET),
   // The harbour's own tune, and one more in it as they come down (`audio/music/tunes/home.ts`).
   music: (told) => [{ atMs: LANDS_FROM, theme: 'home', state: { home: (told?.bank ?? 0) + 1 } }],
-  needs: [...BASE_TILESET.sources.map(({ textureKey }) => ({ kind: 'tiles', textureKey }) as const), ...RING_SHEETS, PIKACHU_SHEET, MEOWTH_SHEET, PLUTO_SHEET, VENUS_SHEET],
+  needs: [...BASE_TILESET.sources.map(({ textureKey }) => ({ kind: 'tiles', textureKey }) as const), ...RING_SHEETS, PIKACHU_SHEET, MEOWTH_SHEET, PLUTO_SHEET, VENUS_SHEET, SCARECROWS_SHEET],
   sounds: [
     { atMs: TEARS, effect: 'cloudBreath' },
     { atMs: IN_THE_CLOUD[1] - 20, effect: 'diveWind' },
@@ -280,6 +282,11 @@ function placeOf({ width, height, sheet }: FilmSetting, { bank, progress }: Home
   };
   const dark: Picture = { ...blank(width, tall, NIGHT), solid: true };
   lay(dark, drawnOf(['ground', 'overlay', 'detail', 'canopy', 'brim']), 0, 0);
+  if (bank >= cloudBankIndex(IVYS_SCARECROW_BANK)) {
+    // What her garden came home with, which was not there when it went.
+    const { width: wide, height: high } = IVYS_SCARECROW_CUT;
+    lay(dark, sheet(SCARECROWS_SHEET), IVYS_SCARECROW_FOOT.x - wide / 2 - left, IVYS_SCARECROW_FOOT.y - high - top, { cut: IVYS_SCARECROW_CUT });
+  }
   const lit: Picture = { ...dark, data: dark.data.slice() };
   wash(dark, SLATE);
 
@@ -488,7 +495,7 @@ function placeOf({ width, height, sheet }: FilmSetting, { bank, progress }: Home
  * what there is to look at to be in the same picture.
  */
 function heartOf(bank: number, width: number, height: number): { readonly x: number; readonly y: number } {
-  const { look, areas } = CLOUD_BANKS[bank];
+  const { look, areas, stands } = CLOUD_BANKS[bank];
   const at = { x: look.x * TILE + TILE / 2, y: look.y * TILE };
   let [x, y, tiles] = [0, 0, 0];
   for (const area of areas) {
@@ -503,7 +510,9 @@ function heartOf(bank: number, width: number, height: number): { readonly x: num
       }
     }
   }
-  return { x: lerp(at.x, x / tiles, 0.6), y: lerp(at.y, y / tiles, 0.8) };
+  const heart = { x: lerp(at.x, x / tiles, 0.6), y: lerp(at.y, y / tiles, 0.8) };
+  // On a phone the middle of THE GREEN leaves out its east end, which has the derby's board and what IVY has been left.
+  return bank === cloudBankIndex(IVYS_SCARECROW_BANK) ? { ...heart, x: Math.max(heart.x, (stands.x + stands.width) * TILE - width / 2) } : heart;
 }
 
 /** The three of them being towed round the bay, looking back the way they came: drawn with `left`, `top` of the harbour at the picture's corner. */

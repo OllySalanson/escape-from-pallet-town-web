@@ -1053,7 +1053,10 @@ map maker as possible" (the palette board, 2026-10-10).
 
 - **What it is.** The two of them on a pole each by GARDENER IVY's beans
   (`world/planetScarecrows.ts`): leaning on it, scratching, and then arms out with
-  their eyes left, at you and right, and found out. Twelve cells of 32x48.
+  their eyes left, at you and right, and found out. Under them, a pole left standing
+  in its hat, and the same pole as GARDENER IVY's scarecrow in the harbour, with a
+  flour sack and a face on it (`base/ivysScarecrow.ts`). Eighteen cells of 32x48, the
+  last four empty.
 - **Who made it.** Drawn for this game, every pixel, by
   `scripts/draw-planet-scarecrows.mjs` with the colours, hats and shading
   `scripts/planet-ink.mjs` holds for all of TEAM PLANET's pictures. Nothing is taken

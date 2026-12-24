@@ -232,6 +232,9 @@ import { drawFixture, fixtureArt } from '../ui/fixturePicture';
 import { COURSE_GATE_FRONT, HARBOUR_LANDMARKS, landmarkFaced, landmarkHint, OUTDOOR_GAME_LANDMARKS, type OutdoorGameId } from '../base/landmarks';
 import { BAY_SHADOW_BANK } from '../base/bayShadow';
 import { BayShadowView } from '../base/bayShadowView';
+import { IVYS_SCARECROW_BANK } from '../base/ivysScarecrow';
+import { IvysScarecrowView } from '../base/ivysScarecrowView';
+import { PLANET_SCARECROWS_TEXTURE } from '../world/planetScarecrows';
 import { HarbourLifeFigures } from '../base/harbourLifeFigures';
 import { HomeGardenFigures } from '../base/homeGardenFigures';
 import { FOLLOWER_ART } from '../base/generated/followerArt';
@@ -1466,6 +1469,8 @@ export class BaseScene extends Phaser.Scene {
   private harbourLife: HarbourLifeFigures | null = null;
   /** The big one in THE COVE, once its cloud has gone (`base/bayShadow.ts`). */
   private bayShadow: BayShadowView | undefined;
+  /** What TEAM PLANET left standing by her beans, once her cloud has gone (`base/ivysScarecrow.ts`). */
+  private ivysScarecrow: IvysScarecrowView | undefined;
   /** The Pokémon walking about THE BOLTHOLE's garden (`base/homeGarden.ts`), outdoors only. */
   private garden: HomeGardenFigures | null = null;
   /** The plate across the PLAYTEST BOARD, in the explorer run's yard only. */
@@ -2159,6 +2164,7 @@ export class BaseScene extends Phaser.Scene {
     this.ownBubble = null;
     this.harbourLife = null;
     this.bayShadow = undefined;
+    this.ivysScarecrow = undefined;
     this.fishing = null;
     this.theCast = undefined;
     this.reeledIn = undefined;
@@ -2968,6 +2974,7 @@ export class BaseScene extends Phaser.Scene {
     // is being read: somebody who walked off mid-sentence leaves their words
     // hanging in the air.
     this.bayShadow?.update(deltaMs);
+    this.ivysScarecrow?.update(deltaMs);
     this.harbourLife?.update(
       deltaMs,
       this.dialogBox.visible ||
@@ -10458,7 +10465,7 @@ export class BaseScene extends Phaser.Scene {
       const life = this.harbourLifeOutOfTheCloud();
       this.harbourLife = new HarbourLifeFigures(this, life);
       this.markHarbourGivers(life);
-      this.wakeTheBay();
+      this.putOutWhatTheyLeft();
       this.placeShoreKeeper();
       this.plantGarden();
       this.placeSign = new PlaceNameSign(this);
@@ -10473,6 +10480,8 @@ export class BaseScene extends Phaser.Scene {
         this.harbourLife = null;
         this.bayShadow?.destroy();
         this.bayShadow = undefined;
+        this.ivysScarecrow?.destroy();
+        this.ivysScarecrow = undefined;
         this.dropShoreKeeper();
         this.garden?.destroy();
         this.garden = null;
@@ -11846,13 +11855,16 @@ export class BaseScene extends Phaser.Scene {
     const life = this.harbourLifeOutOfTheCloud();
     this.harbourLife = new HarbourLifeFigures(this, life);
     this.markHarbourGivers(life);
-    this.wakeTheBay();
+    this.putOutWhatTheyLeft();
   }
 
-  /** What came down the river with TEAM PLANET on its line lives in the bay from then on (`base/bayShadow.ts`). */
-  private wakeTheBay(): void {
+  /** What TEAM PLANET left behind them: on the end of a line in the bay (`base/bayShadow.ts`), and by IVY's beds (`base/ivysScarecrow.ts`). */
+  private putOutWhatTheyLeft(): void {
     if (!this.bayShadow && hasLifted(BAY_SHADOW_BANK, this.cloudOpen)) {
       this.bayShadow = new BayShadowView(this, this.still);
+    }
+    if (!this.ivysScarecrow && this.textures?.exists(PLANET_SCARECROWS_TEXTURE) && hasLifted(IVYS_SCARECROW_BANK, this.cloudOpen)) {
+      this.ivysScarecrow = new IvysScarecrowView(this, this.still);
     }
   }
 

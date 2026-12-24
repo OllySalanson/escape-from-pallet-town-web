@@ -76,7 +76,7 @@ import { PLANET_GRANNY_CELL, PLANET_GRANNY_PATH, PLANET_GRANNY_TEXTURE } from '.
 import { HERMIT_HUT_CELL, HERMIT_HUT_PATH, HERMIT_HUT_TEXTURE } from '../world/hermitHut';
 import { PLANET_HAT_CELL, PLANET_HAT_PATH, PLANET_HAT_TEXTURE } from '../world/planetHat';
 import { PLANET_HOLE_PATH, PLANET_HOLE_TEXTURE } from '../world/planetHoleView';
-import { PLANET_SCARECROWS_CELL, PLANET_SCARECROWS_PATH, PLANET_SCARECROWS_TEXTURE } from '../world/planetScarecrowsView';
+import { PLANET_SCARECROWS_CELL, PLANET_SCARECROWS_PATH, PLANET_SCARECROWS_TEXTURE } from '../world/planetScarecrows';
 import { PLANET_LAUNCH_CELL, PLANET_LAUNCH_PATH, PLANET_LAUNCH_TEXTURE } from '../world/planetLaunchView';
 import { WEARABLES_ASSET_PATH, WEARABLES_TEXTURE } from '../look/lookTexture';
 import { ARENA_STILL_TEXTURES, arenaStillPath } from '../base/arenaStillArt';
