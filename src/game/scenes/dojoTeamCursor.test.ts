@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.stubGlobal('CSS', { escape: (value: string) => value });
 
@@ -10,6 +10,7 @@ vi.mock('../audio/AudioManager', () => ({
 import { DOJO_CLASSES } from '../arena/classes';
 import { dojoRegularsToday } from '../arena/dojoCounter';
 import { CHARMANDER, PIDGEY, Pokemon } from '../pokemon';
+import { setTouchPlay } from '../input/touchPlay';
 import { createStartingStash } from '../stash';
 import { DojoCounterScene } from './DojoCounterScene';
 
@@ -169,5 +170,39 @@ describe('what the BATTLE ARENA stands on', () => {
     expect(classesOf('cup', true).has('wood-floor')).toBe(true);
     expect(classesOf('cup', false).has('wood-floor')).toBe(false);
     expect(classesOf('rental', false).has('wood-floor')).toBe(false);
+  });
+});
+
+/**
+ * A thumb has one button to press with, and it is a SPACE (`ui/touchPad.ts`).
+ * SPACE was the rentals' FIGHT on every card, so on a phone OK could never take
+ * a ball: it said "Take three of today’s six." for ever (24 Dec 2026).
+ */
+describe('OK on the rentals page', () => {
+  afterEach(() => setTouchPlay(false));
+
+  const pressSpace = () => {
+    const scene = Object.create(DojoCounterScene.prototype) as object;
+    const startFight = vi.fn();
+    Object.assign(scene, { overlay: { moveCursor: () => false }, mode: 'rental', picking: false, startFight });
+    const event = { key: ' ', code: 'Space', repeat: false, preventDefault: vi.fn() };
+    (scene as { onKey(event: unknown): void }).onKey(event);
+    return { fought: startFight.mock.calls.length > 0, taken: event.preventDefault.mock.calls.length > 0 };
+  };
+
+  it('is FIGHT from a keyboard, and what the cursor is on from a thumb', () => {
+    expect(pressSpace()).toEqual({ fought: true, taken: true });
+    setTouchPlay(true);
+    expect(pressSpace()).toEqual({ fought: false, taken: false });
+  });
+
+  it('is at FIGHT once a thumb has taken the third', () => {
+    const scene = Object.create(DojoCounterScene.prototype) as object;
+    const render = vi.fn();
+    Object.assign(scene, { mode: 'rental', rentalTeam: ['gastly', 'cubone'], render });
+    const take = (scene as { toggleRental(species: string): void }).toggleRental.bind(scene);
+    setTouchPlay(true);
+    take('tauros');
+    expect(render.mock.lastCall?.[0][0]).toBe('[data-fight]:not([aria-disabled])');
   });
 });

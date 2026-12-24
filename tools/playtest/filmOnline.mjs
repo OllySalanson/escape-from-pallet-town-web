@@ -30,6 +30,8 @@ const run = (command, args, options = {}) =>
 const api = (path) => JSON.parse(run('gh', ['api', `repos/{owner}/{repo}/${path}`]));
 /** Whether what was asked never left this computer, so asking again cannot ask twice. */
 const neverSent = (error) => /TLS handshake timeout|dial tcp|connection refused/i.test(String(error?.stderr ?? error));
+/** GitHub answered, and has no such thing. */
+const notThere = (error) => /HTTP 4(04|22)/.test(String(error?.stderr ?? error));
 /** Asked again when the connection goes for a moment: one lost answer threw away a film that was made, and one lost question a film never begun (24 Dec 2026). */
 const patiently = async (ask, worthAnother = () => true) => {
   for (let left = 5; ; left -= 1) {
@@ -65,8 +67,9 @@ for (const name of names) {
 }
 for (const each of older ? [commit, older] : [commit]) {
   try {
-    await patiently(() => api(`commits/${each}`), neverSent);
-  } catch {
+    await patiently(() => api(`commits/${each}`), (error) => !notThere(error));
+  } catch (error) {
+    if (!notThere(error)) throw error;
     stop(`GitHub does not have ${each}. Push it first.`);
   }
 }
