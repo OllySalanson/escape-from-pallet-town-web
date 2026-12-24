@@ -38,6 +38,8 @@ import {
 import { getCharacterDesign, type CharacterDesignId } from '../world/characterDesigns';
 import { CHEST_BEATS, CHEST_OPENS } from '../feel/chestOpens';
 import { DOORS_OPEN } from '../feel/doorOpens';
+import { BEDTIME } from '../feel/bedtime';
+import { BedtimeView, FITS_ON_THE_BED } from '../base/bedtimeView';
 import { BAG_COMES_HOME } from '../feel/bagComesHome';
 import { TREE_LIGHTS } from '../feel/treeLights';
 import { TreeLightsView } from '../base/treeLightsView';
@@ -211,6 +213,7 @@ import { ARENA_INTRO_ENDS_ON, ARENA_INTRO_SHOWN, arenaIntroViewing } from '../cu
 import { BASE_SHEET_SOURCE } from '../base/baseSheet';
 import { BASE_PIECES } from '../base/generated/basePieces';
 import {
+  HOME_BED_AT,
   FESTIVE_TREE_SPOT,
   BASE_ROOMS,
   buildRoom,
@@ -380,7 +383,7 @@ import { REPLAY_MS } from '../world/raidMemory';
 import { facingToward } from '../world/guards';
 import { HarbourBird } from '../base/harbourBird';
 import { isDawn, windowLight } from '../base/homeClock';
-import { partnerRug } from '../base/homeLines';
+import { dreamtHunter, partnerRug, WAKING_WORDS } from '../base/homeLines';
 import { TILE_ANIMATIONS_BY_TILE, animatedTileAt } from '../world/tileAnimation';
 import type { Material } from '../world/tileset/materials';
 import {
@@ -1580,6 +1583,8 @@ export class BaseScene extends Phaser.Scene {
   private tradedAcross: TradedAcross | undefined;
   /** The library's end bookcase, sticking and then giving, and what is to happen once it stands open. */
   private bookcase: { readonly shown: BookcaseGives; whenOpen: (() => void) | undefined } | undefined;
+  /** Asleep in their own bed, and what is said once they are in it (`feel/bedtime.ts`). */
+  private abed: { readonly shown: BedtimeView; lines: { readonly said: readonly string[]; readonly about: readonly GridPosition[] } | null } | undefined;
   /** December's tree in THE BOLTHOLE, once its lights are on (`feel/treeLights.ts`). */
   private treeLights: TreeLightsView | undefined;
   private cameBack: CameBack | undefined;
@@ -2210,6 +2215,7 @@ export class BaseScene extends Phaser.Scene {
     this.chartGoesUp = undefined;
     this.tradedAcross = undefined;
     this.bookcase = undefined;
+    this.abed = undefined;
     this.treeLights = undefined;
     this.joysBall = null;
     this.teamOnTheMachine = false;
@@ -2921,6 +2927,7 @@ export class BaseScene extends Phaser.Scene {
     if (this.joyTells && !this.joyTells.update(deltaMs)) {
       this.joyTells = null;
     }
+    this.tendTheBed(deltaMs);
     this.treeLights?.update(deltaMs);
     if (this.meowth && !this.meowth.update(deltaMs)) {
       this.meowth = null;
@@ -9969,7 +9976,7 @@ export class BaseScene extends Phaser.Scene {
         [...(this.harbourLife?.standing('person') ?? []), ...(this.harbourLife?.standing('pokemon') ?? [])].some(
           (tile) => sameTile(tile, above),
         ));
-    this.playerHeadMark.setVisible(!covered && !this.handed?.isOver((this.currentTile.x + 0.5) * TILE_SIZE) && !this.cameBack?.hasYouDown && !this.pidgeyOut && !this.plateLook && this.startled === undefined && this.runnerWayMarks?.overThePlayer !== true && !this.railPartners?.out && !this.headMarkOnAThought());
+    this.playerHeadMark.setVisible(!covered && !this.abed && !this.handed?.isOver((this.currentTile.x + 0.5) * TILE_SIZE) && !this.cameBack?.hasYouDown && !this.pidgeyOut && !this.plateLook && this.startled === undefined && this.runnerWayMarks?.overThePlayer !== true && !this.railPartners?.out && !this.headMarkOnAThought());
   }
 
   /** Where the player's head mark is drawn, in the world. A Graphics has no bounds of its own: the chevron's are its painted rectangles. */
@@ -14119,6 +14126,10 @@ export class BaseScene extends Phaser.Scene {
     this.player.stop();
     this.player.setFrame(getIdleFrame(this.facing));
     this.showHint('');
+    if (BEDTIME) {
+      this.goToBed(lines);
+      return;
+    }
     const camera = this.cameras.main;
     camera.fadeOut(SLEEP_FADE_MS, 0, 0, 0);
     camera.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
@@ -14131,6 +14142,60 @@ export class BaseScene extends Phaser.Scene {
         this.say(lines, about);
       });
     });
+  }
+
+  /** Into it, and what they dream over it as they read (`feel/bedtime.ts`). */
+  private goToBed(lines: readonly string[]): void {
+    const { partner } = this;
+    const art = partner && FOLLOWER_ART[partner.species];
+    const comesToo = partner !== null && art !== null && partner.shown && !partner.goingItsOwnWay && partner.bedTile === null && art.bottomPixelY - art.topPixelY + 1 <= FITS_ON_THE_BED;
+    const hunter = dreamtHunter(this.savedGame);
+    const appearance = hunter && getWorldCharacterAppearance('npc', hunterRival(hunter).design);
+    this.abed = {
+      shown: new BedtimeView(this, {
+        bed: HOME_BED_AT,
+        player: this.player,
+        texture: this.playerTexture,
+        partner: comesToo ? { figure: partner.figure, tile: partner.place.tile, hide: (away) => partner.setOutOfSight(away) } : null,
+        dream: { chasedBy: appearance && { texture: appearance.textureKey, columns: appearance.sheetColumns } },
+        still: this.still,
+      }),
+      // The box keeps off the bed, and off the dream beside it.
+      lines: { said: lines, about: [HOME_BED_AT, { x: HOME_BED_AT.x + 8, y: HOME_BED_AT.y + 2 }] },
+    };
+  }
+
+  /** The bed, a frame at a time: in, and then the words, and then up again as the last of them is read. */
+  private tendTheBed(deltaMs: number): void {
+    const { abed } = this;
+    if (!abed) {
+      return;
+    }
+    if (abed.shown.isGettingIn && (this.isInteractionPressed() || this.anyKeyPressed())) {
+      abed.shown.straightIn();
+    }
+    const isStillAbed = abed.shown.update(deltaMs, this.dialogBox.boxText.endsWith(WAKING_WORDS) && this.dialogBox.isCurrentMessageComplete);
+    if (!isStillAbed) {
+      this.abed = undefined;
+      return;
+    }
+    if (abed.lines && !abed.shown.isGettingIn && !this.leaving) {
+      const { said, about } = abed.lines;
+      abed.lines = null;
+      this.resting = false;
+      const up = (): void => {
+        // Read before they were quite out of it: they are stood beside it.
+        this.abed?.shown.destroy();
+        this.abed = undefined;
+      };
+      this.say(said, about, up, (index) => {
+        if (index === said.length - 1) {
+          abed.shown.getsUp();
+        } else if (index === 1) {
+          abed.shown.dreams();
+        }
+      });
+    }
   }
 
   /** December's tree: its lights on, and the star out of the ball for as long as it is read about (`feel/treeLights.ts`). */

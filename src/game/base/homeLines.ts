@@ -164,6 +164,14 @@ function ticks(home: number, raids: number): string {
   return `${home} of them ${home === 1 ? 'has' : 'have'} a tick for coming home.`;
 }
 
+/** What is dreamed in it: who comes after the player there, or the jump, for somebody with nowhere yet to dream of. */
+export function dreamtHunter(game: RestoredGame): OrdinaryRivalId | null {
+  return record(game).favourite ? nextRival(game) : null;
+}
+
+/** The end of every dream, in the words the bed shows it by (`base/bedtimeView.ts`). */
+export const WAKING_WORDS = 'wake up.';
+
 /** Lying down in your own bed: a dream, and waking up. Never a heal. */
 export function bedLines(game: RestoredGame): readonly string[] {
   const log = record(game);

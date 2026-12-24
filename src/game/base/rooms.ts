@@ -2426,6 +2426,9 @@ const WINDOW_PIECES: Readonly<Record<WindowLight, HomePropName>> = {
 /** Where October's pumpkin sits: on the floor beside the door mat, to greet whoever comes in. */
 export const PUMPKIN_SPOT: GridPosition = { x: 5, y: 8 };
 
+/** The player's own bed upstairs: the top left of its three by three. */
+export const HOME_BED_AT: GridPosition = { x: 0, y: 4 };
+
 /** Where December's tree stands, two tiles tall: in the east corner, beside the pot plant. */
 export const FESTIVE_TREE_SPOT: GridPosition = { x: 13, y: 6 };
 
@@ -2453,7 +2456,7 @@ function drawUpstairs(room: BaseRoom, game: RestoredGame): Drawn {
   sketch.plant(10, 0, 'homePoster');
   sketch.plant(11, 1, 'homeStairsDown');
   sketch.plant(13, 2, 'homeStairMatDown');
-  sketch.plant(0, 4, 'homeBed');
+  sketch.plant(HOME_BED_AT.x, HOME_BED_AT.y, 'homeBed');
   sketch.plant(7, 3, 'homeTvTop');
   sketch.plant(5, 4, RUG_PIECES[partnerRug(game)]);
   const things: RoomThing[] = [

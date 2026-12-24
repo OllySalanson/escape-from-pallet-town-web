@@ -8,10 +8,12 @@ import {
   calendarDay,
   GIOVANNI_TONIGHT,
   calendarLines,
+  dreamtHunter,
   nextRival,
   partnerRug,
   pokedexNote,
   tellyLines,
+  WAKING_WORDS,
 } from './homeLines';
 
 const raids = (record: Record<string, MapRaidRecord>) => baseGame({ progress: { raidRecord: record } });
@@ -137,6 +139,15 @@ describe("what the things in THE BOLTHOLE say", () => {
     const [first] = game.stash.listPokemon();
     first.pokemon.currentHp = 1;
     expect(bedLines(game).at(-1)).toContain('NURSE JOY');
+  });
+
+  it('shows whoever the words say it dreams of, and wakes on the last of them', () => {
+    const been = raids({ 'viridian-forest': { deployed: 4, extracted: 3, wiped: 1 } });
+    const hunter = dreamtHunter(been);
+    expect(hunter).toBe(nextRival(been));
+    expect(bedLines(been)[1]).toContain(hunterRival(hunter ?? 'blue').name);
+    expect(dreamtHunter(baseGame())).toBeNull();
+    [been, baseGame()].forEach((game) => expect(bedLines(game)[1].endsWith(WAKING_WORDS)).toBe(true));
   });
 
   it("colours the upstairs rug after the player's partner", () => {
