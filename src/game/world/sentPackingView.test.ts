@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 
-vi.mock('../audio/AudioManager', () => ({ audioManager: { play: vi.fn() } }));
+const play = vi.hoisted(() => vi.fn());
+vi.mock('../audio/AudioManager', () => ({ audioManager: { play } }));
 
 import { NOWHERE_MS, OFF_AT_MS, PACKING_TILE_MS } from '../feel/sentPacking';
-import { audioManager } from '../audio/AudioManager';
 import type { GridPosition } from '../movement/gridMovement';
 import { TILE_SIZE } from '../worldMap';
 import { SentPackingView } from './sentPackingView';
@@ -12,7 +12,7 @@ const at = { x: 10, y: 10 };
 const WAY: readonly GridPosition[] = [at, { x: 10, y: 9 }, { x: 10, y: 8 }, { x: 11, y: 8 }, { x: 12, y: 8 }, { x: 13, y: 8 }];
 
 function beaten(way = WAY) {
-  vi.mocked(audioManager.play).mockClear();
+  play.mockClear();
   const sprite = { x: 0, y: 0, angle: 0, alpha: 1, depth: 0, there: true, setOrigin: () => sprite, setFrame: () => sprite, setAngle(angle: number) { sprite.angle = angle; return sprite; }, setPosition(x: number, y: number) { Object.assign(sprite, { x, y }); return sprite; }, setDepth(depth: number) { sprite.depth = depth; return sprite; }, setAlpha(alpha: number) { sprite.alpha = alpha; return sprite; }, destroy() { sprite.there = false; } };
   const stars = { drawn: 0, setDepth: () => stars, clear() { stars.drawn = 0; return stars; }, fillStyle: () => stars, fillRect() { stars.drawn += 1; return stars; }, destroy: () => undefined };
   const marks: { gone: boolean; destroy(): void }[] = [];
@@ -52,7 +52,7 @@ describe('a guard sent packing', () => {
     expect(marks).toHaveLength(1);
     expect(marks[0].gone).toBe(true);
     expect(sprite.there).toBe(false);
-    expect(audioManager.play).toHaveBeenCalledExactlyOnceWith('flee');
+    expect(play).toHaveBeenCalledExactlyOnceWith('flee');
   });
 
   it('goes the whole of its way, kicking up every tile of it once, and is gone at the end', () => {
