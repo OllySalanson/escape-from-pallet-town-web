@@ -21,7 +21,7 @@ import { BaseScene } from './BaseScene';
 /** What stands in for the bed that is drawn, with the scene's own calls on it counted. */
 const drawn = vi.hoisted(() => ({ gettingIn: true, skipped: 0, dreams: 0, getsUp: 0, destroyed: 0, stillAbed: true, waking: [] as boolean[], withPartner: false }));
 vi.mock('../base/bedtimeView', async (original) => ({
-  ...(await original<typeof import('../base/bedtimeView')>()),
+  ...(await original<object>()),
   BedtimeView: class {
     public constructor(_scene: unknown, shown: { partner: unknown }) {
       drawn.withPartner = shown.partner !== null;
