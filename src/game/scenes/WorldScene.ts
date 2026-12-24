@@ -488,6 +488,7 @@ import { FIRST_SIGHT } from '../feel/firstSight';
 import { FarAir } from '../ui/FarAir';
 import { WAY_OPENS } from '../feel/wayOpens';
 import { FINISH_TAPE, type Runner } from '../feel/finishTape';
+import { SENT_PACKING } from '../feel/sentPacking';
 import { SNORLAX_SLEEPS } from '../feel/snorlaxSleeps';
 import { SnorlaxSleeps, type Bystander } from '../ui/SnorlaxSleeps';
 import { WaysOpening } from '../world/wayOpening';
@@ -677,6 +678,7 @@ import { starSeat } from '../world/planetLaunch';
 import { PlanetLaunchView } from '../world/planetLaunchView';
 import { LEAVING_ORBIT, RUN_STEP_MS, passDue, planetSightingFor, runPast, seesAHunter, SEEN_WITHIN, seesThePlayer, standsOutFrom, standsRound, wayOff } from '../world/planetSightings';
 import { PlanetPassView, PlanetSightingView } from '../world/planetSightingView';
+import { SentPackingView } from '../world/sentPackingView';
 import { PLANET_HEARD_FROM, fightTheme, raidMusic } from '../world/raidMusic';
 import { PLUTO, VENUS, alongsideId, canBeWalkedRound, isPlanetStandoff, standoffApproach, standoffOf } from '../world/planetStandoff';
 import { findWatchingTrainer, trainerSightTiles, trainerStandsOn } from '../world/trainerSight';
@@ -1642,6 +1644,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   private waysOpening: WaysOpening | undefined;
   /** SNORLAX, asleep across his glade until the flute is played to him (`feel/snorlaxSleeps.ts`). */
   private snorlax: SnorlaxSleeps | undefined;
+  /** The guard just beaten, getting up and going (`feel/sentPacking.ts`). */
+  private sentPacking: SentPackingView | undefined;
   /** The step up into a doorway, while the screen goes dark (`stepIntoTheDark`). */
   private doorStep: Phaser.Tweens.Tween | undefined;
   /** When this raid was last written down (`run/raidResume.ts`), by the page's clock. */
@@ -2256,6 +2260,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.openingDoors = undefined;
     this.waysOpening = undefined;
     this.snorlax = undefined;
+    this.sentPacking = undefined;
     this.doorStep = undefined;
     this.tappedWalk = null;
     // Its picture went with the last raid's scene.
@@ -3031,6 +3036,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.tendPlanet(deltaMs);
     this.comeInClose(deltaMs);
     this.sayGuardBeaten();
+    this.seeItPacking(deltaMs);
     this.handOverHeldThing();
     this.tendTantrum(deltaMs);
     this.updateFriend(deltaMs);
@@ -12781,6 +12787,37 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       this.player.setFrame(this.playerIdleFrame(turn));
     }
     this.dialogBox.showMessages([guardBeatenLine(entity.pokemon, entity.guards.name, this.unbankedHoardName(entity.guards.poiId), caught)]);
+    if (!caught) {
+      this.sendPacking(entity);
+    }
+  }
+
+  /** Up off its back and away, as its going is said (`feel/sentPacking.ts`). */
+  private sendPacking({ pokemon, position }: WorldEntity): void {
+    if (!SENT_PACKING || this.reducedMotion || !pokemon || !isFollowerSpecies(pokemon) || !this.textures?.exists(followerTextureKey(pokemon))) {
+      return;
+    }
+    this.sentPacking = new SentPackingView(this, {
+      species: pokemon,
+      at: position,
+      player: this.currentTile,
+      way: wayOff(this.collisionData, position, this.currentTile, (tile) => this.isBlocked(tile)),
+      raiseMark: (tile) => this.raiseMarkOver(tile),
+      kick: (from, to) => this.kickGround(from, to),
+    });
+  }
+
+  /** Nothing waits for it, and its line read, it is off there and then. */
+  private seeItPacking(deltaMs: number): void {
+    if (!this.sentPacking) {
+      return;
+    }
+    if (!this.dialogBox.visible) {
+      this.sentPacking.read();
+    }
+    if (!this.sentPacking.update(deltaMs)) {
+      this.sentPacking = undefined;
+    }
   }
 
   /**
@@ -15998,6 +16035,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.waysOpening = undefined;
     this.snorlax?.destroy();
     this.snorlax = undefined;
+    this.sentPacking?.destroy();
+    this.sentPacking = undefined;
     this.reactions?.clear();
     this.chunkStream.clear();
     this.chunkAnchor = null;
