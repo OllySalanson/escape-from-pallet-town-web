@@ -16,6 +16,12 @@ import { canBeWalkedRound, type StandoffGround, type StandoffSeat } from './plan
  *
  * Phaser-free: who is where, and when. `planetTugView.ts` draws it.
  */
+
+/** The sack, as it is, heaved at, and stood open at home (`scripts/draw-planet-tug.mjs`, `FEED_SACK_FOOT`, `base/dayCarePen.ts`). */
+export const PLANET_TUG_TEXTURE = 'planetTug';
+export const PLANET_TUG_PATH = 'assets/planet-tug.png';
+export const PLANET_TUG_CELL = 32;
+
 /** The other way. */
 export const BACK: Readonly<Record<Direction, Direction>> = { up: 'down', down: 'up', left: 'right', right: 'left' };
 const step = (from: GridPosition, way: Direction): GridPosition => ({ x: from.x + DIRECTION_DELTAS[way].x, y: from.y + DIRECTION_DELTAS[way].y });

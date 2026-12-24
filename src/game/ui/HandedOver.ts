@@ -1,7 +1,10 @@
 import type Phaser from 'phaser';
+import { FURNITURE_TEXTURE, sheetFrame } from '../base/furnitureArt';
 import { ACROSS_MS, MOST_DRAWN, PUT_AWAY_MS, handedAt, type Doing, type DrawsBit, type Handing, type Place } from '../feel/handedOver';
+import type { FURNITURE_PIECES } from '../home/generated/furniturePieces';
 import type { ItemId } from '../items/items';
 import { HARBOUR_CLOUD_DEPTH } from '../world/depths';
+import { TILE_SIZE } from '../worldMap';
 import { iconTextureKey, itemIconName } from './icons';
 
 /** Over everybody and their roof, and over the cloud: whoever waits at its edge gives you something there, and the light behind it was under it. Under the dialogue box. */
@@ -27,6 +30,14 @@ export interface SomebodyHeld {
   /** No light behind it: something you have had before (`feel/reeledIn.ts`). */
   readonly isPlain?: boolean;
 }
+
+/**
+ * Held up as it stands in the house, on its stand: a trophy's icon is that at half
+ * the size, and THE MERE DASH's shield over a head looked like a padlock.
+ */
+const AS_IT_STANDS = ['silver-shield', 'gold-shield', 'glass-ornament'] as const satisfies readonly (ItemId & keyof typeof FURNITURE_PIECES)[];
+/** Its foot is where an icon's foot would be: the picture is two tiles high, and an icon one. */
+const STANDS_ON = 0.75;
 
 export interface Stack {
   readonly itemId: ItemId;
@@ -57,7 +68,11 @@ export class HandedOver {
     this.scale = scale;
     this.still = still;
     this.caught = caught;
-    this.images = textures.map((texture) => scene.add.image(0, 0, texture).setOrigin(0.5, somebody?.middle ?? 0.5).setDepth(DEPTH).setVisible(false));
+    this.images = textures.map((texture) => {
+      const stands = scene.textures.exists(FURNITURE_TEXTURE) ? AS_IT_STANDS.find((id) => texture === iconTextureKey(itemIconName(id))) : undefined;
+      const image = stands ? scene.add.image(0, 0, FURNITURE_TEXTURE, sheetFrame(scene, stands)) : scene.add.image(0, 0, texture);
+      return image.setOrigin(0.5, stands ? STANDS_ON : (somebody?.middle ?? 0.5)).setDepth(DEPTH).setVisible(false);
+    });
     this.glints = scene.add.graphics().setDepth(DEPTH + 0.001);
     this.shine = scene.add.graphics().setDepth(DEPTH - 0.001);
     this.does = this.doing ? scene.add.graphics().setDepth(DEPTH + 0.0005) : null;
@@ -90,6 +105,12 @@ export class HandedOver {
   /** Its line has been read: it is put away. */
   putAway(): void {
     this.readAt ??= this.ms;
+  }
+
+  /** Whether it is held up over whoever stands with their middle at `x`: the arrow over their head would lie across it. */
+  isOver(x: number): boolean {
+    const { held } = this.handing;
+    return held !== null && Math.abs(held.x - x) < TILE_SIZE / 2;
   }
 
   /** Whether it has come to rest on whoever has it, and is drawn as theirs from here: read about early, it is on at once. */

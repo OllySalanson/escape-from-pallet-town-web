@@ -53,6 +53,8 @@ export type FilmSheet =
   | { readonly kind: 'tiles'; readonly textureKey: string }
   /** TEAM PLANET's scarecrows, and GARDENER IVY's (`base/ivysScarecrow.ts`). */
   | { readonly kind: 'scarecrows' }
+  /** The DAY-CARE MAN's feed sack, tied and open (`world/planetTug.ts`). */
+  | { readonly kind: 'feed-sack' }
   /** The player, in whatever they are wearing: the texture the game is drawing them from (`look/lookTexture.ts`). */
   | { readonly kind: 'player'; readonly textureKey: string };
 

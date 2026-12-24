@@ -810,6 +810,10 @@ takes GARDENER IVY's WATERING CAN with TEAM PLANET creeping up behind on their p
 stands on the shore of THE COVE for a minute and watches the great shadow come up, go round and go away; with `--lifted=4`
 it must never be there.
 
+`penFeed.mjs <pixels test-mode build url> <out dir> [--phone=portrait|small | --window=WxH] [--lodger] [--still]`
+stands at the fence of THE DAY-CARE's pen for a minute and watches his two little ones at the FEED SACK, off, and back to it
+(`docs/screens/feed-sack-home/`). `--lodger` leaves a PIDGEY in there with them.
+
 `payday.mjs <test-mode build url> <out dir> [--part=payday|pile|meowth|name|title] [--phone=portrait|small | --window=WxH] [--seed=7]`
 beats SORE LOSER RUFUS with a pack too full for the prize and checks the sums it is told in, puts two things down and
 checks they do not open themselves, meets mission 2's MEOWTH, waits over a nickname with an eye on the clock, and reads

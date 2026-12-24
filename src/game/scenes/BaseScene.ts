@@ -40,6 +40,9 @@ import { CHEST_BEATS, CHEST_OPENS } from '../feel/chestOpens';
 import { DOORS_OPEN } from '../feel/doorOpens';
 import { BEDTIME } from '../feel/bedtime';
 import { BedtimeView, FITS_ON_THE_BED } from '../base/bedtimeView';
+import { BAG_COMES_HOME } from '../feel/bagComesHome';
+import { TREE_LIGHTS } from '../feel/treeLights';
+import { TreeLightsView } from '../base/treeLightsView';
 import { BOOKCASE_GIVES } from '../feel/bookcaseGives';
 import { BookcaseGives } from '../ui/BookcaseGives';
 import { boardLook, CHART_PINNED, looksTowards, type BoardLook } from '../feel/chartPinned';
@@ -211,6 +214,7 @@ import { BASE_SHEET_SOURCE } from '../base/baseSheet';
 import { BASE_PIECES } from '../base/generated/basePieces';
 import {
   HOME_BED_AT,
+  FESTIVE_TREE_SPOT,
   BASE_ROOMS,
   buildRoom,
   ARENA_STATION_NAMES,
@@ -236,11 +240,13 @@ import { fixtureAt, fixtureTiles, standingFixtures, type BaseFixture } from '../
 import { placedAt, placedLine, placingCaption, placingHint, STANDS_BY_ITSELF_MS, standToSee, startPlacing, stepPlacing, type Placing, type PlacingAsk } from '../base/fixturePlacing';
 import { drawFixture, fixtureArt } from '../ui/fixturePicture';
 import { COURSE_GATE_FRONT, HARBOUR_LANDMARKS, landmarkFaced, landmarkHint, OUTDOOR_GAME_LANDMARKS, type OutdoorGameId } from '../base/landmarks';
+import { BagComesHomeView } from '../base/bagComesHomeView';
 import { BAY_SHADOW_BANK } from '../base/bayShadow';
 import { BayShadowView } from '../base/bayShadowView';
 import { IVYS_SCARECROW_BANK } from '../base/ivysScarecrow';
 import { IvysScarecrowView } from '../base/ivysScarecrowView';
 import { PLANET_SCARECROWS_TEXTURE } from '../world/planetScarecrows';
+import { PLANET_TUG_CELL, PLANET_TUG_TEXTURE } from '../world/planetTug';
 import { HarbourLifeFigures } from '../base/harbourLifeFigures';
 import { HomeGardenFigures } from '../base/homeGardenFigures';
 import { FOLLOWER_ART } from '../base/generated/followerArt';
@@ -264,7 +270,7 @@ import {
 import { HARBOUR_PLACES, harbourPlaceAt } from '../base/harbourPlaces';
 import { PlaceNameSign } from '../base/placeNameSign';
 import { FloatingBoats } from '../base/floatingBoats';
-import { anglerLines, harbourBite, openWater, reeledInLines, type HarbourBite } from '../base/harbourFishing';
+import { anglerLines, harbourBite, harbourTable, openWater, reeledInLines, type HarbourBite } from '../base/harbourFishing';
 import { sawThemGoOver, spyglassLines } from '../base/spyglass';
 import { seagallopLines } from '../base/seagallopLog';
 import { paintFloat } from '../world/fishingFloat';
@@ -425,7 +431,7 @@ import {
   PARTNER_GLINT_DROP,
 } from '../base/partnerFigure';
 import { WAVE_SHOWN_MS } from '../harbour/harbourLink';
-import { DAY_CARE_KEEPER, DAY_CARE_PEN, PEN_HOME, PEN_RESIDENTS, nextPenTile } from '../base/dayCarePen';
+import { DAY_CARE_KEEPER, DAY_CARE_PEN, FEED_SACK_FOOT, FEED_SACK_FRAME, FEED_SACK_STANDS, PEN_HOME, PEN_RESIDENTS, backToTheSack, munching, nextPenTile } from '../base/dayCarePen';
 import {
   checkOnLines,
   DAY_CARE_OFFER_LINES,
@@ -1570,6 +1576,8 @@ export class BaseScene extends Phaser.Scene {
   private sendOut: { elapsedMs: number; readonly then: () => void } | null = null;
   /** What was last handed over, from one pair of hands to the other's and until it is put away (`feel/handedOver.ts`). */
   private handed: HandedOver | null = null;
+  /** JOY jumping for joy at her bag, held up over the player's head (`feel/bagComesHome.ts`). */
+  private joyIsGlad: BagComesHomeView | undefined;
   /** A Pokemon somebody is giving away, out of its ball beside them. */
   private newFriend: NewFriend | undefined;
   private tradedAcross: TradedAcross | undefined;
@@ -1577,6 +1585,8 @@ export class BaseScene extends Phaser.Scene {
   private bookcase: { readonly shown: BookcaseGives; whenOpen: (() => void) | undefined } | undefined;
   /** Asleep in their own bed, and what is said once they are in it (`feel/bedtime.ts`). */
   private abed: { readonly shown: BedtimeView; lines: { readonly said: readonly string[]; readonly about: readonly GridPosition[] } | null } | undefined;
+  /** December's tree in THE BOLTHOLE, once its lights are on (`feel/treeLights.ts`). */
+  private treeLights: TreeLightsView | undefined;
   private cameBack: CameBack | undefined;
   /** A piece of the treasure map going up on its board, and the line on it running once it is whole (`feel/chartPinned.ts`). */
   private chartGoesUp:
@@ -2199,12 +2209,14 @@ export class BaseScene extends Phaser.Scene {
     this.sendOut = null;
     this.arrival = null;
     this.handed = null;
+    this.joyIsGlad = undefined;
     this.newFriend = undefined;
     this.cameBack = undefined;
     this.chartGoesUp = undefined;
     this.tradedAcross = undefined;
     this.bookcase = undefined;
     this.abed = undefined;
+    this.treeLights = undefined;
     this.joysBall = null;
     this.teamOnTheMachine = false;
     this.handingOver = false;
@@ -2916,6 +2928,7 @@ export class BaseScene extends Phaser.Scene {
       this.joyTells = null;
     }
     this.tendTheBed(deltaMs);
+    this.treeLights?.update(deltaMs);
     if (this.meowth && !this.meowth.update(deltaMs)) {
       this.meowth = null;
     }
@@ -2924,13 +2937,16 @@ export class BaseScene extends Phaser.Scene {
     if (this.cameBack?.update(deltaMs) === false) {
       this.cameBack = undefined;
     }
-    if (this.theCast && !this.theCast.update(deltaMs)) {
+    if (this.theCast && !this.theCast.update(deltaMs, !this.dialogBox.visible)) {
       this.theCast = undefined;
     }
     if (this.reeledIn && !this.reeledIn.update(deltaMs)) {
       this.reeledIn = undefined;
     }
     this.joysBall?.update(deltaMs);
+    if (this.joyIsGlad && !this.joyIsGlad.update(deltaMs)) {
+      this.joyIsGlad = undefined;
+    }
     this.tendTheHallWalk();
     this.missionStamp?.update(deltaMs);
     this.posters?.update(deltaMs);
@@ -6327,13 +6343,19 @@ export class BaseScene extends Phaser.Scene {
       // Her bag: the thought bubble it was in goes, and she lights up.
       this.shoreKeeper?.bubble.setVisible(false);
       const keeper = this.shoreKeeper;
-      if (keeper && !this.still) {
+      // A town clouded again over a bag handed over long ago: no bag, only them.
+      const bagHome = this.favourHere(escort.mission.errand.giver)?.kind === 'thanks';
+      if (bagHome && BAG_COMES_HOME) {
+        this.bagComesHome(escort.mission);
+      } else if (keeper && !this.still) {
         this.hopFigure(keeper.sprite);
       }
       audioManager.play('partnerHappy');
-      // A town clouded again over a bag handed over long ago: no bag, only them.
-      const bagHome = this.favourHere(escort.mission.errand.giver)?.kind === 'thanks';
-      this.say([bagHome ? joyHasHerBag() : joyWelcomesYouBack()], [joy], () => this.keeperWakesThePlace(escort));
+      this.say([bagHome ? joyHasHerBag() : joyWelcomesYouBack()], [joy], () => {
+        this.handed?.putAway();
+        this.joyIsGlad?.read();
+        this.keeperWakesThePlace(escort);
+      });
       return;
     }
     const partner = this.faintedAtBase() ?? this.partnerName() ?? 'your Pokémon';
@@ -6349,6 +6371,20 @@ export class BaseScene extends Phaser.Scene {
       escort.phase = 'healing';
       escort.pause = { leftMs: this.still ? 0 : ESCORT_HEAL_MS, then: () => this.joyHasHealed(escort) };
     });
+  }
+
+  /**
+   * Her bag held up over the player's head as she says it is hers, and her
+   * jumping for joy at it, the partner with her (`feel/bagComesHome.ts`). It is
+   * under their arm again once it is read: they carry it in to her counter.
+   */
+  private bagComesHome({ shore, errand }: BankMission): void {
+    this.handAcross([{ itemId: errand.itemId, quantity: 1 }], this.currentTile);
+    this.partner?.gladOf({ emote: 'heart', quiet: true });
+    const joy = this.shoreKeeper?.sprite;
+    if (joy && !this.still) {
+      this.joyIsGlad = new BagComesHomeView(this, { joy, appearance: getWorldCharacterAppearance('npc', errand.speaker), at: shore, them: this.towardThePlayer(shore) });
+    }
   }
 
   /**
@@ -9842,7 +9878,7 @@ export class BaseScene extends Phaser.Scene {
     const bite = cast.plan.bites ? harbourBite(cast.tile) : null;
     if (!bite) {
       cast.float?.destroy();
-      this.theCast?.comesIn();
+      this.theCast?.comesIn(harbourTable(cast.tile).entries[0].speciesId);
       this.say([NOT_EVEN_A_NIBBLE], [cast.tile, cast.lands]);
       return;
     }
@@ -9940,7 +9976,7 @@ export class BaseScene extends Phaser.Scene {
         [...(this.harbourLife?.standing('person') ?? []), ...(this.harbourLife?.standing('pokemon') ?? [])].some(
           (tile) => sameTile(tile, above),
         ));
-    this.playerHeadMark.setVisible(!covered && !this.abed && !this.cameBack?.hasYouDown && !this.pidgeyOut && !this.plateLook && this.startled === undefined && this.runnerWayMarks?.overThePlayer !== true && !this.railPartners?.out && !this.headMarkOnAThought());
+    this.playerHeadMark.setVisible(!covered && !this.abed && !this.handed?.isOver((this.currentTile.x + 0.5) * TILE_SIZE) && !this.cameBack?.hasYouDown && !this.pidgeyOut && !this.plateLook && this.startled === undefined && this.runnerWayMarks?.overThePlayer !== true && !this.railPartners?.out && !this.headMarkOnAThought());
   }
 
   /** Where the player's head mark is drawn, in the world. A Graphics has no bounds of its own: the chevron's are its painted rectangles. */
@@ -10697,9 +10733,15 @@ export class BaseScene extends Phaser.Scene {
       .setDepth(atRow(FIGURE_BAND, keeper.position.y));
     this.figures.set(keeper.id, sprite);
 
-    // His own little ones, each starting its pottering at its own moment.
-    PEN_RESIDENTS.forEach(({ species, home }, index) => {
-      this.putInThePen({ species, isShiny: false }, home, false, PEN_STEP_EVERY_MS + (index + 1) * (PEN_STEP_SPREAD_MS / (PEN_RESIDENTS.length + 1)));
+    // What they are fed, and his own little ones at it, each going off for a wander at its own moment.
+    if (this.textures?.exists(PLANET_TUG_TEXTURE)) {
+      this.add
+        .image(FEED_SACK_FOOT.x, FEED_SACK_FOOT.y, PLANET_TUG_TEXTURE, FEED_SACK_FRAME)
+        .setOrigin(FEED_SACK_STANDS.x / PLANET_TUG_CELL, FEED_SACK_STANDS.y / PLANET_TUG_CELL)
+        .setDepth(atRow(FIGURE_BAND, Math.floor(FEED_SACK_FOOT.y / TILE_SIZE) - 1));
+    }
+    PEN_RESIDENTS.forEach(({ species, home, facing }, index) => {
+      this.putInThePen({ species, isShiny: false }, home, false, PEN_EATS_FOR_MS + index * PEN_STEP_SPREAD_MS, facing);
     });
     const base = this.savedGame.stash.dayCare()?.pokemon;
     const species = base?.base.id;
@@ -10710,7 +10752,7 @@ export class BaseScene extends Phaser.Scene {
   }
 
   /** A Pokemon in the pen, in the picture it walks in: the one left there is seen to be the one that comes back over the fence (`feel/cameBack.ts`). */
-  private putInThePen(who: Pick<Trader, 'species' | 'isShiny'>, home: GridPosition, lodger: boolean, nextStepMs: number): void {
+  private putInThePen(who: Pick<Trader, 'species' | 'isShiny'>, home: GridPosition, lodger: boolean, nextStepMs: number, eats?: Direction): void {
     const tile = { ...home };
     sendForColours(this, who);
     const sprite = this.add
@@ -10718,7 +10760,7 @@ export class BaseScene extends Phaser.Scene {
       .setOrigin(0.5, PARTNER_FEET_PIXEL_Y / PARTNER_FRAME)
       .setDepth(atRow(FIGURE_BAND, tile.y));
     const glints = who.isShiny ? new ShinyGlints(this, glintHeadStart(PEN_GLINT_PLACE)) : null;
-    this.penPokemon.push({ sprite, species: who.species, isShiny: who.isShiny, lodger, glints, tile, facing: 'down', bobMs: nextStepMs, nextStepMs });
+    this.penPokemon.push({ sprite, species: who.species, isShiny: who.isShiny, lodger, glints, tile, facing: eats ?? 'down', bobMs: nextStepMs, nextStepMs, sack: eats && { tile: home, facing: eats }, potters: 0 });
   }
 
   /** Where one stands on a tile of the pen: in the middle, its feet on the tile's last row. */
@@ -10742,6 +10784,11 @@ export class BaseScene extends Phaser.Scene {
     pen.sprite.setTexture(walkingPicture(this, pen), partnerFrame(pen.facing, Math.floor(pen.bobMs / POKEMON_ICON_FRAME_MS) % 2 === 0 ? 0 : 1));
     pen.glints?.update(deltaMs);
     pen.glints?.place(pen.sprite.x, pen.sprite.y - PARTNER_FEET_PIXEL_Y + FOLLOWER_ART[pen.species].topPixelY + PARTNER_GLINT_DROP, pen.sprite.depth + GLINT_OVER);
+    const atTheSack = pen.sack !== undefined && pen.potters === 0 && pen.tile.x === pen.sack.tile.x && pen.tile.y === pen.sack.tile.y;
+    if (pen.sack) {
+      const { towards, down } = atTheSack && !this.still ? munching(pen.bobMs) : { towards: 0, down: 0 };
+      pen.sprite.setOrigin(0.5 - (pen.sack.facing === 'left' ? -towards : towards) / PARTNER_FRAME, (PARTNER_FEET_PIXEL_Y - down) / PARTNER_FRAME);
+    }
     if (this.dialogBox.visible) {
       return;
     }
@@ -10751,7 +10798,11 @@ export class BaseScene extends Phaser.Scene {
     }
     pen.nextStepMs = PEN_STEP_EVERY_MS + Math.random() * PEN_STEP_SPREAD_MS;
     const others = this.penPokemon.filter((other) => other !== pen).map((other) => other.tile);
-    const to = nextPenTile(pen.tile, Math.random(), others);
+    if (atTheSack) {
+      pen.potters = PEN_POTTERS_FOR;
+    }
+    const to = pen.sack && pen.potters === 0 ? backToTheSack(pen.tile, pen.sack.tile, others) : nextPenTile(pen.tile, Math.random(), others, pen.sack !== undefined);
+    pen.potters = Math.max(0, pen.potters - 1);
     if (to.x === pen.tile.x && to.y === pen.tile.y) {
       return;
     }
@@ -10760,6 +10811,10 @@ export class BaseScene extends Phaser.Scene {
     const [x, y] = this.penPoint(to);
     pen.sprite.setDepth(atRow(FIGURE_BAND, to.y));
     this.tweens.add({ targets: pen.sprite, x, y, duration: STEP_DURATION_MS * 2 });
+    if (pen.sack && pen.potters === 0 && to.x === pen.sack.tile.x && to.y === pen.sack.tile.y) {
+      pen.facing = pen.sack.facing;
+      pen.nextStepMs = PEN_EATS_FOR_MS + Math.random() * PEN_STEP_SPREAD_MS;
+    }
   }
 
   private createPlayer(): void {
@@ -13248,6 +13303,10 @@ export class BaseScene extends Phaser.Scene {
         this.sleep(thing.lines ?? [], [target]);
         return;
       }
+      if (thing?.does === 'tree' && TREE_LIGHTS) {
+        this.lightTheTree(thing.lines ?? [], target);
+        return;
+      }
       if (thing?.does === 'fossil') {
         this.workFossilMachine([target]);
         return;
@@ -14137,6 +14196,25 @@ export class BaseScene extends Phaser.Scene {
         }
       });
     }
+  }
+
+  /** December's tree: its lights on, and the star out of the ball for as long as it is read about (`feel/treeLights.ts`). */
+  private lightTheTree(lines: readonly string[], target: GridPosition): void {
+    if (this.treeLights) {
+      this.treeLights.again();
+    } else {
+      this.treeLights = new TreeLightsView(this, FESTIVE_TREE_SPOT, this.still, () => {
+        if (this.partner?.shown) {
+          this.partner.lookAt(FESTIVE_TREE_SPOT);
+          this.partner.showBubble('happy');
+          if (!this.still) {
+            this.partner.hop(true);
+          }
+        }
+      });
+    }
+    // The star is up over the tile above the tree.
+    this.say(lines, [target, { x: FESTIVE_TREE_SPOT.x, y: FESTIVE_TREE_SPOT.y - 1 }], () => this.treeLights?.read());
   }
 
   /** Onto a stair mat: the same scene, started again on the floor it leads to. */
@@ -17312,10 +17390,16 @@ interface PenPokemon {
   facing: Direction;
   bobMs: number;
   nextStepMs: number;
+  /** One of his own: its side of the FEED SACK, and how many more steps it potters about for before it goes back. */
+  readonly sack: { readonly tile: GridPosition; readonly facing: Direction } | undefined;
+  potters: number;
 }
 
 const PEN_STEP_EVERY_MS = 1800;
 const PEN_STEP_SPREAD_MS = 2400;
+/** How long one of his own is at the FEED SACK for, and how many steps it goes off for in between. */
+const PEN_EATS_FOR_MS = 9000;
+const PEN_POTTERS_FOR = 4;
 
 /** How long the screen takes to go dark for a sleep, and how long it stays dark. */
 const SLEEP_FADE_MS = 450;

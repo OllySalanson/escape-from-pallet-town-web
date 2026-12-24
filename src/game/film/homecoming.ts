@@ -3,17 +3,22 @@ import { BASE_TILESET } from '../base/baseTileset';
 import { BAY_SHADOW_BANK, bayWay, onTheBayWay, shadowRuns } from '../base/bayShadow';
 import { CLOUD_BANKS, cloudBankIndex, cloudBankIndexAt, cloudBanksLifted } from '../base/harbourCloud';
 import { IVYS_SCARECROW_BANK, IVYS_SCARECROW_CUT, IVYS_SCARECROW_FOOT } from '../base/ivysScarecrow';
+import { DAY_CARE_BANK, FEED_SACK_FOOT, FEED_SACK_FRAME, FEED_SACK_STANDS } from '../base/dayCarePen';
 import { findWindows, isPane, windowPanes } from '../base/litWindows';
 import { bossFilmOwed } from '../base/wantedPosters';
 import { DEFAULT_RAID_PROGRESS, type RaidProgress } from '../save/SaveManager';
+import { PLANET_TUG_CELL } from '../world/planetTug';
 import { DUSK_CLOUD, GOLD_CLOUD, pour } from './cloud';
 import { drawStars, duskSky } from './duskSky';
 import { COMES_BACK_FROM, shotInSteps, type Film, type FilmPainter, type FilmSetting, type Shot, type Stretch } from './film';
 import { standFollower, standPerson, stepping } from './figures';
+import { goIn } from './goIn';
 import { letterbox } from './letters';
 import { PIKACHU_SHEET, pikachuRiding, RING_SHEETS, ringLoad } from './loot';
 import { bar, blank, chance, clamp, DITHER, easeIn, easeOut, flash, glow, ink, lay, layTurned, lerp, share, shake, smooth, wash, type Picture } from './pixels';
 import { chunkOf, drawShip, holdsWith, RING_CHUNKS, ringChunk, sparkle, type Riding } from './planetShip';
+import { FEED_SACK_SHEET, SACK_GOES_IN, SACK_HOME_SHEETS, SACK_LOOKS_AT, sackHome } from './sackHome';
+import { JACKPOT_GOES_IN, JACKPOT_LOOKS_AT, jackpot } from './jackpot';
 import { drawTiles, TILE } from './tiles';
 import { PINCHED_AT, pinchedLetter } from './titleShot';
 
@@ -129,7 +134,7 @@ export const HOMECOMING: Film<HomecomingTold> = {
   cut: (told) => cutOf(told ?? NOBODYS_YET),
   // The harbour's own tune, and one more in it as they come down (`audio/music/tunes/home.ts`).
   music: (told) => [{ atMs: LANDS_FROM, theme: 'home', state: { home: (told?.bank ?? 0) + 1 } }],
-  needs: [...BASE_TILESET.sources.map(({ textureKey }) => ({ kind: 'tiles', textureKey }) as const), ...RING_SHEETS, PIKACHU_SHEET, MEOWTH_SHEET, PLUTO_SHEET, VENUS_SHEET, SCARECROWS_SHEET],
+  needs: [...BASE_TILESET.sources.map(({ textureKey }) => ({ kind: 'tiles', textureKey }) as const), ...RING_SHEETS, PIKACHU_SHEET, MEOWTH_SHEET, PLUTO_SHEET, VENUS_SHEET, SCARECROWS_SHEET, ...SACK_HOME_SHEETS],
   sounds: [
     { atMs: TEARS, effect: 'cloudBreath' },
     { atMs: IN_THE_CLOUD[1] - 20, effect: 'diveWind' },
@@ -287,6 +292,11 @@ function placeOf({ width, height, sheet }: FilmSetting, { bank, progress }: Home
     const { width: wide, height: high } = IVYS_SCARECROW_CUT;
     lay(dark, sheet(SCARECROWS_SHEET), IVYS_SCARECROW_FOOT.x - wide / 2 - left, IVYS_SCARECROW_FOOT.y - high - top, { cut: IVYS_SCARECROW_CUT });
   }
+  if (bank > cloudBankIndex(DAY_CARE_BANK)) {
+    // And the DAY-CARE's pen, which is seen filled in its own film.
+    const cut = { x: FEED_SACK_FRAME * PLANET_TUG_CELL, y: 0, width: PLANET_TUG_CELL, height: PLANET_TUG_CELL };
+    lay(dark, sheet(FEED_SACK_SHEET), FEED_SACK_FOOT.x - FEED_SACK_STANDS.x - left, FEED_SACK_FOOT.y - FEED_SACK_STANDS.y - top, { cut });
+  }
   const lit: Picture = { ...dark, data: dark.data.slice() };
   wash(dark, SLATE);
 
@@ -378,6 +388,8 @@ function placeOf({ width, height, sheet }: FilmSetting, { bank, progress }: Home
 
   yield;
   const towed = bank === cloudBankIndex(BAY_SHADOW_BANK) ? towedIn(sheet) : null;
+  const paid = bank === cloudBankIndex('game-corner') ? jackpot(sheet, { dark: SLATE, evening: EVENING }) : null;
+  const fed = bank === cloudBankIndex(DAY_CARE_BANK) ? sackHome(sheet, { dark: SLATE, evening: EVENING }) : null;
   for (const { x, y } of lamps) {
     glow(lit, x, y, 26, LAMP, 0.8);
     glow(lit, x, y, 7, PANE_HOT, 1);
@@ -451,6 +463,9 @@ function placeOf({ width, height, sheet }: FilmSetting, { bank, progress }: Home
       }
     }
     towed?.(screen, ms, left, top + eyeY);
+    const isLit = (x: number, y: number): boolean => now >= (wakes[((y - top) >> 1) * across + ((x - left) >> 1)] ?? Infinity);
+    fed?.(screen, ms, left, top + eyeY, isLit);
+    paid?.(screen, ms, left, top + eyeY, isLit);
     pour(screen, { ms, eye: { x: left, y: top + eyeY }, cover: (x, y) => after(x, y + eyeY), colours: DUSK_CLOUD });
     for (const [index, { x, y, at, stays }] of lands.entries()) {
       const since = now - at;
@@ -483,6 +498,12 @@ function placeOf({ width, height, sheet }: FilmSetting, { bank, progress }: Home
           bar(screen, px, py, 1, index % 3 === 0 ? 2 : 1, GOLD[2 + (index % 2)]);
         }
       }
+    }
+    if (fed) {
+      goIn(screen, ms, left, top + eyeY, SACK_GOES_IN, SACK_LOOKS_AT);
+    }
+    if (paid) {
+      goIn(screen, ms, left, top + eyeY, JACKPOT_GOES_IN, JACKPOT_LOOKS_AT);
     }
     flash(screen, DEEP, 0.85 * (1 - share(ms, FALLS_AFTER[1], FALLS_AFTER[1] + 120)));
   };

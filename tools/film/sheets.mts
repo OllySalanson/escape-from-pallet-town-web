@@ -13,6 +13,7 @@ const FILES: Record<Exclude<FilmSheet['kind'], 'tiles'>, (sheet: never) => strin
   person: ({ design }: { design: string }) => `characters/${design}.png`,
   follower: ({ species }: { species: string }) => `followers/${species}.png`,
   scarecrows: () => 'planet-scarecrows.png',
+  'feed-sack': () => 'planet-tug.png',
 };
 const read = new Map<string, Picture>();
 

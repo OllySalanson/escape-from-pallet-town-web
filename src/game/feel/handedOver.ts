@@ -15,6 +15,8 @@
  * Pure: `ui/HandedOver.ts` draws it. `HANDED_OVER` false is the words alone.
  */
 export const HANDED_OVER: boolean = true;
+/** What a race pays is held up as well, a trophy above all: false is LINNET's SILVER SHIELD going into the pack in a line of words. */
+export const PRIZES_HELD_UP: boolean = true;
 
 /** Out of one pair of hands and into the other's. */
 export const ACROSS_MS = 380;

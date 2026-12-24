@@ -204,6 +204,7 @@ import {
   judgeLines,
   racerArrivesLines,
   racerWonLines,
+  isRaceTrophy,
   raceLineWord,
   racerKnowsTheWay,
   raceGossipAt,
@@ -480,7 +481,7 @@ import { HarbourFigures } from '../base/harbourFigures';
 import { HARBOUR_BIRD_TEXTURE, HarbourBird } from '../base/harbourBird';
 import { RARE_LIGHT, lightLeaking, lightRisen, rareBeingSearched, type LightNow, type RareTier } from '../feel/rareLight';
 import { RareLight } from '../ui/RareLight';
-import { ACROSS_MS, HANDED_OVER, HELD_OVER_HEAD, type Doing } from '../feel/handedOver';
+import { ACROSS_MS, HANDED_OVER, HELD_OVER_HEAD, PRIZES_HELD_UP, type Doing } from '../feel/handedOver';
 import { HAT_CROWN, HAT_WORN, SUN_HAT, hatComesDown } from '../feel/hatWorn';
 import { LIBRARY_BOOK, PAPER_BIRDS, bookFallsOpen } from '../feel/paperBirds';
 import { FAR_AIR } from '../feel/farAir';
@@ -488,6 +489,7 @@ import { FIRST_SIGHT } from '../feel/firstSight';
 import { FarAir } from '../ui/FarAir';
 import { WAY_OPENS } from '../feel/wayOpens';
 import { FINISH_TAPE, type Runner } from '../feel/finishTape';
+import { SENT_PACKING } from '../feel/sentPacking';
 import { SNORLAX_SLEEPS } from '../feel/snorlaxSleeps';
 import { SnorlaxSleeps, type Bystander } from '../ui/SnorlaxSleeps';
 import { WaysOpening } from '../world/wayOpening';
@@ -660,8 +662,8 @@ import { GRANNY_NAME, PLANET_GRANNY_TEXTURE } from '../world/planetGranny';
 import { PlanetGrannyView } from '../world/planetGrannyView';
 import { PLANET_NET_TEXTURE } from '../world/planetNet';
 import { PlanetNetView } from '../world/planetNetView';
-import { posterSeat, posterSide } from '../world/planetTug';
-import { PLANET_TUG_TEXTURE, PlanetTugView } from '../world/planetTugView';
+import { PLANET_TUG_TEXTURE, posterSeat, posterSide } from '../world/planetTug';
+import { PlanetTugView } from '../world/planetTugView';
 import { wantedPosterTexture } from '../base/wantedPostersView';
 import { HOLE_AFTER, HOLE_SAYS, holeTiles, type PlanetHole } from '../world/planetHole';
 import { HONESTY_BOX, HONESTY_NOTE, bounceTiles, type PlanetBounce } from '../world/planetBounce';
@@ -677,6 +679,7 @@ import { starSeat } from '../world/planetLaunch';
 import { PlanetLaunchView } from '../world/planetLaunchView';
 import { LEAVING_ORBIT, RUN_STEP_MS, passDue, planetSightingFor, runPast, seesAHunter, SEEN_WITHIN, seesThePlayer, standsOutFrom, standsRound, wayOff } from '../world/planetSightings';
 import { PlanetPassView, PlanetSightingView } from '../world/planetSightingView';
+import { SentPackingView } from '../world/sentPackingView';
 import { PLANET_HEARD_FROM, fightTheme, raidMusic } from '../world/raidMusic';
 import { PLUTO, VENUS, alongsideId, canBeWalkedRound, isPlanetStandoff, standoffApproach, standoffOf } from '../world/planetStandoff';
 import { findWatchingTrainer, trainerSightTiles, trainerStandsOn } from '../world/trainerSight';
@@ -1642,6 +1645,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   private waysOpening: WaysOpening | undefined;
   /** SNORLAX, asleep across his glade until the flute is played to him (`feel/snorlaxSleeps.ts`). */
   private snorlax: SnorlaxSleeps | undefined;
+  /** The guard just beaten, getting up and going (`feel/sentPacking.ts`). */
+  private sentPacking: SentPackingView | undefined;
   /** The step up into a doorway, while the screen goes dark (`stepIntoTheDark`). */
   private doorStep: Phaser.Tweens.Tween | undefined;
   /** When this raid was last written down (`run/raidResume.ts`), by the page's clock. */
@@ -2256,6 +2261,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.openingDoors = undefined;
     this.waysOpening = undefined;
     this.snorlax = undefined;
+    this.sentPacking = undefined;
     this.doorStep = undefined;
     this.tappedWalk = null;
     // Its picture went with the last raid's scene.
@@ -2996,7 +3002,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     }
     this.walkMarker?.update(deltaMs);
     this.holdUpWhatIsSaid(deltaMs);
-    if (this.theCast && !this.theCast.update(deltaMs)) {
+    if (this.theCast && !this.theCast.update(deltaMs, !this.dialogBox.visible)) {
       this.theCast = undefined;
     }
     this.reactions?.update(deltaMs);
@@ -3031,6 +3037,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.tendPlanet(deltaMs);
     this.comeInClose(deltaMs);
     this.sayGuardBeaten();
+    this.seeItPacking(deltaMs);
     this.handOverHeldThing();
     this.tendTantrum(deltaMs);
     this.updateFriend(deltaMs);
@@ -8549,8 +8556,12 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       const again = was?.bestMs !== undefined && was.bestMs < course.silverMs;
       lines.push(trophyLine(course, getItemById(course.trophy)?.displayName ?? course.trophy, again));
     }
+    const named = [...lines];
     if (!this.handOver(race, course, handed)) {
       lines.push(heldPrizeLine(course, outcome === 'won'));
+    }
+    if (outcome === 'won') {
+      this.prizesToHoldUp(race, course, handed, named);
     }
     // Seated clear of whoever is talking: the judge by his door, or the racer at the line.
     this.interrupt(lines, [speaker]);
@@ -8573,6 +8584,24 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       race.held.push({ ...prize });
     }
     return all;
+  }
+
+  /**
+   * What a winner is paid goes across from the judge and is held up as the line
+   * that names it is read (`holdUpWhatIsSaid`), each on its own line. What the
+   * pack had no room for is still his.
+   */
+  private prizesToHoldUp(race: RaceState, course: RaceCourse, prizes: readonly { itemId: ItemId; quantity: number }[], lines: readonly string[]): void {
+    if (!PRIZES_HELD_UP) {
+      return;
+    }
+    for (const { itemId, quantity } of prizes) {
+      const name = itemId === 'money' ? formatMoney(quantity) : (getItemById(itemId)?.displayName ?? itemId).toUpperCase();
+      const line = lines.find((each) => each.includes(name));
+      if (line && quantity > 0 && !race.held.some((held) => held.itemId === itemId)) {
+        this.toHoldUp?.push({ itemId, line, from: course.judge.at });
+      }
+    }
   }
 
   /** A purse stone or the trophy in the pack is written down if the raid gets it home. */
@@ -8609,7 +8638,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         const name = getItemById(stone)?.displayName ?? stone;
         if (this.handOver(here.race, course, [{ itemId: stone, quantity: 1 }])) {
           audioManager.play('itemObtained');
-          this.dialogBox.showMessage(`You received a ${name.toUpperCase()}!${this.reseatNote()}`);
+          const received = `You received a ${name.toUpperCase()}!`;
+          this.prizesToHoldUp(here.race, course, [{ itemId: stone, quantity: 1 }], [received]);
+          this.dialogBox.showMessage(`${received}${this.reseatNote()}`);
         } else {
           this.dialogBox.showMessage(heldPrizeLine(course, true));
         }
@@ -8665,7 +8696,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       );
       if (this.handOver(race, course, held)) {
         audioManager.play('itemObtained');
-        this.dialogBox.showMessage(`${who} hands over ${names.join(' and ')}.${this.reseatNote()}`);
+        const handsOver = `${who} hands over ${names.join(' and ')}.`;
+        // One line for all of it, so it is the best of it that is held up: a trophy is kept back after the money.
+        this.toHoldUp?.push(...(PRIZES_HELD_UP && race.outcome === 'won' ? [{ itemId: held[held.length - 1].itemId, line: handsOver, from: nextTileFromDirection(this.currentTile, this.facing) }] : []));
+        this.dialogBox.showMessage(`${handsOver}${this.reseatNote()}`);
       } else {
         this.dialogBox.showMessage(heldPrizeLine(course, race.outcome === 'won'));
       }
@@ -9646,7 +9680,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       return;
     }
     if (!cast.plan.bites) {
-      this.stopFishing('wound in');
+      this.stopFishing('wound in', fishingTable(cast.water, cast.rod).entries[0].speciesId);
       this.dialogBox.showMessages([NOT_EVEN_A_NIBBLE]);
       return;
     }
@@ -9693,15 +9727,18 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.dialogBox.showMessages(cast.secret ? [secretById(cast.secret.id)!.foundLine] : [ON_THE_HOOK]);
   }
 
-  /** Puts a cast away unanswered: the float out of the water and the box down. */
-  /** The rod is wound in behind what is said next, or gone at once where something else has the screen. */
-  private stopFishing(rod: 'wound in' | 'gone' = 'gone'): void {
+  /**
+   * Puts a cast away unanswered: the float out of the water and the box down. The
+   * rod is wound in behind what is said next, with what there is most of down there
+   * up for a look at them, or gone at once where something else has the screen.
+   */
+  private stopFishing(rod: 'wound in' | 'gone' = 'gone', missedBy?: string): void {
     if (!this.fishing) {
       return;
     }
     this.fishing.float?.destroy();
     if (rod === 'wound in') {
-      this.theCast?.comesIn();
+      this.theCast?.comesIn(missedBy);
     } else {
       this.theCast?.destroy();
       this.theCast = undefined;
@@ -12781,6 +12818,37 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       this.player.setFrame(this.playerIdleFrame(turn));
     }
     this.dialogBox.showMessages([guardBeatenLine(entity.pokemon, entity.guards.name, this.unbankedHoardName(entity.guards.poiId), caught)]);
+    if (!caught) {
+      this.sendPacking(entity);
+    }
+  }
+
+  /** Up off its back and away, as its going is said (`feel/sentPacking.ts`). */
+  private sendPacking({ pokemon, position }: WorldEntity): void {
+    if (!SENT_PACKING || this.reducedMotion || !pokemon || !isFollowerSpecies(pokemon) || !this.textures?.exists(followerTextureKey(pokemon))) {
+      return;
+    }
+    this.sentPacking = new SentPackingView(this, {
+      species: pokemon,
+      at: position,
+      player: this.currentTile,
+      way: wayOff(this.collisionData, position, this.currentTile, (tile) => this.isBlocked(tile)),
+      raiseMark: (tile) => this.raiseMarkOver(tile),
+      kick: (from, to) => this.kickGround(from, to),
+    });
+  }
+
+  /** Nothing waits for it, and its line read, it is off there and then. */
+  private seeItPacking(deltaMs: number): void {
+    if (!this.sentPacking) {
+      return;
+    }
+    if (!this.dialogBox.visible) {
+      this.sentPacking.read();
+    }
+    if (!this.sentPacking.update(deltaMs)) {
+      this.sentPacking = undefined;
+    }
   }
 
   /**
@@ -15532,6 +15600,11 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       audioManager.play('pageTurn');
       audioManager.play('flockUp');
     }
+    // It is on their shelf for good, and the first there is of its kind.
+    if (isRaceTrophy(itemId)) {
+      audioManager.play('itemObtained');
+      this.partner?.gladOf({ emote: 'heart', quiet: true });
+    }
   }
 
   /**
@@ -15998,6 +16071,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.waysOpening = undefined;
     this.snorlax?.destroy();
     this.snorlax = undefined;
+    this.sentPacking?.destroy();
+    this.sentPacking = undefined;
     this.reactions?.clear();
     this.chunkStream.clear();
     this.chunkAnchor = null;
@@ -18172,6 +18247,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     const from = next.from ? hands(next.from) : hands(this.currentTile, TILE_SIZE - 2);
     const shown = HANDED_OVER ? HandedOver.of(this, [{ itemId: next.itemId, quantity: 1 }], from, to, { x: to.x, y: to.y - HELD_OVER_HEAD }, this.reducedMotion, () => this.caughtIt(next.itemId), this.whatItDoes(next.itemId, to.y - HELD_OVER_HEAD), this.player.depth - 0.0001) : null;
     this.heldUp = shown && { shown, line: next.line, itemId: next.itemId };
+    if (shown && this.raceWord) {
+      // The mark and the time a race was run in hang right where it is held.
+      this.showRaceWord(null);
+    }
   }
 
   /**

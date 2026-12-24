@@ -1,5 +1,7 @@
 import type { Direction, GridPosition } from '../movement/gridMovement';
 import type { CastCharacterDesignId } from '../world/characterDesigns';
+import { TILE_SIZE } from '../worldMap';
+import type { CloudBankId } from './harbourCloud';
 import type { FollowerSpeciesId } from './partner';
 
 /**
@@ -61,15 +63,34 @@ export function penTiles(): readonly GridPosition[] {
 /** Where the Pokémon left with him stands when the yard is first drawn: the middle of the pen. */
 export const PEN_HOME: GridPosition = { x: DAY_CARE_PEN.x + 2, y: DAY_CARE_PEN.y + 1 };
 
-/** One of the Day-Care Man's own Pokémon, and where it stands when the yard is first drawn. */
+/**
+ * The FEED SACK that brings the pen home, stood open against the back of it from then on
+ * (24 Dec 2026). He says his little ones will eat tonight, and the film of it was of a pen
+ * with nobody in it: now it goes over the fence as the light comes down, and they are at it
+ * (`film/sackHome.ts`), and still at it when the harbour is back.
+ */
+export const DAY_CARE_BANK: CloudBankId = 'day-care';
+/** The tiles it is on, where nobody walks. */
+export const FEED_SACK_TILES: readonly GridPosition[] = [
+  { x: DAY_CARE_PEN.x + 1, y: DAY_CARE_PEN.y },
+  { x: DAY_CARE_PEN.x + 2, y: DAY_CARE_PEN.y },
+];
+/** The foot of it, in pixels of the harbour. */
+export const FEED_SACK_FOOT = { x: (DAY_CARE_PEN.x + 2) * TILE_SIZE, y: (DAY_CARE_PEN.y + 1) * TILE_SIZE } as const;
+/** Its cell of `planet-tug.png`, and where its foot is on that. */
+export const FEED_SACK_FRAME = 2;
+export const FEED_SACK_STANDS = { x: 15, y: 25 } as const;
+
+/** One of the Day-Care Man's own Pokémon, and its side of the sack: where it stands when the yard is first drawn, and comes back to. */
 export interface PenResident {
   readonly species: FollowerSpeciesId;
   readonly home: GridPosition;
+  readonly facing: 'left' | 'right';
 }
 
 /**
- * The Day-Care Man's own little ones, pottering in the pen from the day it
- * wakes. Mission 10 brings his FEED SACK home with "The little ones will eat
+ * The Day-Care Man's own little ones, in the pen from the day it wakes, one to a
+ * side of the FEED SACK. Mission 10 brings that home with "The little ones will eat
  * tonight." and "One of them dug this up. It's yours!", and the pen used to wake
  * empty, his words about nobody. A DIGLETT, the one that dug up the QUICK
  * CLAW, and an ODDISH: small and common, and unlike the PIDGEY a player
@@ -78,19 +99,23 @@ export interface PenResident {
  * Pokémon the player leaves him, which stands at `PEN_HOME`, clear of both.
  */
 export const PEN_RESIDENTS: readonly PenResident[] = [
-  { species: 'diglett', home: { x: DAY_CARE_PEN.x + 1, y: DAY_CARE_PEN.y + 2 } },
-  { species: 'oddish', home: { x: DAY_CARE_PEN.x + 1, y: DAY_CARE_PEN.y } },
+  { species: 'diglett', home: { x: DAY_CARE_PEN.x + 3, y: DAY_CARE_PEN.y }, facing: 'left' },
+  { species: 'oddish', home: { x: DAY_CARE_PEN.x, y: DAY_CARE_PEN.y }, facing: 'right' },
 ];
+
+const sameTile = (a: GridPosition, b: GridPosition): boolean => a.x === b.x && a.y === b.y;
 
 /**
  * Where it wanders next: one step to a neighbouring tile of the pen, chosen by
  * `roll` (0 to 1), or nowhere when the roll says it stays put. It never leaves
  * the fence, and it walks only a tile at a time, the way a figure in the yard
  * does. It keeps off the columns against the side fences: its figure is twice
- * a tile wide, and stood there it was drawn over the fence posts. And it never
- * steps where another of the pen's Pokémon stands, in `taken`.
+ * a tile wide, and stood there it was drawn over the fence posts. His own two
+ * (`little`) are no wider than a tile, and go anywhere in it. Nobody steps on
+ * the sack, or where another of the pen's Pokémon stands, in `taken`.
  */
-export function nextPenTile(from: GridPosition, roll: number, taken: readonly GridPosition[] = []): GridPosition {
+export function nextPenTile(from: GridPosition, roll: number, taken: readonly GridPosition[] = [], little = false): GridPosition {
+  const off = little ? 0 : 1;
   const steps: readonly GridPosition[] = [
     { x: from.x, y: from.y - 1 },
     { x: from.x, y: from.y + 1 },
@@ -98,13 +123,26 @@ export function nextPenTile(from: GridPosition, roll: number, taken: readonly Gr
     { x: from.x + 1, y: from.y },
   ].filter(
     (tile) =>
-      tile.x >= DAY_CARE_PEN.x + 1 &&
+      tile.x >= DAY_CARE_PEN.x + off &&
       tile.y >= DAY_CARE_PEN.y &&
-      tile.x < DAY_CARE_PEN.x + DAY_CARE_PEN.width - 1 &&
+      tile.x < DAY_CARE_PEN.x + DAY_CARE_PEN.width - off &&
       tile.y < DAY_CARE_PEN.y + DAY_CARE_PEN.height &&
-      !taken.some((other) => other.x === tile.x && other.y === tile.y),
+      ![...FEED_SACK_TILES, ...taken].some((other) => sameTile(other, tile)),
   );
   // Some of the time it stays where it is, so it potters rather than paces.
   const index = Math.floor(Math.max(0, Math.min(0.999999, roll)) * (steps.length + 2));
   return steps[index] ?? from;
+}
+
+/** A step of one of his own on its way back to its side of the sack: down off the other's, along, and up. It waits for whoever is in its way. */
+export function backToTheSack(from: GridPosition, home: GridPosition, taken: readonly GridPosition[]): GridPosition {
+  const along = from.x !== home.x;
+  const to = along && from.y !== home.y ? { x: from.x + Math.sign(home.x - from.x), y: from.y } : { x: from.x, y: from.y + (along ? 1 : Math.sign(home.y - from.y)) };
+  return taken.some((other) => sameTile(other, to)) ? from : to;
+}
+
+/** Its head goes down into the feed and up again: this far towards it, and this far down, `ms` into eating. */
+export function munching(ms: number): { readonly towards: number; readonly down: number } {
+  const bite = Math.floor(ms / 80) % 6;
+  return { towards: [0, 1, 2, 2, 1, 0][bite], down: [0, 0, 1, 1, 0, 0][bite] };
 }
