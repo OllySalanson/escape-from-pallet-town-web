@@ -10,11 +10,11 @@ import type { StandoffGround } from './planetStandoff';
  *
  * There is nowhere to hide by GARDENER IVY's watering can, so they are scarecrows.
  * They are leaning on their poles when somebody comes; then their arms go out, their
- * faces go blank, and only their eyes move. Birds sit on them. The moment nobody is
- * looking they come after them, a hop at a time (`planetCreep.ts`), until they are nose
- * to nose with somebody who has turned round, and run for it. Their poles are left
- * standing where they were, in their hats, with the birds still sat on them; and
- * GARDENER IVY has one of them for her beds (`base/ivysScarecrow.ts`).
+ * faces go blank, and only their eyes move. Birds sit on them. Once the can is taken they
+ * come after whoever has it, a hop at a time whenever nobody is looking (`planetCreep.ts`),
+ * until they are nose to nose with somebody who has turned round, and run for it. Their
+ * poles are left standing where they were, in their hats, with the birds still sat on
+ * them; and GARDENER IVY has one of them for her beds (`base/ivysScarecrow.ts`).
  *
  * Nobody is fought, and they are a step out of anybody's way. Where they stand and
  * what they do until then is here; `planetScarecrowsView.ts` draws it.
@@ -63,8 +63,6 @@ export function idling(ms: number, who: 0 | 1, still: boolean): CrowPose {
 /** From somebody being seen: she is a scarecrow at once, and he a moment after he has seen that she is. */
 export const FREEZES_AT_MS = [260, 620] as const;
 const STRETCH_MS = 160;
-/** They have been two scarecrows this long before either of them dares. */
-export const DARES_AT_MS = 1100;
 /** How far a freeze lifts them off the ground, and puts them down again. */
 export const startOf = (ms: number, who: 0 | 1): number => {
   const share = (ms - FREEZES_AT_MS[who]) / STRETCH_MS;

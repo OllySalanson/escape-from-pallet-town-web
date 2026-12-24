@@ -20,22 +20,21 @@ import {
   inTheAir,
   isAtTheirHeels,
   isCaught,
-  isTooClose,
   type Creeper,
   type Followed,
   type Who,
 } from './planetCreep';
 import {
   ACT_NATURAL,
-  CROWS_WIDE,
+  CROWS_SAY,
   CROW_POSES,
-  DARES_AT_MS,
   FREEZES_AT_MS,
   LEFT_BEHIND_FRAME,
   PERCHES,
   PLANET_SCARECROWS_CELL,
   PLANET_SCARECROWS_ROW,
   PLANET_SCARECROWS_TEXTURE,
+  crowTiles,
   idling,
   perched,
   startOf,
@@ -55,7 +54,7 @@ const SHAKES_FOR_MS = 420;
 const STRAW = [0xf8d030, 0xc08818, 0xfff4a8] as const;
 const STRAW_MS = 460;
 const BITS = 5;
-/** The birds are up for this long as the poles let go, and sit down again. */
+/** The birds go up as the poles are let go of, and sit down again. */
 const FLAPS_MS = 420;
 const BOTH: readonly Who[] = [0, 1];
 
@@ -68,10 +67,13 @@ export interface PlanetScarecrowsOptions {
   readonly frozen: boolean;
   readonly cat: PlanetCat | undefined;
   readonly player: () => Pick<Followed, 'at' | 'facing'>;
-  /** Where MEOWTH goes when they have gone, and where each of them does. */
+  /** Where MEOWTH goes when their nerve has, and where each of them does. */
   readonly wayFrom: (tile: GridPosition) => readonly GridPosition[];
   readonly comingAt: () => readonly (GridPosition | null | undefined)[];
+  /** Whether anybody can stand there; whether a pole can; and whether two left there can be walked round. */
   readonly open: (tile: GridPosition) => boolean;
+  readonly openToAPole: Followed['open'];
+  readonly canBeWalkedRound: (poles: readonly GridPosition[]) => boolean;
   /** Whoever is at the player's heels looks round at what is behind them, if anybody is. */
   readonly friendSees: (tile: GridPosition) => void;
   /** They have run for it, and left their poles there. */
@@ -92,7 +94,8 @@ export class PlanetScarecrowsView {
   /** Where each has got to. */
   private crept: readonly [Creeper, Creeper];
   /** The can has gone, and they are after whoever has it: how long, and how much of that right behind them. */
-  private hasGoneMs: number | null = null;
+  private areAfterIt = false;
+  private goneMs = 0;
   private behindMs = 0;
   /** Nose to nose with somebody, and how long they have stood it. */
   private noseMs: number | null = null;
@@ -101,6 +104,9 @@ export class PlanetScarecrowsView {
   private runners: readonly ScriptedWalker[] = [];
   private bubble: SpeechBubble | null = null;
   private wordsMs = 0;
+  private polesAreSolid = false;
+  /** The birds are up, for this much longer. */
+  private flapsMs = 0;
   /** Where the first of them to run was last, for words that outlast her. */
   private saidFrom: { readonly x: number; readonly y: number } = { x: 0, y: 0 };
 
@@ -112,6 +118,7 @@ export class PlanetScarecrowsView {
     const [hers, his] = options.after ?? [];
     this.crept = [hers ? { ...her, at: hers } : her, his ? { ...him, at: his } : him];
     this.foundMs = options.after ? Number.POSITIVE_INFINITY : null;
+    this.polesAreSolid = options.after !== undefined && options.canBeWalkedRound(this.tilesOfTheirs);
     paintLittleBirds(scene);
     this.figures = BOTH.map(() => scene.add.sprite(0, 0, PLANET_SCARECROWS_TEXTURE, 0).setOrigin(0.5, 1));
     this.birds = PERCHES.map(() => scene.add.image(0, 0, LITTLE_BIRDS_TEXTURE, 'stand').setOrigin(0.5, 1));
@@ -129,9 +136,17 @@ export class PlanetScarecrowsView {
     return this.seenMs === null;
   }
 
-  /** Whether both are where they were found, to be walked round and spoken to. */
-  public get atHome(): boolean {
-    return this.foundMs === null && this.crept.every(({ hops, to }) => hops === 0 && !to);
+  /** Where they are stood, to be walked round: both the tiles of each until it has hopped off them, and the pole's own after that. One left where it would be in the way is only something to look at. */
+  public get stands(): readonly GridPosition[] {
+    return this.offTheirPoles && !this.polesAreSolid ? [] : this.tilesOfTheirs;
+  }
+
+  private get tilesOfTheirs(): readonly GridPosition[] {
+    const found = crowTiles(this.options.crows.position);
+    return BOTH.flatMap((who) => {
+      const { at, to } = this.crept[who];
+      return to ? [to] : Number.isInteger(at.x) ? [at] : found.slice(who * 2, who * 2 + 2);
+    });
   }
 
   /** Whether the street hushes for them. */
@@ -159,13 +174,17 @@ export class PlanetScarecrowsView {
 
   /** The can has gone, and they are not having that. */
   public goAfterIt(): void {
-    if (this.hasGoneMs === null) {
-      this.hasGoneMs = 0;
-      this.seenMs ??= Number.POSITIVE_INFINITY;
-      if (this.options.still) {
-        this.loseTheirNerve();
-      }
+    this.areAfterIt = true;
+    this.seenMs = Number.POSITIVE_INFINITY;
+  }
+
+  /** What one of them says to somebody who asks: a pole with nobody on it says nothing, and the birds go up off it. */
+  public answer(): readonly string[] {
+    if (!this.offTheirPoles) {
+      return CROWS_SAY;
     }
+    this.flapsMs = FLAPS_MS;
+    return [];
   }
 
   private loseTheirNerve(): void {
@@ -176,9 +195,10 @@ export class PlanetScarecrowsView {
     }
   }
 
-  /** A frame of it. `quiet` is whether there is nothing up in front of them: they creep behind a box, and lose their nerve to nobody who is reading one. */
+  /** A frame of it. `quiet` is whether there is nothing up in front of them: they creep up behind a box, and lose their nerve to nobody who is reading one. */
   public update(deltaMs: number, quiet: boolean, eye: PlanetEye, clearOf: () => readonly BubbleBox[]): void {
     this.waitedMs += deltaMs;
+    this.flapsMs = Math.max(0, this.flapsMs - deltaMs);
     this.loose = this.loose.map((bit) => ({ ...bit, ms: bit.ms + deltaMs })).filter((bit) => bit.ms < STRAW_MS);
     if (this.foundMs !== null) {
       const before = this.foundMs;
@@ -187,13 +207,16 @@ export class PlanetScarecrowsView {
         this.runForIt();
       }
       this.runners.forEach((runner) => runner.update(deltaMs, () => false));
+    } else if (this.areAfterIt) {
+      if (!this.options.still) {
+        this.comeAfterThem(deltaMs, quiet);
+      } else if (quiet) {
+        this.loseTheirNerve();
+      }
     } else if (this.seenMs !== null) {
       const before = this.seenMs;
       this.seenMs += deltaMs;
       this.freeze((at) => before < at && this.seenMs! >= at);
-      if (this.seenMs >= DARES_AT_MS && !this.options.still) {
-        this.comeAfterThem(deltaMs, quiet);
-      }
     }
     this.moveCat(deltaMs);
     this.draw();
@@ -213,8 +236,8 @@ export class PlanetScarecrowsView {
   }
 
   private comeAfterThem(deltaMs: number, quiet: boolean): void {
-    const { player, open, friendSees } = this.options;
-    const whom: Followed = { ...player(), open };
+    const { player, openToAPole, friendSees } = this.options;
+    const whom: Followed = { ...player(), open: openToAPole };
     const before = this.crept;
     // Nose to nose, whichever of them is still in the air comes down, and neither sets off again.
     const next = (who: Who, other: Creeper): Creeper => (this.noseMs === null || before[who].to ? creep(before[who], who, whom, other, deltaMs) : before[who]);
@@ -229,27 +252,23 @@ export class PlanetScarecrowsView {
     if (!quiet) {
       return;
     }
-    const taken = this.hasGoneMs !== null;
-    if (this.crept.some((crow) => isTooClose(crow, whom) && (taken || crow.hops > 0))) {
-      this.loseTheirNerve();
-    } else if (this.noseMs !== null) {
+    if (this.noseMs !== null) {
       this.noseMs += deltaMs;
       if (this.noseMs >= STANDS_IT_MS) {
         this.loseTheirNerve();
       }
-    } else if (this.crept.some((crow) => isCaught(crow, whom))) {
+      return;
+    }
+    this.goneMs += deltaMs;
+    const near = this.crept.find((crow) => isAtTheirHeels(crow, whom));
+    this.behindMs += near ? deltaMs : 0;
+    if (this.crept.some((crow) => isCaught(crow, whom))) {
       this.noseMs = 0;
-      this.say(null);
-    } else if (this.hasGoneMs !== null) {
-      this.hasGoneMs += deltaMs;
-      const near = this.crept.find((crow) => isAtTheirHeels(crow, whom));
-      this.behindMs += near ? deltaMs : 0;
-      if (near && this.behindMs >= FRIEND_TURNS_MS) {
-        this.noseMs = 0;
-        friendSees(near.at);
-      } else if (this.hasGoneMs >= GIVES_UP_MS) {
-        this.loseTheirNerve();
-      }
+    } else if (near && this.behindMs >= FRIEND_TURNS_MS) {
+      this.noseMs = 0;
+      friendSees(near.at);
+    } else if (this.goneMs >= GIVES_UP_MS) {
+      this.loseTheirNerve();
     }
   }
 
@@ -268,8 +287,10 @@ export class PlanetScarecrowsView {
       this.shed(each);
       return runner;
     });
+    this.flapsMs = FLAPS_MS;
     audioManager.play('flee');
     this.say(LEAVING_ORBIT);
+    this.polesAreSolid = this.options.canBeWalkedRound(this.tilesOfTheirs);
     onLeft(this.crept.map(({ at }) => at));
   }
 
@@ -292,8 +313,7 @@ export class PlanetScarecrowsView {
     if (this.foundMs === null) {
       if (!cat.makeWay(comingAt(), open)) {
         // Up at the birds; and round after the two of them, once they have hopped off without it.
-        const { crows } = this.options;
-        cat.look(lookingAt(cat.tile, this.atHome ? { x: crows.position.x + CROWS_WIDE / 2, y: crows.position.y } : this.tileOf(0)));
+        cat.look(lookingAt(cat.tile, this.tileOf(0)));
       }
     } else if (this.foundMs >= (still ? WORDS_FOR_MS : CAT_GOES_AT_MS) && !cat.walking) {
       cat.walk(still ? [] : wayFrom(cat.tile), CAT_STEP_MS, true);
@@ -366,12 +386,12 @@ export class PlanetScarecrowsView {
       const { x, y } = this.foot(who);
       figure.setPosition(x, y + 1).setFrame(off ? LEFT_BEHIND_FRAME : who * PLANET_SCARECROWS_ROW + CROW_POSES.indexOf(this.pose(who))).setDepth(this.depthOf(who));
     });
-    const flapping = this.foundMs !== null && this.foundMs >= OFF_THE_POLE_MS && this.foundMs < OFF_THE_POLE_MS + FLAPS_MS && !this.options.still;
+    const flapping = this.flapsMs > 0 && !this.options.still;
     PERCHES.forEach((perch, index) => {
       const foot = this.foot(perch.who);
       const { high } = inTheAir(this.crept[perch.who]);
       const up = flapping ? 6 : high;
-      const share = flapping ? (this.foundMs! % 140) / 140 : this.crept[perch.who].ms / HOP_MS;
+      const share = flapping ? (this.flapsMs % 140) / 140 : this.crept[perch.who].ms / HOP_MS;
       // Thrown up off them by every hop, and sat down again by every landing.
       this.birds[index]
         .setPosition(foot.x - PLANET_SCARECROWS_CELL.frameWidth / 2 + perch.x, foot.y + 1 - PLANET_SCARECROWS_CELL.frameHeight + perch.y - Math.round(up / 3) - (flapping ? 3 : 0))

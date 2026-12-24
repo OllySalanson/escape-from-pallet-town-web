@@ -671,14 +671,14 @@ import { HermitHutView } from '../world/hermitHutView';
 import { PLANET_HAT_TEXTURE, getsUp, rugTiles, type PlanetHat } from '../world/planetHat';
 import { PlanetHatView } from '../world/planetHatView';
 import { PLANET_HOLE_TEXTURE, PlanetHoleView } from '../world/planetHoleView';
-import { CROWS_SAY, CROWS_WIDE, PLANET_SCARECROWS_TEXTURE, crowTiles, type PlanetScarecrows } from '../world/planetScarecrows';
+import { CROWS_WIDE, PLANET_SCARECROWS_TEXTURE, crowTiles, type PlanetScarecrows } from '../world/planetScarecrows';
 import { PlanetScarecrowsView } from '../world/planetScarecrowsView';
 import { starSeat } from '../world/planetLaunch';
 import { PlanetLaunchView } from '../world/planetLaunchView';
 import { LEAVING_ORBIT, RUN_STEP_MS, passDue, planetSightingFor, runPast, seesAHunter, SEEN_WITHIN, seesThePlayer, standsOutFrom, standsRound, wayOff } from '../world/planetSightings';
 import { PlanetPassView, PlanetSightingView } from '../world/planetSightingView';
 import { PLANET_HEARD_FROM, fightTheme, raidMusic } from '../world/raidMusic';
-import { PLUTO, VENUS, alongsideId, isPlanetStandoff, standoffApproach, standoffOf } from '../world/planetStandoff';
+import { PLUTO, VENUS, alongsideId, canBeWalkedRound, isPlanetStandoff, standoffApproach, standoffOf } from '../world/planetStandoff';
 import { findWatchingTrainer, trainerSightTiles, trainerStandsOn } from '../world/trainerSight';
 import {
   spokenLineIndex,
@@ -6510,7 +6510,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   /** Ground of theirs that is walked round: the hole they dug, or the net they bounce on, whether they are in it or not, or the two of them being scarecrows, or a picnic, or the three of them sat fishing. */
   private theirGround(): readonly GridPosition[] {
     const [hole, bounce, crows, hat, fishing] = [this.holeHere(), this.bounceHere(), this.crowsHere(), this.hatHere(), this.fishingHere()];
-    return hole ? holeTiles(hole.position) : bounce ? bounceTiles(bounce.position) : crows ? (this.planetCrows?.atHome === false ? [] : crowTiles(crows.position)) : hat ? rugTiles(hat.position) : fishing && this.planetFishing?.sitting ? fishingTiles(fishing) : [];
+    return hole ? holeTiles(hole.position) : bounce ? bounceTiles(bounce.position) : this.planetCrows ? this.planetCrows.stands : crows ? crowTiles(crows.position) : hat ? rugTiles(hat.position) : fishing && this.planetFishing?.sitting ? fishingTiles(fishing) : [];
   }
 
   private theirsToWalkRound(tile: GridPosition): boolean {
@@ -6537,7 +6537,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       player: () => ({ at: this.targetTile ?? this.currentTile, facing: this.facing }),
       wayFrom: (from) => wayOff(this.collisionData, from, this.currentTile, (tile) => this.isBlocked(tile)),
       comingAt: () => this.comingAtMeowth(),
-      open: (tile) => this.isOpenToAPole(tile),
+      open: (tile) => !this.isBlocked(tile),
+      openToAPole: (tile) => this.isOpenToAPole(tile),
+      canBeWalkedRound: (stood) => canBeWalkedRound(stood, { walked: (tile) => this.collisionData[tile.y]?.[tile.x] === false && this.entitiesHolding(tile).length === 0 }),
       friendSees: (tile) => {
         this.partner?.lookAt(tile);
         this.partner?.showBubble('exclaim');
@@ -6712,11 +6714,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     }
   }
 
-  /** Where a pole can come down: on open ground with nobody on it, and not on top of what they are after. */
+  /** Where a pole can come down, and stay: where a boulder may, with nobody on it and nothing over it. */
   private isOpenToAPole(tile: GridPosition): boolean {
-    const thing = this.standoffThing();
-    const taken = [this.partner?.standingTile(), this.planetCat?.tile, thing && !this.collectedLootIds.has(thing.id) ? thing.position : undefined];
-    return this.collisionData[tile.y]?.[tile.x] === false && !this.isBlocked(tile) && !taken.some((each) => each?.x === tile.x && each.y === tile.y);
+    const taken = [this.partner?.standingTile(), this.planetCat?.tile].some((each) => each?.x === tile.x && each.y === tile.y);
+    return !taken && this.boulderMayRest(tile) && this.seenStandingOn(tile);
   }
 
   private crowsSee({ position }: PlanetScarecrows): boolean {
@@ -6724,20 +6725,18 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     return view !== undefined && [1, CROWS_WIDE - 1].some((along) => seesThePlayer({ x: position.x + along, y: position.y }, this.currentTile, viewTiles(view, TILE_SIZE)));
   }
 
-  /** They are scarecrows from when somebody comes near enough to be known, and after them whenever they are not looked at (`world/planetCreep.ts`). */
+  /** They are scarecrows from when somebody comes near enough to be known; and after whoever takes the can, whenever they are not looked at (`world/planetCreep.ts`). */
   private tendPlanetScarecrows(deltaMs: number, session: ActiveRunSession, view: Phaser.Geom.Rectangle, quiet: boolean): void {
     if (!this.planetCrows) {
       return;
     }
     const crows = this.crowsHere();
-    if (crows && quiet) {
-      const thing = this.standoffThing();
-      if (thing && this.collectedLootIds.has(thing.id)) {
-        session.planetSeen = true;
-        this.planetCrows.goAfterIt();
-      } else if (this.planetCrows.waiting && this.crowsSee(crows)) {
-        this.planetCrows.actNatural();
-      }
+    const thing = crows && this.standoffThing();
+    if (thing && this.collectedLootIds.has(thing.id)) {
+      session.planetSeen = true;
+      this.planetCrows.goAfterIt();
+    } else if (crows && quiet && this.planetCrows.waiting && this.crowsSee(crows)) {
+      this.planetCrows.actNatural();
     }
     this.planetCrows.update(deltaMs, quiet, view, () => [...this.callKeepsClear(), ...offScreenSides(view)]);
   }
@@ -12002,7 +12001,14 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         this.planetFishing.startle();
         return;
       }
-      this.dialogBox.showMessages([...(this.planetBounce?.says ?? this.planetHat?.says ?? (this.crowsHere() ? CROWS_SAY : this.runSession?.planetSeen ? HOLE_AFTER : HOLE_SAYS))]);
+      if (this.planetCrows) {
+        const said = this.planetCrows.answer();
+        if (said.length > 0) {
+          this.dialogBox.showMessages([...said]);
+        }
+        return;
+      }
+      this.dialogBox.showMessages([...(this.planetBounce?.says ?? this.planetHat?.says ?? (this.runSession?.planetSeen ? HOLE_AFTER : HOLE_SAYS))]);
       return;
     }
     const hut = this.hutHere();

@@ -495,7 +495,7 @@ function placeOf({ width, height, sheet }: FilmSetting, { bank, progress }: Home
  * what there is to look at to be in the same picture.
  */
 function heartOf(bank: number, width: number, height: number): { readonly x: number; readonly y: number } {
-  const { look, areas } = CLOUD_BANKS[bank];
+  const { look, areas, stands } = CLOUD_BANKS[bank];
   const at = { x: look.x * TILE + TILE / 2, y: look.y * TILE };
   let [x, y, tiles] = [0, 0, 0];
   for (const area of areas) {
@@ -510,7 +510,9 @@ function heartOf(bank: number, width: number, height: number): { readonly x: num
       }
     }
   }
-  return { x: lerp(at.x, x / tiles, 0.6), y: lerp(at.y, y / tiles, 0.8) };
+  const heart = { x: lerp(at.x, x / tiles, 0.6), y: lerp(at.y, y / tiles, 0.8) };
+  // On a phone the middle of THE GREEN leaves out its east end, which has the derby's board and what IVY has been left.
+  return bank === cloudBankIndex(IVYS_SCARECROW_BANK) ? { ...heart, x: Math.max(heart.x, (stands.x + stands.width) * TILE - width / 2) } : heart;
 }
 
 /** The three of them being towed round the bay, looking back the way they came: drawn with `left`, `top` of the harbour at the picture's corner. */

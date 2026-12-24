@@ -4,7 +4,6 @@ import { compassCosts, compassWalkOver } from './compassRoute';
 import { ladderErrand, missionRaid, straightLandings } from './missionWalk';
 import {
   CROWS_WIDE,
-  DARES_AT_MS,
   FREEZES_AT_MS,
   PERCHES,
   PLANET_SCARECROWS_ERRAND,
@@ -51,7 +50,6 @@ describe('TEAM PLANET being scarecrows (mission 8, 22 Dec 2026)', () => {
     expect(idling(1600, 0, true)).toBe('lean');
     // Her, and then him once he has seen what she is doing.
     expect(FREEZES_AT_MS[1]).toBeGreaterThan(FREEZES_AT_MS[0]);
-    expect(DARES_AT_MS).toBeGreaterThan(FREEZES_AT_MS[1]);
     expect(startOf(FREEZES_AT_MS[0] + 80, 0)).toBeGreaterThan(0);
     expect([startOf(0, 0), startOf(Number.POSITIVE_INFINITY, 0), startOf(Number.POSITIVE_INFINITY, 1)]).toEqual([0, 0, 0]);
   });

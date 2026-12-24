@@ -6,9 +6,9 @@
 //        [--way=take|never|tap|reload|late] [--seed=5] [--level=14]
 //        [--window=1280x720 | --phone=portrait|small] [--before] [--logic] [--still] [--live]
 //
-// `take` walks the compass's way to the can, takes it, walks off with it and turns round:
-// they must have come after it, be stock still, lose their nerve and leave their poles
-// behind. `never` walks home and never looks back, and they must go all the same. `tap`
+// `take` walks the compass's way to the can, takes it and turns round: they must have come
+// up behind, stand there, lose their nerve and leave their poles. `never` walks straight
+// off home with it, and they must go all the same. `tap`
 // presses OK the whole time, as somebody who does not watch does, and says how long it was
 // held up. `reload` closes the page once they have run and opens it again: the poles are
 // there and they are not. `late` has the clock run out with the two of them behind.
@@ -19,7 +19,7 @@ import { planetArgs, planetRaid } from './planetRaid.mjs';
 
 const OPPOSITE = { up: 'down', down: 'up', left: 'right', right: 'left' };
 const EVERY_MS = 100;
-/** How far from the can the filming starts, in tiles, and how far off with it the player turns round. */
+/** How far from the can the filming starts, in tiles, and how far off home it goes on once they have gone. */
 const FILMED_WITHIN = 9;
 const TURNS_AFTER = 5;
 
@@ -62,53 +62,44 @@ try {
   } else {
     const crept = () => world('b.planetCrows?.followers ?? []');
     const state = () => world('({ found: b.planetCrows?.sprites.every((sprite) => sprite.texture.key !== "planetScarecrows") === true, poles: b.runSession.planetPoles ?? null, words: b.planetCrows?.bubble ? 1 : 0 })');
-    let most = 0;
-    const watched = async (now) => {
-      await filmed(now);
-      if (now.at) most = Math.max(most, ...(await crept()).map(({ hops }) => hops));
-    };
-    await walkTo(goal, { each: watched });
-    console.log(`at the can they had come ${most} hops`);
+    await walkTo(goal, { each: filmed });
     // The can held up, and its box read by somebody in no hurry.
     await film(2600);
     if (!(await thingIsHad())) failures.push('the can was not picked up');
     await readOn();
     console.log(`the box read, they are at ${JSON.stringify(await crept())}`);
     if (way === 'late') await world('(b.runSession.manager.elapsedMsValue = b.runSession.manager.durationMs - 400) && true');
-    const from = await look(home);
-    let facing = null;
     let gone = null;
-    let walkedMs = 0;
-    // Home, or the best part of it: `never` for as long as it takes them.
-    await walkTo(home, {
-      near: Math.max(0, from.away - (way === 'never' ? 45 : TURNS_AFTER)),
-      each: async (now) => {
-        if (!now.at) return;
-        walkedMs += 50;
-        facing = now.way ?? facing;
-        if (looks++ % 2 === 0 && !gone) await picture();
-        most = Math.max(most, ...(await crept()).map(({ hops }) => hops));
-        if (!gone && (await state()).poles) gone = walkedMs;
-      },
-    });
-    if (most === 0 && !flag('still')) failures.push('they never came after anybody');
-    if (way !== 'never' && way !== 'late' && !flag('still')) {
-      await hold(OPPOSITE[facing ?? 'down']);
-      await wait(50);
-      await hold(null);
-      console.log(`turned round, they are at ${JSON.stringify(await crept())} and the player at ${JSON.stringify((await look(home)).at)}`);
-      if (flag('live') && !(await atRealSpeed('planetCrows')).over) failures.push('they never finished going at real speed');
-      await film(flag('live') ? 200 : 4200);
-    } else {
+    if (way === 'late' || way === 'never') {
+      // Off home with it, and never a look behind on purpose.
+      const from = await look(home);
+      let walkedMs = 0;
+      await walkTo(home, {
+        near: Math.max(0, from.away - 45),
+        each: async (now) => {
+          if (!now.at) return;
+          walkedMs += 50;
+          if (looks++ % 2 === 0 && !gone) await picture();
+          if (!gone && (await state()).poles) gone = walkedMs;
+        },
+      });
       if (gone) console.log(`never looked round at, they ran after ${gone}ms`);
       await film(1500);
+    } else {
+      const behind = (await crept()).map(({ x, y, hops }) => ({ x, y, hops }));
+      if (!flag('still') && !behind.some(({ hops }) => hops > 0)) failures.push('they never came after anybody');
+      await hold(OPPOSITE[await world('b.facing')]);
+      await wait(50);
+      await hold(null);
+      console.log(`turned round on ${JSON.stringify(behind)}, at ${JSON.stringify((await look(home)).at)}`);
+      if (flag('live') && !(await atRealSpeed('planetCrows')).over) failures.push('they never finished going at real speed');
+      await film(flag('live') ? 200 : 4200);
+      await walkTo(home, { near: Math.max(0, (await look(home)).away - TURNS_AFTER), each: async (now) => { if (now.at && looks++ % 2 === 0) await picture(); } });
     }
     const now = await state();
     if (!now.poles && way !== 'late') failures.push(`they are still after the player: ${JSON.stringify(await crept())}`);
     if (now.poles) {
-      const shut = await world(`${JSON.stringify(now.poles.at)}.filter(({ x, y }) => b.isBlocked({ x: Math.floor(x), y: Math.floor(y) })).length`);
-      console.log(`their poles are at ${now.poles.at.map(({ x, y }) => `${x},${y}`).join(' and ')}`);
-      if (shut > 0) failures.push('a pole is in the way');
+      console.log(`their poles are at ${now.poles.at.map(({ x, y }) => `${x},${y}`).join(' and ')}, ${(await world('b.planetCrows.stands.length')) > 0 ? 'and are walked round' : 'and there is no way round, so they can be walked through'}`);
     }
     if (way === 'reload') {
       await reload();

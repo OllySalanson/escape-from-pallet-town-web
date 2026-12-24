@@ -1,14 +1,14 @@
 import { DIRECTION_DELTAS, type Direction, type GridPosition } from '../movement/gridMovement';
 
 /**
- * Two scarecrows that come after whoever is not looking at them, a hop at a time, and
- * are two scarecrows to whoever is: grandmother's footsteps, played by TEAM PLANET over
- * GARDENER IVY's watering can (`planetScarecrows.ts`). Turned round on with their noses
- * all but touching somebody, it is they who lose their nerve; and whoever never turns
- * round has a friend at their heels who does.
+ * Two scarecrows that come after whoever has just taken GARDENER IVY's watering can from
+ * beside them, a hop at a time, and are two scarecrows whenever they are looked at:
+ * grandmother's footsteps, played by TEAM PLANET (`planetScarecrows.ts`). They are right
+ * behind the player as the can is held up. Turned round on, nose to nose, it is they who
+ * lose their nerve; and whoever never turns round has a friend at their heels who does.
  *
- * It stops nobody, and nobody is ever harder up for it: they are in nobody's way, and
- * the can is had whatever they do. What each does in a frame is here;
+ * Nobody is ever harder up for it: the can is had already, and whoever walks up to them is
+ * looking at them, which is the end of them. What each does in a frame is here;
  * `planetScarecrowsView.ts` draws it.
  */
 export type Who = 0 | 1;
@@ -17,6 +17,7 @@ export type Who = 0 | 1;
 export interface Creeper {
   readonly at: GridPosition;
   readonly to: GridPosition | null;
+  /** Into the hop; or since it came down from the last one. */
   readonly ms: number;
   /** How many hops it has come: none, and it is where it was found. */
   readonly hops: number;
@@ -26,25 +27,30 @@ export interface Creeper {
 export interface Followed {
   readonly at: GridPosition;
   readonly facing: Direction;
-  /** Whether a pole can come down there: not in water, or in a wall, or on anybody. */
+  /** Whether a pole can come down there: not in water, or in a wall, or on anybody, or on anything a raid is for. */
   readonly open: (tile: GridPosition) => boolean;
 }
 
-/** Where they were found, his pole two tiles along from hers. The foot of each is between two tiles until it hops. */
-export const foundAt = ({ x, y }: GridPosition): readonly [Creeper, Creeper] => {
-  const one = (who: Who): Creeper => ({ at: { x: x + 0.5 + who * 2, y }, to: null, ms: 0, hops: 0 });
-  return [one(0), one(1)];
-};
-
 export const HOP_MS = 250;
 export const HOP_HIGH = 13;
-/** As far as a hop goes, over whatever is in the way of it. */
-const HOP_TILES = 2;
-/** No pole comes down nearer whoever it is than this, nor on top of the other. */
+/** Between one hop and the next, creeping: just so long that they take turns, with a beat between. */
+const RESTS_MS = 330;
+const HE_STARTS_MS = 40;
+/** They creep a tile at a time, and further only over something in the way; but left behind by more than this they come bounding, with no rest. */
+const CREEPS_TILES = 1;
+const BOUNDS_TILES = 2;
+const LEFT_BEHIND_BY = 4;
+/** No pole comes down nearer whoever it is than this, nor nearer the other. */
 const ROOM = 2;
 /** Near enough to be nose to nose; and near enough behind to be felt there. */
 export const NOSE_TO_NOSE = 3;
 const AT_THEIR_HEELS = 5;
+
+/** Where they were found, his pole two tiles along from hers. The foot of each is between two tiles until it hops. She goes first. */
+export const foundAt = ({ x, y }: GridPosition): readonly [Creeper, Creeper] => {
+  const one = (who: Who): Creeper => ({ at: { x: x + 0.5 + who * 2, y }, to: null, ms: who === 0 ? RESTS_MS : HE_STARTS_MS, hops: 0 });
+  return [one(0), one(1)];
+};
 
 export const tilesApart = (a: GridPosition, b: GridPosition): number => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
 
@@ -66,17 +72,18 @@ export const heelsOf = ({ at, facing }: Pick<Followed, 'at' | 'facing'>, who: Wh
   return x !== 0 ? { x: at.x - x * (who === 0 ? 3 : 5), y: at.y } : { x: at.x + (who === 0 ? -2 : 2), y: at.y - y };
 };
 
-/** The best place to come down nearer to where it wants to be, or none, and it waits for them to walk on. */
-export function nextHop(crow: GridPosition, goal: GridPosition, whom: Followed, other: GridPosition): GridPosition | null {
-  const far = (tile: GridPosition): number => Math.hypot(tile.x - goal.x, tile.y - goal.y);
+const farFrom = (a: GridPosition, b: GridPosition): number => Math.hypot(a.x - b.x, a.y - b.y);
+
+/** The best place to come down nearer to where it wants to be, so far off at the most: or none, and it stays. */
+function nextHop(crow: GridPosition, goal: GridPosition, whom: Followed, other: GridPosition, reach: number): GridPosition | null {
   let best: GridPosition | null = null;
-  let least = far(crow) - 0.4;
-  for (let y = Math.ceil(crow.y - HOP_TILES); y <= crow.y + HOP_TILES; y += 1) {
-    for (let x = Math.ceil(crow.x - HOP_TILES); x <= crow.x + HOP_TILES; x += 1) {
+  let least = farFrom(crow, goal) - 0.4;
+  for (let y = Math.ceil(crow.y - reach); y <= crow.y + reach; y += 1) {
+    for (let x = Math.ceil(crow.x - reach); x <= crow.x + reach; x += 1) {
       const tile = { x, y };
-      if (far(tile) < least && tilesApart(tile, whom.at) >= ROOM && tilesApart(tile, other) >= ROOM && whom.open(tile)) {
+      if (farFrom(tile, goal) < least && tilesApart(tile, whom.at) >= ROOM && tilesApart(tile, other) >= ROOM && whom.open(tile)) {
         best = tile;
-        least = far(tile);
+        least = farFrom(tile, goal);
       }
     }
   }
@@ -85,15 +92,19 @@ export function nextHop(crow: GridPosition, goal: GridPosition, whom: Followed, 
 
 /** One of them, a frame on. A hop begun is come down from, whoever has turned round in the middle of it. */
 export function creep(crow: Creeper, who: Who, whom: Followed, other: Creeper, deltaMs: number): Creeper {
+  const ms = crow.ms + deltaMs;
   if (crow.to) {
-    const ms = crow.ms + deltaMs;
     return ms >= HOP_MS ? { at: crow.to, to: null, ms: 0, hops: crow.hops + 1 } : { ...crow, ms };
   }
-  if (isWatched(crow.at, whom)) {
-    return crow;
+  const goal = heelsOf(whom, who);
+  const isLeft = crow.hops > 0 && tilesApart(crow.at, whom.at) > LEFT_BEHIND_BY;
+  if (isWatched(crow.at, whom) || ms < (isLeft ? 0 : RESTS_MS)) {
+    return { ...crow, ms };
   }
-  const to = nextHop(crow.at, heelsOf(whom, who), whom, other.to ?? other.at);
-  return to ? { ...crow, to, ms: 0 } : crow;
+  const beside = other.to ?? other.at;
+  const to = (isLeft ? null : nextHop(crow.at, goal, whom, beside, CREEPS_TILES)) ?? nextHop(crow.at, goal, whom, beside, BOUNDS_TILES);
+  // With nowhere to come down it looks again in a moment, and not every frame.
+  return { ...crow, to, ms: to ? 0 : -RESTS_MS };
 }
 
 /** Where it is, along its hop, and how many pixels off the ground. */
@@ -106,17 +117,15 @@ export const inTheAir = ({ at, to, ms }: Creeper): GridPosition & { readonly hig
 /** It has come all this way, it is right there, and they are looking at it. */
 export const isCaught = (crow: Creeper, whom: Pick<Followed, 'at' | 'facing'>): boolean =>
   crow.hops > 0 && !crow.to && tilesApart(crow.at, whom.at) <= NOSE_TO_NOSE && isWatched(crow.at, whom);
-/** Walked right up to, or into. */
-export const isTooClose = (crow: Creeper, whom: Pick<Followed, 'at'>): boolean => tilesApart(crow.at, whom.at) < ROOM;
 /** Right behind them, with nobody looking. */
 export const isAtTheirHeels = (crow: Creeper, whom: Pick<Followed, 'at' | 'facing'>): boolean =>
   crow.hops > 0 && tilesApart(crow.at, whom.at) <= AT_THEIR_HEELS && !isWatched(crow.at, whom);
 
 /** How long they stand it, nose to nose. */
-export const STANDS_IT_MS = 700;
-/** How long whoever has the can and never turns round has them there, before their friend does. */
+export const STANDS_IT_MS = 800;
+/** How long whoever never turns round has them there, before their friend does. */
 export const FRIEND_TURNS_MS = 2400;
-/** And how long they will come after somebody who has it, if they never get near enough. */
+/** And how long they will come after somebody they never get near enough to. */
 export const GIVES_UP_MS = 15_000;
 /** From losing it: a look of horror, and then they are off their poles and running. */
 export const OFF_THE_POLE_MS = 480;

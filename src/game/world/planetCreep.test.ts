@@ -1,14 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { DIRECTION_DELTAS, type Direction, type GridPosition } from '../movement/gridMovement';
 import { STEP_DURATION_MS } from '../movement/stepClock';
-import { HOP_MS, NOSE_TO_NOSE, creep, foundAt, heelsOf, inTheAir, isAtTheirHeels, isCaught, isTooClose, isWatched, tilesApart, type Creeper, type Followed } from './planetCreep';
+import { HOP_MS, creep, foundAt, heelsOf, inTheAir, isAtTheirHeels, isCaught, isWatched, tilesApart, type Creeper, type Followed } from './planetCreep';
 
 const FRAME = 1000 / 60;
 const DIRECTIONS = Object.keys(DIRECTION_DELTAS) as Direction[];
-const everywhere = (): boolean => true;
+const everywhere: Followed['open'] = () => true;
+/** Where one is and how far it has come, whatever it is waiting for. */
+const place = ({ at, to, hops }: Creeper) => ({ at, to, hops });
 
 /** So long of whoever it is standing or walking that way, and where the two of them have got to by then. */
-function play(crows: readonly [Creeper, Creeper], from: GridPosition, legs: readonly { readonly facing: Direction; readonly steps?: number; readonly ms?: number }[], open = everywhere) {
+function play(crows: readonly [Creeper, Creeper], from: GridPosition, legs: readonly { readonly facing: Direction; readonly steps?: number; readonly ms?: number }[], open: Followed['open'] = everywhere) {
   let [her, him] = crows;
   let at = from;
   let facing: Direction = 'down';
@@ -36,18 +38,28 @@ function play(crows: readonly [Creeper, Creeper], from: GridPosition, legs: read
 describe('two scarecrows that come after whoever is not looking', () => {
   const found = foundAt({ x: 10, y: 10 });
 
-  it('has them where they were found until somebody looks away', () => {
+  it('has them where they were found until somebody looks away, and then takes turns', () => {
     expect(found.map(({ at }) => at.x)).toEqual([10.5, 12.5]);
     const looking = play(found, { x: 11, y: 14 }, [{ facing: 'up', ms: 4000 }]);
-    expect([looking.her, looking.him]).toEqual([...found]);
+    expect([looking.her, looking.him].map(place)).toEqual(found.map(place));
     const away = play(found, { x: 11, y: 14 }, [{ facing: 'down', ms: 4000 }]);
     expect(away.her.hops).toBeGreaterThan(0);
     expect(away.him.hops).toBeGreaterThan(0);
+    // One up, one down, all the way: never the two of them in the air at once, and a tile at a time.
+    const whom: Followed = { at: { x: 11, y: 14 }, facing: 'down', open: everywhere };
+    let [her, him] = found;
+    for (let ms = 0; ms < 3000; ms += FRAME) {
+      her = creep(her, 0, whom, him, FRAME);
+      him = creep(him, 1, whom, her, FRAME);
+      expect(her.to && him.to).toBeNull();
+      for (const { at, to } of [her, him]) if (to) expect(tilesApart(at, to)).toBeLessThanOrEqual(1);
+    }
+    expect([her.at, him.at]).toEqual([heelsOf(whom, 0), heelsOf(whom, 1)]);
   });
 
   it('is at the heels of whoever walks off with the can, and never moves in front of them', () => {
     for (const facing of DIRECTIONS) {
-      const after = play(found, { x: 11, y: 11 }, [{ facing, steps: 12 }, { facing, ms: 600 }]);
+      const after = play(found, { x: 11, y: 11 }, [{ facing, steps: 12 }, { facing, ms: 2600 }]);
       expect(after.moved).toEqual([]);
       expect(heelsOf(after, 0)).toEqual(after.her.at);
       expect(heelsOf(after, 1)).toEqual(after.him.at);
@@ -64,9 +76,9 @@ describe('two scarecrows that come after whoever is not looking', () => {
   it('is nose to nose with whoever turns round, and stock still', () => {
     for (const facing of DIRECTIONS) {
       const back = { up: 'down', down: 'up', left: 'right', right: 'left' }[facing] as Direction;
-      const behind = play(found, { x: 11, y: 11 }, [{ facing, steps: 12 }, { facing, ms: 600 }]);
+      const behind = play(found, { x: 11, y: 11 }, [{ facing, steps: 12 }, { facing, ms: 2600 }]);
       const turned = play([behind.her, behind.him], behind.at, [{ facing: back, ms: 1500 }]);
-      expect(turned.her).toEqual(behind.her);
+      expect([turned.her, turned.him].map(place)).toEqual([behind.her, behind.him].map(place));
       expect(isCaught(turned.her, turned)).toBe(true);
       expect(isCaught(behind.her, behind)).toBe(false);
     }
@@ -82,7 +94,7 @@ describe('two scarecrows that come after whoever is not looking', () => {
 
   it('never comes down in a wall or the water, and hops over one a tile thick', () => {
     const wall = ({ x, y }: GridPosition): boolean => y !== 13 && x > 4 && x < 18;
-    const over = play(found, { x: 11, y: 14 }, [{ facing: 'down', steps: 8 }, { facing: 'down', ms: 1500 }], wall);
+    const over = play(found, { x: 11, y: 14 }, [{ facing: 'down', steps: 8 }, { facing: 'down', ms: 2500 }], wall);
     expect(over.moved).toEqual([]);
     expect(over.her.at.y).toBeGreaterThan(13);
     const river = ({ y }: GridPosition): boolean => y < 13 || y > 16;
@@ -91,10 +103,8 @@ describe('two scarecrows that come after whoever is not looking', () => {
     expect(stuck.moved).toEqual([]);
   });
 
-  it('is not caught before it has come anywhere, and is too close to be a scarecrow to anybody walking into it', () => {
+  it('is not caught before it has come anywhere', () => {
     expect(isCaught(found[0], { at: { x: 11, y: 12 }, facing: 'up' })).toBe(false);
-    expect(isTooClose({ ...found[0], at: { x: 10, y: 11 }, hops: 1 }, { at: { x: 11, y: 12 } })).toBe(true);
-    expect(isTooClose({ ...found[0], at: { x: 10, y: 9 }, hops: 1 }, { at: { x: 11, y: 12 } })).toBe(false);
-    expect(NOSE_TO_NOSE).toBeGreaterThanOrEqual(tilesApart(heelsOf({ at: { x: 0, y: 0 }, facing: 'left' }, 0), { x: 0, y: 0 }));
+    expect(isCaught({ ...found[0], at: { x: 11, y: 10 }, hops: 1 }, { at: { x: 11, y: 12 }, facing: 'up' })).toBe(true);
   });
 });
