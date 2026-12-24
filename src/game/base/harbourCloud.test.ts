@@ -155,6 +155,25 @@ describe('THE HARBOUR under the portal’s cloud', () => {
     }
   });
 
+  // Behind THE BATTLE ARENA, with THE GAME CORNER still shut, a crown lay on the
+  // cloud with a ruled edge and no tree under it (24 Dec 2026). One more stood so.
+  it('keeps a tile off the side of every tree in the town while the ground past it is still shut', () => {
+    const lapped: string[] = [];
+    let trees = 0;
+    for (const tree of getBaseMapWithEveryPlace().planted.filter(({ name, y }) => name === 'tree' && y >= CLOUD_TOP_ROW)) {
+      const own = cloudBankIndexAt({ x: tree.x + 1, y: tree.y + 1 }) ?? -1;
+      trees += 1;
+      for (let y = tree.y; y < tree.y + 3; y += 1) {
+        for (const x of [tree.x - 1, tree.x + 3]) {
+          const beside = cloudBankIndexAt({ x, y });
+          if (beside !== null && beside > own) lapped.push(`the tree at ${tree.x},${tree.y} by ${CLOUD_BANKS[beside].id} at ${x},${y}`);
+        }
+      }
+    }
+    expect(trees).toBeGreaterThan(1);
+    expect(lapped).toEqual([]);
+  });
+
   // The later-missions hunt, 6 Dec 2026: a thing standing across two pieces
   // wakes by halves - the mast BY THE BOLTHOLE, the healing machine's canopy
   // BESIDE THE DAY-CARE, the tent IN THE CLEARING, a rowing boat moored at the

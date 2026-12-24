@@ -78,6 +78,13 @@ export const CLOUD_ISLAND: readonly TileRect[] = [
 /** The first row of the town, below the wood: the cloud lies from here down, except on the island. */
 export const CLOUD_TOP_ROW = 26;
 
+/**
+ * THE CLOUD KEEPS A TILE OFF A TREE: a bank's cloud laps a whole tile over the
+ * open ground beside it, over a trunk and under a crown, so a tree standing
+ * against a bank still shut had its crown laid square on the cloud with nothing
+ * under it. A bank takes the tile at the side of each of its trees with it. Not
+ * at the foot of the wood, whose last crowns all stand above the cloud.
+ */
 export const CLOUD_BANKS: readonly CloudBank[] = [
   {
     // Joy's Pokémon Center and its forecourt, and the street along the
@@ -231,12 +238,17 @@ export const CLOUD_BANKS: readonly CloudBank[] = [
     areas: [{ x: 22, y: 44, width: 16, height: 14 }],
   },
   {
-    // The Battle Arena alone, with its forecourt and the promenade in front of it.
+    // The Battle Arena alone, with its forecourt and the promenade in front of
+    // it, and the grass at the side of the tree behind it.
     id: 'battle-arena',
     name: 'THE BATTLE ARENA',
     look: { x: 72, y: 32 },
     stands: { x: 67, y: 29, width: 7, height: 5 },
-    areas: [{ x: 65, y: CLOUD_TOP_ROW, width: 15, height: 14 }],
+    areas: [
+      { x: 65, y: CLOUD_TOP_ROW, width: 15, height: 14 },
+      // `THE CLOUD KEEPS A TILE OFF A TREE`.
+      { x: 80, y: 27, width: 1, height: 5 },
+    ],
   },
   {
     // The Game Corner and its prize window, and the promenade in front of
@@ -253,8 +265,12 @@ export const CLOUD_BANKS: readonly CloudBank[] = [
     look: { x: 87, y: 32 },
     stands: { x: 82, y: 28, width: 10, height: 5 },
     areas: [
-      { x: 80, y: CLOUD_TOP_ROW, width: 15, height: 14 },
+      { x: 81, y: CLOUD_TOP_ROW, width: 14, height: 14 },
+      { x: 80, y: CLOUD_TOP_ROW, width: 1, height: 1 },
+      { x: 80, y: 32, width: 1, height: 8 },
       { x: 95, y: CLOUD_TOP_ROW, width: 1, height: 10 },
+      // `THE CLOUD KEEPS A TILE OFF A TREE`.
+      { x: 96, y: 27, width: 1, height: 5 },
       { x: 81, y: 40, width: 14, height: 1 },
     ],
   },
@@ -266,7 +282,9 @@ export const CLOUD_BANKS: readonly CloudBank[] = [
     look: { x: 106, y: 38 },
     stands: { x: 101, y: 29, width: 8, height: 9 },
     areas: [
-      { x: 96, y: CLOUD_TOP_ROW, width: 34, height: 10 },
+      { x: 97, y: CLOUD_TOP_ROW, width: 33, height: 10 },
+      { x: 96, y: CLOUD_TOP_ROW, width: 1, height: 1 },
+      { x: 96, y: 32, width: 1, height: 4 },
       { x: 95, y: 36, width: 35, height: 4 },
       // The sand and the sea, round THE GAME CORNER's foot under its rail.
       { x: 61, y: 40, width: 20, height: 18 },
