@@ -348,6 +348,9 @@ export class DojoCounterScene extends Phaser.Scene implements ProvidesFeedbackCo
     }
     const { bold } = this;
     overlay.root.classList.toggle('is-bold', bold);
+    // A red page is its own thing, in the page's ink, white and gold. The wood
+    // floor's ink is white and its paper brown, and turned every card inside out.
+    overlay.root.classList.toggle('wood-floor', !bold);
     // A painted room answers whatever is pointed at or stood on; a red page has its own cards for that.
     overlay.stickyPreview = !bold;
     overlay.pointerRests = bold ? 0 : LOOK_MS;

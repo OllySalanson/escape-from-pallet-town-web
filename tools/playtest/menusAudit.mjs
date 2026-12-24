@@ -16,8 +16,8 @@
 // it does not fail the run, because a picture of the fault is the point.
 //
 // Every run reads each screen's game pixel and type size, and fails when two
-// screens differ: one text size for every menu at a window size (the cynic's
-// menu teardown, 28 Nov 2026, row 3; `docs/screens/one-text-size/`). And it
+// flat screens differ, or a room is lettered smaller than they are: one text
+// size for every flat screen at a window size (the cynic's menu teardown, 28 Nov 2026, row 3; `docs/screens/one-text-size/`). And it
 // fails a key written as anything but a keycap - "[X]", "ESC: cancel", or a
 // keys line's key without its cap (row 9; `docs/screens/keycaps/`).
 //
@@ -196,13 +196,13 @@ const DEAD_HALF = `(() => {
   return room > 40 ? Math.round(room) : null;
 })()`;
 let deadHalves = 0;
-/** Each screen's game pixel and type size, which must be one at a window size (the cynic's row 3). */
+/** Each screen's game pixel and type size: one at a window size for every flat screen (the cynic's row 3), and no room's smaller. */
 const sizes = new Map();
 const SIZE = `(() => {
   const root = [...document.querySelectorAll('#screens .pixel-ui')].find((node) => node.getBoundingClientRect().width > 0);
   if (!root) return null;
   const style = getComputedStyle(root);
-  return style.getPropertyValue('--u').trim() + ' / ' + style.fontSize;
+  return (root.classList.contains('is-kit') ? 'rooms ' : 'flat screens ') + style.getPropertyValue('--u').trim() + ' / ' + style.fontSize;
 })()`;
 
 const BASE = `${GAME}.scene.getScene('base')`;
@@ -210,6 +210,12 @@ const open = (call) => async (page) => {
   await page.evaluate(`${BASE}.${call}`);
 };
 const hub = (view) => open(`openHub({ savedGame: ${BASE}.savedGame, view: '${view}', at: { ...${BASE}.currentTile } })`);
+const arenaPage = (mode) => async (page) => {
+  await open('openDojoCounter()')(page);
+  await page.waitFor(`document.querySelector('.dojo-counter [data-mode="${mode}"]') !== null`, { what: 'the arena counter', timeoutMs: 20_000 });
+  await page.evaluate(`document.querySelector('.dojo-counter [data-mode="${mode}"]').click()`);
+  await page.waitFor(`document.querySelector('.dojo-counter .bold-arena') !== null`, { what: 'the red page', timeoutMs: 20_000 });
+};
 const key = (code) => async (page) => {
   await page.tap(code);
 };
@@ -257,6 +263,10 @@ const SCREENS = {
   help: phone ? null : async (page) => { await page.evaluate(`document.querySelector('.controls-bar:not([hidden]) .cb-help, .stage-frame-help:not([hidden])').click()`); },
   'console-games': open('openGames()'),
   'dojo-counter': open('openDojoCounter()'),
+  // Its two pages in Champion Red, which nobody had photographed since the day
+  // after they were built, when they lost their colours (24 Dec 2026).
+  'arena-cup': arenaPage('cup'),
+  'arena-rentals': arenaPage('rental'),
   'game-corner': open("openGameCorner('jump')"),
   'game-corner-prizes': open("openGameCorner('prizes')"),
   'boutique-shop': open("openBoutique('shop')"),
@@ -412,14 +422,31 @@ if (paleCount > 0) {
   console.log(`${paleCount} words or marks too pale to read on what they stand on`);
   process.exitCode = 1;
 }
-// One text size for every menu at a given window size: SETTINGS, a Pokédex
-// page and the result moment were drawn in the world's pixel, twice HELP's.
-const bySize = new Map();
-for (const [name, size] of sizes) bySize.set(size, [...(bySize.get(size) ?? []), name]);
-if (bySize.size > 1) {
-  console.log(`TEXT SIZES DIFFER at ${width}x${height}: ${[...bySize].map(([size, names]) => `${size}: ${names.join(', ')}`).join(' | ')}`);
+// One text size for every flat screen at a given window size: a Pokédex page
+// was drawn in the world's pixel, twice its list's. A room is a picture the
+// player stands in, and each is drawn as near as its own window lets it
+// (`ui/kitRoomStage.ts`), so rooms may differ - but none is lettered smaller
+// than a flat screen.
+const sizesOf = (kind) => {
+  const bySize = new Map();
+  for (const [name, said] of sizes) {
+    if (!said.startsWith(`${kind} `)) continue;
+    const size = said.slice(kind.length + 1);
+    bySize.set(size, [...(bySize.get(size) ?? []), name]);
+  }
+  return [...bySize];
+};
+const lettersOf = ([size]) => Number.parseFloat(size.split(' / ')[1]);
+const [flat, rooms] = [sizesOf('flat screens'), sizesOf('rooms')];
+for (const [kind, found] of [['flat screens', flat], ['rooms', rooms]]) {
+  if (found.length > 0) console.log(`the ${kind} at ${width}x${height}: ${found.map(([size, names]) => `${size} on ${names.join(', ')}`).join(' | ')}`);
+}
+if (flat.length > 1) {
+  console.log(`TEXT SIZES DIFFER among the flat screens at ${width}x${height}`);
   process.exitCode = 1;
-} else if (bySize.size === 1) {
-  console.log(`one text size at ${width}x${height}: ${[...bySize.keys()][0]} on ${sizes.size} screens`);
+}
+for (const small of rooms.filter((room) => flat.some((screen) => lettersOf(room) < lettersOf(screen) - 0.01))) {
+  console.log(`TOO SMALL at ${width}x${height}: ${small[1].join(', ')} at ${small[0]}, under the flat screens'`);
+  process.exitCode = 1;
 }
 if (FIT) console.log(`${spills} things not inside their screen at ${width}x${height}`);

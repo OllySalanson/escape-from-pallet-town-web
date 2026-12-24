@@ -17,7 +17,7 @@
 // It needs nothing but Node and `gh`, so a branch from before it was written
 // runs main's: git show origin/main:tools/playtest/filmOnline.mjs > <scratch>/filmOnline.mjs
 import { execFileSync } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, renameSync } from 'node:fs';
 import { basename, isAbsolute, join, relative, resolve } from 'node:path';
 
 const WORKFLOW = 'film.yml';
@@ -28,6 +28,19 @@ const LOG_LINES = 40;
 const run = (command, args, options = {}) =>
   execFileSync(command, args, { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024, stdio: ['pipe', 'pipe', 'pipe'], ...options }).trim();
 const api = (path) => JSON.parse(run('gh', ['api', `repos/{owner}/{repo}/${path}`]));
+/** Whether what was asked never left this computer, so asking again cannot ask twice. */
+const neverSent = (error) => /TLS handshake timeout|dial tcp|connection refused/i.test(String(error?.stderr ?? error));
+/** Asked again when the connection goes for a moment: one lost answer threw away a film that was made, and one lost question a film never begun (24 Dec 2026). */
+const patiently = async (ask, worthAnother = () => true) => {
+  for (let left = 5; ; left -= 1) {
+    try {
+      return ask();
+    } catch (error) {
+      if (left === 0 || !worthAnother(error)) throw error;
+      await new Promise((wake) => setTimeout(wake, LOOK_EVERY_MS));
+    }
+  }
+};
 const stop = (why) => {
   console.error(why);
   process.exit(1);
@@ -52,7 +65,7 @@ for (const name of names) {
 }
 for (const each of older ? [commit, older] : [commit]) {
   try {
-    api(`commits/${each}`);
+    await patiently(() => api(`commits/${each}`), neverSent);
   } catch {
     stop(`GitHub does not have ${each}. Push it first.`);
   }
@@ -74,9 +87,13 @@ const inputs = {
 };
 // GitHub answers with the run it started, so nobody else's can be taken for it.
 const { workflow_run_id: id, html_url: page } = JSON.parse(
-  run('gh', ['api', `repos/{owner}/{repo}/actions/workflows/${WORKFLOW}/dispatches`, '--method', 'POST', '--input', '-'], {
-    input: JSON.stringify({ ref: 'main', return_run_details: true, inputs }),
-  }),
+  await patiently(
+    () =>
+      run('gh', ['api', `repos/{owner}/{repo}/actions/workflows/${WORKFLOW}/dispatches`, '--method', 'POST', '--input', '-'], {
+        input: JSON.stringify({ ref: 'main', return_run_details: true, inputs }),
+      }),
+    neverSent,
+  ),
 );
 console.log(`Filming ${names.join(' and ')}: ${page}`);
 
@@ -93,15 +110,24 @@ for (let finished = false; !finished; ) {
   }
 }
 
-const kept = new Set(api(`actions/runs/${id}/artifacts`).artifacts.map(({ name }) => name));
+const { artifacts } = await patiently(() => api(`actions/runs/${id}/artifacts`));
+const kept = new Set(artifacts.map(({ name }) => name));
 for (const name of names.filter((each) => kept.has(each))) {
-  run('gh', ['run', 'download', String(id), '--name', name, '--dir', join(out, name)]);
+  let tries = 0;
+  await patiently(() => {
+    const half = join(out, name);
+    // What a broken download left is put aside: `gh` will not write over it.
+    if (tries > 0 && existsSync(half)) renameSync(half, `${half}.broken-${id}-${tries}`);
+    tries += 1;
+    run('gh', ['run', 'download', String(id), '--name', name, '--dir', half]);
+  });
   console.log(`${readdirSync(join(out, name), { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile()).length} files in ${join(out, name)}`);
 }
-for (const job of api(`actions/runs/${id}/jobs`).jobs.filter(({ conclusion }) => conclusion !== 'success')) {
+const { jobs } = await patiently(() => api(`actions/runs/${id}/jobs`));
+for (const job of jobs.filter(({ conclusion }) => conclusion !== 'success')) {
   const step = job.steps.find(({ conclusion }) => conclusion !== 'success' && conclusion !== 'skipped');
   // Every line comes as job, step, then its time and what was said.
-  const said = run('gh', ['run', 'view', '--job', String(job.id), '--log-failed'])
+  const said = (await patiently(() => run('gh', ['run', 'view', '--job', String(job.id), '--log-failed'])))
     .split('\n')
     .map((line) => line.split('\t').slice(2).join('\t').replace(/^\S+Z /, ''));
   console.error(`\n${job.name} failed at "${step?.name}". The last it said:\n${said.slice(-LOG_LINES).join('\n')}`);

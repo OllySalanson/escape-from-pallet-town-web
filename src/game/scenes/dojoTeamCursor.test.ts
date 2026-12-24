@@ -146,3 +146,28 @@ describe('FIGHT at the BATTLE ARENA', () => {
     expect(counter.fight).not.toHaveBeenCalled();
   });
 });
+
+/**
+ * The cup's and the rentals' pages are Olly's pick of 26 Nov 2026: ink, white
+ * and gold on a red sunburst. The next day every menu went on to the wood
+ * floor, whose ink is white and whose paper is brown, and these two went with
+ * them: RENTALS and FIGHT in white on gold, THEIRS in brown on red, for a month
+ * (24 Dec 2026, `docs/screens/arena-colours/`).
+ */
+describe('what the BATTLE ARENA stands on', () => {
+  const classesOf = (mode: 'class' | 'cup' | 'rental', picking: boolean): Set<string> => {
+    const worn = new Set(['pixel-ui', 'wood-floor']);
+    const classList = { toggle: (name: string, on: boolean) => (on ? worn.add(name) : worn.delete(name)) };
+    const scene = Object.create(DojoCounterScene.prototype) as object;
+    Object.assign(scene, { overlay: { root: { classList } }, mode, picking, renderRed: vi.fn(), renderWhoGoes: vi.fn(), renderMat: vi.fn() });
+    (scene as { render(): void }).render();
+    return worn;
+  };
+
+  it('is the wood floor in the painted rooms, and never on the red pages', () => {
+    expect(classesOf('class', false).has('wood-floor')).toBe(true);
+    expect(classesOf('cup', true).has('wood-floor')).toBe(true);
+    expect(classesOf('cup', false).has('wood-floor')).toBe(false);
+    expect(classesOf('rental', false).has('wood-floor')).toBe(false);
+  });
+});
