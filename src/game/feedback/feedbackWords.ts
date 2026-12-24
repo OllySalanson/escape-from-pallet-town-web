@@ -5,9 +5,9 @@ import type { SignInTrouble } from '../maker/playerSignIn';
  *
  * The owner's ruling (2026-10-10, on the plan board): "Sent. Thank you. Your
  * code is ..." was as boring as a stock 404 page, and the game has an attitude
- * of its own. So the panel is a radio call home from a raid, in the voice the
- * raid already speaks in - extraction, the hunter, the pack, Oak's Lab, Bill -
- * and the rules are that a line is short, never blames the player, and every
+ * of its own. So the panel is a letter home from a raid (a radio call until 23
+ * Dec 2026), in the voice the raid already speaks in - extraction, the hunter,
+ * the pack, Oak's Lab, Bill - and the rules are that a line is short, never blames the player, and every
  * line that says a message got through carries its tag, because the tag is what
  * a player quotes if they write again.
  *
@@ -19,13 +19,7 @@ import type { SignInTrouble } from '../maker/playerSignIn';
 /** The always-there tab on the edge of the screen, in his words, lower case as he wrote them. */
 export const FEEDBACK_TAB_LABEL = 'feedback plz';
 
-/**
- * The panel's name, in its title bar: Feedback, the one name the panel and the
- * setting share (the cynic's row 19). The tab asks for it in the captain's words.
- */
-export const PANEL_TITLE = 'Feedback';
-
-/** Said once, small, beside the title: the game behind the panel is stopped. */
+/** Said once, small, along the top of the desk: the game behind the panel is stopped. */
 export const PANEL_PAUSED = 'Game paused';
 
 /** Above the box. */
@@ -42,7 +36,6 @@ export const TALK_MORE = 'Talk more';
 /** The same button while it is recording: pressing it again stops. */
 export const STOP_TALKING = 'Stop';
 export const ON_AIR = 'On air';
-export const TALK_NOTE = 'Press once to talk, again to stop.';
 
 export const TAPE_LOW_LINE = '30 seconds of tape left.';
 export const TAPE_FULL_LINE = "Tape's full. Every word kept.";
@@ -56,7 +49,7 @@ export const SCRAP_QUESTION = "Scrap this message? It's gone for good.";
 export const KEEP_WRITING = 'Keep writing';
 export const SCRAP_IT = 'Scrap it';
 
-export const SENDING_LINE = 'Transmitting...';
+export const SENDING_LINE = 'Off it goes...';
 
 /** What became of a message, as the player is told it. */
 export type FeedbackOutcome = 'sent' | 'queued' | 'held' | 'refused' | 'check-failed' | 'check-missing';
@@ -86,7 +79,7 @@ export interface OutcomeWords {
 /**
  * The three endings of a SEND, each shown above the message's tag. `sent` is
  * the server holding it; `queued` is this browser holding it until it can reach
- * the server (no internet, or the lab's radio not switched on yet); `held` is
+ * the server (no internet, or the lab not switched on yet); `held` is
  * the daily limit, kept for tomorrow. The two `check-` endings are this browser
  * not getting past the bot check (`maker/playerSignIn.ts`): it `failed`, or it
  * would not even load. Both keep the message, and both can be tried again from
@@ -106,13 +99,13 @@ export function outcomeWords(outcome: FeedbackOutcome): OutcomeWords {
       };
     case 'held':
       return {
-        headline: "The lab's radio is red hot.",
-        line: 'Five a day; even Oak sleeps. Your message is kept and goes out tomorrow.',
+        headline: 'The letterbox is full.',
+        line: 'Five a day; even Oak sleeps. Your letter is kept and goes out tomorrow.',
       };
     case 'refused':
       return {
-        headline: 'Static on the line.',
-        line: "The lab can't take this message as it is. It's kept in your pack, and the next one still goes.",
+        headline: 'Return to sender.',
+        line: "The lab can't take this one as it is. It's kept in your pack, and the next one still goes.",
       };
     case 'check-failed':
       return {

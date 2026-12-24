@@ -86,7 +86,7 @@ export interface ContextInputs {
 export function buildFeedbackContext(inputs: ContextInputs): FeedbackContext {
   const { viewport, stage } = inputs;
   const windowLine = `${viewport.width}x${viewport.height} at ${viewport.pixelRatio}x${
-    stage ? `, game ${stage.width}x${stage.height} drawn ${stage.zoom}x` : ''
+    stage ? `, game ${stage.width}x${stage.height} drawn ${Number(stage.zoom.toFixed(2))}x` : ''
   }`;
   return {
     version: BUILD_VERSION,

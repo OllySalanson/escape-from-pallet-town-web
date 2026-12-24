@@ -124,6 +124,31 @@ body {
 #screens .menu-overlay {
   pointer-events: auto;
 }
+/* The PIDGEY that is off across the game with a letter (`feedback/letterDesk.ts`),
+   over every screen there is. */
+.letter-flier,
+.letter-flier::after {
+  display: block;
+  image-rendering: pixelated;
+}
+.letter-flier {
+  position: fixed;
+  z-index: 1000;
+  width: calc(var(--u) * 40);
+  height: calc(var(--u) * 60);
+  pointer-events: none;
+  background: var(--letter-pidgey) 0 0 / calc(var(--u) * 200) auto no-repeat;
+  animation: letter-wings 320ms steps(1) infinite;
+}
+.letter-flier::after {
+  content: '';
+  position: absolute;
+  left: calc(var(--u) * -16);
+  top: calc(var(--u) * 22);
+  width: calc(var(--u) * 24);
+  height: calc(var(--u) * 16);
+  background: var(--letter-envelope) 0 0 / 100% 100% no-repeat;
+}
 /* They come in from the edge they stand on, a game pixel a step, rather than appearing over the hall. */
 /* The moment a disc is read (`teachMomentBody`); its rules are in the Pixel UI block. */
 /* The shiny MAGIKARP's two gold stars on THE PRIZE WINDOW's shelf, taking turns. */
@@ -1371,6 +1396,54 @@ button {
 
 /* The feedback panel's ON AIR dot (`feedback/feedbackPanel.ts`). Kept out of
    the pixel-ui block, whose every selector is a screen's: a keyframe is not. */
+@keyframes letter-reels {
+  from {
+    background-position: 0 0;
+  }
+  to {
+    background-position: 100% 0;
+  }
+}
+
+@keyframes letter-pidgey {
+  from {
+    background-position-x: 0;
+  }
+  to {
+    background-position-x: calc(var(--u) * -40);
+  }
+}
+/* Up, folded, down, and folded again. */
+@keyframes letter-wings {
+  from {
+    background-position-x: calc(var(--u) * -80);
+  }
+  25%,
+  75% {
+    background-position-x: calc(var(--u) * -120);
+  }
+  50% {
+    background-position-x: calc(var(--u) * -160);
+  }
+}
+
+@keyframes letter-printed {
+  from {
+    clip-path: inset(100% 0 0 0);
+  }
+  to {
+    clip-path: inset(calc(var(--u) * -2) calc(var(--u) * -6) calc(var(--u) * -6) calc(var(--u) * -2));
+  }
+}
+
+@keyframes letter-folded {
+  from {
+    clip-path: inset(calc(var(--u) * -14) calc(var(--u) * -6) calc(var(--u) * -6) calc(var(--u) * -2));
+  }
+  to {
+    clip-path: inset(50% 0 50% 0);
+  }
+}
 @keyframes feedback-on-air {
   50% {
     opacity: 0.25;
@@ -6485,130 +6558,489 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   min-height: 0;
   height: auto;
 }
-/* --- The feedback panel (`feedback/feedbackPanel.ts`) ----------------------- */
-:where(.pixel-ui) .feedback-body {
-  grid-template-rows: auto minmax(0, 1fr) auto;
-  align-content: stretch;
+/* --- FEEDBACK (`feedback/feedbackPanel.ts`, `feedback/letterDesk.ts`): a letter
+   at a desk down the right of the paused game, with the game's own picture
+   clipped to it and a PIDGEY waiting to take it (23 Dec 2026). -------------- */
+.menu-overlay.pixel-ui.is-kit.feedback-panel {
+  background: #704c32;
 }
-:where(.pixel-ui) .feedback-ask {
+.pixel-ui .letter-room {
+  inset: 0;
+  background: var(--letter-desk) 0 0 / calc(var(--u) * 64) auto;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+.pixel-ui .letter-desk {
+  inset: 0;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-rows: calc(var(--u) * 25) minmax(0, 1fr) auto auto auto;
+  row-gap: calc(var(--u) * 5);
+  padding: 0 calc(var(--u) * 7);
+}
+.pixel-ui .letter-room.is-touch .letter-desk {
+  grid-template-rows: calc(var(--u) * (var(--tip) + 5)) minmax(0, 1fr) auto auto auto;
+}
+.pixel-ui .letter-thing {
+  flex: none;
   display: block;
-  padding: calc(var(--u) * 2) calc(var(--u) * 2) calc(var(--u) * 3);
+  background: 0 0 / 100% 100% no-repeat;
 }
-.pixel-ui .feedback-text {
+.pixel-ui .letter-paused {
+  align-self: center;
+  margin: 0 0 0 calc(var(--u) * 19);
+  text-transform: uppercase;
+  color: #e8cda4;
+}
+.pixel-ui .is-touch .letter-paused {
+  margin-left: calc(var(--u) * (var(--tip) + 2));
+}
+/* The paper: lines ruled as far apart as they are written, and a margin. */
+.pixel-ui .letter-paper {
+  --ink: #2c2630;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: calc(var(--u) * 5) calc(var(--u) * 5) calc(var(--u) * 4) calc(var(--u) * 15);
+  color: var(--ink);
+  background:
+    linear-gradient(#e0a09a, #e0a09a) calc(var(--u) * 10) 0 / var(--u) 100% no-repeat,
+    #faf6e4;
+  box-shadow:
+    inset 0 calc(var(--u) * -1) 0 #cfc6a4,
+    0 0 0 var(--u) #2c2630,
+    calc(var(--u) * 3) calc(var(--u) * 3) 0 var(--u) rgb(30 18 12 / 45%);
+}
+.pixel-ui .letter-ask {
+  flex: none;
+  box-sizing: border-box;
+  min-height: calc(var(--u) * 30);
+  /* Clear of the picture at the corner of it. */
+  padding-right: calc(var(--u) * 62);
+  color: #6c6456;
+}
+.pixel-ui .letter-paper .feedback-text,
+.pixel-ui .letter-paper .feedback-text:focus {
+  flex: 1;
+  box-sizing: border-box;
   display: block;
   width: 100%;
-  height: calc(var(--u) * 74);
+  min-height: calc(var(--u) * 24);
+  margin-top: calc(var(--u) * 3);
+  padding: 0;
+  line-height: calc(var(--u) * 12);
+  color: #2c5aa0;
   resize: none;
   user-select: text;
   white-space: pre-wrap;
+  background: repeating-linear-gradient(transparent 0 calc(var(--u) * 11), #c4d6e4 calc(var(--u) * 11) calc(var(--u) * 12)) 0 0 / 100% calc(var(--u) * 12) local;
+  box-shadow: none;
 }
-:where(.pixel-ui) .feedback-voice {
+.pixel-ui .letter-count {
+  display: none;
+  position: absolute;
+  right: calc(var(--u) * 5);
+  bottom: calc(var(--u) * -4);
+  padding: 0 calc(var(--u) * 3);
+  color: #faf6e4;
+  background: #2c2630;
+}
+.pixel-ui .letter-count[data-near] {
+  display: block;
+}
+/* The picture, half off the paper with the clip over it; or slid out from under it, on its face. */
+.pixel-ui .letter-room .letter-snap {
+  position: absolute;
+  right: calc(var(--u) * 2);
+  top: calc(var(--u) * -12);
+  z-index: 1;
+  width: calc(var(--u) * 58);
+  height: calc(var(--u) * 45);
+  padding: calc(var(--u) * 4) calc(var(--u) * 4) calc(var(--u) * 10);
+  background: #ffffff;
+  box-shadow:
+    inset 0 calc(var(--u) * -1) 0 #d0ccc4,
+    0 0 0 var(--u) #2c2630,
+    calc(var(--u) * 2) calc(var(--u) * 2) 0 var(--u) rgb(30 18 12 / 35%);
+}
+.pixel-ui .letter-snap > .feedback-thumb {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  background: #2c2630;
+  /* The game shrunk, not magnified: smooth reads truer here. */
+  image-rendering: auto;
+}
+.pixel-ui .letter-snap > .letter-thing {
+  position: absolute;
+  left: calc(var(--u) * 7);
+  top: calc(var(--u) * -6);
+  width: calc(var(--u) * 9);
+  height: calc(var(--u) * 17);
+  background-image: var(--letter-clip);
+}
+.pixel-ui .letter-snap.is-left-out {
+  translate: calc(var(--u) * 2) calc(var(--u) * -9);
+  background:
+    linear-gradient(#e2dcce, #e2dcce) 50% calc(var(--u) * 18) / calc(var(--u) * 30) var(--u) no-repeat,
+    linear-gradient(#e2dcce, #e2dcce) 50% calc(var(--u) * 24) / calc(var(--u) * 22) var(--u) no-repeat,
+    #f1ecdf;
+}
+.pixel-ui .letter-snap.is-left-out > * {
+  visibility: hidden;
+}
+.pixel-ui .letter-snap.is-none {
+  display: grid;
+  place-items: center;
+  padding: calc(var(--u) * 4);
+  color: #8a8272;
+  text-align: center;
+  background: #e8e0cc;
+}
+/* The recorder, its reels round the time that is on it. */
+.pixel-ui .feedback-voice {
   display: flex;
-  align-items: center;
   flex-wrap: wrap;
-  gap: calc(var(--u) * 4);
-  margin-top: calc(var(--u) * 4);
-  min-height: calc(var(--u) * 16);
+  align-items: center;
+  gap: calc(var(--u) * 3);
+  min-height: calc(var(--u) * 22);
+  padding: calc(var(--u) * 3);
+  color: #f8f7dd;
+  background:
+    linear-gradient(#6c6878, #6c6878) var(--u) var(--u) / calc(100% - var(--u) * 2) var(--u) no-repeat,
+    linear-gradient(#2c2834, #2c2834) var(--u) calc(100% - var(--u)) / calc(100% - var(--u) * 2) var(--u) no-repeat,
+    #4a4654;
+  box-shadow:
+    0 0 0 var(--u) #221d1e,
+    calc(var(--u) * 2) calc(var(--u) * 3) 0 var(--u) rgb(30 18 12 / 45%);
 }
-:where(.pixel-ui) .feedback-voice small {
+.pixel-ui .feedback-voice > small {
   flex: 1 1 0;
-  min-width: 0;
 }
-:where(.pixel-ui) .feedback-on-air {
+.pixel-ui .letter-reels {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: calc(var(--u) * 52);
+  height: calc(var(--u) * 22);
+  color: #2c2630;
+  background: var(--letter-reels) 0 0 / 300% 100% no-repeat;
+}
+.pixel-ui .feedback-voice-time.is-low {
+  color: #c02820;
+}
+.pixel-ui :is(.is-recording, .is-playing) > .letter-reels {
+  animation: letter-reels 360ms steps(3, jump-none) infinite;
+}
+.pixel-ui .letter-room .kit-press {
+  gap: calc(var(--u) * 3);
+  padding: 0 calc(var(--u) * 5) 0 calc(var(--u) * 4);
+}
+.pixel-ui .letter-room .kit-press > .letter-thing {
+  width: calc(var(--u) * 7);
+  height: calc(var(--u) * 7);
+}
+.pixel-ui .kit-press > .is-talk {
+  background-image: var(--letter-talk);
+}
+.pixel-ui .kit-press > .is-stop {
+  background-image: var(--letter-stop);
+}
+.pixel-ui .kit-press > .is-play {
+  background-image: var(--letter-play);
+}
+.pixel-ui .kit-press > .is-bin {
+  background-image: var(--letter-bin);
+}
+.pixel-ui .letter-room.is-touch .kit-press {
+  min-width: calc(var(--u) * var(--tip));
+  height: calc(var(--u) * var(--tip));
+}
+.pixel-ui .letter-room.is-touch .kit-close {
+  width: calc(var(--u) * var(--tip));
+  height: calc(var(--u) * var(--tip));
+}
+.pixel-ui .feedback-on-air {
   display: flex;
   align-items: center;
   gap: calc(var(--u) * 3);
-  color: var(--red);
+  margin-left: auto;
+  color: #ff8a78;
   text-transform: uppercase;
 }
-:where(.pixel-ui) .feedback-dot {
+.pixel-ui .feedback-dot {
   width: calc(var(--u) * 5);
   height: calc(var(--u) * 5);
-  background: var(--red);
+  background: #f04838;
   animation: feedback-on-air 1s steps(1, end) infinite;
 }
 /* Five bars, each a whole number of game pixels tall (`--level`, written by
    `FeedbackScene.tick`), so the voice moves the meter on the game's own grid. */
-:where(.pixel-ui) .feedback-meter {
+.pixel-ui .feedback-meter {
   display: flex;
   align-items: center;
   gap: var(--u);
   height: calc(var(--u) * 10);
+  margin-right: calc(var(--u) * 2);
 }
-:where(.pixel-ui) .feedback-meter i {
+.pixel-ui .feedback-meter i {
   width: calc(var(--u) * 2);
   height: calc(var(--u) * var(--level, 2));
-  background: var(--ink);
+  background: #f8f7dd;
 }
-:where(.pixel-ui) .feedback-voice-time.is-low {
-  color: var(--red);
+/* Along the foot of the desk: what else goes, and whoever is taking it. */
+.pixel-ui .letter-foot {
+  grid-row: 4;
+  display: flex;
+  align-items: flex-end;
+  /* Where the two do not go side by side, whoever is taking it stands under what goes. */
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: calc(var(--u) * 6);
+  min-height: calc(var(--u) * 38);
 }
-:where(.pixel-ui) .feedback-attached {
-  display: grid;
-  grid-template-rows: auto minmax(0, auto) minmax(0, 1fr);
-  min-height: 0;
+.pixel-ui .letter-post {
+  margin-left: auto;
 }
-/* The smallest stage cannot hold the message and its three rows whole. */
-:where(.pixel-ui[data-room='tight']) textarea.feedback-text.px-field {
-  height: calc(var(--u) * 36);
+.pixel-ui .letter-with,
+.pixel-ui .letter-post {
+  display: flex;
+  align-items: flex-end;
+  gap: calc(var(--u) * 6);
 }
-/* A short, wide one (a sheet: 800x600, 1024x600) has the SENT WITH IT list
-   one row tall less a few pixels, and its picture row was cut through by the
-   MORE strip under it (visual hunt, 5 Dec 2026). The message box is two lines
-   there, and the picture row as tall as the others. */
-.pixel-ui:is([data-room='tight'][data-layout='sheet']) textarea.feedback-text.px-field {
-  height: calc(var(--u) * 26);
-}
-.pixel-ui:is([data-room='tight'][data-layout='sheet']) .feedback-thumb {
-  width: calc(var(--u) * 38);
-  height: calc(var(--u) * 24);
-}
-.pixel-ui .feedback-thumb {
-  width: calc(var(--u) * 50);
-  height: calc(var(--u) * 32);
-  object-fit: contain;
-  background: var(--line);
-  /* A thumbnail is the game shrunk, not magnified: smooth reads truer here. */
-  image-rendering: auto;
-}
-:where(.pixel-ui) .is-left-out .feedback-thumb {
-  opacity: 0.35;
-}
-:where(.pixel-ui) .feedback-all {
-  min-height: 0;
-  user-select: text;
-}
-/* A list is a grid, which outranks the browser's own `[hidden]`. */
-:where(.pixel-ui) .feedback-all[hidden] {
+.pixel-ui .letter-foot:has([data-scrap]) > .letter-with {
   display: none;
 }
-:where(.pixel-ui) .feedback-line {
+.pixel-ui .letter-post:has([data-scrap]) {
+  flex: 1;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: calc(var(--u) * 4);
+}
+.pixel-ui .letter-question {
+  flex: 1 0 100%;
+  margin: 0;
+  color: #ffffff;
+}
+.pixel-ui .letter-room .letter-save {
+  position: relative;
+  width: calc(var(--u) * 30);
+  height: calc(var(--u) * 34);
+  background: none;
+  filter: drop-shadow(calc(var(--u) * 2) calc(var(--u) * 2) 0 rgb(30 18 12 / 45%));
+}
+.pixel-ui .letter-save > .letter-thing {
+  width: calc(var(--u) * 30);
+  height: calc(var(--u) * 34);
+  background-image: var(--letter-cartridge);
+}
+/* What a finger goes on is never smaller than a fingertip, whatever is drawn in it. */
+.pixel-ui .letter-room.is-touch .letter-save {
+  display: grid;
+  place-items: end center;
+  width: calc(var(--u) * max(var(--tip), 30));
+  height: calc(var(--u) * max(var(--tip), 34));
+}
+.pixel-ui .letter-room.is-touch .letter-receipt {
+  height: calc(var(--u) * max(var(--tip), 35));
+}
+/* Going, it has a green tick on the corner of it. */
+.pixel-ui .letter-save[aria-pressed='true']::after,
+.pixel-ui .letter-snap[aria-pressed='true']::after {
+  content: '';
+  position: absolute;
+  right: calc(var(--u) * -3);
+  bottom: calc(var(--u) * -2);
+  width: calc(var(--u) * 13);
+  height: calc(var(--u) * 13);
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 13 13' shape-rendering='crispEdges'%3E%3Cpath fill='%23221d1e' d='M4 0h5v1h2v1h1v2h1v5h-1v2h-1v1h-2v1h-5v-1h-2v-1h-1v-2h-1v-5h1v-2h1v-1h2z'/%3E%3Cpath fill='%233aa57d' d='M4 1h5v1h2v2h1v5h-1v2h-2v1h-5v-1h-2v-2h-1v-5h1v-2h2z'/%3E%3Cpath fill='%23ffffff' d='M9 3h2v2h-1v1h-1v1h-1v1h-1v1h-1v1h-1v-1h-1v-1h-1v-1h-1v-2h2v1h1v1h1v-1h1v-1h1v-1h1z'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
+}
+.pixel-ui .letter-save:is(.is-left-out, .is-none) > .letter-thing {
+  opacity: 0.45;
+  filter: grayscale(1);
+}
+.pixel-ui .letter-room .letter-receipt {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: calc(var(--u) * 3);
+  height: calc(var(--u) * 35);
+  text-align: left;
+  color: #f8f7dd;
+  background: none;
+}
+.pixel-ui .letter-receipt > .letter-thing {
+  width: calc(var(--u) * 28);
+  height: calc(var(--u) * 35);
+  background-image: var(--letter-receipt);
+  filter: drop-shadow(calc(var(--u) * 2) calc(var(--u) * 2) 0 rgb(30 18 12 / 45%));
+}
+.pixel-ui .letter-receipt > span {
+  width: min-content;
+  text-transform: uppercase;
+}
+/* Whatever the cursor is on has the gold round it. */
+.pixel-ui .letter-room :is(.letter-snap, .letter-save > *, .letter-receipt > i) {
+  outline: 0 solid var(--kit-gold);
+}
+.pixel-ui .letter-room .letter-snap:focus,
+.pixel-ui .letter-room :is(.letter-save, .letter-receipt):focus > .letter-thing {
+  outline-width: calc(var(--u) * 2);
+}
+.pixel-ui .letter-room .kit-press:focus {
+  box-shadow: inset 0 0 0 var(--u) var(--kit-ink), 0 0 0 calc(var(--u) * 2) var(--kit-gold);
+}
+.pixel-ui .letter-room .letter-send {
+  height: calc(var(--u) * 24);
+  padding: 0 calc(var(--u) * 8) 0 calc(var(--u) * 6);
+  gap: calc(var(--u) * 5);
+}
+.pixel-ui .letter-room.is-touch .letter-send {
+  height: calc(var(--u) * max(var(--tip), 24));
+}
+.pixel-ui .letter-room .letter-send > .letter-thing {
+  width: calc(var(--u) * 24);
+  height: calc(var(--u) * 16);
+  background-image: var(--letter-envelope);
+}
+/* PIDGEY, stood on the desk and breathing (`scripts/draw-letter-pidgey.mjs`): its
+   sheet has room over it and under it for its wings. Given the letter, it has a
+   corner of it in its beak. */
+.pixel-ui .letter-pidgey {
+  flex: none;
+  position: relative;
+  display: block;
+  width: calc(var(--u) * 40);
+  height: calc(var(--u) * 37);
+  image-rendering: pixelated;
+  background: var(--letter-pidgey) 0 calc(var(--u) * -10) / calc(var(--u) * 200) auto no-repeat;
+  animation: letter-pidgey 1.2s steps(2, jump-none) infinite;
+}
+.pixel-ui .letter-pidgey.is-holding::after {
+  content: '';
+  position: absolute;
+  left: calc(var(--u) * -16);
+  top: calc(var(--u) * 12);
+  width: calc(var(--u) * 24);
+  height: calc(var(--u) * 16);
+  background: var(--letter-envelope) 0 0 / 100% 100% no-repeat;
+}
+/* Every line of the rest, run out over the letter. */
+.pixel-ui .letter-desk > .feedback-all {
+  --ink: #2c2630;
+  --ink-soft: #7c7464;
+  /* Over the letter and the tape, and never over the way out or what puts it away. */
+  position: absolute;
+  z-index: 2;
+  grid-area: 2 / 1 / 4 / 2;
+  inset: 0 calc(var(--u) * 9);
+  color: var(--ink);
+  user-select: text;
+  background: #faf6e4;
+  box-shadow: 0 0 0 var(--u) #2c2630, calc(var(--u) * 3) calc(var(--u) * 3) 0 var(--u) rgb(30 18 12 / 45%);
+  animation: letter-printed 280ms steps(7) both;
+}
+/* A list is a grid, which outranks the browser's own `[hidden]`. */
+.pixel-ui .letter-desk > .feedback-all[hidden] {
+  display: none;
+}
+.pixel-ui .feedback-line {
   cursor: default;
 }
-:where(.pixel-ui) .feedback-label {
+.pixel-ui .feedback-label {
   color: var(--ink-soft);
   text-transform: uppercase;
 }
-.pixel-ui .feedback-outcome {
-  display: grid;
-  gap: calc(var(--u) * 8);
-  justify-items: start;
-  align-content: start;
+/* The strip along the foot, as tall as the most it says. */
+.pixel-ui .letter-desk > .letter-help {
+  grid-row: 5;
+  box-sizing: border-box;
+  height: calc(var(--u) * 28);
+  margin: 0 calc(var(--u) * -7);
+  padding: calc(var(--u) * 2) calc(var(--u) * 7);
+  color: #f8f7dd;
+  background: #221d1e;
+  box-shadow: none;
 }
-:where(.pixel-ui) .feedback-outcome .px-heading {
-  justify-self: stretch;
+/* Folded up and taken. */
+.pixel-ui .letter-desk.is-folded > .letter-paper {
+  pointer-events: none;
+  animation: letter-folded 240ms steps(4) both;
 }
-:where(.pixel-ui) .feedback-tag-row {
+.pixel-ui .letter-desk.is-folded .letter-with {
+  visibility: hidden;
+}
+.pixel-ui .letter-save[aria-pressed='true']::after {
+  right: calc(50% - var(--u) * 18);
+}
+/* What became of it, and the stub to keep. */
+.pixel-ui .letter-paper.feedback-outcome {
+  align-self: center;
+  gap: calc(var(--u) * 7);
+  align-items: flex-start;
+}
+.pixel-ui .letter-paper.feedback-outcome > * {
+  margin: 0;
+}
+.pixel-ui .letter-paper.feedback-outcome > .px-heading {
+  padding: 0;
+  font: inherit;
+  text-transform: uppercase;
+  color: #b0201c;
+  background: none;
+  box-shadow: none;
+}
+.pixel-ui .feedback-tag-row {
   display: flex;
   align-items: center;
   gap: calc(var(--u) * 6);
+  color: #6c6456;
 }
-:where(.pixel-ui) .feedback-tag {
+.pixel-ui .feedback-tag {
   flex: none;
-  padding: calc(var(--u) * 2) calc(var(--u) * 6);
-  background: var(--bar);
-  color: var(--bar-text);
+  padding: calc(var(--u) * 3) calc(var(--u) * 7);
+  color: #2c2630;
+  background: #f0c454;
+  box-shadow: 0 0 0 var(--u) #2c2630;
   user-select: text;
+}
+/* A sheet wider than it is tall: the paper at one side, and the rest of the desk at the other. */
+.pixel-ui.feedback-panel[data-wide] .letter-desk {
+  grid-template-columns: minmax(0, 1fr) calc(var(--u) * 134);
+  grid-template-rows: calc(var(--u) * 25) minmax(0, 1fr) auto auto;
+  column-gap: calc(var(--u) * 8);
+}
+.pixel-ui.feedback-panel[data-wide] .letter-paper {
+  grid-area: 1 / 1 / 4 / 2;
+  margin-top: calc(var(--u) * 25);
+}
+.pixel-ui.feedback-panel[data-wide] .letter-desk > .feedback-all {
+  grid-area: 1 / 1 / 4 / 2;
+  inset: calc(var(--u) * 29) calc(var(--u) * 5) calc(var(--u) * 4);
+}
+/* The way out is a fingertip square, and stands over the paper rather than on it. */
+.pixel-ui.feedback-panel[data-wide] .is-touch .letter-paper {
+  margin-top: calc(var(--u) * (var(--tip) + 5));
+}
+.pixel-ui.feedback-panel[data-wide] .is-touch .letter-desk > .feedback-all {
+  top: calc(var(--u) * (var(--tip) + 9));
+}
+.pixel-ui.feedback-panel[data-wide] .letter-paused {
+  grid-area: 1 / 2;
+  justify-self: end;
+}
+.pixel-ui.feedback-panel[data-wide] .feedback-voice {
+  grid-area: 2 / 2;
+  align-self: start;
+}
+.pixel-ui.feedback-panel[data-wide] .letter-foot {
+  grid-area: 3 / 2;
+}
+.pixel-ui.feedback-panel[data-wide] .letter-help {
+  grid-area: 4 / 1 / 5 / 3;
 }
 
 /* --- THE GAME CORNER (`minigames/gameCornerView.ts`) --------------------- */

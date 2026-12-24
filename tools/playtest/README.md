@@ -1207,6 +1207,13 @@ glass, cut off, over another or too small for a finger. `--moves` films the
 telly playing to itself and the way in, `--before` a build from before 23 Dec
 2026, when it was a page of rows.
 
+`feedbackLetter.mjs <test-mode build url> <dir> [--window=WxH | --device=small] [--raid] [--before | --moves]`
+writes a FEEDBACK letter as a player does, by key, pointer or finger: typed, said on to the tape, the
+picture and the save left out and put back, the receipt read, and every ending it can come to. Nothing
+it sends leaves the page. It fails on anything off the desk, cut off, under another or too small for a
+finger; `--moves` films PIDGEY going, on the page's own clock held still between pictures
+(`heldClock.mjs`, which `consoleRoom.mjs` films by too).
+
 `consoleFilm.mjs <test-mode build url> <live build url> <dir> [--phone] [--only-film]`
 films a go on the console in THE BOLTHOLE as it happens, with its sound: walks up
 to the machine, plays PALLET BLOCKS, turns its sound off and on, leaves by QUIT

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { allLines, commitBar, countLine, feedbackTabStep, movesPhrase, outcomeMarkup, panelMarkup, voiceRow, type PanelView } from './feedbackPanel';
+import { allLines, commitBar, countLine, movesPhrase, outcomeMarkup, panelMarkup, voiceRow, type PanelView } from './feedbackPanel';
 import { MAX_FEEDBACK_TEXT } from './feedbackNote';
 
 const view: PanelView = {
@@ -24,7 +24,7 @@ describe('the feedback panel', () => {
     expect(markup).toContain('src="blob:picture"');
     expect(markup).toContain('data-save aria-pressed="true"');
     expect(markup).toContain('data-see-all aria-expanded="false"');
-    expect(markup).toContain('where you are, your last move<');
+    expect(markup).toContain('where you are, your last move.');
   });
 
   it('says plainly when there is no picture or no save, rather than offering one', () => {
@@ -79,14 +79,14 @@ describe('the voice row', () => {
   const idle = { supported: true, recording: false, totalMs: 0, clips: 0, playing: false };
 
   it('is one button that says TALK, then STOP while it records, then TALK MORE', () => {
-    expect(voiceRow(idle)).toContain('>Talk</button>');
+    expect(voiceRow(idle)).toContain('<span>Talk</span></button>');
     const recording = voiceRow({ ...idle, recording: true, totalMs: 12_000 });
-    expect(recording).toContain('>Stop</button>');
+    expect(recording).toContain('<span>Stop</span></button>');
     expect(recording).toContain('On air');
     expect(recording).toContain('data-meter');
     expect(recording).toContain('>0:12<');
     const recorded = voiceRow({ ...idle, clips: 1, totalMs: 42_000 });
-    expect(recorded).toContain('>Talk more</button>');
+    expect(recorded).toContain('<span>Talk more</span></button>');
     expect(recorded).toContain('data-play');
     expect(recorded).toContain('data-delete-voice');
   });
@@ -115,17 +115,26 @@ it('counts the last moves in English', () => {
   expect(movesPhrase(30)).toBe(', your last 30 moves');
 });
 
-describe('TAB beside the box', () => {
-  it('goes from the box to TALK, as the line under it says, and Shift+TAB from TALK back to the box', () => {
-    // They share a window, and TAB hops window to window: from the box it went past TALK to the picture (feedbackShots.mjs, 7 Dec 2026).
-    expect(feedbackTabStep('box', false)).toBe('talk');
-    expect(feedbackTabStep('talk', true)).toBe('box');
+describe('the letter on its desk', () => {
+  it('has whatever is not going lying to one side, and says how to put it back', () => {
+    const markup = panelMarkup({ ...view, includePicture: false, includeSave: false });
+    expect(markup).toContain('letter-snap is-left-out" data-picture aria-pressed="false"');
+    expect(markup).toContain('letter-save is-left-out" data-save aria-pressed="false"');
+    expect(markup).toContain('Press to clip it back on.');
   });
 
-  it('leaves every other TAB to the screen\'s hop from window to window', () => {
-    expect(feedbackTabStep('box', true)).toBeNull();
-    expect(feedbackTabStep('talk', false)).toBeNull();
-    expect(feedbackTabStep('elsewhere', false)).toBeNull();
-    expect(feedbackTabStep('elsewhere', true)).toBeNull();
+  it('puts TALK straight after the box, so one TAB from writing is the tape', () => {
+    const buttons = [...panelMarkup(view).matchAll(/<(?:button|textarea)[^>]*?(data-[a-z-]+(?=[ >=])|id="feedback-text")/g)].map(([, name]) => name);
+    expect(buttons.indexOf('data-talk')).toBe(buttons.indexOf('id="feedback-text"') + 1);
+  });
+
+  it('has PIDGEY on the desk until the letter is away, and holding it for as long as it is not', () => {
+    expect(commitBar('writing')).toContain('letter-pidgey"');
+    expect(commitBar('sending')).toContain('letter-pidgey is-holding');
+    expect(outcomeMarkup('sent', 'FB-7K2Q')).not.toContain('letter-pidgey');
+    expect(outcomeMarkup('sent', 'FB-7K2Q', true)).toContain('letter-pidgey is-holding');
+    for (const outcome of ['queued', 'held', 'refused', 'check-failed', 'check-missing'] as const) {
+      expect(outcomeMarkup(outcome, 'FB-7K2Q')).toContain('letter-pidgey is-holding');
+    }
   });
 });

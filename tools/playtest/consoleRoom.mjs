@@ -13,6 +13,7 @@
 import { mkdirSync } from 'node:fs';
 import { launchBrowser, sleep } from './browser.mjs';
 import { GAME, SAVE_KEY, sceneIs } from './deploy.mjs';
+import { HOLD_THE_CLOCK } from './heldClock.mjs';
 import { DEVICES, centreOf, emulateDevice, touchTap } from './phone.mjs';
 
 const args = process.argv.slice(2);
@@ -130,27 +131,6 @@ const fits = async (when, { shorten = false } = {}) => {
   check(faults.length === 0, `${when}, all of it is on the glass and whole`, [...faults, `a pixel is ${unit}`].join('; '));
 };
 
-/** The page's clock in our hands: what is drawn by it and what the browser moves by itself, both on by as much. */
-const HOLD_THE_CLOCK = `(() => {
-  let at = performance.now();
-  performance.now = () => at;
-  const beats = [];
-  window.setInterval = (run, every) => { beats.push({ run, every, next: at + every }); return -beats.length; };
-  const clear = window.clearInterval.bind(window);
-  window.clearInterval = (id) => { if (id < 0) beats[-id - 1].run = () => undefined; else clear(id); };
-  window.__step = (ms) => {
-    at += ms;
-    for (const beat of beats) while (beat.next <= at) { beat.next += beat.every; beat.run(); }
-    for (const each of document.getAnimations()) {
-      if (each.playState !== 'paused') { each.pause(); each.currentTime ??= 0; }
-      const ends = each.effect.getComputedTiming().endTime;
-      const next = Number(each.currentTime) + ms;
-      if (next >= ends) each.finish();
-      else each.currentTime = next;
-    }
-    return new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done(true))));
-  };
-})()`;
 const run = async (ms) => {
   for (let at = 0; at < ms; at += 40) {
     await page.evaluate('window.__step(40)');

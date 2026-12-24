@@ -118,10 +118,10 @@ try {
   check(await page.evaluate(`document.querySelector('[data-count]').textContent === '${MESSAGE.length} / 2,000'`), 'the count follows the box');
   await page.screenshot(join(out, '2-raid-panel.png'));
 
-  await click('Game version');
+  await click('See it all');
   await page.screenshot(join(out, '3-see-it-all.png'));
   check(await page.evaluate(`!document.querySelector('[data-all]').hidden && document.querySelector('[data-all]').textContent.includes('Walked into')`), 'SEE IT ALL lists where they are and the last moves');
-  await click('Game version');
+  await click('Hide it');
 
   await press('Escape');
   await until(`!!document.querySelector('[data-keep]')`, 'Escape with words in the box to ask first');
