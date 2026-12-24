@@ -214,6 +214,9 @@ export const MERE_DASH: RaceCourse = {
 
 export const RACE_COURSES: readonly RaceCourse[] = [MERE_DASH];
 
+/** What a course gives once and is kept on a shelf: its trophy, and the one for a PERFECT. */
+export const isRaceTrophy = (itemId: ItemId): boolean => RACE_COURSES.some(({ trophy, perfectTrophy }) => itemId === trophy || itemId === perfectTrophy);
+
 /** The course whose racer stands on this tile, if any. */
 export function courseStartedAt(mapId: WorldMapId, tile: GridPosition): RaceCourse | undefined {
   return RACE_COURSES.find(
