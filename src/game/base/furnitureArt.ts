@@ -33,7 +33,7 @@ export const STORAGE_CHEST_TEXTURE = STORAGE_CHEST_SHEET.textureKey;
 export const STORAGE_CHEST_PATH = STORAGE_CHEST_SHEET.imagePath;
 
 /** Adds a frame for one piece to the furniture sheet, once. */
-function sheetFrame(scene: Phaser.Scene, piece: keyof typeof FURNITURE_PIECES): string {
+export function sheetFrame(scene: Phaser.Scene, piece: keyof typeof FURNITURE_PIECES): string {
   const texture = scene.textures.get(FURNITURE_TEXTURE);
   if (!texture.has(piece)) {
     const at = FURNITURE_PIECES[piece];
