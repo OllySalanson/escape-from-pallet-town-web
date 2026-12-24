@@ -3,7 +3,7 @@ import { audioManager } from '../audio/AudioManager';
 import { awakeAt, CAUGHT_UP_MS, dreamAt, HOP_MS, hopAt, inBedAt, NODS_OFF_MS, PARTNER_AFTER_MS, smallZedsAt, UP_AFTER_MS, WAKES_AFTER_MS, WORDS_AT_MS, type Hop } from '../feel/bedtime';
 import { addSheet, sheetPixels } from '../look/lookTexture';
 import type { GridPosition } from '../movement/gridMovement';
-import { CHARACTER_FRAME_HEIGHT, CHARACTER_FRAME_WIDTH, CHARACTER_SHEET_COLUMNS, getIdleFrame, getWalkFrames } from '../playerFrames';
+import { CHARACTER_FEET_PIXEL_Y, CHARACTER_FRAME_HEIGHT, CHARACTER_FRAME_WIDTH, CHARACTER_SHEET_COLUMNS, getIdleFrame, getWalkFrames } from '../playerFrames';
 import { drawGlyph, glyphHeight, Z } from '../ui/pixelGlyphs';
 import { atRow, FIGURE_BAND, HARBOUR_CLOUD_DEPTH } from '../world/depths';
 import { TILE_SIZE } from '../worldMap';
@@ -29,11 +29,11 @@ const ROOM_AROUND = 64;
 const NIGHT_DEPTH = HARBOUR_CLOUD_DEPTH;
 
 /** The dream, from the bed's top left: beside it and no higher, for the words are over the wall on a laptop and under the bed on a phone. */
-const DREAM = { x: 61, y: -11, width: 80, height: 46 } as const;
+const DREAM = { x: 61, y: -5, width: 80, height: 46 } as const;
 const PUFF_AT = [
   { x: 37, y: 15, radius: 1.5 },
-  { x: 42, y: 11, radius: 2.5 },
-  { x: 50, y: 9, radius: 3.5 },
+  { x: 42, y: 12, radius: 2.5 },
+  { x: 50, y: 11, radius: 3.5 },
 ] as const;
 const DREAM_INK = 0x303848;
 const DREAM_PAPER = 0xfdf6e3;
@@ -257,7 +257,7 @@ export class BedtimeView {
 
   private drawZeds(ms: number): void {
     for (const { x, y, size, alpha } of smallZedsAt(ms)) {
-      drawGlyph(this.zeds, Z[size], this.left + PILLOW_X + 7 + x, this.top + 8 + y - glyphHeight(Z[size]), alpha);
+      drawGlyph(this.zeds, Z[size], this.left + PILLOW_X + 3 + x, this.top + 8 + y - glyphHeight(Z[size]), alpha);
     }
   }
 
@@ -325,7 +325,7 @@ export class BedtimeView {
     this.chaser?.setFrame(runs(0, this.shown.dream.chasedBy?.columns ?? CHARACTER_SHEET_COLUMNS, 2)).setPosition(12 - behind, feet - 28 - ((step + 1) % 2));
   }
 
-  /** The jump: turning over as they fall, with the cloud going up past them. */
+  /** The jump: turning over as they fall, with the cloud going up past them and no ground for their shadow. */
   private drawFall(gone: number, step: number): void {
     const inside = this.inside();
     this.paint([[0x88c8f0, inside.left, inside.top, inside.width, inside.height]]);
@@ -342,7 +342,7 @@ export class BedtimeView {
         [0xf8f8f8, inside.left + x + 3, y - 2, wide - 6, 2],
       ]);
     }
-    this.runner.setFrame(getIdleFrame((['up', 'left', 'down', 'right'] as const)[Math.floor(step / 3) % 4])).setPosition(-8, -17 + (step % 4 < 2 ? 0 : 1));
+    this.runner.setFrame(getIdleFrame((['up', 'left', 'down', 'right'] as const)[Math.floor(step / 3) % 4])).setPosition(-8, -17 + (step % 4 < 2 ? 0 : 1)).setCrop(0, 0, CHARACTER_FRAME_WIDTH, CHARACTER_FEET_PIXEL_Y - 1);
   }
 
   private inside(): { readonly left: number; readonly top: number; readonly width: number; readonly height: number } {
