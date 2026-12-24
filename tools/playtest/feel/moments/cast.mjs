@@ -61,6 +61,7 @@ export default async ({ page, deploy, world, press, wait, until, film, sceneIs }
     return;
   }
   // Cast, answered two and a half seconds on, and its line read past.
-  await film(BITES ? 7800 : 5200, BITES ? { 300: 'Space', 6000: 'Space', 6030: 'Space' } : { 300: 'Space', 4500: 'Space', 4530: 'Space' });
+  // With nothing on it one press reads the line, and a second would cast again.
+  await film(BITES ? 7800 : 5200, BITES ? { 300: 'Space', 6000: 'Space', 6030: 'Space' } : { 300: 'Space', 4500: 'Space' });
   if (BITES && !(await world('w.pendingWildBattle === undefined'))) throw new Error('cast: the line is still up');
 };
