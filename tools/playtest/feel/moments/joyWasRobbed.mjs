@@ -11,7 +11,8 @@ export default async ({ page, GAME, press, until, sceneIs, film, wait, set }) =>
   await until(`${GAME}.scene.getScene('base')?.takeStarterForDriver?.('charmander') === true`, 'the choice of a partner');
   await until(`${sceneIs('base')} && localStorage.getItem('${SAVE_KEY}') !== null`, 'the harbour');
   // Home from the first raid with a PIDGEY, and the partner knocked about for it. Written and gone home on in
-  // one go, for the hall that is up writes the game down again as it hands the partner over.
+  // one go, for the hall that is up may write it again. A driver's game starts with the cloud all gone
+  // (`BaseScene.takeStarterForDriver`), and JOY is found by nobody who has a harbour: hers is under it.
   await until(`${GAME}.scene.getScene('base').ready && !${GAME}.scene.getScene('base').sendOut`, 'the partner out of its ball');
   await page.evaluate(`(() => {
     const save = JSON.parse(localStorage.getItem('${SAVE_KEY}'));
@@ -19,20 +20,19 @@ export default async ({ page, GAME, press, until, sceneIs, film, wait, set }) =>
     save.stash.pokemon.push({ id: 'pidgey-1', pokemon: { speciesId: 'pidgey', level: 4, currentHp: 5, xp: 96, moves: ['Tackle'], primaryStatus: null } });
     save.raidProgress.pokedexOwned = [...new Set([...(save.raidProgress.pokedexOwned ?? []), 16])];
     save.raidProgress.raidRecord = { 'greystone-vale': { deployed: 1, extracted: 1, wiped: 0 } };
+    delete save.raidProgress.cloudEarned;
+    delete save.raidProgress.cloudLifted;
     localStorage.setItem('${SAVE_KEY}', JSON.stringify(save));
     ${GAME}.scene.getScene('base').scene.start('base', { arrival: 'raid', room: 'raid-arena' });
     return 1;
   })()`);
   // Whatever else the hall has to say first is read past; hers is not.
   const there = `(() => { const b = ${GAME}.scene.getScene('base'); return b.ready && b.dialogBox?.linesLeft?.[0]?.startsWith('JOY') === true; })()`;
-  let heard;
   for (let at = 0; !(await page.evaluate(there)); at += 100) {
     if (at > 40_000) {
-      const why = await base(`({ room: b.place?.room?.room.id, said: b.dialogBox?.linesLeft, beat: b.pidgeyBeat, out: Boolean(b.pidgeyOut), due: b.somebodyIsDue, crowd: b.crowdLookMs, closeUp: Boolean(b.closeUp), walkers: b.walkers?.length, choosing: Boolean(b.choosing), visit: Boolean(b.visit), arena: Boolean(b.arena), team: b.savedGame.stash.listPokemon().map(({ id }) => id), owned: b.savedGame.raidProgress.pokedexOwned, errands: b.savedGame.raidProgress.errands, cloud: b.savedGame.raidProgress.cloudEarned })`);
+      const why = await base(`({ room: b.place?.room?.room.id, said: b.dialogBox?.linesLeft, due: b.somebodyIsDue, out: Boolean(b.pidgeyOut), cloud: b.savedGame.raidProgress.cloudEarned ?? 0, owned: b.savedGame.raidProgress.pokedexOwned })`);
       throw new Error(`joyWasRobbed: never saw JOY: ${JSON.stringify(why)}`);
     }
-    const now = await base('b.ready ? b.dialogBox?.linesLeft?.[0] : undefined');
-    if (now && now !== heard) console.log(`before JOY: ${(heard = now)}`);
     if (at % 600 === 0 && (await base('b.ready && b.dialogBox?.visible && b.dialogBox.isCurrentMessageComplete'))) await press('Space', 0);
     await wait(100);
   }
