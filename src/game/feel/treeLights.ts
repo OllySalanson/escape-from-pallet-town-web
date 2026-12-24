@@ -105,23 +105,30 @@ export interface Flake {
   readonly alpha: number;
 }
 
-const FLAKES = 16;
-const FLAKES_FALL_MS = 1900;
+const FLAKES = 18;
+const FLAKES_UP_MS = 340;
+/** Each falls at its own pace, so they are never a row: the quickest and the slowest, from the top to the floor. */
+const FLAKES_FALL_MS = [1100, 2000] as const;
+const FALLS = 40;
 
 /** The snow that came with it, from the ball: thrown up, and down past the tree. */
 export function snowAt(ms: number): readonly Flake[] {
   const flakes: Flake[] = [];
   for (let index = 0; index < FLAKES; index += 1) {
-    const since = ms - OPENS_MS - (index % 4) * 40;
-    if (since < 0 || since >= FLAKES_FALL_MS) {
+    // Two walks round the flakes that never keep step: how far out one goes, and how quickly it comes down.
+    const across = ((index * 7) % FLAKES) / (FLAKES - 1) - 0.5;
+    const pace = ((index * 11 + 5) % FLAKES) / (FLAKES - 1);
+    const falls = FLAKES_FALL_MS[0] + (FLAKES_FALL_MS[1] - FLAKES_FALL_MS[0]) * pace;
+    const since = ms - OPENS_MS - pace * 120;
+    if (since < 0 || since >= FLAKES_UP_MS + falls) {
       continue;
     }
-    const share = since / FLAKES_FALL_MS;
-    const across = ((index * 7) % FLAKES) / (FLAKES - 1) - 0.5;
+    const up = clamp(since / FLAKES_UP_MS);
+    const down = clamp((since - FLAKES_UP_MS) / falls);
     flakes.push({
-      x: Math.round(across * 34 * Math.min(1, share * 3.2) + 1.6 * Math.sin(share * 9 + index)),
-      y: Math.round(-12 * Math.sin(Math.min(1, share * 3.2) * Math.PI) + 34 * Math.max(0, share - 0.18)),
-      alpha: share < 0.75 ? 1 : (1 - share) * 4,
+      x: Math.round(across * 38 * Math.sin((up * Math.PI) / 2) + 2 * down * Math.sin(down * 8 + index)),
+      y: Math.round(-(8 + 9 * (1 - Math.abs(across) * 1.6)) * Math.sin((up * Math.PI) / 2) + FALLS * down),
+      alpha: Math.min(1, (1 - down) * 4),
     });
   }
   return flakes;

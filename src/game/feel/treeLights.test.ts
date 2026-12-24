@@ -63,9 +63,10 @@ describe('the ball on top of it', () => {
     const all = Array.from({ length: 80 }, (_, index) => snowAt(OPENS_MS + index * 30)).flat();
     expect(all.length).toBeGreaterThan(100);
     all.forEach(({ x, y }) => {
-      expect(Math.abs(x)).toBeLessThanOrEqual(20);
+      expect(Math.abs(x)).toBeLessThanOrEqual(21);
       expect(y).toBeLessThanOrEqual(34);
     });
+    expect(new Set(snowAt(OPENS_MS + 1000).map(({ y }) => y)).size).toBeGreaterThan(8);
     expect(snowAt(OPENS_MS + 3000)).toEqual([]);
     expect(dimAt(5000, null)).toBe(1);
     expect(dimAt(5000, 5000)).toBe(0);

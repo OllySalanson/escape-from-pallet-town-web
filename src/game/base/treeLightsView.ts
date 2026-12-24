@@ -12,9 +12,9 @@ const INK: Readonly<Record<BulbColour, { readonly bulb: number; readonly glow: n
 };
 /** The light round a bulb, widest first. */
 const GLOW = [
-  { reach: 4.5, alpha: 0.16 },
-  { reach: 3, alpha: 0.26 },
-  { reach: 1.7, alpha: 0.4 },
+  { reach: 3.6, alpha: 0.13 },
+  { reach: 2.2, alpha: 0.24 },
+  { reach: 1.3, alpha: 0.36 },
 ] as const;
 
 const DIM_INK = 0x0a1030;
@@ -29,6 +29,11 @@ const STAR = ['....o....', '...oyo...', '...oyo...', 'oooywyooo', 'oyywwwyyo', '
 const STAR_INKS: Readonly<Record<string, number>> = { o: 0xa86010, y: 0xf8c828, w: 0xfff8d0 };
 const STAR_MIDDLE = { x: 4, y: 4 } as const;
 const RAY_INK = 0xfff0a0;
+/** Its rays thin out as they go. */
+const RAY = [
+  { long: 1, half: 0.06, alpha: 0.3 },
+  { long: 0.72, half: 0.1, alpha: 0.4 },
+] as const;
 
 /** The tree in the corner of THE BOLTHOLE with its lights on (`feel/treeLights.ts`), from the press until the player goes. */
 export class TreeLightsView {
@@ -185,17 +190,20 @@ export class TreeLightsView {
       return;
     }
     const turn = this.still ? 0.3 : ms / 900;
+    const [across, down] = [x + 0.5, y + 0.5];
     for (let ray = 0; ray < 8; ray += 1) {
       const at = turn + (ray * Math.PI) / 4;
-      const long = 9 + (ray % 2) * 3;
-      this.top
-        .fillStyle(RAY_INK, 0.35)
-        .fillTriangle(x + 0.5, y + 0.5, x + 0.5 + Math.cos(at - 0.13) * long, y + 0.5 + Math.sin(at - 0.13) * long, x + 0.5 + Math.cos(at + 0.13) * long, y + 0.5 + Math.sin(at + 0.13) * long);
+      for (const { long, half, alpha } of RAY) {
+        const far = long * (10 + (ray % 2) * 4);
+        this.top
+          .fillStyle(RAY_INK, alpha)
+          .fillTriangle(across, down, across + Math.cos(at - half) * far, down + Math.sin(at - half) * far, across + Math.cos(at + half) * far, down + Math.sin(at + half) * far);
+      }
     }
-    STAR.forEach((row, down) =>
-      [...row].forEach((ink, across) => {
+    STAR.forEach((row, line) =>
+      [...row].forEach((ink, along) => {
         if (ink !== '.') {
-          this.top.fillStyle(STAR_INKS[ink], 1).fillRect(x + across - STAR_MIDDLE.x, y + down - STAR_MIDDLE.y, 1, 1);
+          this.top.fillStyle(STAR_INKS[ink], 1).fillRect(x + along - STAR_MIDDLE.x, y + line - STAR_MIDDLE.y, 1, 1);
         }
       }),
     );
