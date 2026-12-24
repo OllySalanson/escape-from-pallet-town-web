@@ -79,7 +79,7 @@ import { JOYS_BALL, ON_THE_MACHINE_MS, OPENS_MS } from '../feel/joysBall';
 import { JOY_WAS_ROBBED } from '../feel/joyWasRobbed';
 import { GOES_DOWN_MS, LINE_AFTER_MS, PARTNER_ARRIVES } from '../feel/partnerArrives';
 import { PartnerArrival } from '../ui/PartnerArrival';
-import { HANDED_OVER, HELD_OVER_HEAD, HELD_OVER_PARTNER } from '../feel/handedOver';
+import { HANDED_OVER, HELD_OVER_HEAD, HELD_OVER_PARTNER, PUT_AWAY_MS } from '../feel/handedOver';
 import { HAT_WORN, SUN_HAT } from '../feel/hatWorn';
 import { CAME_BACK, headGoes } from '../feel/cameBack';
 import { comesOutAt, HELD_HIGHER, heldUp, looksAt, NEW_FRIEND, turnsTo } from '../feel/newFriend';
@@ -405,6 +405,7 @@ import {
 import {
   BUBBLE_HEIGHT,
   BUBBLE_WIDTH,
+  HEALS_MS,
   PARTNER_VEILED_ALPHA,
   PartnerFigure,
   drawEmoteBubble,
@@ -5313,12 +5314,14 @@ export class BaseScene extends Phaser.Scene {
     );
   }
 
-  /** Out of her hands and over to the partner, which is mended as it gets there. */
+  /** Out of her hands and over to the partner, which is mended by it: the last of it is gone as it smiles, where the smile goes. */
   private joysLastPotion(from: GridPosition): void {
     const mended = (): void => {
       audioManager.play('joyHeals');
       this.partnerOutOfItsBall(null);
       this.partner?.healed();
+      const potion = this.handed;
+      this.time.delayedCall(HEALS_MS - PUT_AWAY_MS, () => potion?.putAway());
     };
     if (JOY_WAS_ROBBED) {
       this.handAcross([{ itemId: 'potion', quantity: 1 }], from, 'partner', mended);

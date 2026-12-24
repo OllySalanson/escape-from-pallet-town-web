@@ -78,6 +78,8 @@ const PLAYER_SPRITE_Y_OFFSET = TILE_SIZE - CHARACTER_FEET_PIXEL_Y;
 const HEAL_SHINES = 4;
 const HEAL_CHIME_MS = 220;
 const HEAL_SHINE_MS = 100;
+/** From the first of its shines to its hop, mended. */
+export const HEALS_MS = HEAL_SHINES * HEAL_CHIME_MS;
 /** Top of the partner's frame relative to its tile, so its feet land where the player's soles do. */
 export const PARTNER_SPRITE_Y_OFFSET = PLAYER_SPRITE_Y_OFFSET + CHARACTER_FEET_PIXEL_Y - PARTNER_FEET_PIXEL_Y;
 const FIGURE_HEIGHT = CHARACTER_FEET_PIXEL_Y - CHARACTER_HEAD_PIXEL_Y + 1;
@@ -719,7 +721,7 @@ export class PartnerFigure {
     }
     if (this.healMs !== null) {
       this.healMs += deltaMs;
-      if (this.healMs >= HEAL_SHINES * HEAL_CHIME_MS) {
+      if (this.healMs >= HEALS_MS) {
         this.healMs = null;
         this.hop();
         this.showBubble('happy');
