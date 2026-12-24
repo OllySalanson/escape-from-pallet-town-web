@@ -39,6 +39,8 @@ import { getCharacterDesign, type CharacterDesignId } from '../world/characterDe
 import { CHEST_BEATS, CHEST_OPENS } from '../feel/chestOpens';
 import { DOORS_OPEN } from '../feel/doorOpens';
 import { BAG_COMES_HOME } from '../feel/bagComesHome';
+import { TREE_LIGHTS } from '../feel/treeLights';
+import { TreeLightsView } from '../base/treeLightsView';
 import { BOOKCASE_GIVES } from '../feel/bookcaseGives';
 import { BookcaseGives } from '../ui/BookcaseGives';
 import { boardLook, CHART_PINNED, looksTowards, type BoardLook } from '../feel/chartPinned';
@@ -209,6 +211,7 @@ import { ARENA_INTRO_ENDS_ON, ARENA_INTRO_SHOWN, arenaIntroViewing } from '../cu
 import { BASE_SHEET_SOURCE } from '../base/baseSheet';
 import { BASE_PIECES } from '../base/generated/basePieces';
 import {
+  FESTIVE_TREE_SPOT,
   BASE_ROOMS,
   buildRoom,
   ARENA_STATION_NAMES,
@@ -1577,6 +1580,8 @@ export class BaseScene extends Phaser.Scene {
   private tradedAcross: TradedAcross | undefined;
   /** The library's end bookcase, sticking and then giving, and what is to happen once it stands open. */
   private bookcase: { readonly shown: BookcaseGives; whenOpen: (() => void) | undefined } | undefined;
+  /** December's tree in THE BOLTHOLE, once its lights are on (`feel/treeLights.ts`). */
+  private treeLights: TreeLightsView | undefined;
   private cameBack: CameBack | undefined;
   /** A piece of the treasure map going up on its board, and the line on it running once it is whole (`feel/chartPinned.ts`). */
   private chartGoesUp:
@@ -2205,6 +2210,7 @@ export class BaseScene extends Phaser.Scene {
     this.chartGoesUp = undefined;
     this.tradedAcross = undefined;
     this.bookcase = undefined;
+    this.treeLights = undefined;
     this.joysBall = null;
     this.teamOnTheMachine = false;
     this.handingOver = false;
@@ -2915,6 +2921,7 @@ export class BaseScene extends Phaser.Scene {
     if (this.joyTells && !this.joyTells.update(deltaMs)) {
       this.joyTells = null;
     }
+    this.treeLights?.update(deltaMs);
     if (this.meowth && !this.meowth.update(deltaMs)) {
       this.meowth = null;
     }
@@ -13289,6 +13296,10 @@ export class BaseScene extends Phaser.Scene {
         this.sleep(thing.lines ?? [], [target]);
         return;
       }
+      if (thing?.does === 'tree' && TREE_LIGHTS) {
+        this.lightTheTree(thing.lines ?? [], target);
+        return;
+      }
       if (thing?.does === 'fossil') {
         this.workFossilMachine([target]);
         return;
@@ -14120,6 +14131,25 @@ export class BaseScene extends Phaser.Scene {
         this.say(lines, about);
       });
     });
+  }
+
+  /** December's tree: its lights on, and the star out of the ball for as long as it is read about (`feel/treeLights.ts`). */
+  private lightTheTree(lines: readonly string[], target: GridPosition): void {
+    if (this.treeLights) {
+      this.treeLights.again();
+    } else {
+      this.treeLights = new TreeLightsView(this, FESTIVE_TREE_SPOT, this.still, () => {
+        if (this.partner?.shown) {
+          this.partner.lookAt(FESTIVE_TREE_SPOT);
+          this.partner.showBubble('happy');
+          if (!this.still) {
+            this.partner.hop(true);
+          }
+        }
+      });
+    }
+    // The star is up over the tile above the tree.
+    this.say(lines, [target, { x: FESTIVE_TREE_SPOT.x, y: FESTIVE_TREE_SPOT.y - 1 }], () => this.treeLights?.read());
   }
 
   /** Onto a stair mat: the same scene, started again on the floor it leads to. */

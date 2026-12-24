@@ -663,9 +663,10 @@ export interface RoomThing {
   readonly lines?: readonly string[];
   /**
    * Something it does when faced and spoken to, beyond saying its lines: the
-   * bed is slept in (the screen goes dark first).
+   * bed is slept in (the screen goes dark first), and December's tree has its
+   * lights on (`feel/treeLights.ts`).
    */
-  readonly does?: 'sleep' | 'fossil' | 'chart-keeper' | 'chart-wall';
+  readonly does?: 'sleep' | 'fossil' | 'chart-keeper' | 'chart-wall' | 'tree';
   /**
    * Answers when spoken to but carries no caption: a piece of the player's own
    * furniture (`home/furniture.ts`). A room full of dolls each naming itself
@@ -2359,6 +2360,7 @@ function drawHome(room: BaseRoom, game: RestoredGame, now: Date): Drawn {
               lines: [
                 'A little tree for December. There is a POKé BALL where the star should be.',
               ],
+              does: 'tree',
             },
           }
         : undefined;
