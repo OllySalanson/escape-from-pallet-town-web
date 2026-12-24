@@ -794,10 +794,11 @@ export class PartnerFigure {
     this.sprite.setVisible(false);
   }
 
-  /** Says nothing for now, and does not say hello after: somebody else is being looked at. */
+  /** Says nothing for now, and does not say hello after, nor grin over what it was just given: somebody else is being looked at. */
   public hush(): void {
     this.stopTrick();
     this.greeting = null;
+    this.healMs = null;
     this.dropBubble();
   }
 
