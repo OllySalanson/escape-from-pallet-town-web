@@ -1012,9 +1012,12 @@ export class DojoCounterScene extends Phaser.Scene implements ProvidesFeedbackCo
       this.rentalTeam = [...this.rentalTeam, species];
       audioManager.play('select');
     }
-    // The third one chosen by thumb, and FIGHT is under it: nothing else there is one press away.
-    const ready = touchPlay() && this.rentalTeam.length === 3 ? ['[data-fight]:not([aria-disabled])'] : [];
-    this.render([...ready, `[data-rental="${species}"]`]);
+    this.render([`[data-rental="${species}"]`]);
+    // The third one chosen by thumb, and its OK is on FIGHT. A redraw puts the
+    // cursor back on the card it was on, where OK would only send that one home.
+    if (touchPlay() && this.rentalTeam.length === 3) {
+      this.overlay?.focus('[data-fight]:not([aria-disabled])', `[data-rental="${species}"]`);
+    }
   }
 
   /** ENTER on one of the team just beaten: it is the one to swap in. */

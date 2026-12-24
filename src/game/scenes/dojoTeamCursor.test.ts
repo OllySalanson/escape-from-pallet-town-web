@@ -198,11 +198,13 @@ describe('OK on the rentals page', () => {
 
   it('is at FIGHT once a thumb has taken the third', () => {
     const scene = Object.create(DojoCounterScene.prototype) as object;
-    const render = vi.fn();
-    Object.assign(scene, { mode: 'rental', rentalTeam: ['gastly', 'cubone'], render });
+    const focus = vi.fn();
+    Object.assign(scene, { mode: 'rental', rentalTeam: ['gastly'], render: () => undefined, overlay: { focus } });
     const take = (scene as { toggleRental(species: string): void }).toggleRental.bind(scene);
     setTouchPlay(true);
+    take('cubone');
+    expect(focus).not.toHaveBeenCalled();
     take('tauros');
-    expect(render.mock.lastCall?.[0][0]).toBe('[data-fight]:not([aria-disabled])');
+    expect(focus.mock.lastCall?.[0]).toBe('[data-fight]:not([aria-disabled])');
   });
 });
