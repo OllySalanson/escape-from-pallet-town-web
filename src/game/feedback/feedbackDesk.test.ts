@@ -1,5 +1,8 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import { CONSOLE_GAME_CLASS } from '../console/consoleGames';
+import { ROOM_CODE_LETTERS } from '../raidRoom/roomCode';
+import { claimOverlayKeyboard } from '../ui/overlayKeyboard';
 import { isFeedbackKey } from './feedbackDesk';
 
 vi.mock('phaser', () => ({ default: {} }));
@@ -29,6 +32,20 @@ describe('the F key', () => {
     expect(isFeedbackKey(press('f', { tagName: 'INPUT' }), running('world'))).toBe(false);
     const inGame = { tagName: 'CANVAS', closest: (selector: string) => (selector === `.${CONSOLE_GAME_CLASS}` ? {} : null) };
     expect(isFeedbackKey(press('f', inGame), running('console'))).toBe(false);
+  });
+
+  // SAM's room was NXFD: JO typed N, X and F, and the F opened FEEDBACK over the
+  // blocks. A code has an F in it nearly one time in five.
+  it('is a letter on a screen that keeps it, as a friend’s room keeps every letter a code can have', () => {
+    const page = readFileSync(new URL('../ui/FriendRoomPage.ts', import.meta.url), 'utf8');
+    const kept = new Set(/ownKeys = new Set\(\[\.\.\.'(\w+)'/.exec(page)?.[1]);
+    expect(ROOM_CODE_LETTERS).toContain('F');
+    const window = { addEventListener: () => undefined, removeEventListener: () => undefined };
+    const letGo = claimOverlayKeyboard(() => undefined, window, () => kept);
+    expect(isFeedbackKey(press('f'), running('base'))).toBe(false);
+    expect(isFeedbackKey(press('F'), running('base'))).toBe(false);
+    letGo();
+    expect(isFeedbackKey(press('f'), running('base'))).toBe(true);
   });
 
   it('is nothing held, repeated, with a modifier or with the panel already up', () => {

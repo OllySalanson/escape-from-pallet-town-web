@@ -8170,6 +8170,8 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   color: var(--paper);
 }
 .pixel-ui .bold-card.is-again small {
+  /* On ink, where the page's own soft ink cannot be read. */
+  color: inherit;
   text-transform: uppercase;
 }
 /* A screen shallower than a laptop's (1920x1080: 532x320) is too low for the

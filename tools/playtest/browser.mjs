@@ -9,8 +9,9 @@
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { constants, homedir, tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { lowerOwnPriority } from '../lowPriority.mjs';
+import { paleWords } from './paleWords.mjs';
 
 /** 1x stage zoom: the largest logical screen with nothing spent on scaling it up. */
 export const LOGIC_WINDOW = { width: 400, height: 256 };
@@ -375,6 +376,13 @@ async function connectPage(port, target, window, url, { save, init, project = fa
       // A film is thousands of these: one asked for as a .jpg is a quarter of the time and a tenth of the size.
       const { data } = await send('Page.captureScreenshot', path.endsWith('.jpg') ? { format: 'jpeg', quality: 92, optimizeForSpeed: true } : { format: 'png' });
       writeScreenshot(path, data);
+      // Any driver's pictures, read for words too pale to read: EPTW_PALE_WORDS=1 (`paleWords.mjs`).
+      if (process.env.EPTW_PALE_WORDS) {
+        const { result, exceptionDetails } = await send('Runtime.evaluate', { expression: paleWords('body'), returnByValue: true });
+        if (exceptionDetails || !Array.isArray(result?.value)) throw new Error(`the words of ${basename(path)} could not be read: ${JSON.stringify(exceptionDetails ?? result)}`);
+        for (const pale of result.value) console.log(`PALE ${basename(path)}: ${pale}`);
+        if (result.value.length > 0) process.exitCode = 1;
+      }
     },
     /** The tab's id, for `reattachPage`. */
     targetId: target.id,

@@ -348,6 +348,9 @@ export class DojoCounterScene extends Phaser.Scene implements ProvidesFeedbackCo
     }
     const { bold } = this;
     overlay.root.classList.toggle('is-bold', bold);
+    // A red page is its own thing, in the page's ink, white and gold. The wood
+    // floor's ink is white and its paper brown, and turned every card inside out.
+    overlay.root.classList.toggle('wood-floor', !bold);
     // A painted room answers whatever is pointed at or stood on; a red page has its own cards for that.
     overlay.stickyPreview = !bold;
     overlay.pointerRests = bold ? 0 : LOOK_MS;
@@ -388,7 +391,7 @@ export class DojoCounterScene extends Phaser.Scene implements ProvidesFeedbackCo
         body: this.mode === 'cup' ? this.cupPage() : this.rentalPage(recordShown),
         hints:
           this.mode === 'rental'
-            ? 'ARROWS move · ENTER take or swap · SPACE fight · Q E ways to fight · ESC back'
+            ? `ARROWS move · ENTER take or swap · ${touchPlay() ? '' : 'SPACE fight · '}Q E ways to fight · ESC back`
             : 'ARROWS move · ENTER choose · Q E ways to fight · ESC back',
         ...(status ? { status } : {}),
       }),
@@ -721,8 +724,10 @@ export class DojoCounterScene extends Phaser.Scene implements ProvidesFeedbackCo
       this.chooseMode(ways[(ways.indexOf(this.mode) + (letter === 'e' ? 1 : ways.length - 1)) % ways.length]);
       return;
     }
-    // SPACE is the rentals' FIGHT.
-    if (this.mode === 'rental' && event.key === ' ' && !event.repeat) {
+    // SPACE is the rentals' FIGHT. A thumb's OK is a SPACE too, and it is the
+    // only press a thumb has, so there it presses what the cursor is on: it was
+    // FIGHT on every card, and nobody could take a ball with it (24 Dec 2026).
+    if (this.mode === 'rental' && event.key === ' ' && !event.repeat && !touchPlay()) {
       event.preventDefault();
       this.startFight();
       return;
@@ -1008,6 +1013,11 @@ export class DojoCounterScene extends Phaser.Scene implements ProvidesFeedbackCo
       audioManager.play('select');
     }
     this.render([`[data-rental="${species}"]`]);
+    // The third one chosen by thumb, and its OK is on FIGHT. A redraw puts the
+    // cursor back on the card it was on, where OK would only send that one home.
+    if (touchPlay() && this.rentalTeam.length === 3) {
+      this.overlay?.focus('[data-fight]:not([aria-disabled])', `[data-rental="${species}"]`);
+    }
   }
 
   /** ENTER on one of the team just beaten: it is the one to swap in. */

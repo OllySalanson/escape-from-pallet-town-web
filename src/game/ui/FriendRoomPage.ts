@@ -144,8 +144,10 @@ class FriendRoomPage {
     root.addEventListener('click', (event) => this.click(event));
     // Nothing here is chosen by pointing at it.
     overlay.onPointed = () => true;
-    // W, S and D are letters of a code here, and Backspace rubs one out.
-    overlay.ownKeys = new Set([...'wasdWASD', 'Backspace']);
+    // W, S, D and F are letters of a code here, and Backspace rubs one out. F was
+    // FEEDBACK's before the page ever heard it, so nearly one room in five could
+    // not be typed into from a keyboard (24 Dec 2026).
+    overlay.ownKeys = new Set([...'wasdfWASDF', 'Backspace']);
     overlay.onMeasure = () => {
       if (this.room && this.roomAsked() !== this.roomFor) {
         this.render();

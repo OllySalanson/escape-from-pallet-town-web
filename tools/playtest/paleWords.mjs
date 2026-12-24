@@ -37,8 +37,8 @@ export const paleWords = (selector) => `(() => {
     const under = (box) => words.left >= box.left - 1 && words.right <= box.right + 1 && words.top >= box.top - 1 && words.bottom <= box.bottom + 1;
     for (let box = element; box; box = box.parentElement) {
       const style = getComputedStyle(box);
-      // A canvas or a picture laid under the words: a key's face, a card's art.
-      if ([...box.children].some((child) => child !== element && !child.contains(element) && /^(CANVAS|IMG|SVG)$/i.test(child.tagName) && getComputedStyle(child).position === 'absolute' && under(child.getBoundingClientRect()))) return undefined;
+      // A canvas or a picture laid under the words: a key's face, a card's art, the disc of a thumb's OK.
+      if ([...box.children].some((child) => child !== element && !child.contains(element) && /^(CANVAS|IMG|SVG)$/i.test(child.tagName) && under(child.getBoundingClientRect()))) return undefined;
       // A sheet of the box's own, as large as most of it: a note's paper.
       const size = box.getBoundingClientRect();
       for (const part of ['::before', '::after']) {
@@ -57,7 +57,7 @@ export const paleWords = (selector) => `(() => {
     return undefined;
   };
   const seen = (element) => {
-    if (element.closest('[hidden], .visually-hidden, input, textarea, :disabled, [aria-disabled="true"]')) return false;
+    if (element.closest('[hidden], .visually-hidden, input, textarea, :disabled, [aria-disabled="true"], .is-inert')) return false;
     for (let box = element; box; box = box.parentElement) {
       const style = getComputedStyle(box);
       if (style.visibility === 'hidden' || Number(style.opacity) < 0.95) return false;
@@ -90,7 +90,10 @@ export const paleWords = (selector) => `(() => {
       // A mark's own plate, when it has one, is the other half of the pair.
       const plate = part === '::after' ? getComputedStyle(element, '::before') : undefined;
       const plated = plate && plate.content !== 'none' && (plate.maskImage ?? 'none') === 'none' && plate.position === 'absolute' && rgba(plate.backgroundColor).a >= 1;
-      judge('a mark', rgba(style.backgroundColor), plated ? rgba(plate.backgroundColor) : behind(element), element);
+      // One hung outside its element stands on whatever is there: the tick over a paid pip is on the POKéDEX's casing, not on the pip.
+      const [middle, centre] = [parseFloat(style.left) + parseFloat(style.width) / 2, parseFloat(style.top) + parseFloat(style.height) / 2];
+      const outside = style.position === 'absolute' && (middle < 0 || centre < 0 || middle > element.offsetWidth || centre > element.offsetHeight);
+      judge('a mark', rgba(style.backgroundColor), plated ? rgba(plate.backgroundColor) : behind(outside && element.parentElement ? element.parentElement : element), element);
     }
   }
   return [...pale];
