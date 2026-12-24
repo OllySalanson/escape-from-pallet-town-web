@@ -94,7 +94,7 @@ const typeOrder = [
  * that really is later (generation VI), so it stays out and this is seventeen.
  *
  * Fifteen of these rows are `PokemonBase.cs`'s matrix with three cells put
- * right, which the captain ruled on 2026-09-19 should happen when the roster
+ * right, which Olly ruled on 2026-09-19 should happen when the roster
  * grew: Water into Electric, Grass into Electric and Electric into Ice were all
  * 2x there and are 1x in canon. The two new rows and two new columns are
  * generation III's, back-dated from PokeAPI's type damage relations rather than

@@ -7,8 +7,8 @@ import { RIVAL_TILE } from './arenaBouts';
 
 /**
  * Practice against a gym leader's real team, in THE RAID ARENA, for nothing
- * (firstmate's `eptw-gyms-loadouts-plan`, step 2: learn before you risk it; the
- * captain's pick 5, once that leader has been met in a raid).
+ * (the lead's `eptw-gyms-loadouts-plan`, step 2: learn before you risk it; Olly's
+ * pick 5, once that leader has been met in a raid).
  *
  * Losing a gym fight in a raid is a wipe, and a gym is a puzzle - setter and
  * payoff - that a team either answers or does not. So once a leader has been

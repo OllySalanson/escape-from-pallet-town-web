@@ -1,6 +1,6 @@
 # A mission, said as a person says it and shown as a picture shows it
 
-The captain, 1 Dec 2026, starting as a new player: "I got given the mission, but ... my mind wandered and I've forgotten what to do. I can see that I can press O for favours but I would also like just a one-liner if you speak to Oak again saying go and find the medicine bag in Millbrook and then looking at the favours board as well. I don't like the wording. It says in Millbrook, Greystone Vale, two squares of your pack. It's just not very human, is it?" `oakRemindsOf` in `src/game/hub/errands.ts` is Oak's line, `src/game/hub/favourList.ts` the list, and `docs/agents/world-mechanics.md` has the note.
+Olly, 1 Dec 2026, starting as a new player: "I got given the mission, but ... my mind wandered and I've forgotten what to do. I can see that I can press O for favours but I would also like just a one-liner if you speak to Oak again saying go and find the medicine bag in Millbrook and then looking at the favours board as well. I don't like the wording. It says in Millbrook, Greystone Vale, two squares of your pack. It's just not very human, is it?" `oakRemindsOf` in `src/game/hub/errands.ts` is Oak's line, `src/game/hub/favourList.ts` the list, and `docs/agents/world-mechanics.md` has the note.
 
 | | |
 |---|---|

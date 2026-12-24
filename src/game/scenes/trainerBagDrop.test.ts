@@ -310,7 +310,7 @@ describe("a beaten trainer's bag in a raid", () => {
   });
 
   it('opens a half-searched bag again for a player who steps back on to it and stops, but not one walking on through', () => {
-    // The captain, 1 Dec 2026: off a beaten trainer's bag and back on to it,
+    // Olly, 1 Dec 2026: off a beaten trainer's bag and back on to it,
     // and nothing offered to pick anything up.
     const seed = seedWithABag(hiker);
     const { scene, controls } = besideATrainer(hiker, seed);

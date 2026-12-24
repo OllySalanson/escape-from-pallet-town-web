@@ -8,8 +8,8 @@ import { ARENA_CENTRE, PIT_MAP_CENTRE } from './arenaHall';
  * vale under its cloud, the rings of steps round it - and the view comes down
  * over the steps to the rail where Oak is waiting, and then he speaks.
  *
- * A first view that sells the world, never a trailer (firstmate, 7 Dec 2026,
- * after the captain took the Arena's trailer out on 1 Dec for being in the
+ * A first view that sells the world, never a trailer (the lead, 7 Dec 2026,
+ * after Olly took the Arena's trailer out on 1 Dec for being in the
  * way): never longer than `OPENING_MS`, any key or a tap is at the rail at
  * once, a new game only, and reduced motion never sees it. It is the hall's
  * own art at its own size: the pit's rings slide apart for where the view is

@@ -97,7 +97,7 @@ function aMashedScene(fields: Record<string, unknown>) {
 }
 
 /**
- * The captain, 12 Dec 2026: "I think Oak should just walk you. You shouldn't
+ * Olly, 12 Dec 2026: "I think Oak should just walk you. You shouldn't
  * have control over the keys, he'd take you to the place, and then you chat
  * with the person, then he takes you back". The rule this pins: from Oak's
  * setting off until they are there, no key steers the player - every frame

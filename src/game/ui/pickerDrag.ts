@@ -3,7 +3,7 @@ import { MenuDrag } from './menuDrag';
 import { putUpPixelStatus } from './pixelUi';
 
 /**
- * The one mouse rule (the captain, 28 Nov 2026, `ui/menuDrag.ts`) for the
+ * The one mouse rule (Olly, 28 Nov 2026, `ui/menuDrag.ts`) for the
  * harbour games' "who plays" lists - Berry Picking, the Field-Move Course,
  * Pokémon Jump, the Derby and the Fishing Derby: a row is dragged onto the
  * line-up over the list to play (`pickerLineUp`), and one playing is dragged

@@ -1,7 +1,7 @@
 // How long a menu's pictures take to come in the first time it opens, on a
 // build served the way GitHub Pages serves it.
 //
-// The captain, 26 Nov 2026: "I've just gone into Bill's cottage and looked at
+// Olly, 26 Nov 2026: "I've just gone into Bill's cottage and looked at
 // the menu here, and it took a while for everything to load again" - and the
 // second time he opened it, everything was there at once. So this opens Bill's
 // shelf twice and the raid's result screen once, from a page that has only
@@ -135,7 +135,7 @@ try {
   await press('Space');
   await page.waitFor(sceneIs('base'), { timeoutMs: 60_000 });
   await sleep(1500);
-  // A slower machine than this one, as the captain's laptop is, once the game has loaded.
+  // A slower machine than this one, as Olly's laptop is, once the game has loaded.
   if (cpu > 1) await page.send('Emulation.setCPUThrottlingRate', { rate: cpu });
   await page.evaluate(WATCH);
 

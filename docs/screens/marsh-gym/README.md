@@ -1,6 +1,6 @@
 # Koga holds the Marsh
 
-Step 5 of firstmate's gyms-and-loadouts plan (`eptw-gyms-loadouts-plan`): Fuchsia
+Step 5 of the lead's gyms-and-loadouts plan (`eptw-gyms-loadouts-plan`): Fuchsia
 Gym stands at the east end of Tanglewood, and Koga holds every road into THE MARSH
 (the Safari Marsh and The Wreck). `src/game/world/valeQuarters.ts` is the quarter
 as data.

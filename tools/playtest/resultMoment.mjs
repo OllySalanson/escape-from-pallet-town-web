@@ -71,7 +71,7 @@ const common = {
 const haul = [item('money', 'Pokédollars', 10), item('mooring-rope', 'Mooring Rope', 1), item('lamp-oil', 'Lamp Oil', 1)];
 const { HUNTER = 'lorelei' } = process.env;
 const REPORTS = {
-  // The captain's raid of 26 Nov 2026.
+  // Olly's raid of 26 Nov 2026.
   haul: { ...common, eyebrow: 'Out by Deer Gap', closeCall: 'OUT WITH 0:22 LEFT', ledger: group([], haul), ledgerFound: group([], haul), ledgerPaid: group([], []) },
   catch: {
     ...common, eyebrow: 'Out by Mere Path', elapsedMs: 96000,

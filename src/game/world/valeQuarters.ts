@@ -1,6 +1,6 @@
 /**
  * Greystone Vale in quarters: the open middle of the vale, and the parts of it a
- * gym holds shut until its leader is beaten (the captain, 5 Nov 2026: gyms as
+ * gym holds shut until its leader is beaten (Olly, 5 Nov 2026: gyms as
  * access levels into different quarters, each with a team that beats it).
  *
  * The gate itself is nothing new. A gym leader is a boss in `trainers.ts`, the
@@ -14,7 +14,7 @@
  * only ever asked about once the gym's are open (`gateStatesToVerify`), and the
  * words the game says about it.
  *
- * The plan for all four quarters is firstmate's `eptw-gyms-loadouts-plan`:
+ * The plan for all four quarters is the lead's `eptw-gyms-loadouts-plan`:
  * Misty holds the Coast, and the Coast fights the way her gym does - rain over
  * every place of it, her swimmers in its grass, two trainers who play her
  * combo and a keeper pitched above her (`coastQuarter.test.ts`). Koga holds the
@@ -173,7 +173,7 @@ export const VALE_QUARTERS: readonly ValeQuarter[] = [
   },
 ];
 
-/** The gyms in the order a save must beat them (the captain: Misty, then Koga, then Lt. Surge). */
+/** The gyms in the order a save must beat them (Olly: Misty, then Koga, then Lt. Surge). */
 export function valeGyms(): readonly ValeGym[] {
   return VALE_QUARTERS.flatMap((quarter) => (quarter.gym ? [quarter.gym] : []));
 }
@@ -203,7 +203,7 @@ export function gymOf(bossId: string): ValeGym | undefined {
 /**
  * The leaders this save has met in a raid - fought, won or lost
  * (`raidProgress.gymsMet`) - or beaten, in the order the gyms are met: who will
- * spar in THE RAID ARENA with their real team (the captain's pick: free practice,
+ * spar in THE RAID ARENA with their real team (Olly's pick: free practice,
  * once you have met that leader in a raid, so the first meeting stays a fright).
  */
 export function leadersMet(progress: { readonly defeatedBosses: readonly string[]; readonly gymsMet?: readonly string[] }): readonly ValeGym[] {

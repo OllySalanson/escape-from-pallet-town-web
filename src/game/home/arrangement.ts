@@ -56,7 +56,7 @@ export interface Placement {
 
 /**
  * Where THE CHEST stands until it is moved: downstairs, on the floor in front
- * of the badge case and clear of the stairs (the captain, 26 Nov 2026).
+ * of the badge case and clear of the stairs (Olly, 26 Nov 2026).
  */
 export const CHEST_HOME: Placement = { id: CHEST_ID, room: 'bolthole', x: 12, y: 5, facing: 0 };
 

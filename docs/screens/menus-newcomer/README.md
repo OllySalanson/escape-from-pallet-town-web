@@ -1,6 +1,6 @@
 # The menus say AT RISK and SAFE, and moves in FireRed's words
 
-The captain, playing as a new player on 1 Dec 2026, could not read "safe in
+Olly, playing as a new player on 1 Dec 2026, could not read "safe in
 the locker". The first jump now shows AT RISK and SAFE as a picture, and the
 raid report says them too, but YOUR THINGS (B) still put LOST ON A WIPE over the
 pack and KEPT over the locker. A move's line said PHYSICAL or SPECIAL, POW and

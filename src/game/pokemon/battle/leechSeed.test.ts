@@ -21,7 +21,7 @@ import { PrimaryStatus } from './status';
  * Leech Seed, as FireRed plays it (pret/pokefirered at 037335f): `Cmd_setseeded`
  * plants it, `ENDTURN_LEECH_SEED` drains it, `BattleScript_LeechSeedTurnDrain`
  * says so. It is the one move a FireRed Bulbasaur learns at level 7, and the
- * reason it is playable at all is that the captain ruled every learnset is
+ * reason it is playable at all is that Olly ruled every learnset is
  * FireRed's (2026-10-11).
  */
 const LEECH_SEED = MOVE_CATALOGUE['leech-seed'];

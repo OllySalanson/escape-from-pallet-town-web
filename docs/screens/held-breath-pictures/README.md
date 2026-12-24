@@ -1,6 +1,6 @@
 # The held breath shows what is at stake as pictures
 
-The captain, playing as a new player on 1 Dec 2026, could not read the words
+Olly, playing as a new player on 1 Dec 2026, could not read the words
 at the rail. The question before the first jump now shows its answer as
 pictures (`docs/screens/first-jump-picture/`). But the next second, the held
 breath stamped the same things in words: RAID PACK, POKÉ BALL x3, SAFE:

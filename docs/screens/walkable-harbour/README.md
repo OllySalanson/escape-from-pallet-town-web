@@ -1,6 +1,6 @@
 # THE HARBOUR, walkable
 
-The captain, 11 November 2026: "I really like the idea of what you've built,
+Olly, 11 November 2026: "I really like the idea of what you've built,
 but ... when you're walking around, there's just often things in your way, and
 it's quite fiddly to get through places. For instance, like in the harbour, when
 you walk directly to the east, in between it going from gravel to stone or

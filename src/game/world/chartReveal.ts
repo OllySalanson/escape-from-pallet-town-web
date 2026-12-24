@@ -1,5 +1,5 @@
 /**
- * The moment a place comes up out of the fog on THE MAP (the captain, 25 Nov
+ * The moment a place comes up out of the fog on THE MAP (Olly, 25 Nov
  * 2026): the local's tale heard, the map comes up as it was, "the area that you
  * just unlocked kind of like flashes, and then it's unlocked, and it's like,
  * yay! And then the map goes away". `ui/MapScreen.ts` draws it; this is the

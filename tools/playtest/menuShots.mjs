@@ -7,8 +7,8 @@
 // canvas (`src/game/display/menuStage.ts`), so "does this list fit?" is a
 // question with a different answer at every window size and can only be asked
 // of a real one. For each screen this prints, per scrolling pane, how many rows
-// it holds and how many of them are wholly on screen - which is the number the
-// captain's complaint was about - and fails the run on anything that escapes its
+// it holds and how many of them are wholly on screen - which is the number Olly's
+// complaint was about - and fails the run on anything that escapes its
 // screen or puts a scrollbar down the side of the browser.
 //
 // `--raid` also walks into a raid and photographs the two screens that are

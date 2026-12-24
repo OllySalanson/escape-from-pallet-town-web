@@ -14,6 +14,6 @@ put it straight into the name screen's sentence, where it ran.
 
 Made with `node tools/playtest/storedTextProof.mjs <cdp port> <dev server url> <out dir>`
 against `npm run dev` (`?testmode=1&harbour=local`, 960x640), in the WSL
-headless Chromium (`fm-browser.sh`). The same run feeds a markup name to the
+headless Chromium. The same run feeds a markup name to the
 console's own board (`DeviceBoard`, drawn by `boardRows`): it is dropped as it
 is read, and a name handed straight to the board is drawn as words.

@@ -672,7 +672,7 @@ describe('deployment flow', () => {
   });
 
   /**
-   * The captain's addition of 2026-09-19: the container fills itself, Pokemon
+   * Olly's addition of 2026-09-19: the container fills itself, Pokemon
    * first and by level, so nobody ever deploys with their best unprotected
    * because they did not open a screen.
    */
@@ -682,7 +682,7 @@ describe('deployment flow', () => {
    * followed deleted the starter. A tie goes to the partner.
    */
   /**
-   * Since 11 Nov 2026 (the captain's call, option B) the partner is never in
+   * Since 11 Nov 2026 (Olly's call, option B) the partner is never in
    * the container: it has a place of its own, so the container leads with
    * whoever else is going, by level - a higher catch first, as ever.
    */
@@ -1287,7 +1287,7 @@ describe('deployment flow', () => {
 });
 
 /**
- * The captain, 2026-09-23, on a playtest that lost its first fight with an
+ * Olly, 2026-09-23, on a playtest that lost its first fight with an
  * empty bag: "put the stash's medicine in the pack by default". A default and
  * never a cage, like the pack worn and the secure container filling itself.
  */
@@ -1482,7 +1482,7 @@ describe('choosing who leads', () => {
     expect(flow.placeAt('pikachu-1', 0)).toBe('Take it on the team first.');
   });
 
-  it('swaps one from the chest in for one of a full team, in its place (the captain, 1 Dec 2026)', () => {
+  it('swaps one from the chest in for one of a full team, in its place (Olly, 1 Dec 2026)', () => {
     const stash = vault();
     const species = ['pidgey', 'rattata', 'zubat', 'koffing'] as const;
     species.forEach((id) => stash.addPokemon(new Pokemon(SPECIES_BY_ID[id], 7), `${id}-1`));

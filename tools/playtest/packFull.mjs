@@ -1,5 +1,5 @@
 // A raid played with the pack filled to its last square, to the refusals that
-// fullness causes: the catch a battle cannot make room for (the captain's own
+// fullness causes: the catch a battle cannot make room for (Olly's own
 // report of 2026-09-20), the ground loot that will not go in, and the gift the
 // giver keeps hold of.
 //

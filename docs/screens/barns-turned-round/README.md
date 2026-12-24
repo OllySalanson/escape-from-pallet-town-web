@@ -3,7 +3,7 @@
 Six buildings on Pallet Town, Route 1 and the Floodplain stood with their backs
 to the lane. Each was the CC0 sheet's `barn`, which is that sheet's house drawn
 from behind: a roof with two vents, a blank end wall, and no door or window.
-Brock's workshop had the same fault, fixed in #184. The captain's word on the
+Brock's workshop had the same fault, fixed in #184. Olly's word on the
 other six was "yes turn the barns round".
 
 Turned round, the barn is the house: the same building, with the same roof and

@@ -3,7 +3,7 @@
 The phone hunt, 6 Dec 2026. MAKE A MAP is three columns side by side: PAINT, the map, and DOES IT
 WORK, with YOUR MAP's bar under all three. In a phone's width that left the map a sliver about 40
 CSS pixels wide upright at 360x740, with its overview corner covering most of it. On its side at
-915x360 the sliver was about 95 pixels wide. Firstmate picked the drawing-app answer.
+915x360 the sliver was about 95 pixels wide. The lead picked the drawing-app answer.
 
 On a phone (touch play, in a window the menus call `tight`):
 

@@ -3,7 +3,7 @@ import { WEATHER_CONDITIONS, type WeatherId } from './weather';
 
 /**
  * What beat you: one line, said after a fight is lost, built from nothing but the
- * fight's own events (firstmate's `eptw-gyms-loadouts-plan`, section 4.7: "Rain and
+ * fight's own events (the lead's `eptw-gyms-loadouts-plan`, section 4.7: "Rain and
  * Swift Swim: Horsea moved first 6 times").
  *
  * It names the one thing the other side did to the player most, as a fact and a

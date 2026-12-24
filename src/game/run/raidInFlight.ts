@@ -16,7 +16,7 @@ import { isWorldMapId, worldMapName } from '../worldMap';
  * (`run/raidResume.ts`), so this is now only what becomes of one that cannot
  * be: storage refused it, or the record will not read back.
  *
- * The captain's ruling: **an abandoned raid loses the pack and everything in
+ * Olly's ruling: **an abandoned raid loses the pack and everything in
  * it, and the team comes home.** It is softer than a wipe, because a real crash
  * is not the player's fault, and it is never free. So this is written at the
  * moment of deployment, cleared by every ending a raid can reach

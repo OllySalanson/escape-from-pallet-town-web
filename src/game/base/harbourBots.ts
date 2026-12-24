@@ -15,7 +15,7 @@ import type { DressedLook } from '../look/look';
 
 /**
  * The harbour's regulars: twelve people who walk THE HARBOUR as players do,
- * so a newcomer's first sight of the shared yard is a busy one (the captain,
+ * so a newcomer's first sight of the shared yard is a busy one (Olly,
  * 29 Oct: "make it look like the game is populated").
  *
  * They look exactly like players because they are drawn the same way - the

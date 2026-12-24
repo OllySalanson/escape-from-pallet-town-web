@@ -92,10 +92,10 @@ function aScene(fields: Record<string, unknown>) {
  * judges running named the first homecoming as where they would close the
  * tab - a minute of it after a minute of raid, Oak's two walks (to JOY, and on
  * to the POLICEMAN) some 33 seconds of watching the player's own figure walked
- * along beside him. Firstmate's call: both walks on the player's own feet, the
+ * along beside him. The lead's call: both walks on the player's own feet, the
  * floor arrow on where they are going, every line kept, as JOY's walk-in
- * already is; and the captain's homecoming (10 Dec 2026), "Oak should lead
- * you", a step ahead of them as firstmate picked. Then the captain, 12 Dec
+ * already is; and Olly's homecoming (10 Dec 2026), "Oak should lead
+ * you", a step ahead of them as the lead picked. Then Olly, 12 Dec
  * 2026: "I think Oak should just walk you. You shouldn't have control over the
  * keys" - led a step ahead still, and the player's steps taken for them
  * behind him, his tale of THE RAID ARENA over his head to fill the walk.
@@ -327,8 +327,8 @@ describe("Oak's walks home, walked by him", () => {
     expect(oak.patient).toBe(false);
   });
 
-  // The captain's homecoming, 10 Dec 2026: "Oak should lead you", a step ahead
-  // of them as firstmate picked. Set off beside them he could never get ahead.
+  // Olly's homecoming, 10 Dec 2026: "Oak should lead you", a step ahead
+  // of them as the lead picked. Set off beside them he could never get ahead.
   describe('leading them, out in front', () => {
     const front = { x: spot.x + 4, y: spot.y - 2 };
     const lead = {

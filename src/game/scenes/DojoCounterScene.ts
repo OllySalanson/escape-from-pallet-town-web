@@ -195,7 +195,7 @@ export class DojoCounterScene extends Phaser.Scene implements ProvidesFeedbackCo
         this.render();
       }
     };
-    // The one mouse rule (the captain, 28 Nov 2026, `ui/menuDrag.ts`): a side is
+    // The one mouse rule (Olly, 28 Nov 2026, `ui/menuDrag.ts`): a side is
     // chosen by dragging, a loan by dragging onto YOUR THREE, a swap by dragging
     // theirs onto yours; a click on any of them moves nobody.
     this.drag?.forget();

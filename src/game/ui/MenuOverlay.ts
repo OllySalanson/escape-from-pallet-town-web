@@ -318,7 +318,7 @@ export class MenuOverlay {
    * is only put back a frame later - by which time a pointer resting on the
    * list had moved it onto whatever row now sat under it, so packing a supply
    * halfway down the loadout jumped the list to its top and the cursor with it
-   * (the captain, 2026-10-29). A pane is matched by its classes and its place
+   * (Olly, 2026-10-29). A pane is matched by its classes and its place
    * among panes with the same classes, which is stable across redraws of one
    * screen; a different screen should be drawn with plain `innerHTML`.
    */

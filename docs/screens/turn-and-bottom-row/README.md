@@ -1,6 +1,6 @@
 # A turned thing lies down, and the chest keeps every row
 
-The captain, playing on 12 Dec 2026: "when I rotate the pickaxe, it does rotate
+Olly, playing on 12 Dec 2026: "when I rotate the pickaxe, it does rotate
 to two squares side by side instead of on top of one another, but the image
 stays upright instead of rotating with the squares. Also, if I drag something
 to the bottom row of squares, the bottom row of squares disappear until I

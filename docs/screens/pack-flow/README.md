@@ -1,6 +1,6 @@
 # YOUR THINGS: home on one side, the next raid on the other
 
-The captain, 26 Nov 2026: "It's not clear how to decide your next raid pack when using your bag in the harbour ...
+Olly, 26 Nov 2026: "It's not clear how to decide your next raid pack when using your bag in the harbour ...
 It needs to be intuitive, super intuitive." And: "the big yellow square saying two parts crates".
 
 Taken through four rounds of fresh first-time critics (a Pokémon fan, a Tarkov veteran, a 10-year-old), each judging only

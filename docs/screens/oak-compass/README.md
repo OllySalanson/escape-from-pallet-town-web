@@ -1,6 +1,6 @@
 # The compass follows what you asked Oak about
 
-The captain, 3 Dec 2026, of calling Oak: "a key mechanic of this game is calling
+Olly, 3 Dec 2026, of calling Oak: "a key mechanic of this game is calling
 Oak ... Maybe when we call, it should bring up a menu and give us options of
 what we can ask him about." Oak's wireless (`../oak-wireless/`) is that set. This
 is the second half of the answer he picked on the board (question 2): **the

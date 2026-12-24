@@ -1,6 +1,6 @@
 /**
  * GYM HONOURS: one thing worn for every gym leader beaten, so anybody who sees
- * a player sees how far they have got (the captain, 25 Nov 2026: "when other
+ * a player sees how far they have got (Olly, 25 Nov 2026: "when other
  * people see you, they can see how far you've got in the game ... it's also a
  * good way of bragging").
  *

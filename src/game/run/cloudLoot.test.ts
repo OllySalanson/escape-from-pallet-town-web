@@ -22,7 +22,7 @@ function spotsInReach(missionsHome: number): { inReach: number; all: number } {
   };
 }
 
-// The captain's first look as a new player (7 Dec 2026): Millbrook strewn with
+// Olly's first look as a new player (7 Dec 2026): Millbrook strewn with
 // potions, cable coils, lamps and balls, three to a screen. The cloud had cut
 // the raid down to Millbrook and the roll still laid the whole vale's pool on it.
 describe('the ground of a raid under the portal’s cloud', () => {

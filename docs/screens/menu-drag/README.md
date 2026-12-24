@@ -1,6 +1,6 @@
 # One mouse rule on every menu
 
-The captain's rule (28 Nov 2026), first built for THE CHEST (#1032): hovering
+Olly's rule (28 Nov 2026), first built for THE CHEST (#1032): hovering
 shows what a thing is in the bottom box; press, drag and release is the only
 mouse way to move or give something; on release nothing stays picked up; a
 click on its own moves nothing; the keyboard stays as it is. The menu audit of
@@ -223,7 +223,7 @@ The bar's `<` and `>` PLACE tiles step between places for a mouse too.
 
 ## Bill's card (B7) and the Prize Window
 
-Buying stays a click on the card and a click on BUY, as the captain has not yet
+Buying stays a click on the card and a click on BUY, as Olly has not yet
 ruled on it (the audit's Decision 1). Two things the audit found there:
 
 - **B7:** Bill's card in his 140-pixel column ran its POTION ₽120 EACH strip

@@ -181,7 +181,7 @@ describe('a figure that names a design of its own', () => {
 describe('the player marker', () => {
   it('marks the player over the head and never over their own sprite', () => {
     // A teal ring painted over the boots cut the player's feet off and read as
-    // "a blue circle under you" (the captain, 2026-11-05). The chevron is the
+    // "a blue circle under you" (Olly, 2026-11-05). The chevron is the
     // one mark, and nothing of it reaches the figure below the hair.
     expect(PLAYER_MARKER_HEAD_LAYERS.length).toBeGreaterThan(0);
     const drawn = pixels(ALL_LAYERS.flatMap((layer) => [...layer.rects]));

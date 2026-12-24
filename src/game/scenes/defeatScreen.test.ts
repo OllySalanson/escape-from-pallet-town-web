@@ -599,7 +599,7 @@ describe('the result screen across raids', () => {
   });
 
   /**
-   * The captain, 26 Nov 2026, of the dark stage a raid opened on: "I do like
+   * Olly, 26 Nov 2026, of the dark stage a raid opened on: "I do like
    * that animation ... We still need to improve on the overall screen". The
    * moment is a scene: the team that walked out stands on it, and what the raid
    * found goes from the pack to the chest at home.

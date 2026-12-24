@@ -75,7 +75,7 @@ describe('the held breath', () => {
   });
 
   /**
-   * The captain, playing new on 1 Dec 2026, could not read the words at the
+   * Olly, playing new on 1 Dec 2026, could not read the words at the
    * rail; the breath stamped RAID PACK and SAFE: CHARMANDER (YOUR PARTNER) right
    * after the question showed the same things as pictures.
    */

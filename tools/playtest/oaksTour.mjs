@@ -3,7 +3,7 @@
 // home: out at THE RAID ARENA's door, Oak's one line, and he walks the player
 // to the keeper who wanted the thing, the piece of the harbour waking, and on.
 //
-// Oak walks the player (the captain, 12 Dec 2026: "I think Oak should just
+// Oak walks the player (Olly, 12 Dec 2026: "I think Oak should just
 // walk you. You shouldn't have control over the keys"): on every walk of his -
 // to a keeper, a door, Joy's door, up the hall - the driver mashes the arrows
 // against the walk, and fails any step that was not the next tile of the way
@@ -20,7 +20,7 @@
 // wants, and MISSION 2's ribbon is stamped on the screen. "To the rail!": they
 // walk back to THE RAID ARENA's door with Oak, the floor arrow on its doorstep,
 // in together, and up the runner behind him to his place at the rail, where
-// the jump is theirs (the captain's homecoming, 10 Dec 2026). Oak is checked
+// the jump is theirs (Olly's homecoming, 10 Dec 2026). Oak is checked
 // leading all the way: never more than two steps ahead of them while he walks.
 //
 // --mission=2: home with THE BOLTHOLE's key. The player walks to the POLICEMAN
@@ -155,7 +155,7 @@ const strip = [];
 const stops = [];
 const arrowsHidden = [];
 /**
- * Oak leading them, a frame at a time (the captain's homecoming, 10 Dec 2026:
+ * Oak leading them, a frame at a time (Olly's homecoming, 10 Dec 2026:
  * "Oak should lead you", a step ahead): how far he is from where they stand or
  * are stepping to while he walks, and whether he is nearer where they are going
  * than they are - their spot, which his lead is measured against
@@ -265,7 +265,7 @@ const EXPECTED = {
   4: [
     /^OAK: "You've got BROCK'S CRATE! Come on, this way!"$/,
     /^BROCK: "My crate! /,
-    // His workshop awake, he takes them in to show them what he builds (the captain, 16 Dec 2026).
+    // His workshop awake, he takes them in to show them what he builds (Olly, 16 Dec 2026).
     /^BROCK: "Come in\. I'll show you\."$/,
     /^OAK: "Down to the cove! The ANGLER's waiting\."$/,
     /^ANGLER: "TEAM PLANET pinched my TACKLE BOX/,
@@ -568,7 +568,7 @@ try {
       await wait(2500);
       await shot('in-the-house', true);
       // A walk about the room, two steps up from the mat: the partner rests on
-      // its bed until they go (the captain's pick, 7 Dec 2026, kept by firstmate's on 10 Dec).
+      // its bed until they go (Olly's pick, 7 Dec 2026, kept by the lead's on 10 Dec).
       const from = await page.evaluate(`({ ...${BASE}.currentTile })`);
       await page.keyDown('ArrowUp');
       for (let step = 0; step < 80 && (await page.evaluate(`${BASE}.currentTile.y`)) > from.y - 2; step += 1) {
@@ -863,7 +863,7 @@ try {
     const after = await state();
     check(after.keeper?.id === 'oaks-parcel' && after.keeper.shown && after.keeper.at.x === 14, `Oak stands at his lab's cloud (${JSON.stringify(after.keeper)})`);
     check(after.offBeat.length === 0, 'the POLICEMAN is back on his beat');
-    // And back into THE RAID ARENA, up the runner to the rail, as the captain
+    // And back into THE RAID ARENA, up the runner to the rail, as Olly
     // walked it on 12 Dec 2026: "Oak's at the rail, but he's also in the cloud
     // by the poker center". There is one of him, and he is at his cloud.
     await walkIntoBase(page, 'raid-arena', { press, until, wait, hallOnly: true });

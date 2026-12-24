@@ -79,7 +79,7 @@ The brief asked for 20 to 30 minutes. Session 1 is that. Sessions 2 and 3 are 17
 
 **What it means for this kind of hunt:** a raid ends at an exit, in a lost fight, or on the clock, and the clock stands still in a fight, on a hunter's catch line, in PACK, in TEAM and on Oak's radio. So if a fight or a beat ever hangs, the save boots back into the hang every time, and the only button left is the one that erases everything. No such hang was found tonight. The engine has Struggle and the draw rule, and a fight where I floored the foe's Attack with GROWL still ended. But nothing stands behind those.
 
-**Smallest fix:** when a raid is in flight, a third choice on the title, GIVE UP THE RAID, priced no cheaper than losing it. The settling already exists (`SaveManager.settleAbandonedRaid`). This is the captain's call, because a hatch that is too cheap is the F5 escape back again.
+**Smallest fix:** when a raid is in flight, a third choice on the title, GIVE UP THE RAID, priced no cheaper than losing it. The settling already exists (`SaveManager.settleAbandonedRaid`). This is Olly's call, because a hatch that is too cheap is the F5 escape back again.
 
 ---
 
@@ -95,7 +95,7 @@ The brief asked for 20 to 30 minutes. Session 1 is that. Sessions 2 and 3 are 17
 
 ---
 
-## Finding 4 - for the captain's eye: the MAP costs raid time and the PACK does not
+## Finding 4 - for Olly's eye: the MAP costs raid time and the PACK does not
 
 Measured in a raid: MAP open, 4:20 to 4:15 in five seconds (`shots/24`). LOOK the same. PACK, TEAM and Oak's radio: the clock stands still. It follows from the code: `WorldScene.advanceRunClock` (`WorldScene.ts:12003`) names the radio as free, the pack and the team pause the raid's scene, and the map and the look do not. It reads oddly at first: the thing a lost player opens is the thing that costs them. But the map shows its own clock in its header, so it is honest, and finding your way is part of the race. No change is proposed. It is here in case it is not what was meant.
 

@@ -19,7 +19,7 @@
  * - a trainer, or a guard that charges, comes at them, so the rings close in
  *   from the edge of the screen and the last thing left standing is the player;
  * - the hunter closes in the same way, but its flashes are the red of its
- *   glow at the edge of the screen (`HunterEdgeGlow`), the red the captain
+ *   glow at the edge of the screen (`HunterEdgeGlow`), the red Olly
  *   asked to announce it (2026-10-29).
  *
  * Two flashes in the first fifth of a second and no more: under the three a

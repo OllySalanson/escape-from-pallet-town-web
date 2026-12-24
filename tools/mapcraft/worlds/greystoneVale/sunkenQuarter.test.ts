@@ -7,7 +7,7 @@ import { KEEPER, sunkenQuarter } from './sunkenQuarter';
 import { bareDistrict, valeSolid, walkDistrict } from './walkedTwoAbreast.testkit';
 
 /**
- * The captain, 1 Dec 2026, of THE SUNKEN QUARTER: "it's too cluttered. Like
+ * Olly, 1 Dec 2026, of THE SUNKEN QUARTER: "it's too cluttered. Like
  * the top promenade, I can't walk all the way through it because there's like
  * a blue bazaar in the way. And then there's just too many crates and barrels
  * that are kind of getting the way. You can't go in the houses. There isn't any

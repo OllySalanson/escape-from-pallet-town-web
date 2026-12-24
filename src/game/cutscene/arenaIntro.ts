@@ -9,7 +9,7 @@ import { hunterRival, rivalForRaid, type OrdinaryHunterRival } from '../world/hu
 /**
  * THE RAID ARENA's trailer: what a raid is, played out once, the first time the
  * Arena's door is walked through, and after that only for somebody who asks the
- * Gym Guide to run the reel again, with a SKIP (the captain, 2026-10-29: "when I
+ * Gym Guide to run the reel again, with a SKIP (Olly, 2026-10-29: "when I
  * walk into the gym for the first time ... an epic cutscene of me in a raid
  * with my Charizard ... sneaking around finding pieces, then we get into a
  * battle and it looks like it's going to be OK but then all of a sudden we get
@@ -33,7 +33,7 @@ import { hunterRival, rivalForRaid, type OrdinaryHunterRival } from '../world/hu
 /**
  * Whether the trailer plays at all: the one switch, asked by both ways it
  * starts (the Arena's door, and the Gym Guide's WATCH THE REEL AGAIN?). Shelved
- * by the captain on 1 Dec 2026, testing as a new player: "I just want to get
+ * by Olly on 1 Dec 2026, testing as a new player: "I just want to get
  * rid of that completely now. We can save it for later". Off, the door is a
  * door on every save, the Gym Guide never offers the reel, and nothing is
  * written to `arenaIntroSeen`, so a save keeps whatever it said and turning
@@ -59,10 +59,10 @@ export function arenaIntroOffersSkip(viewing: ArenaIntroViewing): boolean {
 }
 
 /**
- * Who closes the trailer. The captain's ask named "Mel", and nobody called Mel
+ * Who closes the trailer. Olly's ask named "Mel", and nobody called Mel
  * lives in the harbour; the Gym Guide does - he stands at the Arena's door and
  * greets everybody with FireRed's own "Champ in the making!" - so the line is
- * his until the captain says otherwise. It is one constant so that call is a
+ * his until Olly says otherwise. It is one constant so that call is a
  * one-word change.
  */
 export const ARENA_INTRO_HOST = 'GYM GUIDE';

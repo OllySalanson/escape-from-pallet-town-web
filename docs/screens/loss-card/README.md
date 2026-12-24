@@ -4,7 +4,7 @@ The launch morning's MISSING 2 (11 Dec 2026): a newcomer lost her first raid
 five minutes in. Between the last battle line and the way home she met three
 beats of line-up, each held for a key, then a page of fourteen sentences. The
 best line on it was buried in the middle: "What beat you? BUBBLE hit you twice.
-You never used your 3 Potions." The captain: "Yeah, we don't want any walls of
+You never used your 3 Potions." Olly: "Yeah, we don't want any walls of
 text."
 
 **The feeling.** When the raid is lost, the player sees in one glance what

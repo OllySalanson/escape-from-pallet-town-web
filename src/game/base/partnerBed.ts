@@ -9,8 +9,8 @@ import { DIRECTION_DELTAS, type Direction, type GridPosition } from '../movement
  * and settles with its happy bubble, and rests there while the player moves
  * about; on the door mat or by the stairs it gets up and trots back to their
  * heel, to go out with them.
- * No words: the house is the partner's home too, and the gift is its bed (the
- * captain's pick for the first free minutes, 7 Dec 2026: the first step into
+ * No words: the house is the partner's home too, and the gift is its bed (Olly's
+ * pick for the first free minutes, 7 Dec 2026: the first step into
  * the house was silent, the partner at heel and nothing in the room moving).
  *
  * Pure: the scene asks, this answers, and `PartnerFigure` draws.
@@ -23,7 +23,7 @@ export const PARTNER_BED_ID = 'ball-cushion';
 export const TROT_STEP_MS = 120;
 
 /**
- * The last step of its trot, up onto the cushion, is a jump (the captain's
+ * The last step of its trot, up onto the cushion, is a jump (Olly's
  * homecoming, 10 Dec 2026: "your Pokemon can jump on its little bed"): twice
  * as long as a trot step, up in an arc as it goes.
  */

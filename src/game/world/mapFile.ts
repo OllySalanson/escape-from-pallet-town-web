@@ -89,7 +89,7 @@ import { isCloudKey } from './valeCloud';
  * the same stamps Viridian City uses for ledges, flowers and bushes; buildings
  * are planted by name. What a file never carries is a tile number, an item or a
  * Pokemon: a maker says *where* there is something to find and *what kind of
- * country* the grass is, and the game decides what is in it (the captain's P2).
+ * country* the grass is, and the game decides what is in it (Olly's P2).
  *
  * Every exit carries `opens` from the first version, because the locks, keys
  * and pickaxe planned for later are new values of that one field rather than a
@@ -282,7 +282,7 @@ export const BUILT_IN_MAP_FILE_LIMITS: MapFileLimits = {
   maxPokemon: 512,
   maxBerryTrees: 96,
   maxTrainers: 48,
-  // Every door on the Sunken Quarter's dry streets opens (the captain, 1 Dec
+  // Every door on the Sunken Quarter's dry streets opens (Olly, 1 Dec
   // 2026: "You can't go in the houses"), which took the vale past 64 rooms.
   maxAreas: 80,
   maxLinks: 128,

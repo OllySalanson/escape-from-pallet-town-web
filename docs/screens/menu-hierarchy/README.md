@@ -1,6 +1,6 @@
 # Typographic hierarchy on the pixel-ui screens
 
-The captain, on the new menus: *"I like the improvement to the menu screens.
+Olly, on the new menus: *"I like the improvement to the menu screens.
 However the titles such as like Stash and Drop in, they're the same text as the
 writing inside the boxes, so it's easy to miss and be overwhelmed by the
 information as a result."*
@@ -54,7 +54,7 @@ names it, and the field guide's eyebrow over a title that repeated it.
 ## Not in this pass
 
 The in-raid bag, party and field guide are still the older rounded language
-(`10-bag`, `11-party`, `12-guide` in a full tour). The fault the captain named
+(`10-bag`, `11-party`, `12-guide` in a full tour). The fault Olly named
 does not exist on them - they already lead with a teal eyebrow over a large
 bold title - so making them pixel-ui is a restyle, not a hierarchy fix, and it
 belongs in its own change.

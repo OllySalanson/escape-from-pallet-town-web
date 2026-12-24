@@ -1,6 +1,6 @@
 # The screens fill the width, and the answer is on the same screen
 
-The captain, after the menus were given the browser window (PR #148):
+Olly, after the menus were given the browser window (PR #148):
 
 > yeah we still need to solve the menus looking really crammed and condensed
 > they need their own screen space are we doing something about that because
@@ -49,7 +49,7 @@ loadout's treatment chips moved there too, for the same reason.
 
 The `summary` view is gone. Nothing is behind anything.
 
-## What a player can see, at the captain's window
+## What a player can see, at Olly's window
 
 A realistic save: 24 Pokemon, twelve kinds of supply, four maps unlocked
 (`tools/playtest/menuShots.mjs` seeds exactly this). Rows wholly on screen out
@@ -77,7 +77,7 @@ a row is one control and the pane holds 24. At 3840x2000 the same two screens go
 | ![loadout before](loadout-before-1920x950.png) | ![loadout after](loadout-after-1920x950.png) |
 | ![drop-in before](dropin-before-1920x950.png) | ![drop-in after](dropin-after-1920x950.png) |
 
-And the same stash on the two windows either side of the captain's:
+And the same stash on the two windows either side of Olly's:
 
 | 1366x768 | 640x480 |
 |---|---|

@@ -1,6 +1,6 @@
 // Low CPU priority for everything this repo starts that can eat a core: the
 // playtest browser, the test suite and the Vite server. Several agents work on
-// this machine beside the captain's own desktop, and a brief asking each of them
+// this machine beside Olly's own desktop, and a brief asking each of them
 // to type `nice -n 15` was measured not to work (2026-09-20: browsers and test
 // runs at nice 0, competing with a Windows game on equal terms). So the tools
 // lower themselves, and nothing has to be remembered.

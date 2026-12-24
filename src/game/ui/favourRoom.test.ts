@@ -28,7 +28,7 @@ const buttonOf = (markup: string, id: string): string => new RegExp(`<button[^>]
 
 describe('what FAVOURS says of whoever is looked at', () => {
   it('shows where a thing lies on a pin and what it takes of the pack as squares, and says neither', () => {
-    // The captain, 1 Dec 2026: "In Millbrook, Greystone Vale, two squares of your pack ... It's just not very human, is it?"
+    // Olly, 1 Dec 2026: "In Millbrook, Greystone Vale, two squares of your pack ... It's just not very human, is it?"
     for (const errand of ERRANDS) {
       const line = lineOf(favourFoot(entry(errand, 'in-hand')));
       expect(line, errand.id).toContain(`<span class="px-pin">${fireRedCaps(errandPlace(errand))}</span>`);
@@ -54,7 +54,7 @@ describe('what FAVOURS says of whoever is looked at', () => {
     expect(words(lineOf(favourFoot(entry(by('ships-log'), 'ask-later'))))).toBe('After your next raid. THE LONG PIER');
   });
 
-  // The captain, 4 Dec 2026: a mission is Oak's red ribbon wherever it appears.
+  // Olly, 4 Dec 2026: a mission is Oak's red ribbon wherever it appears.
   it('names a mission on the red ribbon with its number, and any other thing in capitals', () => {
     for (const { errand, standing } of EVERY.filter((one) => !one.standing.startsWith('ask'))) {
       const name = nameOf(favourFoot(entry(errand, standing)));

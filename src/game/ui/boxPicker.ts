@@ -7,7 +7,7 @@
  *
  * Two promises, the same on every screen that uses it:
  *  - **every Pokémon**: the whole vault, in the order kept (there are no boxes
- *    since THE CHEST: the captain, 26 Nov 2026);
+ *    since THE CHEST: Olly, 26 Nov 2026);
  *  - **best fits first**: the screen says what fits (a jumper, a bird with three
  *    heads, somebody fit to raid) and the list is ordered by that, then by level,
  *    with the order they were kept in as the last word, so nothing jumps about

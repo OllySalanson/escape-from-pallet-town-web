@@ -1,6 +1,6 @@
 # The frame round the game stays when a menu is up
 
-The captain, 28 Nov 2026: the patterned frame round the game (`display/stageFrame.ts` - the dotted ink field, the ink-red-ink ring, the Poke Ball's belt and button) went black whenever a menu screen came up. The cause was the dark cover every whole screen throws round itself: a `box-shadow` on the menu layer with a 200vmax spread, so a sliver of the harbour at a screen's edge would never show. It covered the whole window, frame and all.
+Olly, 28 Nov 2026: the patterned frame round the game (`display/stageFrame.ts` - the dotted ink field, the ink-red-ink ring, the Poke Ball's belt and button) went black whenever a menu screen came up. The cause was the dark cover every whole screen throws round itself: a `box-shadow` on the menu layer with a 200vmax spread, so a sliver of the harbour at a screen's edge would never show. It covered the whole window, frame and all.
 
 Now the cover is clipped to the game's own box (`gameCoverClip` in `display/menuStage.ts`, applied as `--game-cover` by `stageScaler.ts`). The game is still dimmed under a menu and any sliver of it beside one is still dark; the frame outside the game keeps its pattern, undimmed. Where the game runs past the menu (round the touch pad, a window the FEEDBACK tab's strip cuts into) the cover takes the ring on that side too, so no stray red line stands a few pixels off the screen's edge. On every desktop size measured (1280x720 to 3440x1440) the menu is exactly the game's box, so the ring stays all round.
 

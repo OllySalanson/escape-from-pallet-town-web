@@ -238,7 +238,7 @@ export class ThingsScene extends Phaser.Scene implements ProvidesFeedbackContext
         this.lookAt(piece);
       }
     });
-    // A mouse looks by hovering and moves by dragging (the captain, 28 Nov
+    // A mouse looks by hovering and moves by dragging (Olly, 28 Nov
     // 2026): its press never takes the cursor, so a click on a thing does
     // nothing, and the foot goes on answering for the last thing it rested on.
     root.addEventListener('pointerdown', (event) => {

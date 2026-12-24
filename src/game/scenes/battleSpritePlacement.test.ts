@@ -25,7 +25,7 @@ import { BATTLE_PANEL, combatantSpot, statusPlateLayout } from './battlePresenta
  * against the pixels of the platform under them, the plates and the panel
  * drawn over them, and the edges of the smallest screen. "My Wartortle is
  * halfway through the platform ... these animation bugs of the Pokemon. They
- * can't be wrong" (the captain, 1 Dec 2026). Nothing here is looked at: the
+ * can't be wrong" (Olly, 1 Dec 2026). Nothing here is looked at: the
  * contact sheets in `docs/screens/battle-sprite-placement/` are the same
  * drawing (`tools/battle/contactSheet.mts`) for a person to look through.
  *

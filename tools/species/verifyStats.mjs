@@ -5,7 +5,7 @@
 //   node tools/species/verifyStats.mjs            # fetch, cross-check, write
 //   node tools/species/verifyStats.mjs --check    # fetch, cross-check, compare
 //
-// The captain's ruling (2026-09-23) is that no stat is written from memory. So
+// Olly's ruling (2026-09-23) is that no stat is written from memory. So
 // nothing here is: every number in the table is one that all three sources
 // print, and the script refuses to write a row they disagree on.
 //
@@ -14,7 +14,7 @@
 //    cartridge reads - so it is the primary source and the one a disagreement
 //    would be settled by. Pinned so the answer cannot drift under us.
 //  - **Bulbapedia**, "List of Pokemon by base stats in Generations II-V", at a
-//    pinned revision: the reference the captain would reach for, and written
+//    pinned revision: the reference Olly would reach for, and written
 //    independently of the ROM tables.
 //  - **PokeAPI**, `/pokemon/{id}`: the modern `stats` read *through*
 //    `past_stats`, which reads forwards exactly as `past_types` does - an entry

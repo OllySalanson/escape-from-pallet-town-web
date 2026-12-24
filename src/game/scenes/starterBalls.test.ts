@@ -189,8 +189,8 @@ describe('the three balls Oak brings to THE RAID ARENA’s rail', () => {
     expect(toJoy?.lines).toEqual([OAK_SEE_JOY]);
     expect(toJoy).not.toHaveProperty('reads');
     for (const stored of raided.stash.listPokemon()) stored.pokemon.currentHp = stored.pokemon.maxHp;
-    // While a mission is open he reminds them of it instead, in one line (the
-    // captain, 1 Dec 2026: "my mind wandered and I've forgotten what to do").
+    // While a mission is open he reminds them of it instead, in one line (Olly,
+    // 1 Dec 2026: "my mind wandered and I've forgotten what to do").
     const given = { ...game, raidProgress: { ...game.raidProgress, errands: askedFor('medicine-bag') } };
     const reminded = buildRoom(hall, given, new Date(2026, 9, 31), { oakAtTheRail: true }).things.find((thing) => thing.name === 'PROF. OAK')?.lines;
     expect(reminded).toEqual(['OAK: "JOY\'s MEDICINE BAG - last seen in MILLBROOK. Bring it home, would you?"']);

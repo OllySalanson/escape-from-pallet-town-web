@@ -7,7 +7,7 @@ The cynic's row 24.
   pad keeps its tray, dimmed, where a thumb rests.
 - **TEAM's head is every tile's**: the keycap beside the word, never over it.
   TEAM stays taller than the rest only for its icons (the team front and
-  centre, at the size the captain asked for on 25 Nov). The report would make
+  centre, at the size Olly asked for on 25 Nov). The report would make
   it no taller, but that would cut the icons down, so it is left for him.
 
 Checked and left as they are:

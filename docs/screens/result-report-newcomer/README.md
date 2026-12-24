@@ -1,6 +1,6 @@
 # The raid result talks to a newcomer
 
-The captain, playing as a new player on 1 Dec 2026: "How can I make a decision
+Olly, playing as a new player on 1 Dec 2026: "How can I make a decision
 off of something that I don't know what it means?" The result screen at the
 end of every raid, and its full report (L), spoke a raider's language:
 EXTRACTED, Banked, rode out unprotected, 1 ENTRY, THE GAMBLE, SECURE SLOT,

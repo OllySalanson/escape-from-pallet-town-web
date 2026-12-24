@@ -1,4 +1,4 @@
-// Raids six, seven and eight open THE HARBOUR's arenas (the captain's answer
+// Raids six, seven and eight open THE HARBOUR's arenas (Olly's answer
 // to the first-hour plan, 30 Nov 2026: "raid six should just unlock the battle
 // arena, then raid seven should do the games arena, then raid eight should do
 // the rest of it"; `base/harbourCloud.ts`, `base/bankMissions.ts`), played on a

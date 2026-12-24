@@ -116,7 +116,7 @@ export const CHART_ZOOM_KEY = TELESCOPE_KEY_LETTERS.closer;
 /**
  * Three keys that work on every screen they are named on: N turns the sound
  * off and on (`BaseScene`, `WorldScene` and `BattleScene` bind it) - it was M
- * until M was THE MAP, the captain's key for it (25 Nov 2026) - F opens
+ * until M was THE MAP, Olly's key for it (25 Nov 2026) - F opens
  * the FEEDBACK panel (`feedback/feedbackDesk.ts`), and R turns a piece being
  * laid out in a pack (`ui/gridArranging.ts`). Named here so the books in THE
  * GREAT LIBRARY (`library/controls.ts`) teach the key that is bound.
@@ -226,7 +226,7 @@ export function yardKeyHintLine(learned: ReadonlySet<string>, walkingOnly = fals
  * decorate key, always. It was named only until decorating had been done
  * once, so a piece bought or found afterwards came home to a house that never
  * said how to get it out of the box - and the explorer run, which has learned
- * every key, never named it at all (the captain bought furniture with tickets
+ * every key, never named it at all (Olly bought furniture with tickets
  * and found none of it at home). Knocking on somebody else's door is the sign
  * in the front garden (`base/baseMap.ts`, `KNOCK_SIGN`), read like any sign.
  */

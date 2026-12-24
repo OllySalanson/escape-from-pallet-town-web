@@ -702,8 +702,8 @@ export interface RaidProgress {
    * for every raid it came home from since the cloud came in, up to the last
    * (`base/harbourCloud.ts`). Absent reads as none, which is what every save
    * written before the cloud is: a player already playing has their town under
-   * cloud again and wakes it in the new order, as a new player does (the
-   * captain, 30 Nov 2026), with everything they own untouched.
+   * cloud again and wakes it in the new order, as a new player does (Olly,
+   * 30 Nov 2026), with everything they own untouched.
    */
   readonly cloudEarned?: number;
   /** How many of those banks the player has watched lift: the rest lift the next time they are out in the harbour. */
@@ -719,8 +719,8 @@ export interface RaidProgress {
    * How the player last laid the two containers out, as lists of seats
    * (`items/itemGrid.ts`). A pack somebody arranged by hand comes back the way
    * they left it - across screens, across a save and across a raid - because an
-   * auto-tidy that undoes that work is worse than no arranging at all (the
-   * captain's ruling, 2026-09-20).
+   * auto-tidy that undoes that work is worse than no arranging at all (Olly's
+   * ruling, 2026-09-20).
    *
    * They are seats and never a grid, for the reason every other permanent
    * effect in this save is a list of ids: a blob can disagree with the contents
@@ -3157,7 +3157,7 @@ export class SaveManager {
    * page reloaded, the browser crashed - and reports what it cost, or null
    * when there was nothing to settle.
    *
-   * The captain's ruling (`run/raidInFlight.ts`): the pack and everything in
+   * Olly's ruling (`run/raidInFlight.ts`): the pack and everything in
    * it are lost, and the team comes home. The team comes home as the vault
    * holds it, which is as it deployed, because nothing a raid does to a
    * Pokemon is written until the raid ends. The secure container is honoured
@@ -3590,8 +3590,8 @@ export class SaveManager {
   /**
    * Takes one barter: found goods across the counter, gear or a stone back.
    *
-   * No money changes hands here and none may - these are the things the
-   * captain's ruling puts beyond money - so this path deliberately never
+   * No money changes hands here and none may - these are the things Olly's
+   * ruling puts beyond money - so this path deliberately never
    * touches turnover. A barter offered once is recorded the moment it is taken,
    * which is what stops the boat becoming a gear faucet.
    */

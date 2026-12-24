@@ -4,7 +4,7 @@ import { escapeAttribute } from './pixelUi';
 
 /**
  * A small box saying what an item is and what it does, shown once the pointer
- * has rested on it (the captain, 2026-10-29: "if I hover over any of the items
+ * has rested on it (Olly, 2026-10-29: "if I hover over any of the items
  * in my stash ... maybe it should tell me what it does").
  *
  * The wait is well under a second, as a tooltip's is everywhere else: two or

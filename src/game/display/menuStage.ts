@@ -1,7 +1,7 @@
 /**
  * How the DOM screens are fitted into a browser window.
  *
- * **In the game's own screen** (the captain, 25 Nov 2026: menus "look stretched
+ * **In the game's own screen** (Olly, 25 Nov 2026: menus "look stretched
  * full screen on a big screen while the game itself sits in a smaller window").
  * On an ordinary window a menu stands in exactly the canvas's box - the same
  * place and size on the glass, so it is never wider or taller than the game -
@@ -380,7 +380,7 @@ export const MENU_FRAME = 2;
 
 /**
  * How far a whole screen's dark cover reaches past the menu layer: over the
- * game, and no further (the captain, 28 Nov 2026: the pattern round the game
+ * game, and no further (Olly, 28 Nov 2026: the pattern round the game
  * went black whenever a menu came up). A screen hides the game all round it -
  * a sliver of the harbour left at the layer's edge, where the canvas runs past
  * the layer, reads as a screen cut short - so the cover is the layer's

@@ -315,7 +315,7 @@ export class BagScene extends Phaser.Scene {
       sound: (kind) => audioManager.play(kind === 'refused' ? 'denied' : kind === 'take' ? 'menuOpen' : 'haulDrop'),
       overElsewhere: (ref, over) => this.heldOver(ref, over),
       letGoElsewhere: (ref, over) => this.letGoOver(ref, over),
-      // THE CHEST's mouse rule (the captain, 28 Nov 2026): hover to look, drag to move.
+      // THE CHEST's mouse rule (Olly, 28 Nov 2026): hover to look, drag to move.
       mouseDragOnly: true,
     });
     return this.arrangingValue;

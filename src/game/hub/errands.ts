@@ -112,7 +112,7 @@ export function errandRewardFor(errand: Errand, holds: (itemId: ItemId) => boole
 /**
  * Who asks a favour: a keeper, by the screen they keep (`base/doors.ts`), or
  * somebody out about THE HARBOUR, by their id there (`base/harbourLife.ts`) -
- * the captain's ask of 29 Oct, "people walking around ... and they can give
+ * Olly's ask of 29 Oct, "people walking around ... and they can give
  * you missions". Either is spoken to the same way, in the dialogue box.
  */
 export type ErrandGiver = BaseScreen | `harbour:${string}`;
@@ -312,8 +312,8 @@ export const ERRANDS: readonly Errand[] = [
     // "My Mart parcel's" named a shop in neither case the game writes one in,
     // beside the ribbon's OAK'S PARCEL (the AI-stank hunt, 7 Dec 2026).
     // Said as the player walks up to him at his lab's cloud, not called after
-    // them off THE BOLTHOLE's doorstep: its "Wait!" went with the calling (the
-    // captain's homecoming, 10 Dec 2026).
+    // them off THE BOLTHOLE's doorstep: its "Wait!" went with the calling (Olly's
+    // homecoming, 10 Dec 2026).
     // Who has it, since 22 Dec 2026: "My PARCEL's lost on HIGH MOOR." made a
     // player think Oak had lost it, and blame nobody. Eight words with his
     // name, as every box of the first two missions is (`firstHourWords.test.ts`).
@@ -1014,7 +1014,7 @@ const capitalFirst = (text: string): string => text.charAt(0).toUpperCase() + te
 const REMINDER_LONGEST = 72;
 
 /**
- * Oak, spoken to again while a mission is open (the captain, 1 Dec 2026:
+ * Oak, spoken to again while a mission is open (Olly, 1 Dec 2026:
  * "my mind wandered and I've forgotten what to do ... just a one-liner if you
  * speak to Oak again"): what and where in one line of his, or, once it is home,
  * who it goes to.

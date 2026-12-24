@@ -19,7 +19,7 @@
 //
 // `--raided` is a save six raids in, with ground walked round the vale's middle and the trailer seen.
 //
-// The captain, 28 Nov 2026, of the lean built in #990: "It just snaps from one
+// Olly, 28 Nov 2026, of the lean built in #990: "It just snaps from one
 // place to another too much. And so when you're walking along the edge, it ...
 // snaps out, snaps in, snaps out, out, in, out, in, and it makes shuddery
 // effects". So a walk fails on any of: the view moving more than `SWING_PER_FRAME`

@@ -2,7 +2,7 @@
 
 The phone hunt, 6 Dec 2026. Android's back gesture (or its back button) is how a phone player goes
 back, and the page let the browser have it: with THINGS open in the harbour, one Back left the
-game altogether, and in a raid it brought up the browser's own "Leave site?" box. Firstmate picked
+game altogether, and in a raid it brought up the browser's own "Leave site?" box. The lead picked
 option A: while the game is played by touch, the phone's Back does what the pad's BACK does.
 
 | | Before (`main`) | After |

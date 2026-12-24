@@ -1,6 +1,6 @@
 # Oak rings, and you can ask him about the thing in front of you
 
-The captain, 3 Dec 2026, of calling Oak: "a key mechanic of this game is calling
+Olly, 3 Dec 2026, of calling Oak: "a key mechanic of this game is calling
 Oak and I feel like just getting walls of text isn't a good way to achieve that."
 Oak's wireless (`../oak-wireless/`) is the set he picked, and the compass that
 follows what you asked (`../oak-compass/`) is its second half. These are the two

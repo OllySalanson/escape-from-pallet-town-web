@@ -1,5 +1,5 @@
 // What the map maker does when one thing is put where another already is, the
-// way a maker meets it: a Gym dropped on a block of trees (the captain's own
+// way a maker meets it: a Gym dropped on a block of trees (Olly's own
 // case, 2026-10-12), and every other pair of kinds - a building on a building,
 // on loose clutter, on the things a raid is for, on water, with its door
 // opening onto water or trees; a berry tree on a roof, in a wood, boxed in by a

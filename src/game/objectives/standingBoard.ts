@@ -153,7 +153,7 @@ const SENT_TO_THE_BOARD: FirstWordsId = 'oaksBoard';
 
 /**
  * Whether this save has been told what a survey stake is. Until it has, the
- * board deals no survey: the captain was asked to "read all 3 survey stakes"
+ * board deals no survey: Olly was asked to "read all 3 survey stakes"
  * from his second raid and only heard what one was on his fifth, from the Gym
  * Guide outside THE RAID ARENA (25 Nov 2026). Oak says it the first time his
  * board would pin one up (`base/labBoard.ts`, `oakExplainsStakes`), with the
@@ -1173,7 +1173,7 @@ const MATERIAL_SHARE: Readonly<Record<SupplyItemId, number>> = {
   'aspear-berry': 2,
   // Zero on purpose, and it must stay zero. Money is found in a raid and lost
   // with the pack; a board that paid it out would be a faucet that repeats for
-  // as long as the player keeps banking, which is the one thing the captain's
+  // as long as the player keeps banking, which is the one thing Olly's
   // fourth constraint forbids. The board cannot reach it anyway - it draws only
   // from `workshopMaterialKinds()`, which is Brock prices or
   // `FINISHED_BASE_PAY`, and money is in neither - so this entry exists to make
@@ -1278,7 +1278,7 @@ const DRAFTERS: Readonly<Record<StandingTemplate, (rng: SeededRng, ground: Groun
     const where = mapPhrase(ground.map.id);
     return {
       template: 'survey',
-      // Named for what the player does (the captain's pick of 3 Dec 2026): it
+      // Named for what the player does (Olly's pick of 3 Dec 2026): it
       // was 'Line survey', of 'survey stakes', which were the board's "ley
       // lines" to him (25 Nov 2026). A stake is one of Oak's signposts, and is
       // drawn as one: painted, so it is never taken for a map's own sign.
@@ -1747,7 +1747,7 @@ function roomsOf(map: WorldMapDefinition, tiles: readonly GridPosition[]): strin
 /**
  * "Only one bike can carry it home!" The one way home that takes a job, said
  * as the ride standing on it - a thing the player can see - and never as its
- * gate's name (the captain, 3 Dec 2026). The compass turns to it as the thing
+ * gate's name (Olly, 3 Dec 2026). The compass turns to it as the thing
  * is lifted, so nothing here says where.
  */
 function onlyOneRide(map: WorldMapDefinition, exit: ExtractionPoint): string {

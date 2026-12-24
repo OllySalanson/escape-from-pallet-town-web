@@ -2,7 +2,7 @@
 // brought home is what breathes the square's cloud away (`src/game/base/oakEscort.ts`),
 // played as a new player meets it: a first raid with Charmander hurt, out by
 // the first open exit and home to THE RAID ARENA; out at its door, Oak's one
-// line - where they are going - and he walks them there (the captain, 12 Dec
+// line - where they are going - and he walks them there (Olly, 12 Dec
 // 2026: "Oak should just walk you. You shouldn't have control over the keys"):
 // down FOSSIL AVENUE to Joy at the cloud's edge, a step behind him, every key
 // mashed against the walk and none of it steering; Joy seeing her bag; the cloud

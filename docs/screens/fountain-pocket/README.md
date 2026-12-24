@@ -15,7 +15,7 @@ the way west along the south row is open to the bench, with lawn north of it.
 
 Each picture is a fresh save's first raid, a `VITE_EPTW_TEST_MODE=pixels`
 build served by `vite preview`, driven in the machine's headless Chromium
-(`fm-browser.sh`) through `tools/playtest/deploy.mjs`, with the phone emulated
+through `tools/playtest/deploy.mjs`, with the phone emulated
 by `tools/playtest/phone.mjs`'s `portrait` device. The driver walked from the
 landing (96,161) to 89,164 and then pressed left three times. Before, the
 player was still on 89,164; after, on 86,164, beside the bench.

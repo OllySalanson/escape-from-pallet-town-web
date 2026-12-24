@@ -114,7 +114,7 @@ export function shortcutsInHint(hint: string): TouchShortcut[] {
 /**
  * What SPACE does, as a hint line names it - `[SPACE] MEOWTH'S HOARD`, `[SPACE]
  * FIGHT MEOWTH Lv 3`: the raid's map names no key, so the bar beside it is
- * where the moment's SPACE is offered (the captain, 22 Nov 2026), and on the
+ * where the moment's SPACE is offered (Olly, 22 Nov 2026), and on the
  * touch pad a key named for the thing, which presses OK. `shortcutsInHint`
  * leaves SPACE out, and the bar lost it with that (the missions tester, 6 Dec
  * 2026); the pad left it to OK, which pressed it but never said what it would

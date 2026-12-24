@@ -2,7 +2,7 @@
 
 Both pictures are the page 30 seconds into its first load on a 1 Mbit/s line
 with 300 ms latency and the cache off, at 960x600, in the machine's headless
-Chromium (`fm-browser.sh`) against a test-mode build served without gzip:
+Chromium against a test-mode build served without gzip:
 
     node tools/playtest/slowLoad.mjs <cdp port> http://127.0.0.1:<port>/escape-from-pallet-town-web/ <dir> 1000 300
 

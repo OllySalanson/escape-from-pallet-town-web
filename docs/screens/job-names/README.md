@@ -1,6 +1,6 @@
 # The jobs have plain names
 
-The captain, 3 Dec 2026, of calling Oak and "that whole design of the
+Olly, 3 Dec 2026, of calling Oak and "that whole design of the
 objectives": "it's just way too wordy, way, way too wordy." And of the board's
 own words on 25 Nov: "ley lines ... What does that mean? No idea." On the design
 board he picked the plain names (question 5). This is them, everywhere a job is

@@ -30,7 +30,7 @@ const rounds = () =>
  * the box is 300 game pixels of words across and a letter a little over four.
  */
 const TWO_ROWS = 110;
-/** Words nobody was taught (the captain, 25 Nov and 3 Dec 2026). */
+/** Words nobody was taught (Olly, 25 Nov and 3 Dec 2026). */
 const JARGON = /survey|stake|dispatch|outpost|resupply|sealed|\bcache\b|contract/i;
 
 describe("Oak's cork board, up close", () => {
@@ -176,7 +176,7 @@ describe("Oak's cork board, up close", () => {
     expect(corkBoardMarkup(corkBoard(back))).not.toContain('data-cork-map');
   });
 
-  // The captain, 4 Dec 2026: a mission is Oak's red ribbon wherever it appears.
+  // Olly, 4 Dec 2026: a mission is Oak's red ribbon wherever it appears.
   it("seals a mission in red wax and names it on Oak's ribbon, and nothing else", () => {
     const [crate] = corkBoard(baseGame({ progress: { errands: askedFor('brocks-crate') } })).slips;
     const number = BANK_MISSIONS.findIndex(({ errand }) => errand.id === 'brocks-crate') + 2;

@@ -14,8 +14,8 @@ import type { ExtractionReport, ReportItem, ReportMission, ReportPokemon } from 
  * page of fourteen sentences with LOCKER, ENRAGED and WIPE in it. A newcomer
  * lost her first raid five minutes in and read all of it, and the best line
  * was buried in the middle, what beat her (the launch morning's MISSING 2, 11
- * Dec 2026). The
- * captain: "Yeah, we don't want any walls of text."
+ * Dec 2026). Olly:
+ * "Yeah, we don't want any walls of text."
  *
  * So a loss is one picture. The team that came home stands beside THE CHEST,
  * carried home fainted; the raid's pack spills three ways - what THE LOCKER

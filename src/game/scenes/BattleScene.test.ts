@@ -724,7 +724,7 @@ describe('BattleScene command presentation', () => {
       // The escape command prices itself: Charmander outruns Bulbasaur 12 to 9,
       // and in FireRed the faster Pokemon always gets away.
       { text: '  RUN 100%', x: 112, y: 210 },
-      // The sixth cell: the Pokémon fighting a Potion in one press (the captain).
+      // The sixth cell: the Pokémon fighting a Potion in one press (Olly).
       { text: '  HEAL', x: 206, y: 210 },
     ]);
     // Six commands are three columns of the same two rows four commands use:
@@ -2624,7 +2624,7 @@ describe('a remembered command whose stack is spent', () => {
 });
 
 describe("HEAL, the wild fight's sixth command", () => {
-  // The captain, 25 Nov 2026: keep the 3x2 grid so catching stays one press,
+  // Olly, 25 Nov 2026: keep the 3x2 grid so catching stays one press,
   // and fill the empty cell with something useful not already one press away.
   it('gives the Pokémon fighting a Potion in one press, at the cost of the turn, and comes back on FIGHT', () => {
     const pidgey = new Pokemon(PIDGEY, 5);
@@ -3198,7 +3198,7 @@ describe("the battle's keys and mouse", () => {
 });
 
 /**
- * The captain, 2026-09-20: "I'm just battling a Magikarp and it says that I need
+ * Olly, 2026-09-20: "I'm just battling a Magikarp and it says that I need
  * to make space in my bag to catch a Magikarp - but there's no bag management."
  *
  * The pack refuses the catch and names the squares, which is right, and then
@@ -3754,7 +3754,7 @@ const standingSprite = (side: 'player' | 'enemy') => {
 /**
  * A trainer's Pokemon are all drawn on the one sprite their slot keeps, and a
  * player who reads the knockout lines as fast as they come puts each new one on
- * it while the last one's faint is still playing. The captain met it as a
+ * it while the last one's faint is still playing. Olly met it as a
  * trainer whose third Pokemon never showed up and was fought anyway.
  */
 describe('a trainer sending out Pokemon after a knockout', () => {
@@ -4833,7 +4833,7 @@ describe('BattleScene shiny Pokemon', () => {
     expect(sprite.setTexture).toHaveBeenLastCalledWith('pokemon-front-1');
   });
 
-  // The captain's black screen before a Caterpie (25 Nov 2026): a fight that
+  // Olly's black screen before a Caterpie (25 Nov 2026): a fight that
   // fielded a shiny held its first frame in `preload` until the shiny's
   // sprites had downloaded. A fight draws at once and recolours on arrival.
   it('waits on no download before its first frame', () => {
@@ -4863,7 +4863,7 @@ describe('BattleScene shiny Pokemon', () => {
     expect(player.setTexture).not.toHaveBeenCalled();
   });
 
-  // The captain's LORELEI fight (1 Dec 2026): SHELLDER's front picture had
+  // Olly's LORELEI fight (1 Dec 2026): SHELLDER's front picture had
   // failed to download as the game booted, and the fight drew Phaser's
   // missing-texture square - a black box with a green line across it - where
   // SHELLDER stood. A picture that is not there is asked for again, and the
@@ -5711,7 +5711,7 @@ describe("a double battle asks each of the player's two what it will do", () => 
  * Every motion a Pokémon's picture makes in a fight - sliding in, lunging,
  * blinking under a blow, fainting, the double battle's bob - ends where its
  * picture belongs, by each species' own seat (`seatedSpriteY`): "these
- * animation bugs of the Pokemon. They can't be wrong" (the captain, 1 Dec
+ * animation bugs of the Pokemon. They can't be wrong" (Olly, 1 Dec
  * 2026). Where that seat stands each species against its platform, its plate
  * and the panel is `battleSpritePlacement.test.ts`; this is that every motion
  * comes back to it, for the species whose seats are the hardest - a back
@@ -5719,7 +5719,7 @@ describe("a double battle asks each of the player's two what it will do", () => 
  * (Gyarados), a flier with no room over its head (Moltres) and the smallest
  * (Diglett).
  */
-describe("where a Pokémon's picture comes to rest after every motion (the captain's Wartortle, 1 Dec 2026)", () => {
+describe("where a Pokémon's picture comes to rest after every motion (Olly's Wartortle, 1 Dec 2026)", () => {
   const species = (name: string) => getSpeciesById(name)!;
   type Standing = ReturnType<typeof standingSprite> & { setDepth(): Standing; setY(y: number): Standing; setFrame(): Standing; setFlip(): Standing; setVisible(): Standing };
   const seatOf = (side: 'player' | 'enemy', slot: number, unitCount: number, dexId: number) => {

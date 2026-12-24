@@ -600,7 +600,7 @@ describe('extraction loop integration', () => {
       ).toBe(true);
     };
 
-    // The captain's starting position: a first wipe hands back the same species.
+    // Olly's starting position: a first wipe hands back the same species.
     wipeWith(saves, saves.load()!.stash.listPokemon()[0]);
     expect(saves.load()!.stash.listPokemon()).toMatchObject([
       { pokemon: { base: { id: 'bulbasaur' }, level: 5 } },

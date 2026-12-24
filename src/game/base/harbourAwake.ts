@@ -13,7 +13,7 @@ import { CLOUD_BANK_COUNT, cloudBanksLifted } from './harbourCloud';
  * handed over, the last piece of cloud woke like every other, and Oak said
  * what he had said after every walk since the third: "I'll be in my lab. Come
  * and see me!" (the later-missions hunt, 6 Dec 2026). The vale's gyms already
- * end the way the captain asked an ending to: a small animation, never a sign
+ * end the way Olly asked an ending to: a small animation, never a sign
  * (`everyGymBeaten.ts`). The harbour ends the same way, with what is its own:
  * the fourteen things the player carried home - Joy's bag, the key, the parcel
  * and the rest, in the order they came - rise out of the player one after

@@ -7,7 +7,7 @@ import { decodeSurvey, encodeSurvey, mergeSurvey, surveyedTiles, type SurveyReco
  *
  * It is not the survey (`survey.ts`). The survey is a disc round every step,
  * which is right for the drop-in screen and the pit - a picture a pixel a tile
- * that should read as a journey - and wrong for this one: the captain asked for
+ * that should read as a journey - and wrong for this one: Olly asked for
  * the fog to lift on "just the tiles where Sam has walked" (25 Nov 2026), and
  * the whole of a place is what its local's tale is for. So it is kept beside
  * the survey, in the survey's own bitset, and written at the same moment: once,

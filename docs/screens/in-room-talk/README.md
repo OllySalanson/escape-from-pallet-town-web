@@ -1,6 +1,6 @@
 # The rooms' talk
 
-The captain, 30 Oct 2026: a bar along the bottom of a screen feels disengaged, and the harbour was
+Olly, 30 Oct 2026: a bar along the bottom of a screen feels disengaged, and the harbour was
 built to end menu screens. So a keeper talks in their own room's dialogue box, and the key on the
 door mat starts it.
 

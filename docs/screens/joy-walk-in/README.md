@@ -4,7 +4,7 @@
 
 ## The problem
 
-Home from raid 1, every line of the homecoming is the captain's script from 6 Dec 2026. Once JOY had said "Come with me!", the game walked the player in a step behind her and then up to her counter. That was six seconds of watching their own figure, with no key answering. Two fresh-eyes judges in a row, in rounds 4 and 5 of the first-session critic (9 Dec 2026), named the homecoming as where they would close the tab. Firstmate's call was pace only, with every beat and line kept.
+Home from raid 1, every line of the homecoming is Olly's script from 6 Dec 2026. Once JOY had said "Come with me!", the game walked the player in a step behind her and then up to her counter. That was six seconds of watching their own figure, with no key answering. Two fresh-eyes judges in a row, in rounds 4 and 5 of the first-session critic (9 Dec 2026), named the homecoming as where they would close the tab. The lead's call was pace only, with every beat and line kept.
 
 ## The change
 

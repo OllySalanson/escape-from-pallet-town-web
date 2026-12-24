@@ -76,7 +76,7 @@ describe('what two players in a room tell each other', () => {
     expect(readRaidMove({ ...encodeRaidMove(move), w: 'hiker-hat' })).toEqual(move);
   });
 
-  it('carries who walks at a friend\'s heel, believing only a kind with walking art (the captain, 1 Dec 2026)', () => {
+  it('carries who walks at a friend\'s heel, believing only a kind with walking art (Olly, 1 Dec 2026)', () => {
     // ZELNORM and TROLLOLOL in one room could not see each other's Pokemon
     // following them: the raid's wire never said who it was.
     const followed: RaidMove = { ...move, partner: 'pikachu' };

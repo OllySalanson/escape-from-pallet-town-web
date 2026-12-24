@@ -26,7 +26,7 @@
 //   review's own payload, markup with a script on it, put into the page.
 //
 // --port=N plays in a browser already running on that DevTools port (the
-// machine's own, `fm-browser.sh`) rather than launching one; --phone plays it
+// machine's own) rather than launching one; --phone plays it
 // as a phone does (390x844, touch, a phone's browser), with every check the same.
 //
 // Photographs go to <out-dir>. Exit code 1 is a broken promise.

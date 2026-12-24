@@ -98,7 +98,7 @@ const tileCorners = (tile: GridPosition): readonly (readonly [number, number])[]
 };
 
 /**
- * **THE RAID ARENA is walked into up a tunnel under its south stands** (the captain,
+ * **THE RAID ARENA is walked into up a tunnel under its south stands** (Olly,
  * 25 Nov 2026: "instead of going straight into the raid arena oval, there's a
  * pathway, a hallway, leading up to it"). From the mat a corridor runs north into
  * a long room under the stands, the bench, the rack and the locker spaced along
@@ -358,7 +358,7 @@ export function arenaStationAt(tile: GridPosition): ArenaStation | undefined {
  * The brass telescopes, one each side of the runner where the straight of the
  * fence ends: the only place the whole of the map below can be seen at once
  * (`valeOverview.ts`). They stood half a lap away at the pit's sides, out of sight
- * from anywhere a newcomer had been, and it took the captain ages to find one. Here
+ * from anywhere a newcomer had been, and it took Olly ages to find one. Here
  * both are on the first screen of the hall, and the rail's own row runs over the
  * front of the wooden step each stands on.
  */

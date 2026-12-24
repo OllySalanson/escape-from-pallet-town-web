@@ -1,6 +1,6 @@
 # The map maker: a mouse tool, and a review that is told rather than ruled
 
-The captain's two answers of 2026-10-11, at 1280x800:
+Olly's two answers of 2026-10-11, at 1280x800:
 
 - `mouse-note.png` - the maker says under its tools that drawing needs a mouse or trackpad, and names the tool keys (playtest 27's owner call: no keyboard drawing).
 - `review-rows.png` - every map in the review list carries a one-line summary: fights on the way out, the nearest exit, pickups, materials, and EMPTY.

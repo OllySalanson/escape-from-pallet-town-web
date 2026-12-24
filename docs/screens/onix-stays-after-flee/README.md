@@ -1,6 +1,6 @@
 # A standing Pokemon run from stays
 
-The captain, 16 Dec 2026: "I just fought the Onix in the caves and I had to run away and it disappeared. I don't think it should do that."
+Olly, 16 Dec 2026: "I just fought the Onix in the caves and I had to run away and it disappeared. I don't think it should do that."
 
 THE SLEEPER, B3F's Onix (Lv 12), in a test-mode build at 1200x768:
 

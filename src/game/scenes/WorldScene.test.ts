@@ -66,7 +66,7 @@ describe('the map speaks only when asked', () => {
 describe('in-run objective HUD layout', () => {
   it('draws the clock and the compass, and no job, hunter or find chip', () => {
     // The panel this replaced was a fixed 164x37 slab over the top-left of the
-    // map; the job, hunter and find chips after it went too (the captain, 28 Nov 2026).
+    // map; the job, hunter and find chips after it went too (Olly, 28 Nov 2026).
     expect(sceneSource).toContain('compass: this.raidCompassView(),');
     expect(sceneSource).not.toContain('objectiveLines:');
     expect(sceneSource).not.toContain('prize: looking');

@@ -1,6 +1,6 @@
 # The way mark is FireRed's floor arrow
 
-The captain, 9 Dec 2026, of the gold chevron that stood over whoever a mission
+Olly, 9 Dec 2026, of the gold chevron that stood over whoever a mission
 needs: "can we make the arrow better? It's not very good, is it? It looks really
 silly". It was a clip-art V drawn at twice the world's pixel size, the one thing
 in the harbour with fat pixels, stood on Joy's apron and beside the READER's

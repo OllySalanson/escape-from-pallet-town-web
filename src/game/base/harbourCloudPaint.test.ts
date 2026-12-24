@@ -97,7 +97,7 @@ describe('THE HARBOUR’s cloud, painted', () => {
     return nearest;
   };
 
-  // The captain, 1 Dec 2026: "They're huge squares of smoke." The line the
+  // Olly, 1 Dec 2026: "They're huge squares of smoke." The line the
   // cloud lies to is the grid's, so wherever it can be seen the cloud is a box.
   it.each(cases)('buries the grid line it lies to, for bank $bank with $lifted lifted: open ground beside it is cloud or its shade', ({ bank, lifted }) => {
     const picture = paintCloudBank(bank, lifted, cloudGrid(lifted))!;

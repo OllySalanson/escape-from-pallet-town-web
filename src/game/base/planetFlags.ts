@@ -6,8 +6,8 @@ import type { CloudBankId } from './harbourCloud';
  * mission brought home lifts that place's cloud.
  *
  * The cloud says a place is shut and never said who shut it: ten fresh players
- * in two tests, asked what the cloud was, said weather or fog of war (the
- * captain, 22 Dec 2026: the story first, the villains TEAM PLANET). A flag
+ * in two tests, asked what the cloud was, said weather or fog of war (Olly,
+ * 22 Dec 2026: the story first, the villains TEAM PLANET). A flag
  * says it with no words, on every one of them at once, and its fall is what
  * bringing a thing home does to TEAM PLANET. The town's last cloud takes the
  * last flag with it.

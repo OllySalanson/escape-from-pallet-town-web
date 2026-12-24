@@ -28,7 +28,7 @@ import { escapeAttribute, pixelColumns, pixelWindow, COLUMN_MEASURES } from './p
 
 /**
  * The pockets storage is read in, in the order they are read. Each is named by
- * one word a new player knows at a glance (the captain, 28 Nov 2026: "Held"
+ * one word a new player knows at a glance (Olly, 28 Nov 2026: "Held"
  * and "Found" meant nothing), and there are seven, near FireRed's handful,
  * where there were ten: a disc and a stone are both used on a Pokémon here, so
  * they share TRAINING; a pack is raid kit, so it is with the TOOLS; and

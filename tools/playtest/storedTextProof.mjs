@@ -8,7 +8,7 @@
 //   node tools/playtest/storedTextProof.mjs <cdp port> <dev server url> <out dir>
 //
 // Against the dev server, because it imports the board's own markup module
-// into the page; the browser is `fm-browser.sh`'s or `launchBrowser()`'s.
+// into the page; the browser is one already running or `launchBrowser()`'s.
 import { readFileSync } from 'node:fs';
 import { attachBrowser } from './browser.mjs';
 

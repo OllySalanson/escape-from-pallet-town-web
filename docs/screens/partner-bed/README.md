@@ -5,7 +5,7 @@ on the step as the key turns, is stood out on the front room's floor beside the
 table. Then the first step into the house was silent: the partner came through
 the door at the player's heel and stood there, and nothing in the room moved.
 It was the flattest moment of the first free minutes (the critic's item 9, "free
-play starts flat"). The captain picked this fix for it: the cushion is the
+play starts flat"). Olly picked this fix for it: the cushion is the
 partner's bed.
 
 Now, on the first step in, the partner trots ahead to the cushion, round the

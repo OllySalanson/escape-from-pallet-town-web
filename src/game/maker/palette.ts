@@ -18,9 +18,9 @@ import { MATERIAL_CHARS } from '../world/tileset/materials';
  *
  * The palette is the FireRed look: every brush is a material or a stamp the
  * Kanto sheet draws, so a map can only be painted in the art the game's own
- * Viridian City is painted in (the captain's D1 - "FireRed look for every map"
+ * Viridian City is painted in (Olly's D1 - "FireRed look for every map"
  * is what the palette offers, not a rule a map has to pass). The things a
- * maker plants are every object the game already draws (the captain, on the
+ * maker plants are every object the game already draws (Olly, on the
  * palette board, 2026-10-10: "as much stuff in the map maker as possible"),
  * which since then includes the Floodplain's CC0 objects.
  */

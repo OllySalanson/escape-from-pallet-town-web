@@ -1,6 +1,6 @@
 /**
  * Full screen: the whole display for the game, with the browser's own bars
- * gone (the captain, 26 Nov 2026: "keep the pixels crisp, add a proper
+ * gone (Olly, 26 Nov 2026: "keep the pixels crisp, add a proper
  * full-screen button with the bottom buttons").
  *
  * Nothing about the game changes in full screen. The page is the same page in
@@ -18,7 +18,7 @@
  * The browser owns the way out: ESC leaves full screen in every browser, and
  * the tile and ALT ENTER toggle it either way.
  *
- * On a phone (the captain, 3 Dec 2026: "the web version needs like a full
+ * On a phone (Olly, 3 Dec 2026: "the web version needs like a full
  * screen tap so that it makes the URL bar go away") the first touch of a page
  * puts it full screen (`fullScreenOnFirstTouch`), and the touch pad has its
  * own FULL SCREEN button in the top corner (`phoneFullScreen`): on an iPhone,

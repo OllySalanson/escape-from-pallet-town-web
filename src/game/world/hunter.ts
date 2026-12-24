@@ -63,7 +63,7 @@ export const HUNTER_SEARCH_MS = 20_000;
  * which is what lets a player who keeps walking keep their lead. But a hunter
  * that moved *only* then made standing still a perfect defence - playtest 33
  * left one five tiles away for 231 seconds of clock and it never moved, so
- * any timed exit could be waited out in plain sight of it. The captain,
+ * any timed exit could be waited out in plain sight of it. Olly,
  * 2026-10-11: step-locked, but it also takes a step every few seconds the
  * player stands still.
  *
@@ -113,7 +113,7 @@ const species = (id: string): PokemonBase => {
 /**
  * **The hunter brings one Pokemon for each of yours, and it is easy to beat.**
  *
- * The captain, 2026-09-23: "when you've just got one Pokemon the Hunter should
+ * Olly, 2026-09-23: "when you've just got one Pokemon the Hunter should
  * also have one Pokemon ... it should be pretty easy to beat because the NPCs
  * in Escape from Tarkov are pretty easy to beat ... it's the other players
  * that are fairly difficult ... later down the line in single player mode I'll
@@ -130,7 +130,7 @@ const species = (id: string): PokemonBase => {
  * Pokemon in reserve (the explorer run's Lv 99 Charizard behind a Lv 50
  * Blastoise) did not set the hunter's lead. That made the order a way round
  * the hunter: a veteran led with a Lv 4 Drowzee, met a Lv 2 lead and switched
- * the Lv 20 Ivysaur in (the 20 Nov playtest), and the captain's answer was to
+ * the Lv 20 Ivysaur in (the 20 Nov playtest), and Olly's answer was to
  * scale to the strongest. Every party measured below is listed highest
  * first, so the table did not move.
  *
@@ -153,10 +153,10 @@ const species = (id: string): PokemonBase => {
  *   Bulbasaur wins every time, and against the Charmander and the Squirtle
  *   almost never. Each rival leads with their own Pokemon (`hunters.ts` says
  *   which and why), chosen from the ones that measure fair to all three. The
- *   escorts behind it are the rival's own and typed like them (the captain,
+ *   escorts behind it are the rival's own and typed like them (Olly,
  *   22 Nov 2026), because they never meet a lone starter: only a party of
  *   two or more, which already has a second Pokemon to answer a type with.
- * - **The team evolves with its level** (`hunterSpeciesAt`), the captain's
+ * - **The team evolves with its level** (`hunterSpeciesAt`), Olly's
  *   answer to playtest 33: a team that stayed first stages fielded a Rattata
  *   at 39 against a Charizard, so every evolved party beat even the enraged
  *   hunter 99-100% and the enrage stopped being one by mid-game.
@@ -204,7 +204,7 @@ const species = (id: string): PokemonBase => {
  * **The one exception is GIOVANNI**, the hard hunter (`hunters.ts`), who
  * fights on `HARD_HUNTER_TIERS` below rather than this ladder. He is the only
  * hunter allowed at or above the party, and he is not a reason to raise any
- * of these: the five stay easy (the captain, 28 Nov 2026).
+ * of these: the five stay easy (Olly, 28 Nov 2026).
  */
 export const HUNTER_TIERS = [
   { startsAtMs: 0, levelOffset: -4 },
@@ -215,7 +215,7 @@ export const HUNTER_TIERS = [
 
 /**
  * **GIOVANNI's ladder: a level above you, and two above you late.** The one
- * hunter worth fearing (the raid critic, 26 Nov 2026; the captain's yes, 28
+ * hunter worth fearing (the raid critic, 26 Nov 2026; Olly's yes, 28
  * Nov 2026), and still a fight a careful player can win or walk away from.
  * Measured on the parties the ladder above is (`npx vite-node
  * tools/hunter/measure.mts -- --rival=giovanni`, 150 fights a cell; the
@@ -1074,7 +1074,7 @@ export const hunterIdleSteps = (
  * the ladder only punished a player who *avoided* the hunter: rung one is
  * nearly always won, so beating it at minute one took the hunter and the
  * enrage off the raid together, and the optimal play was to walk into it the
- * moment it arrived. The captain, 2026-10-11: a beaten hunter never returns,
+ * moment it arrived. Olly, 2026-10-11: a beaten hunter never returns,
  * except for the enrage. So when the clock runs out a beaten hunter is
  * re-armed - not spawned, not beaten - to arrive again through the ordinary
  * arrival, on the enraged rung; and the enrage is answered once, so a hunter

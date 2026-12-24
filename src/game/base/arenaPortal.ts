@@ -7,7 +7,7 @@ import { PIT_RIM, STONE_RAMP, acrossOval, dithered, scatter, stoneAt, type Oval 
  * THE RAID ARENA's pit seen whole: the portal. From the rail a player only ever
  * sees the near curve of the pit, because it is far bigger than the screen, so
  * the camera used to swing out over whichever way in was chosen and leave the
- * screen half stone and half map (the captain, 25 Nov 2026: "you can't really see
+ * screen half stone and half map (Olly, 25 Nov 2026: "you can't really see
  * that it's like a whole portal"). Home from a raid the view draws back from the rail to
  * the whole of it - the kerb with its fence posts, the steps going down, the
  * dark wall at their foot and the map at the bottom under its cloud - as one

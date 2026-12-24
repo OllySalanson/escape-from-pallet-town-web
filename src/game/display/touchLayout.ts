@@ -126,7 +126,7 @@ export const FINGERTIP = 44;
  * across it: OK is still a fingertip wide. A 320-wide phone on its side
  * (568x320) needs 0.61, and at 0.75 its OK and BACK ran 17 pixels off the
  * right of the glass and over the game (the phone hunt, 6 Dec 2026;
- * firstmate's pick A).
+ * the lead's pick A).
  */
 export const LEAST_SIDEWAYS_PAD_SCALE = FINGERTIP / (PAD.buttonsHeight * OK_DIAMETER_SHARE);
 /** The most a tall phone grows it: room under the thumbs is spent on bigger controls. */

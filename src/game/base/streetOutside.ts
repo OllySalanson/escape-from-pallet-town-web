@@ -5,7 +5,7 @@ import type { BaseRoom } from './rooms';
 
 /**
  * The harbour outside a room's own door, seen over the front of the room
- * (firstmate, 22 Dec 2026, from a round of new players on phones: "the rooms
+ * (the lead, 22 Dec 2026, from a round of new players on phones: "the rooms
  * should fill the screen"). A room is nine tiles tall and a phone held upright
  * shows fourteen, so there was black over it and black under it. Now it stands at
  * the top of the screen with its front wall cut away, and past that is the real

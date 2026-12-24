@@ -1,6 +1,6 @@
 # The flight recorder, proved on the crate that flashed
 
-The captain's bug of 29 Nov 2026: walked onto a cache with the arrow held, the
+Olly's bug of 29 Nov 2026: walked onto a cache with the arrow held, the
 search opened and the held arrow shut it again, so the crate flashed and the
 player walked on past it (fixed by #1075). Nobody could reproduce it from a
 description. This is the recorder catching it and a replay showing it again.

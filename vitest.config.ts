@@ -3,7 +3,7 @@ import { lowerOwnPriority } from './tools/lowPriority.mjs';
 
 /**
  * The suite runs at low CPU priority, and every worker it forks with it, so
- * nobody running it beside the captain's desktop has to remember `nice`.
+ * nobody running it beside Olly's desktop has to remember `nice`.
  * See `tools/lowPriority.mjs`.
  */
 lowerOwnPriority();

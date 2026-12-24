@@ -55,7 +55,7 @@ function owned(game: RestoredGame) {
   };
 }
 
-describe('a player already playing, when the cloud comes in (the captain, 30 Nov 2026)', () => {
+describe('a player already playing, when the cloud comes in (Olly, 30 Nov 2026)', () => {
   it.each(REAL_SAVES)('%s finds the town under cloud again, as a new player does', (_name, save) => {
     const saves = loaded(save);
     const game = saves.load()!;

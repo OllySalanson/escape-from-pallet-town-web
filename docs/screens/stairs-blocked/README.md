@@ -2,7 +2,7 @@
 
 | Picture | What it shows |
 | --- | --- |
-| `before-stuck-on-the-steps.png` | The captain's own picture (26 Nov 2026, night raid): on the stone steps cut down Gull Strand's cliff to the cove, and no further. Only the two steps were ground; the cut above them was rock. The chip says `NO ROOM: NEEDS 4 SQUARES`, which does not say room in what. |
+| `before-stuck-on-the-steps.png` | Olly's own picture (26 Nov 2026, night raid): on the stone steps cut down Gull Strand's cliff to the cove, and no further. Only the two steps were ground; the cut above them was rock. The chip says `NO ROOM: NEEDS 4 SQUARES`, which does not say room in what. |
 | `after-up-the-steps.png` | The same flight climbed: the player on the grass over its head, the partner on the landing behind. |
 | `after-pack-full-chip.png` | A stake that will not go in: the chip now says `PACK FULL: NEEDS 8 SQUARES · [B] PACK`, the PACK being where the squares are and B what opens it. |
 

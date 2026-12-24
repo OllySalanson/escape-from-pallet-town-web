@@ -7,7 +7,7 @@ import { drawFramedWindow } from './pixelWindow';
  * figure, on a little plate standing up from behind the dialogue box's top
  * edge, as a name tab stands on a card - drawn just under the box
  * (`depth`), so it rises out of it and dips back into it and never covers a
- * word. The first catch is where it is heard (the captain, 8 Dec
+ * word. The first catch is where it is heard (Olly, 8 Dec
  * 2026: "the guide pops up congratulating you and takes you to the healer"):
  * Oak's face comes up with his "Caught it!", and as he puts the player through
  * to JOY the plate dips, comes back up with her face on it and rings - so

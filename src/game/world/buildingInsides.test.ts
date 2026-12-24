@@ -13,7 +13,7 @@ import { frontDoorFor } from '../run/runGeneration';
  * What an author can get wrong about a building you can walk into.
  *
  * The rule that matters most is the one the Delve is held to (`interiors.test.ts`)
- * and for the same reason - the captain sealed into a dead end by a hunter that
+ * and for the same reason - Olly sealed into a dead end by a hunter that
  * had settled in the gap he came through: a room has **two doors**, and no
  * tile of it is a dead end, so whoever stands anywhere in it, every other tile
  * still has a way out.

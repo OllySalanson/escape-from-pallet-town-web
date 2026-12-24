@@ -3,7 +3,7 @@
  * the one shape both the harbour's cloud (`harbourCloudPaint.ts`) and the pit's
  * cloud over the unwalked vale (`arenaPit.ts`) draw their edges from.
  *
- * The captain, 4 Dec 2026, of the harbour's cloud: he likes it as it is, but
+ * Olly, 4 Dec 2026, of the harbour's cloud: he likes it as it is, but
  * its edge "changes direction at right angles, which is not how fog behaves".
  * A shut place is a run of whole tiles, so the distance from it turns square
  * corners wherever its tiles do, and an edge drawn a wandering distance out

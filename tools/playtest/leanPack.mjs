@@ -19,7 +19,7 @@
 // all, and so stayed lean for good. CONTINUE, the rack as the save opens it
 // (`old-save.png`), over the rim with it untouched, and home again to the chest
 // the save had (`old-save-again.png`): both racks must pack the default's
-// Poke Balls. `--port` drives a browser already running (`fm-browser.sh`'s)
+// Poke Balls. `--port` drives a browser already running
 // rather than launching one.
 import { createServer } from 'node:http';
 import { mkdirSync, readFileSync } from 'node:fs';

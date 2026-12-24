@@ -105,7 +105,7 @@ export type MusicStyle = 'A' | 'B';
 const DEFAULT_VOLUME = 0.55;
 
 /**
- * **The one switch.** The music stays off until the captain has picked by ear;
+ * **The one switch.** The music stays off until Olly has picked by ear;
  * then this is his letter, and nothing else has to change.
  */
 const BACKGROUND_MUSIC: MusicStyle | 'off' = 'off';
@@ -884,7 +884,7 @@ export class AudioManager {
     if (this.noiseBuffer === null) {
       const buffer = context.createBuffer(1, context.sampleRate, context.sampleRate);
       const samples = buffer.getChannelData(0);
-      // A fixed sequence rather than Math.random, so the rustle the captain
+      // A fixed sequence rather than Math.random, so the rustle Olly
       // auditions is the rustle that ships.
       let seed = 0x2f6e2b1;
       for (let index = 0; index < samples.length; index += 1) {

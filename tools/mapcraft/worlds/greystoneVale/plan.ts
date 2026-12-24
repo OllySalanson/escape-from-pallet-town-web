@@ -251,7 +251,7 @@ export const GREYSTONE_VALE: WorldPlan = {
         hard:
           "Nothing signs the mouth, and inside the cave a rock barrier closes the way until Strength boulders are pushed onto the floor's switches - FireRed's Victory Road rule - so a raid needs a Pokemon that knows Strength (HM04, Bill's barter) and the order to push them in.",
         onlyHere:
-          "The rarest grass Pokemon in the game - Tangela and Exeggcute, and a wild Bulbasaur once in a hundred steps if the captain wants a starter met in the wild - the station master's berry trees, and the Miracle Seed.",
+          "The rarest grass Pokemon in the game - Tangela and Exeggcute, and a wild Bulbasaur once in a hundred steps if Olly wants a starter met in the wild - the station master's berry trees, and the Miracle Seed.",
         needs: [
           'A switch: a floor plate a boulder rests on (or a lever) that opens a barrier for the rest of the raid. The Bunker needs the same switch for its generator; whoever is drawn first builds it.',
           'Strength boulders in a cave floor (`MapFile.boulders` placed in an area).',

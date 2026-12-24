@@ -10,7 +10,7 @@ import type { WorldPoi } from './pois';
  * A beaten trainer drops their bag, and what is in it is what that kind of
  * trainer would have set out with.
  *
- * The captain, 25 Nov 2026: "When you kill a trainer, they should drop their
+ * Olly, 25 Nov 2026: "When you kill a trainer, they should drop their
  * bag, and their bag should have some stuff in it that you can't
  * traditionally get from normal crates... if you were a Pokemon trainer, what
  * would you take?" So a hiker's rucksack has a Repel for the caves and, once in

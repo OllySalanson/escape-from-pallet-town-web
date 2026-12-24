@@ -33,7 +33,7 @@ import type { GridPoint, SpotKind, ThingRef } from './draft';
 
 /**
  * Where a thing may go on a map, and what putting it there does to whatever is
- * there already - the map maker's collisions (the captain, 2026-10-12: a Gym
+ * there already - the map maker's collisions (Olly, 2026-10-12: a Gym
  * dropped on a block of trees came out with the trees' tips through its roof,
  * half-trees round its walls and its door opening onto a wood).
  *

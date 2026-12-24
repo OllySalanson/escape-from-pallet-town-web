@@ -36,7 +36,7 @@ import { furnitureImage } from './furnitureArt';
  * keys and the pointer into its actions. Habbo's controls are the pointer's:
  * the cursor follows it, a right click turns, and the wheel walks the box -
  * or, with a piece being dragged, turns that piece a facing a notch. A
- * piece is moved by the one mouse rule every menu keeps (the captain, 28 Nov
+ * piece is moved by the one mouse rule every menu keeps (Olly, 28 Nov
  * 2026, `ui/menuDrag.ts`): press on it and drag, and the release puts it down
  * - or, where the floor will not take it, back where it came from, the reason
  * still in the panel - so nothing is ever left in hand; a click on its own

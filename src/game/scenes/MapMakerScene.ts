@@ -835,7 +835,7 @@ export class MapMakerScene extends Phaser.Scene {
     // The lists in the two columns are drawn again with the rest of the
     // screen, and each came back at its top: choosing a brush halfway down the
     // tools, or opening a fold of things to plant, threw the list back to
-    // Ground (the captain, 2026-11-07). Each keeps its scroll while it is the
+    // Ground (Olly, 2026-11-07). Each keeps its scroll while it is the
     // same list - the same place's tools, the same panel's list.
     const listTops = [...this.overlay.root.querySelectorAll<HTMLElement>('.maker-pane')].map(
       (pane) => ({ inTools: pane.closest('.maker-tools') !== null, top: pane.scrollTop }),

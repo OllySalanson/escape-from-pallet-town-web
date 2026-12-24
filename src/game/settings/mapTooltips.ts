@@ -2,7 +2,7 @@
  * Whether the map's labels say themselves - a place's name as the player walks
  * up to it ("BROCK'S WORKSHOP / Brock wants a favour"), a rare find in view, a
  * trainer's watch, a way out once the raid clock is red, and the names over
- * other players' heads - or only while the look key is held (the captain: "on
+ * other players' heads - or only while the look key is held (Olly: "on
  * there you should be able to turn tooltips off"). Turned on and off in
  * SETTINGS (`scenes/ControlsScene.ts`), read by the harbour and the raid each
  * frame (`BaseScene.containWorldLabels`, `WorldScene.containWorldLabels`).

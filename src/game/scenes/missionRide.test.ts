@@ -69,7 +69,7 @@ function inARaid(guided: boolean | 'followed' = true, durationMs = 300_000) {
   return { scene: driven, runSession, said, clockAt };
 }
 
-// The captain, 22 Dec 2026: the thing answers, in place of a box over it. It
+// Olly, 22 Dec 2026: the thing answers, in place of a box over it. It
 // was "OAK: No ride without JOY's MEDICINE BAG!", over the ride.
 describe('a ride walked onto before it will go', () => {
   /** On its tile in a raid out for Joy's bag, the PIDGEY caught or not: what the ride, the corner and the box do. */
@@ -168,7 +168,7 @@ describe('the ride home on a guided mission (the guided-missions plan, mission 1
     expect(raid.scene.callTheMissionRide(false)).toMatch(/^OAK: Leave it - get home safe! .*'s here at WESTWARD ROAD!$/);
   });
 
-  // The captain, 8 Dec 2026: if the mission is not done by the minute, the
+  // Olly, 8 Dec 2026: if the mission is not done by the minute, the
   // message "telling you where to get out should also remind you to follow the compass".
   it('says where the ride is coming and to follow the compass, at a minute left without the thing', () => {
     const raid = inARaid();

@@ -652,7 +652,7 @@ describe('the music', () => {
 });
 
 describe('the one switch', () => {
-  it('is off, until the captain has picked', () => {
+  it('is off, until Olly has picked', () => {
     expect(musicStyleFor(undefined)).toBe('off');
     expect(new AudioManager(() => null).musicOffered).toBe(false);
   });

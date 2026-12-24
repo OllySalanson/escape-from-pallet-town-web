@@ -3,7 +3,7 @@
 This is finding 9 of the non-gamer playtest of 3 Dec 2026. The pack and the
 team say CLOCK STOPPED in their title bar, so a newcomer learns that a screen
 over a raid stops the clock. THE MAP is the one screen over a raid that does
-not stop it (the captain asked for that). It showed the time ticking down and
+not stop it (Olly asked for that). It showed the time ticking down and
 said nothing about it, so the time spent reading the map was lost without
 warning. Now the map's clock pill says CLOCK RUNNING before the time
 (`CLOCK_RUNNING` in `ui/pixelUi.ts`, beside `CLOCK_STOPPED`).

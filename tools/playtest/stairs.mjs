@@ -1,8 +1,8 @@
 // A flight of steps on Greystone Vale, climbed the way a player climbs it:
 // the explorer run dropped in, walked to the foot of each flight, then UP
 // pressed until the player stands on the ground over its head. Gull Strand's
-// cliff path down to the cove shipped as steps nobody could climb (the
-// captain, 26 Nov 2026), and `src/game/world/stairs.test.ts` holds the rule;
+// cliff path down to the cove shipped as steps nobody could climb (Olly,
+// 26 Nov 2026), and `src/game/world/stairs.test.ts` holds the rule;
 // this is the same walk in the real game, on stepped frames.
 //
 //   node tools/playtest/stairs.mjs <url of a test-mode build> <out dir> [--port=N]

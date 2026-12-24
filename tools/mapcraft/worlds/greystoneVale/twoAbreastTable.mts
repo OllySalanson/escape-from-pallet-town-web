@@ -1,6 +1,6 @@
 /**
  * Which district of the vale is fiddliest to walk, for choosing the next one to
- * make walkable (the captain, 11 Nov 2026: "do the whole map one area at a
+ * make walkable (Olly, 11 Nov 2026: "do the whole map one area at a
  * time"). Every drawn district is walked two abreast (`walkedTwoAbreast.testkit.ts`)
  * over the stitched collision, every gate open, from every tile where the ground
  * runs on over its rim and from each of its landings, and the table says how

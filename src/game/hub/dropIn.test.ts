@@ -79,7 +79,7 @@ describe('what the drop-in screen says about a place', () => {
   /**
    * Playtest 6, D3: graded on the whole map, the Floodplain - where every new
    * player starts - read a rung above Viridian City, a map it unlocks. Its far
-   * reaches are behind three keepers, so the captain had a place graded only
+   * reaches are behind three keepers, so Olly had a place graded only
    * on what a raid reaches from its front door before the first door.
    */
   it('grades the starting map no harder than any map it unlocks', () => {
@@ -242,7 +242,7 @@ describe('what the drop-in screen says about a place', () => {
   /**
    * Playtest 6, D2: a fresh save's map is dark, and the list beside it named
    * all twenty-one of the Floodplain's ways out and every door with its
-   * keeper. The captain had it name only what has been found, and count the
+   * keeper. Olly had it name only what has been found, and count the
    * rest.
    */
   it('names only the ways out and doors you have found, and counts the rest', () => {

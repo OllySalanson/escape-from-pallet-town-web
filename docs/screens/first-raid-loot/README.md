@@ -1,6 +1,6 @@
 # A new save's first raid: the loot Millbrook was drawn with
 
-The captain's first look as a new player (7 Dec 2026): Millbrook strewn with
+Olly's first look as a new player (7 Dec 2026): Millbrook strewn with
 potions, cable coils, lamps and balls, three to a screen. It looked like a glitch.
 
 Under the portal's cloud (#1199) a new save's raid walks Millbrook alone, but the

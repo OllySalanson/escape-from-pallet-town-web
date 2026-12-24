@@ -2,7 +2,7 @@ import type { GridPosition } from '../movement/gridMovement';
 import type { RaidProgress } from '../save/SaveManager';
 
 /**
- * THE HARBOUR under the portal's own cloud (the captain's pick of the
+ * THE HARBOUR under the portal's own cloud (Olly's pick of the
  * first-hour plan, 30 Nov 2026: SEA OF CLOUD, to the first film's feel).
  *
  * The town's shut parts lie under the same cloud that hides the unwalked vale
@@ -11,7 +11,7 @@ import type { RaidProgress } from '../save/SaveManager';
  * back in and that part of town wakes up, in this order. Nothing says a place
  * is shut: it is under cloud, and things poke up through it (`CLOUD_TEASES`).
  *
- * The order is the plan's, with the captain's own changes: home opens with the
+ * The order is the plan's, with Olly's own changes: home opens with the
  * square, and the patch of cloud on the path in front of its door goes with it;
  * the sixth bank is the Battle Arena alone, the seventh the Game Corner, and the
  * eighth the rest of the bay.

@@ -49,7 +49,7 @@ function cooled(table: WildEncounterTable): Gaps {
 
 describe('FireRed\'s breather between wild fights', () => {
   it('stops a cave throwing fight after fight, as FireRed\'s Mt. Moon never does', () => {
-    // The captain, 16 Dec 2026: running through the cave and stopped over and
+    // Olly, 16 Dec 2026: running through the cave and stopped over and
     // over. At the cave's 5% a step, nearly a quarter of fights came within
     // five steps of the last.
     const before = flat(PALLET_DELVE_WILDLIFE);

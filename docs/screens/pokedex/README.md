@@ -1,6 +1,6 @@
 # THE POKéDEX
 
-The captain, 12 Nov 2026: "I forgot about the Pokédex in Pallet Town - have we
+Olly, 12 Nov 2026: "I forgot about the Pokédex in Pallet Town - have we
 implemented a Pokédex?" The game counted which kinds a save had owned and
 Professor Oak paid seven milestones for them, and since #525 all 151 could be
 owned - but there was nothing to open and look through. This is the screen.

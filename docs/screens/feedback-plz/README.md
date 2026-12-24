@@ -1,6 +1,6 @@
 # The tab reads feedback plz
 
-The captain, 10 Dec 2026: "I meant instead of the label saying feedback, it should say \"feedback plz\"". The tab on the window's edge now reads exactly that, lower case as he wrote it. Only the tab changes: the feedback panel's title and the SETTINGS row still say Feedback, and the tab's screen-reader label is still "Send feedback (F)".
+Olly, 10 Dec 2026: "I meant instead of the label saying feedback, it should say \"feedback plz\"". The tab on the window's edge now reads exactly that, lower case as he wrote it. Only the tab changes: the feedback panel's title and the SETTINGS row still say Feedback, and the tab's screen-reader label is still "Send feedback (F)".
 
 The tab grows only as much as the words need. Measured in Orange Kid, "feedback plz" is 102 pixels long at the tab's 25px and 51 at the smallest corner's 12.5px.
 

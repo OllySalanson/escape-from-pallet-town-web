@@ -90,7 +90,7 @@ describe('errands', () => {
   });
 
   /**
-   * The captain's ask: "people walking around ... and they can give you
+   * Olly's ask: "people walking around ... and they can give you
    * missions". A harbour giver is a person who is out at every hour, so a
    * favour can always be answered and its thing always handed over.
    */
@@ -141,7 +141,7 @@ describe('errands', () => {
       expect(errand.lost.join(' '), `${errand.id} is lost without naming ${place}`).toContain(place);
       // The page's lettering draws a curly mark as a slanted tick, beside the straight one every line uses.
       expect(place, `${errand.id}'s place keeps the plate's curly apostrophe`).not.toContain('\u2019');
-      // The captain, 1 Dec 2026, of "two squares of your pack": "It's just not very human, is it?"
+      // Olly, 1 Dec 2026, of "two squares of your pack": "It's just not very human, is it?"
       expect(errand.asks.join(' '), `${errand.id} says its size`).not.toMatch(/\bsquares?\b/i);
     }
   });
@@ -193,7 +193,7 @@ describe('errands', () => {
 
   /**
    * A favour is said in the dialogue box, one box a line, before it is
-   * answered: the captain's ask was that it be "a normal Pokémon chat", where
+   * answered: Olly's ask was that it be "a normal Pokémon chat", where
    * the old overlay was two or three long sentences over a screen of numbers.
    * The box holds two rows of about 38 characters; 68 leaves room for where
    * the words happen to break.

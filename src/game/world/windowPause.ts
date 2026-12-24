@@ -6,7 +6,7 @@
  * chat window over the corner of it - so a player who looked away to answer a
  * message came back to a hunter beside them and a minute gone (playtest 14).
  * Hiding the tab already stopped everything, because the browser stops the
- * frames; an unfocused window that is still drawn did not. The captain's call
+ * frames; an unfocused window that is still drawn did not. Olly's call
  * was to pause, with a plate that says so, and to resume only on a click or a
  * key: focus coming back on its own is not the player being ready, because
  * alt-tabbing back to read the screen is exactly when they are not.

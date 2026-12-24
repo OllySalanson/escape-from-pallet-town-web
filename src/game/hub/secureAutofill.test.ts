@@ -24,7 +24,7 @@ const held = (): number => 9;
 
 describe('what the secure container fills itself with', () => {
   /**
-   * The captain's addition, 2026-09-19: Pokemon first, ordered by level, so
+   * Olly's addition, 2026-09-19: Pokemon first, ordered by level, so
    * nobody deploys with their best unprotected because they forgot a screen.
    */
   it('gives a level tie to the partner, whatever the alphabet says', () => {

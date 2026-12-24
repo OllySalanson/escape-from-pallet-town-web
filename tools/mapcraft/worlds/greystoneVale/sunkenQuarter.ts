@@ -31,7 +31,7 @@
  * the Low Water Stair are behind. Beat him and both come down.
  *
  * Filled on 31 October 2026, the third ring out from Mill Square, and gone over
- * on 1 December 2026, when the captain walked it: "it's too cluttered ... the
+ * on 1 December 2026, when Olly walked it: "it's too cluttered ... the
  * top promenade, I can't walk all the way through it because there's like a
  * blue bazaar in the way ... too many crates and barrels ... You can't go in
  * the houses. There isn't any grass here. ... What is the purpose of this

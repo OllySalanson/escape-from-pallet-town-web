@@ -1,6 +1,6 @@
 # Raids six, seven and eight open the arenas
 
-The captain's answer to the first-hour plan, 30 Nov 2026: "raid six should just unlock the battle arena, then raid seven should do the games arena, then raid eight should do the rest of it and I assume on each of these raids we should be given a mission ... to find something for the people that we're unlocking, and then when we come out and we've unlocked that bit, we go and give them the thing and then they give us something". The order is `CLOUD_BANKS` in `src/game/base/harbourCloud.ts`, the missions `src/game/base/bankMissions.ts`, and both were already in place; played end to end, the BATTLE ARENA's belt could not be given back.
+Olly's answer to the first-hour plan, 30 Nov 2026: "raid six should just unlock the battle arena, then raid seven should do the games arena, then raid eight should do the rest of it and I assume on each of these raids we should be given a mission ... to find something for the people that we're unlocking, and then when we come out and we've unlocked that bit, we go and give them the thing and then they give us something". The order is `CLOUD_BANKS` in `src/game/base/harbourCloud.ts`, the missions `src/game/base/bankMissions.ts`, and both were already in place; played end to end, the BATTLE ARENA's belt could not be given back.
 
 | | |
 |---|---|

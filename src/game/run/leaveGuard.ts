@@ -2,7 +2,7 @@
  * The browser's own "Leave site?" question, asked only while a raid is being
  * played in this page.
  *
- * Leaving a raid half way costs its pack (`settleAbandonedRaid`, the captain's
+ * Leaving a raid half way costs its pack (`settleAbandonedRaid`, Olly's
  * ruling on playtest 11's B1), and nothing stood between a player and that but
  * one key: Back, a stray Ctrl+W or Ctrl+R, a swipe on a trackpad. The break-it
  * test of 23 Nov 2026 lost a Raid pack to a reload during the jump over the

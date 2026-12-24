@@ -29,8 +29,8 @@ describe("the feedback panel's words", () => {
     }
   });
 
-  it("asks for feedback on the tab in the captain's words", () => {
-    // The captain, 10 Dec 2026: "instead of the label saying feedback, it should say \"feedback plz\"".
+  it("asks for feedback on the tab in Olly's words", () => {
+    // Olly, 10 Dec 2026: "instead of the label saying feedback, it should say \"feedback plz\"".
     expect(words.FEEDBACK_TAB_LABEL).toBe('feedback plz');
   });
 

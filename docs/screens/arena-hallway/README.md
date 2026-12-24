@@ -1,6 +1,6 @@
 # THE RAID ARENA's tunnel in, and its great doors
 
-The captain, 25 Nov 2026: "The brickwork that goes around the bench, the rack and the locker doesn't fit with the background of the raid arena. So instead of going straight into the raid arena oval, there's a pathway, a hallway, leading up to it. At the end of the hallway are the bench, rack and locker, much better spaced out, and where the hallway would have continued there's a big door you push open to enter the raid arena."
+Olly, 25 Nov 2026: "The brickwork that goes around the bench, the rack and the locker doesn't fit with the background of the raid arena. So instead of going straight into the raid arena oval, there's a pathway, a hallway, leading up to it. At the end of the hallway are the bench, rack and locker, much better spaced out, and where the hallway would have continued there's a big door you push open to enter the raid arena."
 
 What changed:
 

@@ -693,7 +693,7 @@ describe("the moment's note", () => {
 });
 
 /**
- * The captain, 26 Nov 2026, of the result: "and then the sentence 'in your
+ * Olly, 26 Nov 2026, of the result: "and then the sentence 'in your
  * things, B at base'". The full report's last line names where the haul is by
  * the place's own name and no key: this screen answers to neither B nor P.
  */

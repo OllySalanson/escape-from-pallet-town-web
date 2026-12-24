@@ -1,6 +1,6 @@
 # A new game starts at THE RAID ARENA's rail
 
-The captain's pick of the first-hour plan (30 Nov 2026): the town starts under the portal's cloud with Oak's Lab in it, so a new game can no longer begin at Oak's table. Oak brings the three Poké Balls to the rail of the great hall instead, where the runner meets the fence, and the partner is chosen with the pit in front of you. The rules are `src/game/base/starterTable.ts` and the hall's own room (`buildArenaHall` in `src/game/base/rooms.ts`).
+Olly's pick of the first-hour plan (30 Nov 2026): the town starts under the portal's cloud with Oak's Lab in it, so a new game can no longer begin at Oak's table. Oak brings the three Poké Balls to the rail of the great hall instead, where the runner meets the fence, and the partner is chosen with the pit in front of you. The rules are `src/game/base/starterTable.ts` and the hall's own room (`buildArenaHall` in `src/game/base/rooms.ts`).
 
 | | Before | After |
 |---|---|---|

@@ -1,6 +1,6 @@
 # Favours from people about the harbour
 
-The captain, 29 Oct: "maybe there can be people walking around ... and you can
+Olly, 29 Oct: "maybe there can be people walking around ... and you can
 speak to them and they can give you missions". The four keepers ask theirs
 indoors (`../favours-face-to-face/`); these two are out in the yard, asked in
 the same dialogue box with the same YES or NOT NOW, and with nothing to open

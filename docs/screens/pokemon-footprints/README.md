@@ -1,6 +1,6 @@
 # A Pokemon takes squares
 
-The captain, 2026-09-19: "Pokemon should take up four squares in the bag, and
+Olly, 2026-09-19: "Pokemon should take up four squares in the bag, and
 then when it evolves it should take up six squares, and then when it evolves
 after that it should take up nine squares." And: "The secure slot should be
 auto-filled, and if you remember your choices from last time, Pokemon should

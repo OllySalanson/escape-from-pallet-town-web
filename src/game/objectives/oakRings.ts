@@ -4,7 +4,7 @@ import type { WirelessThing } from './oakWireless';
  * Oak rings: when he has news, the OAK key beside the game lights and rings
  * once, and that is all. No box comes up and nothing stops; the player
  * answers when they want to, and the set then opens on what the news was
- * about (the captain's pick of 3 Dec 2026: "The O key lights up and rings
+ * about (Olly's pick of 3 Dec 2026: "The O key lights up and rings
  * once. No box pops up.").
  *
  * It is the other half of calling Oak. A player who never thinks to ask is

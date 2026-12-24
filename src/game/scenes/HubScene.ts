@@ -1362,7 +1362,7 @@ export class HubScene extends Phaser.Scene {
             const home = this.stash.itemCount(errand.itemId) > 0;
             const footprint = getItemById(errand.itemId)?.footprint ?? { width: 1, height: 1 };
             // Where on its pin and what it takes of the pack as squares, as the
-            // favours list shows them: shown, never said (the captain, 1 Dec 2026).
+            // favours list shows them: shown, never said (Olly, 1 Dec 2026).
             return told(
               `<span class="px-row-main"><strong>${thing}</strong><small class="px-wrap">${
                 home

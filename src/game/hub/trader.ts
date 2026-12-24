@@ -32,7 +32,7 @@ import type { Stash } from '../stash';
  * four standing tiers read you rather than your purse and why the best things
  * on the boat can only be bartered for.
  *
- * Four constraints are the captain's ruling of 2026-09-19 and not
+ * Four constraints are Olly's ruling of 2026-09-19 and not
  * implementation detail. They are written here because this file is where all
  * four are kept or broken:
  *
@@ -239,7 +239,7 @@ export const TRADER_STOCK: readonly TraderStockItem[] = [
 /**
  * The barter table: found goods in, the things money cannot buy out.
  *
- * Every price here is materials, and never money, which is the captain's third
+ * Every price here is materials, and never money, which is Olly's third
  * constraint kept literally - there is no sum that buys a Life Orb. It also
  * puts the barter table and the workshop ladder in competition for the same
  * six materials, which is the point: a parts crate is a locker or it is a Focus

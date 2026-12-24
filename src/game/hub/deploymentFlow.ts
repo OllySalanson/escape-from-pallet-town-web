@@ -52,7 +52,7 @@ export const MAX_RUN_PARTY = 6;
 /**
  * The most of the pack the stash's medicine is packed into by default.
  *
- * The captain, 2026-09-23, on a playtest that lost its first fight with an
+ * Olly, 2026-09-23, on a playtest that lost its first fight with an
  * empty bag: "put the stash's medicine in the pack by default". The playtest's
  * numbers are why: a Lv 5 starter beats the first contract's checkpoint 2-8%
  * of the time with no Potions and 85-92% with the three a fresh save holds,
@@ -810,7 +810,7 @@ export class DeploymentFlow {
 
   /**
    * The partner, when it is on the bench. It is protected in a place of its own
-   * beside the container rather than in it (the captain's call of 11 Nov 2026,
+   * beside the container rather than in it (Olly's call of 11 Nov 2026,
    * option B): the container only ever grows columns, so a starter that had
    * evolved was too tall for it and a wipe deleted it. A wipe never takes the
    * partner, and the partner never takes a square (`Stash.applyWipeLoss`).
@@ -1008,7 +1008,7 @@ export class DeploymentFlow {
   /**
    * Stands one of the team at `index` in the order (0 is the lead), the others
    * moved along to make room and kept in their order: TEAM's stage, where
-   * a Pokémon dragged onto another's place stands there (the captain, 29 Nov
+   * a Pokémon dragged onto another's place stands there (Olly, 29 Nov
    * 2026: only the first place could be reached). An index past the end is
    * the end.
    * @returns A message when it was refused, otherwise undefined.
@@ -1027,7 +1027,7 @@ export class DeploymentFlow {
   /**
    * One from the chest goes in for one of the team, in that one's place - the
    * lead's too, so the one going in leads - and the one it went in for stays
-   * home: a full team changed in one move rather than two (the captain, 1 Dec
+   * home: a full team changed in one move rather than two (Olly, 1 Dec
    * 2026: a KOFFING dragged onto a full team said only that it was full).
    * @returns A message when it was refused, otherwise undefined.
    */
@@ -1604,7 +1604,7 @@ export class DeploymentFlow {
 /**
  * What the locker says about the partner, on its row and when it is pressed.
  * Who it is, and no more: the row's PARTNER tag and its own place outside
- * the squares show the rest (the captain, 25 Nov
+ * the squares show the rest (Olly, 25 Nov
  * 2026: no advice lines).
  */
 export function partnerPlaceLine(name: string): string {

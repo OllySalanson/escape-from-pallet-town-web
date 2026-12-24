@@ -1,6 +1,6 @@
 # The pack you laid out yourself
 
-The captain's first raid with the grid, in his own words (2026-09-20):
+Olly's first raid with the grid, in his own words (2026-09-20):
 
 > I'm currently using 11 out of 18 squares [...] now I have just found something
 > a coil of rope which is 4 squares so even though I've got 7 squares free it

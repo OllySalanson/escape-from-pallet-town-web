@@ -964,7 +964,7 @@ const ENEMY_SCALE = 1.4;
  * it. FireRed draws every back picture cut flat across where the Pokemon's
  * body goes on below the frame, so whatever shows under the cut reads as the
  * Pokemon sunk into it: stood on the middle of its platform, a Wartortle was
- * "halfway through the platform" (the captain, 1 Dec 2026). The one pixel
+ * "halfway through the platform" (Olly, 1 Dec 2026). The one pixel
  * under the edge is so no row of field shows between the cut and the panel,
  * whichever way a pixel rounds.
  */
@@ -1062,7 +1062,7 @@ export const combatantSpot = (
     // the player's cut on the panel's edge with its platform behind it. With
     // no platform under it at all the player's picture read as a Pokemon cut
     // in half (the cynic's menu teardown, row 1); with the whole platform
-    // under it, as sunk into it (the captain, 1 Dec 2026).
+    // under it, as sunk into it (Olly, 1 Dec 2026).
     // On a tall screen the foe stands `rise` further back (`battleDepth`).
     return side === 'player' ? spotOn(PLAYER_SPOT_X, PLAYER_GROUND, PLAYER_SCALE) : spotOn(245, ENEMY_GROUND - rise, ENEMY_SCALE, FIELD_TOP - rise);
   }
@@ -1340,7 +1340,7 @@ export const catchChanceLabel = (chance: number): string => {
 export const formatItemCommand = (count: number): string => `ITEM ×${count}`;
 
 /**
- * The wild fight's sixth command (the captain, 25 Nov 2026: keep the 3x2 grid
+ * The wild fight's sixth command (Olly, 25 Nov 2026: keep the 3x2 grid
  * so catching stays one press, and fill its empty cell with something useful
  * that is not already one press away): HEAL, the fighting Pokémon a Potion in
  * one press, at ITEM's own cost - the turn. Not counted: ITEM ×3 beside

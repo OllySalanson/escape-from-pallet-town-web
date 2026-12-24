@@ -11,7 +11,7 @@ import { stepDistances } from './mapStructure';
  * Until 22 Dec 2026 the first missions' things lay in the grass with nobody
  * near them, and a player who had finished four of them, asked who the baddies
  * were, said BLUE for "robbing me of the nurse's bag", and that OAK had lost
- * his own parcel. The captain: the story and the flow of a new player's first
+ * his own parcel. Olly: the story and the flow of a new player's first
  * hour come before anything else, and the villains are TEAM PLANET. Seeing one
  * drop JOY's bag and leg it says who took it, that it is the player's now, and
  * that they are scared of the player.

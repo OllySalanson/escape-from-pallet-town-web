@@ -113,7 +113,7 @@ const SHADOW_ALPHA = 0.55;
  * `TITLE_ROW_HEIGHT_WITH_DETAIL` window: the pair sits in the paper inside the
  * frame's bevel, three pixels of paper over the label and three under the
  * detail. The detail used to be centred four pixels off the bottom of a
- * 32-high window, on the frame itself (the captain, 25 Nov 2026). Between the
+ * 32-high window, on the frame itself (Olly, 25 Nov 2026). Between the
  * two, room for an accent on the detail's capitals with a clear row over it
  * (`TITLE_ROW_HEIGHT_WITH_DETAIL`).
  */

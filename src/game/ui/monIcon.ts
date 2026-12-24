@@ -9,7 +9,7 @@
  * Pokémon at full health flaps a frame every 6 ticks of 60, a green one every
  * 8, a yellow one every 14, a red one every 22, and a fainted one stands still. So how a Pokémon is doing is
  * seen from across the room, before a number is read - which is the point of
- * the menus being pictures (the captain, 2026-11-12: "progress he can see").
+ * the menus being pictures (Olly, 2026-11-12: "progress he can see").
  * The one under the cursor also bounces, three pixels up on its second frame
  * and one down on its first (`SpriteCB_BouncePartyMonIcon`); that is the CSS
  * (`.px-mon-icon` in `src/style.css`), keyed off the control being focused.

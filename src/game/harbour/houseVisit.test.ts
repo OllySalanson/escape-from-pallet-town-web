@@ -3,8 +3,8 @@ import type { HouseService, VisitState } from './houseService';
 import { HouseVisitWatch, OWNER_GONE_AFTER_MS, VISIT_CHECK_EVERY_MS } from './houseVisit';
 
 /**
- * A visit lasts until the visitor walks out or the owner sees them out (the
- * captain, 12 Nov 2026: a yes used to stand for ten minutes). These are the
+ * A visit lasts until the visitor walks out or the owner sees them out (Olly,
+ * 12 Nov 2026: a yes used to stand for ten minutes). These are the
  * ways one ends, from the visitor's side, and the ways it does not.
  */
 function visiting(owner = 'pip-id') {

@@ -5,7 +5,7 @@ import { arenaStationAt, arenaTelescopeAt, ARENA_STATIONS, isArenaDoor } from '.
  * Walking THE RAID ARENA's curve on one held key. Everywhere else in the game a
  * step that meets something stops, and in a room of straight walls that is right.
  * The hall is an oval drawn in square tiles, so its walls and its fence are a
- * staircase, and getting round it took a change of key at every stair (the captain:
+ * staircase, and getting round it took a change of key at every stair (Olly:
  * "I have to zigzag with the arrow keys the whole way"). So here a held key whose
  * way is shut by a stair carries on round it: the player steps along the wall until
  * the way they are pressing is open again, and goes on.

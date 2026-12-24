@@ -339,7 +339,7 @@ describe('two raids in a row on one WorldScene instance', () => {
   });
 
   it('fades a raid the clock and its grace ran out on to black, and loses it with no fight', () => {
-    // The captain, 16 Dec 2026: "fade to black if you don't make it". He had
+    // Olly, 16 Dec 2026: "fade to black if you don't make it". He had
     // come back to a raid at 0:00, beaten the hunter it ended in and been told
     // YOU GOT OUT with no exit reached.
     expect(LAST_STAND_AT_TIME_UP).toBe(false);
@@ -1316,8 +1316,8 @@ describe('a guard carried through a battle and back', () => {
 });
 
 /**
- * A standing Pokemon that fights, carried through the real fight and back (the
- * captain, 16 Dec 2026: the Sleeper, B3F's Onix, vanished when he ran from it).
+ * A standing Pokemon that fights, carried through the real fight and back (Olly,
+ * 16 Dec 2026: the Sleeper, B3F's Onix, vanished when he ran from it).
  * Run from, it is still there, stood where it was fought and following the
  * player (`world/fledPursuit.ts`), and OK at it meets it again; beaten, it is
  * gone for the raid.

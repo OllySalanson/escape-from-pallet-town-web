@@ -40,7 +40,7 @@ the Pallet Road.
   steps, no run over 9, 10-19% one-tile lanes, 18-431 tall-grass patches down
   to single tiles. Every one of those comes from the lattice-of-big-trees
   method and the nine-step rule, so fixing one map means redrawing it, and
-  redrawing the four is the captain's open decision (D6), not this one.
+  redrawing the four is Olly's open decision (D6), not this one.
 - **A rebuild moves learned routes.** Each shipped map pins dozens of route
   facts in its own test (`palletTown.test.ts`, `route1.test.ts`, ...); the
   plan lists "learned routes change" as the first risk of a redraw. A new map
@@ -58,7 +58,7 @@ the Pallet Road.
 |---|---|---|
 | D1 | the FireRed standard for every map | **Followed, for this map.** One road joins the districts (paving in town, sand on the routes); edges run - the tree walls, the ledges, the fences; walls are masses (1.8 crumbs per 1000 tiles); grass in beds (none under 12 tiles); 3% one-tile lanes; FireRed-sized places joined by the road; and thin ground answered with places, not notices - of the eighteen things added for density, thirteen are townspeople, three are caches and two are signs: a signpost where the path turns into the ranger's meadow, and the town's notice board. |
 | D2 | no tile more than 5 steps from a wall, held-direction median 2-5, corridors may run long | **Followed.** It is the rule this map is tested to (`STRUCTURE_STANDARDS`), and it measures 5, 4 and 37. |
-| D3 | the plan and shapes drafted, the captain corrects | **Followed** as far as a PR can: the plan is above, the map is playable, and every choice is written down to be overruled. |
+| D3 | the plan and shapes drafted, Olly corrects | **Followed** as far as a PR can: the plan is above, the map is playable, and every choice is written down to be overruled. |
 | D4 | build a painter in the game | **Not in this change.** The map is drawn as `MapSketch` text, as the other four are. |
 | D5 | a painter and one redrawn district first | **Departed from**: a new map instead of a redrawn district - see the section above for why. What the plan wanted a redraw to test (whether the standard reads well, and at what cost to the rules) this tests without moving a learned route. |
 | D6 | redraw the four maps | **Not in this change**, and nothing here pre-empts it: the four keep the nine-step standard. |
@@ -258,7 +258,7 @@ a garden house was a dead end nobody would walk into.
 - **The standard is this map's alone.** `mapStructure.testkit.ts` holds
   Viridian City to the FireRed standard (no tile more than five steps from a
   wall, held direction median 2-5, longest walk 47) and the other four to the
-  nine-step rule they were drawn to. Moving them is the redraw the captain has
+  nine-step rule they were drawn to. Moving them is the redraw Olly has
   not decided on.
 - **Houses have no insides.** A filler house has no door, as in FireRed; the
   seven doorways are caches and exits.

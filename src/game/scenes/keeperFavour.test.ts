@@ -258,7 +258,7 @@ describe("a keeper's favour, asked in the room", () => {
 });
 
 /**
- * The captain's ask was for people walking about who give you missions: the
+ * Olly's ask was for people walking about who give you missions: the
  * S.S. Anne's captain on the long pier asks his favour in the same box, and
  * with no counter behind him there is nothing to open after it.
  */

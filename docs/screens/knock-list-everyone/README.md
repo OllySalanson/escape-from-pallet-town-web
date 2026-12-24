@@ -1,6 +1,6 @@
 # Everybody named is on the knock list
 
-The captain, 28 Nov 2026: a mate was walking about in the harbour and was not
+Olly, 28 Nov 2026: a mate was walking about in the harbour and was not
 on THE BOLTHOLE's knock list. Every player who comes into the game with a name
 should be on it.
 

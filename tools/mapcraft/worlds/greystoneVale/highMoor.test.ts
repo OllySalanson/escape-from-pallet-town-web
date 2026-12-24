@@ -4,7 +4,7 @@ import { highMoor } from './highMoor';
 import { bareDistrict, valeSolid, walkDistrict } from './walkedTwoAbreast.testkit';
 
 /**
- * The captain, 11 Nov 2026, of the filled vale: "when you're walking around,
+ * Olly, 11 Nov 2026, of the filled vale: "when you're walking around,
  * there's just often things in your way, and it's quite fiddly to get through
  * places". Millbrook, THE HARBOUR, TANGLEWOOD, PINE HOLLOW and THE CROSSING were
  * fixed first; HIGH MOOR, the drove road north out of Mill Square, is the sixth,

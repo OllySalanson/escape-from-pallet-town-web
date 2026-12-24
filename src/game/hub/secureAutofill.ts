@@ -10,7 +10,7 @@ import {
 /**
  * What the secure container fills itself with, and what it remembers.
  *
- * The captain's ruling, 2026-09-19: "The secure slot should be auto-filled, and
+ * Olly's ruling, 2026-09-19: "The secure slot should be auto-filled, and
  * if you remember your choices from last time, Pokemon should always be the
  * first thing to be auto-loaded, ordered by level."
  *
@@ -27,7 +27,7 @@ import {
  *    partner is never one of them: a wipe should never take the starter nobody
  *    chose to risk (the overnight plan's call of 7 Nov 2026), and since an
  *    evolved one is too tall for a container that only grows columns, it has a
- *    protected place of its own beside the container instead (the captain's
+ *    protected place of its own beside the container instead (Olly's
  *    call of 11 Nov 2026; `DeploymentFlow.partnerOnRaid`). A candidate marked
  *    `partner` is the starter's line standing in for a partner that was lost
  *    before that place existed, and it leads whatever its level.

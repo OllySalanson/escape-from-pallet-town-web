@@ -1,5 +1,5 @@
 // The first load on a slow line, as a friend on poor wifi meets it: a fresh tab
-// on a browser already running on <cdp port> (one from `fm-browser.sh`), the
+// on a browser already running on <cdp port>, the
 // cache off and the line throttled, photographed at 2, 6, 15, 30, 60, 90, 120
 // and 180 seconds until the title is up (`docs/screens/slow-load/`).
 //

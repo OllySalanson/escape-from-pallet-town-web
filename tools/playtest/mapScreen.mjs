@@ -2,7 +2,7 @@
 // new save's first raid, a few steps walked, M pressed, the raid clock watched
 // running while the map is up, M again to close it - and then home to the
 // harbour, a walk round the yard, and M there: still the raid's map, never the
-// harbour's (the captain, 26 Nov 2026).
+// harbour's (Olly, 26 Nov 2026).
 //
 //   node tools/playtest/mapScreen.mjs <test-mode build url> <out dir> [--before] [--port=N] [--window=1280x720]
 //

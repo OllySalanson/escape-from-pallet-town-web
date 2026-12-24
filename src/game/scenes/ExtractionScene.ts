@@ -532,8 +532,8 @@ export class ExtractionScene extends Phaser.Scene {
   /**
    * The pack the raid was carried in and the chest at home, with each thing
    * the raid put there going from one to the other: it flies out of the pack
-   * in an arc, lands in the open chest, and its count pops over the lid. The
-   * captain could not tell what the sack that stood here first meant (26 Nov
+   * in an arc, lands in the open chest, and its count pops over the lid. Olly
+   * could not tell what the sack that stood here first meant (26 Nov
    * 2026); these are the two things he owns and knows, the pack he chose at
    * the rack and THE CHEST in his house, in their own pictures. A raid the
    * browser could not save put nothing in the chest, so none is drawn.
@@ -724,7 +724,7 @@ export class ExtractionScene extends Phaser.Scene {
    * What a raid that got out opens on (`run/resultMoment.ts`): a dark stage,
    * the deed in big words, the money and the clock, what came home dropping
    * into HOME, and Oak's next thing as a card - the full report one key away.
-   * The captain, 26 Nov 2026: the white card it replaced was "so white after
+   * Olly, 26 Nov 2026: the white card it replaced was "so white after
    * you come out of the game ... it's just ugly and not in theme".
    */
   private momentMarkup(moment: ResultMoment): string {
@@ -797,8 +797,8 @@ export class ExtractionScene extends Phaser.Scene {
    * The moment's note, only when there is something the stage cannot show: a
    * raid the browser would not save, word from base, or where a caught Pokémon
    * went. What came home and
-   * where it went is shown, never said ("in your things, B at base", the
-   * captain, 26 Nov 2026).
+   * where it went is shown, never said ("in your things, B at base", Olly,
+   * 26 Nov 2026).
    */
   private momentNote(): string {
     const { ledger, saved } = this.report;
@@ -1357,12 +1357,12 @@ export class ExtractionScene extends Phaser.Scene {
    * Where what came home is, by the names of the screens that show it and
    * their keys: things in THE CHEST, Pokémon on TEAM. It said BILL'S
    * PC, the name of one of the places those are read, and the quay's pile
-   * said "the vault", the name of none (the captain, 25 Nov 2026).
+   * said "the vault", the name of none (Olly, 25 Nov 2026).
    */
   private whereTheHaulIs(): string {
     const { items, pokemon } = this.report.ledger;
     // The places by their names and no key: this screen answers to neither B
-    // nor P, and the captain read "in your things, B at base" as noise (26 Nov 2026).
+    // nor P, and Olly read "in your things, B at base" as noise (26 Nov 2026).
     const things = 'THE CHEST';
     const team = 'at home, on TEAM';
     // "Everything above" took in the pack, the partner and the locker as well,

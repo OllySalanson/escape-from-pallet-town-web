@@ -500,7 +500,7 @@ describe('the pit', () => {
       }
     });
 
-    // The captain, 26 Nov 2026: up against the fence, the edge of the screen
+    // Olly, 26 Nov 2026: up against the fence, the edge of the screen
     // is at the player and as much of the view as can be is over the portal -
     // now while they lean over it (`hallCamera.ts`, which holds the rest).
     const RAIL = FLOOR.filter((tile) => peekWay(tile) !== null);
@@ -615,7 +615,7 @@ describe('the pit', () => {
     expect(isGroundKnown('2')).toBe(false);
   });
 
-  // The captain, 4 Dec 2026: the cloud's edge must not turn at right angles. The
+  // Olly, 4 Dec 2026: the cloud's edge must not turn at right angles. The
   // pit's is the harbour's, at a pixel to the tile.
   it('takes the corners of walked ground into the cloud on a curve, not a square', () => {
     const offset = (PIT_FLOOR_SIZE - PIT_MAP_SIZE) / 2;

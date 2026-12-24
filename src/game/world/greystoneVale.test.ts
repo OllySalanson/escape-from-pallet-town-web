@@ -29,7 +29,7 @@ import { builtInFileMap, isPublishedMap } from './playerMaps';
  * It carries everything a finished map does and every test that asks that of
  * a map asks it of the vale. Being 384 tiles square it is built only when
  * something asks for it (`LAZY_MAPS`); and whether a save may go there is
- * still the captain's call (`MAPS_IN_PROGRESS`), so until it comes off that
+ * still Olly's call (`MAPS_IN_PROGRESS`), so until it comes off that
  * list only the explorer run reaches it - and then it opens with the chain.
  */
 describe('Greystone Vale', () => {
@@ -137,7 +137,7 @@ describe('Greystone Vale', () => {
       expect(isChainFinished(chain)).toBe(true);
     });
 
-    // Whether it is open to saves at all is the captain's call, held by
+    // Whether it is open to saves at all is Olly's call, held by
     // `MAPS_IN_PROGRESS`: asked both ways, so taking it off that list is the
     // whole of opening it.
     it('offers its front door once the chain is finished - if it is open to saves - and never before', () => {

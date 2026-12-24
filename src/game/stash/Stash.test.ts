@@ -331,7 +331,7 @@ describe('Stash', () => {
    * The hunt of 11 Nov 2026, finding 1, end to end through the save: a
    * Charmeleon partner, a level-6 catch in the 2x2 container, the raid lost.
    * The partner used to be deleted for good. It has a place of its own now
-   * (the captain's call, option B), kept by the vault's own mark, which counts
+   * (Olly's call, option B), kept by the vault's own mark, which counts
    * against neither the container's Pokemon nor its squares.
    */
   it('never lets a wipe take the partner, evolved or not, and keeps the container\'s Pokemon as well', () => {

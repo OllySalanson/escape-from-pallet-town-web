@@ -37,7 +37,7 @@ const open = (width: number, height: number): boolean[][] => Array.from({ length
 const nobody = (): boolean => false;
 const apart = (a: { x: number; y: number }, b: { x: number; y: number }): number => Math.hypot(a.x - b.x, a.y - b.y);
 
-describe('TEAM PLANET over what they took (the captain, 22 Dec 2026)', () => {
+describe('TEAM PLANET over what they took (Olly, 22 Dec 2026)', () => {
   it('is met on each of the first three missions, drawn as Team Planet and nobody else: who took it, what they want, and that somebody sent them', () => {
     expect([1, 2, 3].map((number) => planetSightingFor(ladderErrand(number).id)?.says)).toEqual([
       'LEAVING ORBIT!',

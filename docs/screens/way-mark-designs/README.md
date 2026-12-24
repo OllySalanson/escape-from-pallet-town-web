@@ -1,6 +1,6 @@
 # Four other looks for the way mark (a prototype, for choosing)
 
-The captain, 9 Dec 2026, of the gold chevron that stands by whoever a mission
+Olly, 9 Dec 2026, of the gold chevron that stands by whoever a mission
 needs: "can we make the arrow better? It's not very good, is it? It looks really
 silly". It is a clip-art V drawn at twice the world's pixel size, so it is the
 one thing on the harbour with fat pixels, and it sat over Joy's apron.

@@ -151,7 +151,7 @@ describe('the shipped lettering', () => {
   });
 
   it('keeps the stem of every letter built on one, so none reads back to front', () => {
-    // The captain's phone, 3 Dec 2026: the `B` of GRAB had lost its stem and
+    // Olly's phone, 3 Dec 2026: the `B` of GRAB had lost its stem and
     // read as a backwards `3`, and the `R` read the wrong way round.
     for (const size of BAKED_SIZES) {
       for (const char of 'BDEFHKLMNPR') {

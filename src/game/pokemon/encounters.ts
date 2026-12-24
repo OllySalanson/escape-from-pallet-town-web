@@ -882,7 +882,7 @@ export const LOST_GARDEN_WILDLIFE = wildlife(0.1, [
   { speciesId: 'venonat', minLevel: 6, maxLevel: 8, weight: 24 },
   { speciesId: 'exeggcute', minLevel: 5, maxLevel: 5, weight: 12 },
   { speciesId: 'tangela', minLevel: 6, maxLevel: 7, weight: 8 },
-  // The captain's call (13 Oct): a starter met in the wild, once in a hundred
+  // Olly's call (13 Oct): a starter met in the wild, once in a hundred
   // of the garden's encounters - the one place in the game a Bulbasaur grows
   // wild, and the station master's garden is where it would.
   { speciesId: 'bulbasaur', minLevel: 6, maxLevel: 7, weight: 1 },

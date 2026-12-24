@@ -1,6 +1,6 @@
 # THE CHEST (vault makeover, part 1)
 
-The captain, 26 Nov 2026: "your vault should be your storage chest in your
+Olly, 26 Nov 2026: "your vault should be your storage chest in your
 house, in your Bolthole". He saw a mock-up of the whole makeover, liked the
 chest, and asked for it three tiles down and one east of where the mock-up
 stood it, and movable like any other furniture.
@@ -27,7 +27,7 @@ The before pictures are the same build of `main` at 8ba3ce0e.
 
 # THE CHEST's POKéMON tab (part 2)
 
-The captain: "It should just be a grid system, and then when you click on a
+Olly: "It should just be a grid system, and then when you click on a
 Pokemon, then you can see its stats and stuff. And put it in the garden."
 
 | Before | After |
@@ -43,7 +43,7 @@ Made with `node tools/playtest/chestPokemon.mjs <test-mode build url>/?testmode=
 
 # Giving things to a Pokémon (part 3)
 
-The captain: "they shouldn't be these horrible stacked buttons like the
+Olly: "they shouldn't be these horrible stacked buttons like the
 berries, for example, you should be able to drag them and drop them onto the
 Pokémon, and then it'll pop up being like, give Oran Berry".
 
@@ -64,7 +64,7 @@ the real-speed picture against a plain build with a real mouse.
 
 # No boxes, and BILL'S PC sends you home (part 4)
 
-The captain's picks: boxes go, one grid in the order kept; the Center's PC
+Olly's picks: boxes go, one grid in the order kept; the Center's PC
 says it is all at home.
 
 | Before | After |
@@ -79,7 +79,7 @@ Made with `tools/playtest/chest.mjs` and `tools/playtest/chestPokemon.mjs` (whic
 
 # Hover to look, drag to move (part 5)
 
-The captain, 28 Nov 2026, in place of his 26 Nov "click on a Pokemon to see
+Olly, 28 Nov 2026, in place of his 26 Nov "click on a Pokemon to see
 its stats": with a mouse, THE CHEST is hover to inspect and drag to move, on
 both tabs, from B and from the chest in THE BOLTHOLE alike.
 

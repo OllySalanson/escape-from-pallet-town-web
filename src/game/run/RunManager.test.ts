@@ -392,7 +392,7 @@ describe('RunManager lifecycle', () => {
 });
 
 /**
- * The captain's call of 11 Nov 2026 (option B): the partner has a protected
+ * Olly's call of 11 Nov 2026 (option B): the partner has a protected
  * place of its own beside the container. It takes none of the container's
  * squares or Pokemon, so an evolved partner - six squares, or nine, against a
  * container that is always two tall - is protected all the same.

@@ -163,7 +163,7 @@ describe('the one next thing', () => {
 });
 
 /**
- * The captain, 26 Nov 2026, of the result screen's next-job sentence: "Next job
+ * Olly, 26 Nov 2026, of the result screen's next-job sentence: "Next job
  * is okay, but this is just terribly formatted." The same next thing as a card.
  */
 describe("Oak's next thing as a card", () => {

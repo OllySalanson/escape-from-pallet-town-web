@@ -58,7 +58,7 @@ function aScene(fields: Record<string, unknown>) {
 }
 
 /**
- * The captain, 16 Dec 2026, playing: "We just did the Brock's mission and took
+ * Olly, 16 Dec 2026, playing: "We just did the Brock's mission and took
  * him his pack ... and we didn't go in and see Brock after he finished the
  * mission and unlocked something. The whole purpose is for you to learn about
  * that thing. So, just like with the bolt hole, you should be taken into

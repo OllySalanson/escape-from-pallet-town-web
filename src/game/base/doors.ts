@@ -115,7 +115,7 @@ export const BASE_DOORS: readonly BaseDoor[] = [
   {
     // The way into every raid: THE RAID ARENA, a colosseum round the pit at
     // the top of FOSSIL AVENUE, its tunnel on the line of HARBOUR SQUARE's
-    // fountain, the long pier and the S.S. Anne (the captain's pick, 30 Nov
+    // fountain, the long pier and the S.S. Anne (Olly's pick, 30 Nov
     // 2026). The building is 27x19 with its two stone AERODACTYL, and its
     // door is the tunnel's mouth, three tiles wide, the middle three of the
     // colosseum's bottom row (`raidArenaSheet.ts`).

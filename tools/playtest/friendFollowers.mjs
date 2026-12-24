@@ -1,5 +1,5 @@
 // Two friends in one raid room each see the other's Pokemon following them
-// (the captain, 1 Dec 2026: "I can't see the other players' Pokemon following
+// (Olly, 1 Dec 2026: "I can't see the other players' Pokemon following
 // them around"). OLLY and AMY are two tabs on the local stand-in
 // (`friendTabs.mjs`); AMY walks off a few tiles, each tab is read and
 // photographed, then AMY's whole party faints where she stands and OLLY should

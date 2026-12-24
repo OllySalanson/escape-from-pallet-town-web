@@ -1,6 +1,6 @@
 # Base stat audit - FireRed/LeafGreen, all 151
 
-The captain's ruling of 2026-09-23: no Pokemon stat is written from memory, and
+Olly's ruling of 2026-09-23: no Pokemon stat is written from memory, and
 every one of them has to be right.
 
 ## How the stats are checked
@@ -37,7 +37,7 @@ with recall:
 | Jigglypuff | Sp. Def | 20 | **25** | a typo carried over from the Unity project |
 
 The last four were kept by `shippedSpecies.ts` so that the starting maps and
-the hunter ladder would not change. The captain has now ruled that the stats
+the hunter ladder would not change. Olly has now ruled that the stats
 must be correct, so they are gone, and `shippedSpecies.ts` can no longer hold a
 stat at all - it only has room for learnsets.
 

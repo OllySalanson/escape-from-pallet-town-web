@@ -1,6 +1,6 @@
 # What a thing does is not something you buy
 
-The captain, playing, in Brock:
+Olly, playing, in Brock:
 
 > also I'm just in the workshop and it tells me what things cost but only after
 > I buy them does it actually tell me what they do So I've just managed to buy

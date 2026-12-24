@@ -3,7 +3,7 @@ import type { WorldMapId } from '../worldMap';
 import { districtsForMap, type MapDistrict } from './districts';
 
 /**
- * Every place of the vale has its local (the captain, 25 Nov 2026): somebody
+ * Every place of the vale has its local (Olly, 25 Nov 2026): somebody
  * who has lived there all their life and whom everybody knows - "how certain
  * towns have proper characters in them". Their lines are their tale of the
  * place (`MapFilePerson.local`, written beside the place in its district

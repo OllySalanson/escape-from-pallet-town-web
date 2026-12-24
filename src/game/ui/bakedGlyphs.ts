@@ -13,7 +13,7 @@ import BAKED from './generated/orangeKidGlyphs.json';
  * on exactly those shades. Chrome on Android differs from Chrome on a desktop,
  * and the cut tuned on one broke on the other - at 12px the `B` of `GRAB` lost
  * its stem and read as a backwards `3`, the bowl of `R` went, and stems doubled
- * (the captain on his phone, 3 Dec 2026: "the R's the wrong way around ... all
+ * (Olly on his phone, 3 Dec 2026: "the R's the wrong way around ... all
  * of the lettering is all deformed"). So the glyphs the desktop cut makes -
  * the ones every glyph sheet was judged on - are made once, by
  * `tools/pixelText/bakeGlyphs.mjs`, into `generated/orangeKidGlyphs.json`, and

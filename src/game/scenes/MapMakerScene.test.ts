@@ -1498,7 +1498,7 @@ describe('a choice from a list, made for one thing', () => {
     ['person', 'people', 'facing', 'left'],
     ['trainer', 'trainers', 'facing', 'up'],
   ] as const)(
-    'is how the next %s put down comes, not back to the first on the list (the captain, 2026-11-07: always Pikachu)',
+    'is how the next %s put down comes, not back to the first on the list (Olly, 2026-11-07: always Pikachu)',
     (kind, list, field, value) => {
       vi.useFakeTimers();
       const { scene } = openMaker();
@@ -1542,7 +1542,7 @@ describe('the lists in the two columns', () => {
     ['opening a fold of things to plant', '[data-fold]', { fold: 'Nature' }],
     ['choosing a tool', '[data-tool]', { tool: 'select' }],
   ] as const)(
-    'keep the paint list where it was scrolled to on %s (the captain, 2026-11-07: snaps back to the top)',
+    'keep the paint list where it was scrolled to on %s (Olly, 2026-11-07: snaps back to the top)',
     (_what, selector, data) => {
       const { scene } = openMaker();
       tools().scrollTop = 300;
@@ -1767,7 +1767,7 @@ describe('a double-click on a draft\'s Delete (bug hunt, 10 Nov 2026)', () => {
   });
 });
 
-// The phone hunt, 6 Dec 2026 (firstmate's pick): on a phone the map fills the
+// The phone hunt, 6 Dec 2026 (the lead's pick): on a phone the map fills the
 // screen and PAINT, DOES IT WORK and YOUR MAP are tabs that slide a column up
 // over it. The stylesheet shows them only on a phone; the scene keeps which.
 describe("MAKE A MAP's tabs on a phone", () => {

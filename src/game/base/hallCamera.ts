@@ -5,7 +5,7 @@ import { isGateTile } from './railGate';
 /**
  * THE RAID ARENA's camera, and the peek over its rail.
  *
- * The captain, 28 Nov 2026, of the lean that went right out over the pit
+ * Olly, 28 Nov 2026, of the lean that went right out over the pit
  * whenever the player's tile touched the fence: "when you're walking along the
  * edge, it ... snaps out, snaps in, snaps out, out, in, out, in, and it makes
  * shuddery effects". The fence is a curve of whole tiles, and a yes or no asked
@@ -154,7 +154,7 @@ export function withinReach(lean: Point, view: View): Point {
 /**
  * How far the camera stands from somebody leaning over the fence: as near the
  * pit's middle as it can go with them still on the screen, just inside its edge
- * (the captain, 26 Nov 2026: "the edge of the screen is at the player and as
+ * (Olly, 26 Nov 2026: "the edge of the screen is at the player and as
  * much of the view as possible is over the portal"). Each way is leaned on its
  * own, so on a curve of the fence they stand in a corner of the screen and the
  * rest is pit; and it never goes past the middle, so a window bigger than the

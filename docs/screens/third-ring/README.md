@@ -1,6 +1,6 @@
 # The third ring: 130 to 200 steps out from Mill Square
 
-The captain, 30 October 2026: start where you start and work outwards on the sparsest
+Olly, 30 October 2026: start where you start and work outwards on the sparsest
 bits, to the harbour's standard. [Millbrook](../millbrook/README.md) was the first ring and
 the [second](../second-ring/README.md) the next one out. This is the third: Tanglewood,
 Smugglers' Cove, Greystone Peaks and Orchard Terraces, with the Sunken Quarter, Pine Hollow

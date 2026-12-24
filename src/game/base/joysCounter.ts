@@ -2,7 +2,7 @@ import type Phaser from 'phaser';
 import type { GridPosition } from '../movement/gridMovement';
 
 /**
- * Joy's counter, where the first mission ends (the captain, 6 Dec 2026: "you
+ * Joy's counter, where the first mission ends (Olly, 6 Dec 2026: "you
  * give the bag to her, she puts it on the table, then she heals your Squirtle
  * for you, and then she gives you the leftovers"). `BaseScene.joyTakesHerBag`
  * plays it; this is where things stand while it does, in room pixels of the

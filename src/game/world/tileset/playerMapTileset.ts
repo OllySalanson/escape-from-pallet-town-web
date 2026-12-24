@@ -21,7 +21,7 @@ import { SHIP_SHEET_SOURCE, WRECKED_LINER } from './shipSheet';
  * cut from FireRed's own maps (`townSheet.ts`) and the objects the Floodplain
  * stands on its FireRed grass.
  *
- * The CC0 objects are not FireRed art. They are offered because the captain
+ * The CC0 objects are not FireRed art. They are offered because Olly
  * asked for as much as the maker can hold (2026-10-10, the palette board), and
  * because each of them was already chosen to stand on this grass
  * (`floodTownTileset.ts`). What is left out is left out on purpose: the CC0

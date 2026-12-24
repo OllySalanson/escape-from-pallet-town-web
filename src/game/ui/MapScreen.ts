@@ -30,14 +30,14 @@ import { CHART_ZOOM_KEY, RAID_KEY_LETTERS, keyHint } from '../input/keyBindings'
 /**
  * THE MAP, on M, anywhere: the whole of the place a raid goes to, drawn from
  * its own tiles, in colour wherever the player has stood and fog everywhere
- * else (`world/chart.ts` is the picture, `world/trodden.ts` the steps). The
- * captain's pick of 25 Nov 2026, in place of a map on THE RAID ARENA's wall.
+ * else (`world/chart.ts` is the picture, `world/trodden.ts` the steps). Olly's
+ * pick of 25 Nov 2026, in place of a map on THE RAID ARENA's wall.
  *
  * It fills the game's screen. In a raid the world goes on under it - the raid
- * clock runs, as the captain asked, and the hunter keeps walking - so the clock
+ * clock runs, as Olly asked, and the hunter keeps walking - so the clock
  * is drawn on it, ticking, and anything the world raises closes it
  * (`WorldScene.updateRaid`). At home nothing is running, and the harbour waits
- * under it - but the map is still the raid's, never the harbour's (the captain,
+ * under it - but the map is still the raid's, never the harbour's (Olly,
  * 26 Nov 2026: "we just want the map of the raid"; `BaseScene.openMap`).
  */
 /**

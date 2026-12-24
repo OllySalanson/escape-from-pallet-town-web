@@ -1,6 +1,6 @@
 # A pack with no room, and the way out of it
 
-The captain, playing on 2026-09-20:
+Olly, playing on 2026-09-20:
 
 > "I'm just battling a Magikarp and it says that I need to make space in my bag
 > to catch a Magikarp - but there's no bag management."

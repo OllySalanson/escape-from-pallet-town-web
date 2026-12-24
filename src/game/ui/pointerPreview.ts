@@ -13,9 +13,9 @@
  * does: the card for what was last pointed at stays on show until the pointer
  * rests on another thing or the cursor moves - THE CHEST, where the card
  * snapping back to the cursor's Pokémon every time the mouse slid off one took
- * the look away just as it was being read (the captain, 29 Nov 2026).
+ * the look away just as it was being read (Olly, 29 Nov 2026).
  *
- * It began on the screen where a move is taught: the captain (2026-09-27) put
+ * It began on the screen where a move is taught: Olly (2026-09-27) put
  * the cursor on one Pokemon, moved the mouse towards the button he meant to
  * press, and the cursor jumped to whichever Pokemon the pointer crossed. Every
  * other screen still let the pointer move the cursor until the navigation

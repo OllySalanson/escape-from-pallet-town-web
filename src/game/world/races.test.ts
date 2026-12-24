@@ -244,7 +244,7 @@ describe('what a race pays', () => {
     expect(racePrize('late', null, fresh)).toEqual({ money: 0, purse: false, trophy: false });
   });
 
-  it('makes the shortcut’s purse worth at least twice what Cut costs at Bill’s (the captain, 25 Nov 2026)', () => {
+  it('makes the shortcut’s purse worth at least twice what Cut costs at Bill’s (Olly, 25 Nov 2026)', () => {
     const materials = (id: string) =>
       TRADER_BARTERS.find((barter) => barter.gives.itemId === id)!.takes.reduce((sum, take) => sum + take.quantity, 0);
     for (const stone of PURSE_STONES) {
@@ -261,7 +261,7 @@ describe('what a race pays', () => {
 });
 
 describe('what LINNET says', () => {
-  it('asks the captain\u2019s question, and says where the line is and what it pays before it', () => {
+  it('asks Olly\u2019s question, and says where the line is and what it pays before it', () => {
     expect(raceQuestion(course)).toBe('Do you want to race LINNET to THE LAST HOUSE?');
     const offer = raceOfferLines(course, undefined, false, false).join(' ');
     expect(offer).toContain('THE LAST HOUSE');

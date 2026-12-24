@@ -19,7 +19,7 @@ export interface RoomSize {
 
 /**
  * How many times over an inside is drawn: twice where most of it still shows,
- * else once (firstmate, 22 Dec 2026: THE MILL was "a tiny square in the middle
+ * else once (the lead, 22 Dec 2026: THE MILL was "a tiny square in the middle
  * of a big black screen").
  *
  * A cottage is 12 tiles by 9 and a laptop's screen is 25 by 15, so at the
