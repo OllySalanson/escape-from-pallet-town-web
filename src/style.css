@@ -5848,8 +5848,16 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   opacity: 0;
   animation: teach-moment-spark 0.4s steps(2, end) 0.9s forwards;
 }
-/* A stone used or a disc read from a bag (`ui/momentStage.ts`): the whole screen goes, and is one press. */
-.pixel-ui .moment-stage,
+/* A stone used or a disc read from a bag (`ui/momentStage.ts`): the whole screen goes, and is one press.
+   Not `.moment-stage`, which is the card a raid ends on: while the two shared a
+   name, that card was lifted out from between its title and its keys line, with
+   YOU WENT DOWN. half under the title (from 22 to 24 Dec 2026). */
+.pixel-ui .moment-whole {
+  isolation: isolate;
+  background: var(--paper-sunk);
+  color: var(--ink);
+}
+.pixel-ui .moment-whole,
 .pixel-ui .moment-stage-press {
   position: absolute;
   inset: 0;
@@ -5875,10 +5883,8 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   overflow: hidden;
   background: none;
 }
-.pixel-ui.fossil-moment .moment-stage,
-.pixel-ui.chest-moment .moment-stage {
-  height: 100%;
-  padding: 0;
+.pixel-ui.fossil-moment .moment-whole,
+.pixel-ui.chest-moment .moment-whole {
   background: none;
 }
 .pixel-ui .moment-stage-words.tried-on-you-words {

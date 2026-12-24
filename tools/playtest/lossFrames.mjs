@@ -4,12 +4,14 @@
 // its first seconds, and the stage's state printed at each - whether it is
 // playing, whether everything has landed, how many cells are filled, and the
 // room over the headline, each row's height and the room under the last - so a
-// frame that never comes is caught, not only seen.
+// frame that never comes is caught, not only seen. It fails if the stage is not
+// between the screen's title and its keys line, or a row of it is cut off.
 //
 //   node tools/playtest/lossFrames.mjs <test-mode build url> <report.json> <out dir> [--port=N] [--phone=portrait] [--window=WxH] [--every=300] [--for=3600]
 import { mkdirSync, readFileSync } from 'node:fs';
 import { attachBrowser, launchBrowser, PIXEL_WINDOW, sleep } from './browser.mjs';
 import { GAME, sceneIs } from './deploy.mjs';
+import { STAGE_FAULTS } from './resultStage.mjs';
 import { DEVICES, emulateDevice } from './phone.mjs';
 
 const args = process.argv.slice(2);
@@ -41,6 +43,10 @@ try {
     const state = await page.evaluate(`(() => { const s = document.querySelector('[data-loss-stage]'); return { playing: s.classList.contains('is-playing'), stowed: s.classList.contains('is-stowed'), fit: [...s.classList].filter((c) => c.startsWith('is-t') || c === 'is-small-ribbon' || c === 'is-small-deed' || c === 'is-stacked').join(' '), cells: s.querySelectorAll('[data-land].is-in').length + '/' + s.querySelectorAll('[data-land]').length, room: ((box, of) => ({ stage: Math.round(box.height), over: Math.round(of(0).top - box.top), rows: [...s.children].map((_, i) => Math.round(of(i).height)).join('+'), under: Math.round(box.bottom - of(s.children.length - 1).bottom) }))(s.getBoundingClientRect(), (i) => s.children[i].getBoundingClientRect()) }; })()`);
     await page.screenshot(`${outDir}/${String(at).padStart(5, '0')}ms.png`);
     console.log(`${String(at).padStart(5)}ms ${JSON.stringify(state)}`);
+  }
+  for (const wrong of await page.evaluate(STAGE_FAULTS)) {
+    console.log(`FAIL ${wrong}`);
+    failed = true;
   }
   const end = await page.evaluate(`document.querySelector('[data-loss-stage]').classList.contains('is-stowed')`);
   if (!end) {

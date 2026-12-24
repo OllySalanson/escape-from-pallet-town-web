@@ -53,7 +53,7 @@ export function evolveMomentScreen(view: EvolveMomentView, { title, aside, back,
   const stone = `<img hidden alt="" data-shape="stone" src="${iconUrl(itemIconName(view.itemId))}" />`;
   const lines = `<span data-says="evolving">What? ${escapeAttribute(view.fromName)} is evolving!</span><span data-says="evolved" hidden>${escapeAttribute(view.said)}</span>`;
   // All of it is the button: a tap anywhere is a press.
-  return `<main class="moment-stage" data-evolve-moment><button class="moment-stage-press" data-moment-done><canvas data-moment-picture aria-hidden="true"></canvas>${pictures}${stone}<span class="px-window moment-stage-words" aria-live="polite">${lines}</span></button></main>`;
+  return `<main class="moment-whole" data-evolve-moment><button class="moment-stage-press" data-moment-done><canvas data-moment-picture aria-hidden="true"></canvas>${pictures}${stone}<span class="px-window moment-stage-words" aria-live="polite">${lines}</span></button></main>`;
 }
 
 /** The moment's body, for `pixelScreen`. `back` names where Carry on returns to. */

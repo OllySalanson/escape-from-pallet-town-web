@@ -78,7 +78,7 @@ export function openFossilMoment(scene: Phaser.Scene, view: FossilMomentView, st
   overlay.root.setAttribute('aria-label', `${view.wakes.name} wakes up`);
   const lines = view.said.map((line, index) => `<span data-says="${index}"${index === 0 ? '' : ' hidden'}>${escapeAttribute(line)}</span>`).join('');
   // All of it is the button: a tap anywhere is a press.
-  overlay.root.innerHTML = `<main class="moment-stage"><button class="moment-stage-press" data-moment-done><canvas data-moment-picture aria-hidden="true"></canvas><img hidden alt="" data-shape="fossil" src="${publicAssetUrl(pokemonSpritePath('front', view.wakes.dexId, false))}" /><span class="px-window moment-stage-words" aria-live="polite">${lines}</span></button></main>`;
+  overlay.root.innerHTML = `<main class="moment-whole"><button class="moment-stage-press" data-moment-done><canvas data-moment-picture aria-hidden="true"></canvas><img hidden alt="" data-shape="fossil" src="${publicAssetUrl(pokemonSpritePath('front', view.wakes.dexId, false))}" /><span class="px-window moment-stage-words" aria-live="polite">${lines}</span></button></main>`;
   const moment = new FossilMoment(scene, view, eyes, overlay.root, still);
   overlay.root.querySelector<HTMLButtonElement>('[data-moment-done]')?.addEventListener('click', press);
   return overlay;

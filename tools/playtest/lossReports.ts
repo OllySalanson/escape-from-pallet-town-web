@@ -1,8 +1,9 @@
 // Lost raids as the game's own reports, for `lossFrames.mjs` to open the loss
 // card on without playing a raid: a new save's first raid lost to an EEVEE
 // with JOY's MEDICINE BAG in the pack (as `lossCard.mjs` plays it), the same
-// shape as Olly's raid lost to the clock of 25 Nov 2026, and a full party
-// lost with a full pack, the most the card has to stand.
+// shape as Olly's raid lost to the clock of 25 Nov 2026, one lost to VENUS &
+// PLUTO, whose names take the most room, and a full party lost with a full
+// pack, the most the card has to stand.
 //
 //   npx vite-node tools/playtest/lossReports.ts <out dir>
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -90,6 +91,16 @@ const reports = {
     foe: new Pokemon(SPECIES_BY_ID.eevee, 6),
     beatenBy: "Knocked out by EEVEE's TACKLE.",
     knockedOutBy: "Knocked out by EEVEE's TACKLE.",
+  }),
+  // And lost to two people at once, the longest name anything is fought for: three lines of it on a small phone.
+  pair: lost({
+    party: [bulbasaur],
+    items: [{ itemId: 'potion', quantity: 3 }, { itemId: 'poke-ball', quantity: 3 }],
+    secure: { partner: bulbasaur, items: [{ itemId: 'potion', quantity: 3 }] },
+    cause: 'defeated',
+    foe: new Pokemon(SPECIES_BY_ID.meowth, 6),
+    beatenBy: "Knocked out by MEOWTH's SCRATCH.",
+    knockedOutBy: "Knocked out by VENUS & PLUTO's MEOWTH.",
   }),
   // The same raid lost to a hunter with a plate of their own.
   hunter: lost({
