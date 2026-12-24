@@ -41,7 +41,7 @@ const times = every > 0 ? Array.from({ length: Math.floor((to - from) / every) +
 const columns = loop > 0 ? 1 : Number(named.get('columns') ?? Math.min(4, times.length));
 
 const opened = performance.now();
-const told = named.has('told') ? { progress: DEFAULT_RAID_PROGRESS, ...JSON.parse(named.get('told')!) } : undefined;
+const told = named.has('told') ? { progress: DEFAULT_RAID_PROGRESS, player: 'player', ...JSON.parse(named.get('told')!) } : undefined;
 const paint = film.open({ width, height, sheet }, told as never);
 const ready = performance.now() - opened;
 mkdirSync(out, { recursive: true });

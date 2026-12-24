@@ -21,4 +21,4 @@ TIMES
 
 A test-mode build of `main` and one of this change, the whole of the mission played with real keys on one seed, and a picture every tenth of a second of the way home. Any moment of the film can be drawn without a browser:
 
-    npx vite-node tools/film/frames.mts -- homecoming --told='{"bank":11,"player":"player"}' --at=3250,3405,3885,4100 --columns=2
+    npx vite-node tools/film/frames.mts -- homecoming --told='{"bank":11}' --at=3250,3405,3885,4100 --columns=2
