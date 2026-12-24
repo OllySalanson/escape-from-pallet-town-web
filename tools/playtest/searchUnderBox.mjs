@@ -119,7 +119,7 @@ try {
     w.rebuildMapInPlace(); })()`);
   await sleep(500);
   await step(way);
-  await until(`${WORLD}.describeForTest().search?.footer?.some((line) => line.includes('TAKE') || line.includes('TAP'))`, 'the search', 100);
+  await until(`${WORLD}.describeForTest().search?.footer?.some((line) => /\btake\b/i.test(line))`, 'the search', 100);
   await sleep(4000);
   const before = await layout();
   console.log('search open:', JSON.stringify(before));

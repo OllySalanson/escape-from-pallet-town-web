@@ -123,7 +123,7 @@ try {
   await sleep(500);
   await step(bagWay);
   // The whole bag come to light: the lid, a Linen Roll and two Lockpicks.
-  await until(`${WORLD}.describeForTest().search?.footer?.some((line) => line.includes('TAKE') || line.includes('TAP'))`, 'the search', 100);
+  await until(`${WORLD}.describeForTest().search?.footer?.some((line) => /\btake\b/i.test(line))`, 'the search', 100);
   await sleep(4000);
   report.bagSearched = await state();
   await shot('1-bag-searched');
