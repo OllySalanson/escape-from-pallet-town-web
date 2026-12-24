@@ -16,7 +16,7 @@ const sheet: FilmSetting['sheet'] = (wanted) => (wanted.kind === 'follower' && w
 
 function meowth(width: number, height: number, bank: number, ms: number) {
   const screen = blank(width, height);
-  HOMECOMING.open({ width, height, sheet }, { bank, progress: DEFAULT_RAID_PROGRESS })(screen, ms);
+  HOMECOMING.open({ width, height, sheet }, { bank, progress: DEFAULT_RAID_PROGRESS, player: 'player' })(screen, ms);
   const at = [...screen.data].flatMap((pixel, index) => ((pixel & 0xff) > 0 && (pixel & 0xffff00) === 0 ? [{ x: index % width, y: Math.floor(index / width) }] : []));
   return { seen: at.length, left: Math.min(...at.map(({ x }) => x)), right: Math.max(...at.map(({ x }) => x)), top: Math.min(...at.map(({ y }) => y)), bottom: Math.max(...at.map(({ y }) => y)) };
 }
