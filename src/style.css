@@ -6782,9 +6782,14 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
 .pixel-ui .letter-foot {
   display: flex;
   align-items: flex-end;
+  /* Where the two do not go side by side, whoever is taking it stands under what goes. */
+  flex-wrap: wrap;
   justify-content: space-between;
   gap: calc(var(--u) * 6);
   min-height: calc(var(--u) * 38);
+}
+.pixel-ui .letter-post {
+  margin-left: auto;
 }
 .pixel-ui .letter-with,
 .pixel-ui .letter-post {
@@ -6814,9 +6819,19 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   filter: drop-shadow(calc(var(--u) * 2) calc(var(--u) * 2) 0 rgb(30 18 12 / 45%));
 }
 .pixel-ui .letter-save > .letter-thing {
-  width: 100%;
-  height: 100%;
+  width: calc(var(--u) * 30);
+  height: calc(var(--u) * 34);
   background-image: var(--letter-cartridge);
+}
+/* What a finger goes on is never smaller than a fingertip, whatever is drawn in it. */
+.pixel-ui .letter-room.is-touch .letter-save {
+  display: grid;
+  place-items: end center;
+  width: calc(var(--u) * max(var(--tip), 30));
+  height: calc(var(--u) * max(var(--tip), 34));
+}
+.pixel-ui .letter-room.is-touch .letter-receipt {
+  height: calc(var(--u) * max(var(--tip), 35));
 }
 /* Going, it has a green tick on the corner of it. */
 .pixel-ui .letter-save[aria-pressed='true']::after,
@@ -6947,6 +6962,9 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
 .pixel-ui .letter-desk.is-folded .letter-with {
   visibility: hidden;
 }
+.pixel-ui .letter-save[aria-pressed='true']::after {
+  right: calc(50% - var(--u) * 18);
+}
 /* What became of it, and the stub to keep. */
 .pixel-ui .letter-paper.feedback-outcome {
   align-self: center;
@@ -6987,6 +7005,10 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
 .pixel-ui.feedback-panel[data-wide] .letter-paper {
   grid-area: 1 / 1 / 4 / 2;
   margin-top: calc(var(--u) * 15);
+}
+/* The way out is a fingertip square, and stands over the paper rather than on it. */
+.pixel-ui.feedback-panel[data-wide] .is-touch .letter-paper {
+  margin-top: calc(var(--u) * (var(--tip) + 5));
 }
 .pixel-ui.feedback-panel[data-wide] .letter-paused {
   grid-area: 1 / 2;

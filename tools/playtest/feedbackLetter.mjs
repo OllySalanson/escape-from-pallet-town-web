@@ -108,7 +108,7 @@ const fits = async (when) => {
       if (box.left < -0.5 || box.top < -0.5 || box.right > innerWidth + 0.5 || box.bottom > innerHeight + 0.5) faults.push(name + ' is off the glass');
       if (box.left < frame.left - 0.5 || box.right > frame.right + 0.5 || box.bottom > frame.bottom + 0.5) faults.push(name + ' is off the desk');
       if (${Boolean(phone)} && Math.min(box.width, box.height) < 43.5) faults.push(name + ' is ' + Math.round(box.width) + 'x' + Math.round(box.height));
-      if (el.scrollWidth > el.clientWidth + 1 && el.tagName === 'BUTTON') faults.push(name + ' is wider than itself');
+      if (el.scrollWidth > el.clientWidth + 1 && el.matches('.kit-press')) faults.push(name + ' is wider than itself');
     }
     // The picture lies on the corner of the paper, over nothing that is pressed.
     pressed.forEach((a, at) => pressed.slice(at + 1).forEach((b) => {
@@ -142,7 +142,11 @@ try {
   await sleep(800);
   await page.evaluate(`Object.defineProperty(Navigator.prototype, 'onLine', { get: () => false, configurable: true }); true`);
   if (args.includes('--raid')) {
-    await deploy(page, url.href, { press: (code) => press(code, 150), click, until });
+    const pressed = [];
+    await deploy(page, url.href, { press: (code) => { pressed.push(code); return press(code, 150); }, click, until }).catch(async (error) => {
+      const at = await page.evaluate(`(() => { const b = ${base}; return JSON.stringify({ room: b.room?.id, tile: b.currentTile, target: b.targetTile, ready: b.ready, leaving: b.leaving, box: b.dialogBox?.visible, question: Boolean(b.boxQuestion), edge: Boolean(b.edge), stays: b.staysInTheHall?.(), scenes: ${GAME}.scene.getScenes(true).map((each) => each.scene.key) }); })()`);
+      throw new Error(`${error.message}; pressed ${pressed.length}, the last ${pressed.slice(-12).join(' ')}; ${at}`);
+    });
     for (let guard = 0; guard < 8 && (await page.evaluate(`${GAME}.scene.getScene('world').dialogBox?.visible`)); guard += 1) await press('Space');
     await page.evaluate(`Object.defineProperty(Navigator.prototype, 'onLine', { get: () => false, configurable: true }); true`);
   } else {
