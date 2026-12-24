@@ -8,6 +8,7 @@ import type { Pokemon } from '../pokemon/Pokemon';
 import { wearOf, type Wear } from '../pokemon/wear';
 import { PLAYER_MARKER_DEPTH } from '../world/characterPresentation';
 import { FIGURE_BAND, SPEECH_DEPTH, atRow } from '../world/depths';
+import { facingToward } from '../world/guards';
 import type { Rect } from '../ui/labelPlacement';
 import { MovePictures } from '../feel/MovePictures';
 import { JOY_AFTER_MS, type PartnerJoyShown } from '../feel/partnerJoy';
@@ -27,6 +28,7 @@ import {
   IDLE_BEAT_MIN_MS,
   IDLE_BEAT_SPREAD_MS,
   LOOK_AT_PLAYER_AFTER_MS,
+  LOOKS_FOR_MS,
   PARTNER_FEET_PIXEL_Y,
   directionBetween,
   facingTowards,
@@ -515,15 +517,16 @@ export class PartnerFigure {
   /** Turns it to look at the player, and keeps it looking. */
   public lookAtPlayer(): void {
     this.lookAt(this.host.playerTile());
+    this.glanceMs = 0;
   }
 
-  /** The same, at whatever there is to look at. */
+  /** The same, at whatever there is to look at, near or far: a good look, and then back to them. */
   public lookAt(tile: GridPosition): void {
-    this.placeValue = {
-      ...this.placeValue,
-      facing: facingTowards(this.placeValue.tile, tile) ?? this.placeValue.facing,
-    };
-    this.glanceMs = 0;
+    const { tile: from } = this.placeValue;
+    if (!sameTile(from, tile)) {
+      this.placeValue = { ...this.placeValue, facing: facingToward(from, tile) };
+    }
+    this.glanceMs = LOOKS_FOR_MS;
     this.stillMs = LOOK_AT_PLAYER_AFTER_MS;
   }
 

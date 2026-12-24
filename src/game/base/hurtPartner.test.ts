@@ -7,6 +7,7 @@ vi.mock('../audio/AudioManager', () => ({ audioManager: { play: (name: string) =
 import { STEP_DURATION_MS } from '../movement/stepClock';
 import type { Pokemon } from '../pokemon/Pokemon';
 import { TILE_SIZE } from '../worldMap';
+import { LOOKS_FOR_MS } from './partner';
 import { PARTNER_SPRITE_X_OFFSET, PartnerFigure, type PartnerHost } from './partnerFigure';
 import { breathMs } from './partnerWear';
 
@@ -125,6 +126,50 @@ function atHeel(hp: number) {
   const behind = (): number => player.tile.x - (sprite.x - PARTNER_SPRITE_X_OFFSET) / TILE_SIZE;
   return { figure, health, player, step, stand, behind, sprite: () => sprite, beads: () => graphics.filter((drawn) => drawn.visible).length, thoughts: containers };
 }
+
+describe('a partner told to look at something', () => {
+  /** What it is looking at is the other way from the player, who is on its right. */
+  const OVER_THERE = { x: 1, y: 5 };
+
+  it('has a good look at it, and then looks back to the player', () => {
+    const { figure, stand } = atHeel(20);
+    stand(1000);
+    figure.lookAt(OVER_THERE);
+    expect(figure.place.facing).toBe('left');
+    stand(LOOKS_FOR_MS - 32);
+    expect(figure.place.facing).toBe('left');
+    stand(64);
+    expect(figure.place.facing).toBe('right');
+  });
+
+  it('looks for as long as it is told to, and straight back at the player when it is them', () => {
+    const { figure, stand } = atHeel(20);
+    for (let told = 0; told < 10; told += 1) {
+      figure.lookAt(OVER_THERE);
+      stand(LOOKS_FOR_MS / 2);
+      expect(figure.place.facing).toBe('left');
+    }
+    figure.lookAtPlayer();
+    expect(figure.place.facing).toBe('right');
+    stand(100);
+    expect(figure.place.facing).toBe('right');
+  });
+
+  it('looks at what is near and far, whichever way it is', () => {
+    const { figure } = atHeel(20);
+    for (const [tile, facing] of [[{ x: 9, y: 4 }, 'right'], [{ x: 3, y: -8 }, 'up'], [{ x: 4, y: 6 }, 'down'], [{ x: 4, y: 5 }, 'down']] as const) {
+      figure.lookAt(tile);
+      expect(figure.place.facing).toBe(facing);
+    }
+  });
+
+  it('leaves off looking to walk', () => {
+    const { figure, step } = atHeel(20);
+    figure.lookAt(OVER_THERE);
+    step();
+    expect(figure.place.facing).toBe('right');
+  });
+});
 
 describe('a hurt partner on screen', () => {
   beforeEach(() => {
