@@ -10,6 +10,7 @@ import { atRow, MARKER_BAND, SPEECH_DEPTH } from '../world/depths';
 import { POKEMON_ICON_SIZE, POKEMON_ICON_TEXTURE, pokemonIconFrames } from '../world/pokemonFigures';
 import { TILE_SIZE } from '../worldMap';
 import { LITTLE_BIRDS_TEXTURE, paintLittleBirds } from './Flocks';
+import { drawGlyph, glyph, glyphHeight, Z } from './pixelGlyphs';
 
 const ASLEEP_TEXTURE = 'snorlax-asleep';
 /** His party icon is him asleep on his back, in the menu's greys: each of them, and what his walking figure has there. */
@@ -23,8 +24,6 @@ const HIS_OWN_COLOURS: Readonly<Record<string, readonly [number, number, number]
   '189,164,90': [136, 104, 72],
   '255,255,255': [232, 232, 248],
 };
-const INK = 0x303848;
-const PAPER = 0xf8f8f8;
 const DUST = 0xe8dcb8;
 const SHADE = 0x101018;
 const LEAF_LIGHT = 0x78b848;
@@ -35,12 +34,6 @@ const HEAD_ASLEEP = { x: 5, y: -20 };
 const HEARD_WITHIN = 5;
 const BIRDS = [{ x: 3, beat: 120 }, { x: 11, beat: 620 }, { x: 6, beat: 380 }, { x: 9, beat: 900 }, { x: 2, beat: 240 }] as const;
 
-const glyph = (rows: readonly string[]): readonly Point[] => rows.flatMap((row, y) => [...row].flatMap((letter, x) => (letter === '#' ? [{ x, y }] : [])));
-const Z = [
-  glyph(['###', '.#.', '###']),
-  glyph(['#####', '...#.', '..#..', '.#...', '#####']),
-  glyph(['#######', '#######', '....##.', '..###..', '.##....', '#######', '#######']),
-] as const;
 const ONE_NOTE = glyph(['..##', '..#.', '..#.', '..#.', '###.', '###.']);
 const TWO_NOTES = glyph(['.######', '.#....#', '.#....#', '.#....#', '##...##', '##...##']);
 
@@ -182,7 +175,7 @@ export class SnorlaxSleeps {
 
   private drawZeds(ms: number): void {
     for (const { x, y, size, alpha } of zedsAt(ms)) {
-      this.drawGlyph(Z[size], this.rest.x + HEAD_ASLEEP.x + x, this.rest.y + HEAD_ASLEEP.y + y - Z[size][Z[size].length - 1].y, alpha);
+      drawGlyph(this.bits, Z[size], this.rest.x + HEAD_ASLEEP.x + x, this.rest.y + HEAD_ASLEEP.y + y - glyphHeight(Z[size]), alpha);
     }
   }
 
@@ -202,7 +195,7 @@ export class SnorlaxSleeps {
       return;
     }
     for (const { x, y, isTwo } of notesAt(ms)) {
-      this.drawGlyph(isTwo ? TWO_NOTES : ONE_NOTE, by.from.x + x - (isTwo ? 3 : 2), by.from.y + y - 6, 1);
+      drawGlyph(this.bits, isTwo ? TWO_NOTES : ONE_NOTE, by.from.x + x - (isTwo ? 3 : 2), by.from.y + y - 6, 1);
     }
     this.ground.clear();
     if (lift > 0) {
@@ -246,13 +239,6 @@ export class SnorlaxSleeps {
   }
 
   /** A letter or a note in white, with ink all round it. */
-  private drawGlyph(points: readonly Point[], left: number, top: number, alpha: number): void {
-    const [x, y] = [Math.round(left), Math.round(top)];
-    this.bits.fillStyle(INK, alpha);
-    points.forEach((point) => this.bits.fillRect(x + point.x - 1, y + point.y - 1, 3, 3));
-    this.bits.fillStyle(PAPER, alpha);
-    points.forEach((point) => this.bits.fillRect(x + point.x, y + point.y, 1, 1));
-  }
 }
 
 /** His icon's two pictures in his own colours, painted once. False where there is no canvas to paint them on. */
