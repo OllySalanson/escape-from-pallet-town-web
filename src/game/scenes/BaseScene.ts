@@ -38,6 +38,7 @@ import {
 import { getCharacterDesign, type CharacterDesignId } from '../world/characterDesigns';
 import { CHEST_BEATS, CHEST_OPENS } from '../feel/chestOpens';
 import { DOORS_OPEN } from '../feel/doorOpens';
+import { BAG_COMES_HOME } from '../feel/bagComesHome';
 import { BOOKCASE_GIVES } from '../feel/bookcaseGives';
 import { BookcaseGives } from '../ui/BookcaseGives';
 import { boardLook, CHART_PINNED, looksTowards, type BoardLook } from '../feel/chartPinned';
@@ -230,6 +231,7 @@ import { fixtureAt, fixtureTiles, standingFixtures, type BaseFixture } from '../
 import { placedAt, placedLine, placingCaption, placingHint, STANDS_BY_ITSELF_MS, standToSee, startPlacing, stepPlacing, type Placing, type PlacingAsk } from '../base/fixturePlacing';
 import { drawFixture, fixtureArt } from '../ui/fixturePicture';
 import { COURSE_GATE_FRONT, HARBOUR_LANDMARKS, landmarkFaced, landmarkHint, OUTDOOR_GAME_LANDMARKS, type OutdoorGameId } from '../base/landmarks';
+import { BagComesHomeView } from '../base/bagComesHomeView';
 import { BAY_SHADOW_BANK } from '../base/bayShadow';
 import { BayShadowView } from '../base/bayShadowView';
 import { IVYS_SCARECROW_BANK } from '../base/ivysScarecrow';
@@ -1559,6 +1561,8 @@ export class BaseScene extends Phaser.Scene {
   private sendOut: { elapsedMs: number; readonly then: () => void } | null = null;
   /** What was last handed over, from one pair of hands to the other's and until it is put away (`feel/handedOver.ts`). */
   private handed: HandedOver | null = null;
+  /** JOY jumping for joy at her bag, held up over the player's head (`feel/bagComesHome.ts`). */
+  private joyIsGlad: BagComesHomeView | undefined;
   /** A Pokemon somebody is giving away, out of its ball beside them. */
   private newFriend: NewFriend | undefined;
   private tradedAcross: TradedAcross | undefined;
@@ -2179,6 +2183,7 @@ export class BaseScene extends Phaser.Scene {
     this.sendOut = null;
     this.arrival = null;
     this.handed = null;
+    this.joyIsGlad = undefined;
     this.newFriend = undefined;
     this.cameBack = undefined;
     this.chartGoesUp = undefined;
@@ -2888,6 +2893,9 @@ export class BaseScene extends Phaser.Scene {
     }
     if (this.handed && !this.handed.update(deltaMs)) {
       this.handed = null;
+    }
+    if (this.joyIsGlad && !this.joyIsGlad.update(deltaMs)) {
+      this.joyIsGlad = undefined;
     }
     this.newFriend?.update(deltaMs);
     this.tradedAcross?.update(deltaMs);
@@ -6243,13 +6251,19 @@ export class BaseScene extends Phaser.Scene {
       // Her bag: the thought bubble it was in goes, and she lights up.
       this.shoreKeeper?.bubble.setVisible(false);
       const keeper = this.shoreKeeper;
-      if (keeper && !this.still) {
+      // A town clouded again over a bag handed over long ago: no bag, only them.
+      const bagHome = this.favourHere(escort.mission.errand.giver)?.kind === 'thanks';
+      if (bagHome && BAG_COMES_HOME) {
+        this.bagComesHome(escort.mission);
+      } else if (keeper && !this.still) {
         this.hopFigure(keeper.sprite);
       }
       audioManager.play('partnerHappy');
-      // A town clouded again over a bag handed over long ago: no bag, only them.
-      const bagHome = this.favourHere(escort.mission.errand.giver)?.kind === 'thanks';
-      this.say([bagHome ? joyHasHerBag() : joyWelcomesYouBack()], [joy], () => this.keeperWakesThePlace(escort));
+      this.say([bagHome ? joyHasHerBag() : joyWelcomesYouBack()], [joy], () => {
+        this.handed?.putAway();
+        this.joyIsGlad?.read();
+        this.keeperWakesThePlace(escort);
+      });
       return;
     }
     const partner = this.faintedAtBase() ?? this.partnerName() ?? 'your Pokémon';
@@ -6265,6 +6279,20 @@ export class BaseScene extends Phaser.Scene {
       escort.phase = 'healing';
       escort.pause = { leftMs: this.still ? 0 : ESCORT_HEAL_MS, then: () => this.joyHasHealed(escort) };
     });
+  }
+
+  /**
+   * Her bag held up over the player's head as she says it is hers, and her
+   * jumping for joy at it, the partner with her (`feel/bagComesHome.ts`). It is
+   * under their arm again once it is read: they carry it in to her counter.
+   */
+  private bagComesHome({ shore, errand }: BankMission): void {
+    this.handAcross([{ itemId: errand.itemId, quantity: 1 }], this.currentTile);
+    this.partner?.gladOf({ emote: 'heart', quiet: true });
+    const joy = this.shoreKeeper?.sprite;
+    if (joy && !this.still) {
+      this.joyIsGlad = new BagComesHomeView(this, { joy, appearance: getWorldCharacterAppearance('npc', errand.speaker), at: shore, them: this.towardThePlayer(shore) });
+    }
   }
 
   /**
