@@ -55,13 +55,14 @@ try {
   await page.evaluate(`(() => { const s = JSON.parse(localStorage.getItem('${SAVE_KEY}')); const p = s.raidProgress;
     p.raidRecord = { 'greystone-vale': { deployed: 6, extracted: 6, wiped: 0 } };
     p.arenaIntroSeen = true; p.firstContractExtracted = true;
-    s.raidProgress = ${WHOLE_HARBOUR}(p);
+    // As the pen has just come home: with all fourteen there is the ending to see first.
+    s.raidProgress = { ...${WHOLE_HARBOUR}(p), cloudEarned: 10, cloudLifted: 10 };
     if (${lodger}) s.stash.dayCare = { id: 'pidgey-1', pokemon: { speciesId: 'pidgey', level: 4, currentHp: 17, xp: 96, moves: ['Tackle'], primaryStatus: null }, leftAfterRaids: 6 };
     localStorage.setItem('${SAVE_KEY}', JSON.stringify(s)); })()`);
   await title();
   await page.tap('Space', 0);
   await until(sceneIs('base'), 'the base again');
-  await base(`(b.scene.restart({ at: { x: 50, y: 37 }, facing: 'up' }), 1)`);
+  await base(`(b.scene.restart({ at: { x: 46, y: 34 }, facing: 'right' }), 1)`);
   await step(300);
   await until(`(() => { const b = ${GAME}.scene.getScene('base'); return b.sys.isActive() && b.ready && !b.leaving && !b.room; })()`, 'the harbour');
   if (phone) await page.evaluate(`window.dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'touch' }))`);
