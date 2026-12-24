@@ -68,6 +68,7 @@ type Rect = readonly [colour: number, x: number, y: number, width: number, heigh
  * their own figure and their partner's out of sight, and copies of them in it.
  */
 export class BedtimeView {
+  private readonly shown: Bedtime;
   private readonly player: Phaser.GameObjects.Sprite;
   private readonly partner: Phaser.GameObjects.Sprite | null;
   private readonly covers: Phaser.GameObjects.Image;
@@ -91,10 +92,8 @@ export class BedtimeView {
   private upMs: number | null = null;
   private wantsUp = false;
 
-  public constructor(
-    scene: Phaser.Scene,
-    private readonly shown: Bedtime,
-  ) {
+  public constructor(scene: Phaser.Scene, shown: Bedtime) {
+    this.shown = shown;
     const { bed, texture } = shown;
     this.left = bed.x * TILE_SIZE;
     this.top = bed.y * TILE_SIZE;
