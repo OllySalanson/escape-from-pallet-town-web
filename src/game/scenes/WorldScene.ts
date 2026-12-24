@@ -8692,7 +8692,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         audioManager.play('itemObtained');
         const handsOver = `${who} hands over ${names.join(' and ')}.`;
         // One line for all of it, so it is the best of it that is held up: a trophy is kept back after the money.
-        this.toHoldUp?.push(...(PRIZES_HELD_UP ? [{ itemId: held[held.length - 1].itemId, line: handsOver, from: nextTileFromDirection(this.currentTile, this.facing) }] : []));
+        this.toHoldUp?.push(...(PRIZES_HELD_UP && race.outcome === 'won' ? [{ itemId: held[held.length - 1].itemId, line: handsOver, from: nextTileFromDirection(this.currentTile, this.facing) }] : []));
         this.dialogBox.showMessage(`${handsOver}${this.reseatNote()}`);
       } else {
         this.dialogBox.showMessage(heldPrizeLine(course, race.outcome === 'won'));
