@@ -26,6 +26,7 @@ import { animatedPng, decodePng } from './apng.mjs';
 import { attachBrowser, launchBrowser, sleep } from './browser.mjs';
 import { GAME, SAVE_KEY, deploy, sceneIs } from './deploy.mjs';
 import { DEVICES, emulateDevice, touchTap } from './phone.mjs';
+import { STAGE_FAULTS } from './resultStage.mjs';
 
 const args = process.argv.slice(2);
 const [dist, out = 'shots'] = args.filter((arg) => !arg.startsWith('--'));
@@ -272,6 +273,7 @@ try {
     const words = await page.evaluate(`document.querySelector('[data-moment-stage]')?.innerText.replace(/\\s+/g, ' ').trim()`);
     console.log(`${name.padEnd(6)} ${words}`);
     for (const each of escaped) fault(`drawn off the stage: ${each}`);
+    for (const each of await page.evaluate(STAGE_FAULTS)) fault(each);
     for (const each of JSON.parse(await page.evaluate(`JSON.stringify(${CROWDED})`))) fault(`drawn over each other: ${each}`);
     const stage = JSON.parse(await page.evaluate(STAGE));
     console.log(`       ${JSON.stringify(stage)}`);

@@ -783,6 +783,29 @@ describe('what a result\'s stage gives up when it is short of room', () => {
   });
 });
 
+describe('where a raid\'s result stands on its screen', () => {
+  // A move taught, a stone used, a fossil woken and a chest opened are drawn over
+  // the whole screen, and for two days they shared this card's class: it was
+  // lifted out from between its title and its keys line, won or lost, and on a
+  // small phone YOU WENT DOWN. was cut in half (24 Dec 2026).
+  const css = readFileSync(new URL('../../style.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+
+  it('keeps the stage in its place between the title and the keys line, whatever else is drawn', () => {
+    const places = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+      .filter(([, selectors]) => selectors.split(',').some((selector) => /\.moment-stage(?:[.:][\w-]+(?:\([^)]*\))?)*$/.test(selector.trim())))
+      .flatMap(([, selectors, body]) => [...body.matchAll(/(?:^|[;\s])(position|inset|height):\s*([^;]+);/g)].map(([, name, given]) => `${selectors.trim()}: ${name} ${given}`));
+    expect(places).toEqual([':where(.pixel-ui) .moment-stage: position relative']);
+  });
+
+  it('and nothing drawn over the whole screen takes its name', () => {
+    for (const file of ['ChestMoment', 'FossilMoment', 'evolveMoment', 'teachScreen']) {
+      const source = readFileSync(new URL(`../ui/${file}.ts`, import.meta.url), 'utf8');
+      expect(source, file).toContain('<main class="moment-whole"');
+      expect(source, file).not.toMatch(/class="moment-stage[" ]/);
+    }
+  });
+});
+
 describe('the loss card\'s piles on a phone', () => {
   // The phones bug hunt (12 Dec 2026, F2): at 360 wide the PIDGEY waiting where
   // the player fell was drawn at half size, eight pixels high in its cell, beside

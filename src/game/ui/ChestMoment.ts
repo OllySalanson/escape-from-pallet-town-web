@@ -94,7 +94,7 @@ export function openChestMoment(scene: Phaser.Scene, view: ChestMomentView, stil
     ...view.holds.map((itemId, index) => picture(`loot-${index}`, iconUrl(itemIconName(itemId)))),
   ].join('');
   // All of it is the button: a tap anywhere is a press.
-  overlay.root.innerHTML = `<main class="moment-stage"><button class="moment-stage-press" data-moment-done><canvas data-moment-picture aria-hidden="true"></canvas>${pictures}<span class="px-window moment-stage-words" aria-live="polite">${lines}</span></button></main>`;
+  overlay.root.innerHTML = `<main class="moment-whole"><button class="moment-stage-press" data-moment-done><canvas data-moment-picture aria-hidden="true"></canvas>${pictures}<span class="px-window moment-stage-words" aria-live="polite">${lines}</span></button></main>`;
   const moment = new ChestMoment(scene, view, overlay.root, still);
   overlay.root.querySelector<HTMLButtonElement>('[data-moment-done]')?.addEventListener('click', press);
   return overlay;
