@@ -39,3 +39,9 @@ where the driver plays `tools/playtest/friendBlocks.mjs` at `--window=1280x720 -
 `--window=1024x768 --device=portrait --names=PROFESSOR,WILHELMINA` and `--window=800x600
 --device=landscape`, with `--before` for the build from before, and `--moves` for the film. The two
 players are two tabs of one browser on the local stand-in, with a save each.
+
+## A code with an F in it (24 Dec 2026)
+
+`letter-f-before.png`, `letter-f-after.png`: N, X and F typed on a keyboard. The F
+opened FEEDBACK over the blocks, and nearly one code in five has one. The room keeps
+its F now (`MenuOverlay.ownKeys`), and FEEDBACK is still on its tab.

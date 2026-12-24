@@ -22,5 +22,13 @@ Nobody had photographed either page since the day they were built, so the menu
 tour stops at both now (`arena-cup` and `arena-rentals` in
 `tools/playtest/menusAudit.mjs`), and it fails on any word too pale to read.
 
+## A thumb's OK
+
+On a phone the big OK is a SPACE, and SPACE was FIGHT on every ball, so OK said
+"Take three of today's six." and took none. Now it takes the ball it is on,
+RIGHT goes to the next ball and not over it, and the third one taken leaves OK
+on FIGHT. A keyboard's SPACE is FIGHT as before. `tools/playtest/rentalsByThumb.mjs`
+plays it: three balls and into the fight, by one thumb.
+
 Made with `tools/playtest/arenaBold.mjs` and the menu tour, against a test-mode
 build of `main` and of this change.
