@@ -3,11 +3,11 @@ import { audioManager } from '../audio/AudioManager';
 import { awakeAt, CAUGHT_UP_MS, dreamAt, HOP_MS, hopAt, inBedAt, NODS_OFF_MS, PARTNER_AFTER_MS, smallZedsAt, UP_AFTER_MS, WAKES_AFTER_MS, WORDS_AT_MS, type Hop } from '../feel/bedtime';
 import { addSheet, sheetPixels } from '../look/lookTexture';
 import type { GridPosition } from '../movement/gridMovement';
-import { CHARACTER_FEET_PIXEL_Y, CHARACTER_FRAME_HEIGHT, CHARACTER_FRAME_WIDTH, CHARACTER_SHEET_COLUMNS, getIdleFrame, getWalkFrames } from '../playerFrames';
+import { CHARACTER_FRAME_HEIGHT, CHARACTER_FRAME_WIDTH, CHARACTER_SHEET_COLUMNS, getIdleFrame, getWalkFrames } from '../playerFrames';
 import { drawGlyph, glyphHeight, Z } from '../ui/pixelGlyphs';
 import { atRow, FIGURE_BAND, HARBOUR_CLOUD_DEPTH } from '../world/depths';
 import { TILE_SIZE } from '../worldMap';
-import { eyesShut } from './eyesShut';
+import { eyesShut, withoutShadow } from './eyesShut';
 import { HOME_PIECES } from './generated/homePieces';
 import { HOME_SHEET_SOURCE } from './homeSheet';
 import { drawEmoteBubble } from './partnerFigure';
@@ -42,6 +42,15 @@ const LUMPS = [0.12, 0.31, 0.5, 0.69, 0.88] as const;
 const LUMP = 9;
 /** What is dreamed about is inside this much of an edge. */
 const EDGE = 5;
+/** Swollen for this much of its popping, and then it is these bits of itself, thrown out from where its edge was. */
+const SWELLS = 0.2;
+const BITS = 12;
+const BITS_GO = 11;
+
+/** A partner goes in at the foot, and never over the face on the pillow. */
+const PARTNER_LIFTS = 0.4;
+/** The mark is beside the head: over it is where the words are, on a laptop. */
+const FRIGHT = { x: 15, y: -4 } as const;
 
 /** What there is to dream of: `texture` and its first frames are whoever runs after the player. */
 export interface DreamOf {
@@ -112,8 +121,8 @@ export class BedtimeView {
     this.zeds = scene.add.graphics().setDepth(NIGHT_DEPTH + 0.001);
     this.puffs = scene.add.graphics().setDepth(NIGHT_DEPTH + 0.002);
     this.cloud = scene.add.graphics();
-    this.runner = scene.add.sprite(0, 0, texture, getIdleFrame('right')).setOrigin(0, 0);
     const { chasedBy } = shown.dream;
+    this.runner = scene.add.sprite(0, 0, chasedBy ? texture : shadowlessTexture(scene, texture), getIdleFrame('right')).setOrigin(0, 0);
     this.chaser = chasedBy && scene.textures.exists(chasedBy.texture) ? scene.add.sprite(0, 0, chasedBy.texture, getIdleFrame('right', chasedBy.columns)).setOrigin(0, 0) : null;
     this.dream = scene.add
       .container(this.left + DREAM.x + DREAM.width / 2, this.top + DREAM.y + DREAM.height / 2, this.chaser ? [this.cloud, this.chaser, this.runner] : [this.cloud, this.runner])
@@ -225,7 +234,7 @@ export class BedtimeView {
     this.player
       .setTexture(isAsleep ? this.asleepTexture : player.texture.key, isAsleep && this.asleepTexture !== player.texture.key ? 0 : getIdleFrame('down'))
       .setPosition(Math.round(player.x + (pillow.x - player.x) * share), Math.round(player.y + (pillow.y - player.y) * share) - lift - startle);
-    this.fright?.setPosition(this.player.x + 3, this.player.y - 12).setVisible(this.upMs === null);
+    this.fright?.setPosition(this.player.x + FRIGHT.x, this.player.y + FRIGHT.y).setVisible(this.upMs === null);
   }
 
   private drawCovers(up: number, breath: number): void {
@@ -250,7 +259,7 @@ export class BedtimeView {
     const to = { x: this.left + PILLOW_X - (tile.x + 0.5) * TILE_SIZE, y: this.top + PARTNER_FEET_Y - ((tile.y + 1) * TILE_SIZE - 2) };
     const up = this.upMs === null ? null : hopAt(this.upMs - PARTNER_AFTER_MS);
     const share = this.shown.still ? 1 : hop.share * (1 - (up?.share ?? 0));
-    const lift = this.shown.still ? 0 : (up?.lift ?? hop.lift);
+    const lift = this.shown.still ? 0 : Math.round((up?.lift ?? hop.lift) * PARTNER_LIFTS);
     this.partner.setPosition(Math.round(figure.x + to.x * share), Math.round(figure.y + to.y * share) - lift - startle);
   }
 
@@ -262,9 +271,13 @@ export class BedtimeView {
 
   private drawDream(popped: number): void {
     const isUp = this.dreamMs !== null && popped < 1;
-    this.puffs.clear().setVisible(isUp && popped === 0);
-    this.dream.setVisible(isUp);
+    this.puffs.clear();
+    this.dream.setVisible(isUp && popped < SWELLS);
     if (!isUp || this.dreamMs === null) {
+      return;
+    }
+    if (popped >= SWELLS) {
+      this.drawBits((popped - SWELLS) / (1 - SWELLS));
       return;
     }
     const now = dreamAt(this.shown.still ? CAUGHT_UP_MS : this.dreamMs);
@@ -272,12 +285,33 @@ export class BedtimeView {
       this.puffs.fillStyle(DREAM_INK, 1).fillCircle(this.left + x, this.top + y, radius + 1);
       this.puffs.fillStyle(DREAM_PAPER, 1).fillCircle(this.left + x, this.top + y, radius);
     }
-    this.dream.setVisible(now.open > 0).setScale(now.open * (1 + 0.25 * popped)).setAlpha(1 - popped);
+    this.dream.setVisible(now.open > 0).setScale(now.open * (popped > 0 ? 1.08 : 1));
     this.drawCloud();
     if (this.chaser) {
       this.drawChase(now.behind, now.gone, now.step);
     } else {
       this.drawFall(now.gone, now.step);
+    }
+  }
+
+  /** What is left of it once it has popped: its own lumps, going outwards and to nothing. */
+  private drawBits(gone: number): void {
+    const [x, y] = [this.left + DREAM.x + DREAM.width / 2, this.top + DREAM.y + DREAM.height / 2];
+    const bits = Array.from({ length: BITS }, (_, bit) => {
+      const angle = (bit / BITS) * Math.PI * 2 + 0.2;
+      const thrown = (bit % 2 ? 1 : 0.6) * BITS_GO * (1 - (1 - gone) ** 2);
+      return {
+        x: Math.round(x + Math.cos(angle) * (DREAM.width / 2 + thrown)),
+        y: Math.round(y + Math.sin(angle) * (DREAM.height / 2 + thrown)),
+        radius: Math.round((bit % 3 ? 5 : 7) * (1 - gone)),
+      };
+    }).filter(({ radius }) => radius > 0);
+    for (const [colour, more] of [
+      [DREAM_INK, 1],
+      [DREAM_PAPER, 0],
+    ] as const) {
+      this.puffs.fillStyle(colour, 1);
+      bits.forEach((bit) => this.puffs.fillCircle(bit.x, bit.y, bit.radius + more));
     }
   }
 
@@ -341,7 +375,7 @@ export class BedtimeView {
         [0xf8f8f8, inside.left + x + 3, y - 2, wide - 6, 2],
       ]);
     }
-    this.runner.setFrame(getIdleFrame((['up', 'left', 'down', 'right'] as const)[Math.floor(step / 3) % 4])).setPosition(-8, -17 + (step % 4 < 2 ? 0 : 1)).setCrop(0, 0, CHARACTER_FRAME_WIDTH, CHARACTER_FEET_PIXEL_Y - 1);
+    this.runner.setFrame(getIdleFrame((['up', 'left', 'down', 'right'] as const)[Math.floor(step / 3) % 4])).setPosition(-8, -17 + (step % 4 < 2 ? 0 : 1));
   }
 
   private inside(): { readonly left: number; readonly top: number; readonly width: number; readonly height: number } {
@@ -389,4 +423,17 @@ function asleepTexture(scene: Phaser.Scene, texture: string): string {
   }
   const face = eyesShut(sheet, CHARACTER_FRAME_WIDTH, CHARACTER_FRAME_HEIGHT);
   return addSheet(scene.textures, key, face, CHARACTER_FRAME_WIDTH, CHARACTER_FRAME_WIDTH, CHARACTER_FRAME_HEIGHT, CHARACTER_FRAME_WIDTH, CHARACTER_FRAME_HEIGHT) ? key : texture;
+}
+
+/** The player's whole sheet with nothing on the ground under them, painted once: a figure's shadow is the only part of it that can be seen through. */
+function shadowlessTexture(scene: Phaser.Scene, texture: string): string {
+  const key = `${texture}:shadowless`;
+  if (scene.textures.exists(key)) {
+    return key;
+  }
+  const sheet = sheetPixels(scene.textures, texture);
+  if (!sheet) {
+    return texture;
+  }
+  return addSheet(scene.textures, key, withoutShadow(sheet.data), sheet.width, sheet.width, sheet.height, CHARACTER_FRAME_WIDTH, CHARACTER_FRAME_HEIGHT) ? key : texture;
 }

@@ -5,7 +5,7 @@ import { composeLook, PIECE_HEIGHT, PIECE_WIDTH, type Pixels } from '../look/com
 import { WEARABLES } from '../look/wearables';
 import { CHARACTER_FRAME_HEIGHT, CHARACTER_FRAME_WIDTH } from '../playerFrames';
 import { decodePng } from '../testing/pngPixels';
-import { eyesShut } from './eyesShut';
+import { eyesShut, withoutShadow } from './eyesShut';
 
 const fromDisc = (path: string): Buffer => readFileSync(new URL(`../../../public/assets/${path}`, import.meta.url));
 
@@ -54,5 +54,16 @@ describe('eyes shut', () => {
     expect(faults.map(({ id }) => id)).toEqual([]);
     expect(heads.find(({ id }) => id === STARTER_LOOK.head)?.pixels.length).toBeGreaterThan(0);
     expect(heads.filter(({ pixels }) => pixels.length > 0).length).toBeGreaterThan(heads.length * 0.7);
+  });
+});
+
+describe('nobody falling has a shadow', () => {
+  it('takes what can be seen through off the sheet, and not a pixel of the player', () => {
+    const { data } = sheet('character.png');
+    const falling = withoutShadow(data);
+    const alphas = (pixels: ArrayLike<number>): number[] => Array.from({ length: pixels.length / 4 }, (_, i) => pixels[i * 4 + 3]);
+    expect(alphas(data).some((alpha) => alpha > 0 && alpha < 255)).toBe(true);
+    expect(alphas(falling).every((alpha) => alpha === 0 || alpha === 255)).toBe(true);
+    expect(alphas(falling).filter((alpha) => alpha === 255)).toHaveLength(alphas(data).filter((alpha) => alpha === 255).length);
   });
 });

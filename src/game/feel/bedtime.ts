@@ -44,7 +44,7 @@ export const ONE_STEP_BEHIND = 15;
 /** Read, and a breath, and they are awake. */
 export const WAKES_AFTER_MS = 260;
 
-export const POPS_MS = 170;
+export const POPS_MS = 280;
 const LIGHTS_UP_MS = 260;
 const STARTLE_MS = 300;
 /** Awake this long before they get up, however quickly the words were read. */

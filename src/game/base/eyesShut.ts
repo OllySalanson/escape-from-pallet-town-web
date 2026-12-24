@@ -53,3 +53,14 @@ export function eyesShut(sheet: Pixels, width: number, height: number): Uint8Cla
   }
   return shut;
 }
+
+/** The same pixels less any that can be seen through: on a figure's sheet that is the shadow at its feet, and nobody falling has one. */
+export function withoutShadow(pixels: Pixels['data']): Uint8ClampedArray {
+  const lit = new Uint8ClampedArray(pixels);
+  for (let alpha = 3; alpha < lit.length; alpha += 4) {
+    if (lit[alpha] < 255) {
+      lit.fill(0, alpha - 3, alpha + 1);
+    }
+  }
+  return lit;
+}
