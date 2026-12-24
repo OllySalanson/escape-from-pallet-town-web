@@ -204,6 +204,7 @@ import {
   judgeLines,
   racerArrivesLines,
   racerWonLines,
+  isRaceTrophy,
   raceLineWord,
   racerKnowsTheWay,
   raceGossipAt,
@@ -480,7 +481,7 @@ import { HarbourFigures } from '../base/harbourFigures';
 import { HARBOUR_BIRD_TEXTURE, HarbourBird } from '../base/harbourBird';
 import { RARE_LIGHT, lightLeaking, lightRisen, rareBeingSearched, type LightNow, type RareTier } from '../feel/rareLight';
 import { RareLight } from '../ui/RareLight';
-import { ACROSS_MS, HANDED_OVER, HELD_OVER_HEAD, type Doing } from '../feel/handedOver';
+import { ACROSS_MS, HANDED_OVER, HELD_OVER_HEAD, PRIZES_HELD_UP, type Doing } from '../feel/handedOver';
 import { HAT_CROWN, HAT_WORN, SUN_HAT, hatComesDown } from '../feel/hatWorn';
 import { LIBRARY_BOOK, PAPER_BIRDS, bookFallsOpen } from '../feel/paperBirds';
 import { FAR_AIR } from '../feel/farAir';
@@ -8555,8 +8556,12 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       const again = was?.bestMs !== undefined && was.bestMs < course.silverMs;
       lines.push(trophyLine(course, getItemById(course.trophy)?.displayName ?? course.trophy, again));
     }
+    const named = [...lines];
     if (!this.handOver(race, course, handed)) {
       lines.push(heldPrizeLine(course, outcome === 'won'));
+    }
+    if (outcome === 'won') {
+      this.prizesToHoldUp(race, course, handed, named);
     }
     // Seated clear of whoever is talking: the judge by his door, or the racer at the line.
     this.interrupt(lines, [speaker]);
@@ -8579,6 +8584,24 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       race.held.push({ ...prize });
     }
     return all;
+  }
+
+  /**
+   * What a winner is paid goes across from the judge and is held up as the line
+   * that names it is read (`holdUpWhatIsSaid`), each on its own line. What the
+   * pack had no room for is still his.
+   */
+  private prizesToHoldUp(race: RaceState, course: RaceCourse, prizes: readonly { itemId: ItemId; quantity: number }[], lines: readonly string[]): void {
+    if (!PRIZES_HELD_UP) {
+      return;
+    }
+    for (const { itemId, quantity } of prizes) {
+      const name = itemId === 'money' ? formatMoney(quantity) : (getItemById(itemId)?.displayName ?? itemId).toUpperCase();
+      const line = lines.find((each) => each.includes(name));
+      if (line && quantity > 0 && !race.held.some((held) => held.itemId === itemId)) {
+        this.toHoldUp?.push({ itemId, line, from: course.judge.at });
+      }
+    }
   }
 
   /** A purse stone or the trophy in the pack is written down if the raid gets it home. */
@@ -8615,7 +8638,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         const name = getItemById(stone)?.displayName ?? stone;
         if (this.handOver(here.race, course, [{ itemId: stone, quantity: 1 }])) {
           audioManager.play('itemObtained');
-          this.dialogBox.showMessage(`You received a ${name.toUpperCase()}!${this.reseatNote()}`);
+          const received = `You received a ${name.toUpperCase()}!`;
+          this.prizesToHoldUp(here.race, course, [{ itemId: stone, quantity: 1 }], [received]);
+          this.dialogBox.showMessage(`${received}${this.reseatNote()}`);
         } else {
           this.dialogBox.showMessage(heldPrizeLine(course, true));
         }
@@ -8671,7 +8696,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       );
       if (this.handOver(race, course, held)) {
         audioManager.play('itemObtained');
-        this.dialogBox.showMessage(`${who} hands over ${names.join(' and ')}.${this.reseatNote()}`);
+        const handsOver = `${who} hands over ${names.join(' and ')}.`;
+        // One line for all of it, so it is the best of it that is held up: a trophy is kept back after the money.
+        this.toHoldUp?.push(...(PRIZES_HELD_UP && race.outcome === 'won' ? [{ itemId: held[held.length - 1].itemId, line: handsOver, from: nextTileFromDirection(this.currentTile, this.facing) }] : []));
+        this.dialogBox.showMessage(`${handsOver}${this.reseatNote()}`);
       } else {
         this.dialogBox.showMessage(heldPrizeLine(course, race.outcome === 'won'));
       }
@@ -15572,6 +15600,11 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       audioManager.play('pageTurn');
       audioManager.play('flockUp');
     }
+    // It is on their shelf for good, and the first there is of its kind.
+    if (isRaceTrophy(itemId)) {
+      audioManager.play('itemObtained');
+      this.partner?.gladOf({ emote: 'heart', quiet: true });
+    }
   }
 
   /**
@@ -18214,6 +18247,10 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     const from = next.from ? hands(next.from) : hands(this.currentTile, TILE_SIZE - 2);
     const shown = HANDED_OVER ? HandedOver.of(this, [{ itemId: next.itemId, quantity: 1 }], from, to, { x: to.x, y: to.y - HELD_OVER_HEAD }, this.reducedMotion, () => this.caughtIt(next.itemId), this.whatItDoes(next.itemId, to.y - HELD_OVER_HEAD), this.player.depth - 0.0001) : null;
     this.heldUp = shown && { shown, line: next.line, itemId: next.itemId };
+    if (shown && this.raceWord) {
+      // The mark and the time a race was run in hang right where it is held.
+      this.showRaceWord(null);
+    }
   }
 
   /**
