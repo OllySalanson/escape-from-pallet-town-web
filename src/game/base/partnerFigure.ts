@@ -8,6 +8,7 @@ import type { Pokemon } from '../pokemon/Pokemon';
 import { wearOf, type Wear } from '../pokemon/wear';
 import { PLAYER_MARKER_DEPTH } from '../world/characterPresentation';
 import { FIGURE_BAND, SPEECH_DEPTH, atRow } from '../world/depths';
+import { facingToward } from '../world/guards';
 import type { Rect } from '../ui/labelPlacement';
 import { MovePictures } from '../feel/MovePictures';
 import { JOY_AFTER_MS, type PartnerJoyShown } from '../feel/partnerJoy';
@@ -27,6 +28,7 @@ import {
   IDLE_BEAT_MIN_MS,
   IDLE_BEAT_SPREAD_MS,
   LOOK_AT_PLAYER_AFTER_MS,
+  LOOKS_FOR_MS,
   PARTNER_FEET_PIXEL_Y,
   directionBetween,
   facingTowards,
@@ -78,6 +80,8 @@ const PLAYER_SPRITE_Y_OFFSET = TILE_SIZE - CHARACTER_FEET_PIXEL_Y;
 const HEAL_SHINES = 4;
 const HEAL_CHIME_MS = 220;
 const HEAL_SHINE_MS = 100;
+/** From the first of its shines to its hop, mended. */
+export const HEALS_MS = HEAL_SHINES * HEAL_CHIME_MS;
 /** Top of the partner's frame relative to its tile, so its feet land where the player's soles do. */
 export const PARTNER_SPRITE_Y_OFFSET = PLAYER_SPRITE_Y_OFFSET + CHARACTER_FEET_PIXEL_Y - PARTNER_FEET_PIXEL_Y;
 const FIGURE_HEIGHT = CHARACTER_FEET_PIXEL_Y - CHARACTER_HEAD_PIXEL_Y + 1;
@@ -513,15 +517,16 @@ export class PartnerFigure {
   /** Turns it to look at the player, and keeps it looking. */
   public lookAtPlayer(): void {
     this.lookAt(this.host.playerTile());
+    this.glanceMs = 0;
   }
 
-  /** The same, at whatever there is to look at. */
+  /** The same, at whatever there is to look at, near or far: a good look, and then back to them. */
   public lookAt(tile: GridPosition): void {
-    this.placeValue = {
-      ...this.placeValue,
-      facing: facingTowards(this.placeValue.tile, tile) ?? this.placeValue.facing,
-    };
-    this.glanceMs = 0;
+    const { tile: from } = this.placeValue;
+    if (!sameTile(from, tile)) {
+      this.placeValue = { ...this.placeValue, facing: facingToward(from, tile) };
+    }
+    this.glanceMs = LOOKS_FOR_MS;
     this.stillMs = LOOK_AT_PLAYER_AFTER_MS;
   }
 
@@ -719,7 +724,7 @@ export class PartnerFigure {
     }
     if (this.healMs !== null) {
       this.healMs += deltaMs;
-      if (this.healMs >= HEAL_SHINES * HEAL_CHIME_MS) {
+      if (this.healMs >= HEALS_MS) {
         this.healMs = null;
         this.hop();
         this.showBubble('happy');
@@ -794,10 +799,11 @@ export class PartnerFigure {
     this.sprite.setVisible(false);
   }
 
-  /** Says nothing for now, and does not say hello after: somebody else is being looked at. */
+  /** Says nothing for now, and does not say hello after, nor grin over what it was just given: somebody else is being looked at. */
   public hush(): void {
     this.stopTrick();
     this.greeting = null;
+    this.healMs = null;
     this.dropBubble();
   }
 
