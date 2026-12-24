@@ -5187,14 +5187,25 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   margin: calc(var(--u) * -10) calc(var(--u) * -6) calc(var(--u) * -2);
   clip-path: inset(calc(var(--u) * 10) calc(var(--u) * 6) calc(var(--u) * 2));
 }
+/* Kept or gone, on the dark corner its count is written on: a tile's green and
+   its red are one colour to some, and a mark in the tile's own colour is none. */
+:where(.pixel-ui) .loss-cell.is-in::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: calc(var(--u) * 11);
+  height: calc(var(--u) * 9);
+  background: var(--bar);
+}
 :where(.pixel-ui) .loss-cell.is-in::after {
   content: '';
   position: absolute;
-  top: calc(var(--u) * -2);
-  right: calc(var(--u) * -2);
+  top: calc(var(--u) * 2);
+  right: calc(var(--u) * 2);
   width: calc(var(--u) * 7);
   height: calc(var(--u) * 5);
-  background: var(--safe-ink);
+  background: var(--bar-text);
   mask: var(--px-tick) center / 100% 100% no-repeat;
   -webkit-mask: var(--px-tick) center / 100% 100% no-repeat;
 }
@@ -5204,6 +5215,7 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
 :where(.pixel-ui) .loss-pile.is-waits .loss-cell {
   background: var(--gold-wash);
 }
+:where(.pixel-ui) .loss-pile.is-waits .loss-cell.is-in::before,
 :where(.pixel-ui) .loss-pile.is-waits .loss-cell.is-in::after {
   content: none;
 }
@@ -5216,6 +5228,7 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   filter: saturate(0.45);
 }
 :where(.pixel-ui) .loss-pile.is-gone .loss-cell.is-in::after {
+  right: calc(var(--u) * 3);
   width: calc(var(--u) * 5);
   background: var(--red);
   mask-image: var(--px-cross);
@@ -6970,6 +6983,15 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   color: #f8f7dd;
   background: #221d1e;
   box-shadow: none;
+}
+/* One strip says one thing: the keys, until there is something better to say. */
+.pixel-ui .letter-help > .px-keys {
+  margin: 0;
+  padding: 0;
+}
+.pixel-ui .letter-help > [data-help-text]:not(:empty) ~ .px-keys,
+.pixel-ui .letter-help.has-status > .px-keys {
+  display: none;
 }
 /* Folded up and taken. */
 .pixel-ui .letter-desk.is-folded > .letter-paper {
@@ -12290,7 +12312,7 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   color: var(--plate-ink);
 }
 :where(.pixel-ui) .bq-takes.is-gold .px-heading small {
-  color: var(--gold-ink);
+  color: var(--plate-ink);
 }
 :where(.pixel-ui) .bq-takes-body {
   display: flex;
@@ -12311,9 +12333,10 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   margin-top: var(--u);
   text-transform: uppercase;
 }
+/* Dark on the wash: the safe ink is a pale green on the wood floor, for words on the wood. */
 :where(.pixel-ui) .bq-take.is-enough .bq-have {
   background: var(--safe-wash);
-  color: var(--safe-ink);
+  color: var(--plate-ink);
   box-shadow: 0 0 0 var(--u) var(--safe);
 }
 :where(.pixel-ui) .bq-take.is-short .bq-have {

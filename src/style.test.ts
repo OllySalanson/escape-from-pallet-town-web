@@ -282,6 +282,44 @@ describe('the pixel-ui stylesheet', () => {
     expect(dead).toEqual([':where(.pixel-ui) .px-empty']);
   });
 
+  it('never gives one name two meanings: a strong rule that undoes a gentle one', () => {
+    // `.pixel-ui .name` outranks `:where(.pixel-ui) .name` on every screen that
+    // draws the name. A new full-screen scene once took a name the raid's
+    // result had, `moment-stage`, and its strong rule lifted the result's card
+    // out of its place at the end of every raid for two days
+    // (`docs/screens/result-in-its-place/`). Only rules that always hold are
+    // read, those that start a line: one in a media query is there to differ.
+    const undone = (css: string): string[] => {
+      const gentle = new Map<string, string>();
+      const strong: [string, string][] = [];
+      for (const [, selectors, body] of css.matchAll(/^(?! |@)([^{}@]+)\{([^{}]*)\}/gm)) {
+        const sets = body.split(';').map((one) => /^\s*([\w-]+)\s*:\s*([\s\S]+?)\s*$/.exec(one)).filter((one) => one !== null);
+        for (const one of selectors.split(',').map((part) => part.trim())) {
+          const named = /^(\.pixel-ui|:where\(\.pixel-ui\)) \.([\w-]+)$/.exec(one);
+          if (!named) continue;
+          for (const [, property, value] of sets) {
+            if (named[1] === '.pixel-ui') strong.push([`${named[2]} ${property}`, value]);
+            else gentle.set(`${named[2]} ${property}`, value);
+          }
+        }
+      }
+      return strong.filter(([what, value]) => gentle.has(what) && gentle.get(what) !== value).map(([what]) => what);
+    };
+    expect(undone(`:where(.pixel-ui) .moment-stage {
+  position: relative;
+}
+.pixel-ui .moment-stage,
+.pixel-ui .moment-stage-press {
+  position: absolute;
+}
+@media (max-width: 1px) {
+  .pixel-ui .moment-stage {
+    color: red;
+  }
+}`)).toEqual(['moment-stage position']);
+    expect(undone(stylesheet.replace(/\/\*[\s\S]*?\*\//g, ''))).toEqual([]);
+  });
+
   it('lets wrapped copy break inside a narrow window instead of widening it', () => {
     expect(pixelUi).toMatch(
       /\.px-wrap\s*\{[^}]*white-space:\s*normal;[^}]*overflow-wrap:\s*break-word;[^}]*\}/,

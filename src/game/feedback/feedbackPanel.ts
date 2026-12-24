@@ -1,3 +1,4 @@
+import { keysLineMarkup } from '../ui/keycaps';
 import { escapeAttribute } from '../ui/pixelUi';
 import type { LoggedAction } from './actionLog';
 import type { FeedbackDetail } from './feedbackContext';
@@ -79,9 +80,9 @@ export function panelMarkup(view: PanelView, touch = false): string {
   );
 }
 
-/** The desk, the way out of it, and the strip along the foot that says what the thing you are on does. */
+/** The desk, the way out of it, and the strip along the foot: what the thing you are on does, or the keys when it has nothing to say. */
 function deskMarkup(on: string, touch: boolean, hints: string): string {
-  return `<main class="kit-room letter-room${touch ? ' is-touch' : ''}"><div class="letter-desk"><p class="letter-paused">${PANEL_PAUSED}</p>${on}<p class="px-help letter-help"><span data-help-text data-help-default="${escapeAttribute(hints)}">${hints}</span></p></div><button type="button" class="kit-close" data-close aria-label="Close"></button></main>`;
+  return `<main class="kit-room letter-room${touch ? ' is-touch' : ''}"><div class="letter-desk"><p class="letter-paused">${PANEL_PAUSED}</p>${on}<p class="px-help letter-help"><span data-help-text data-help-default=""></span><span class="px-keys" data-keys="${escapeAttribute(hints)}">${keysLineMarkup(hints)}</span></p></div><button type="button" class="kit-close" data-close aria-label="Close"></button></main>`;
 }
 
 /**

@@ -822,6 +822,15 @@ describe('the loss card\'s piles on a phone', () => {
   const margin = /margin: calc\(var\(--u\) \* -(\d+)\) calc\(var\(--u\) \* -(\d+)\) calc\(var\(--u\) \* -(\d+)\);/.exec(mon)?.slice(1).map(Number) ?? [];
   const clip = /clip-path: inset\(calc\(var\(--u\) \* (\d+)\) calc\(var\(--u\) \* (\d+)\) calc\(var\(--u\) \* (\d+)\)\);/.exec(mon)?.slice(1).map(Number) ?? [];
 
+  it('marks what is kept and what is gone on a dark corner, never in the colour of the tile', () => {
+    // The tick was pale green on a pale green tile, 1.4 to 1: to anybody who cannot tell the
+    // green tile from the red one it is the only thing that says kept.
+    const corner = ruleOf(':where(.pixel-ui) .loss-cell.is-in::before');
+    expect(corner).toContain('background: var(--bar);');
+    expect(ruleOf(':where(.pixel-ui) .loss-cell.is-in::after')).toContain('background: var(--bar-text);');
+    expect(ruleOf(':where(.pixel-ui) .loss-pile.is-gone .loss-cell.is-in::after')).toContain('background: var(--red);');
+  });
+
   it('draws a Pokémon at the same size as the items in its pile: one game pixel to a pixel of its art', () => {
     // An item's 16-pixel icon is drawn 16 game pixels wide: a pixel to a pixel.
     expect(item).toContain('width: calc(var(--u) * 16);');

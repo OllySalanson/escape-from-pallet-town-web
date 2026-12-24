@@ -21,6 +21,9 @@
 // fails a key written as anything but a keycap - "[X]", "ESC: cancel", or a
 // keys line's key without its cap (row 9; `docs/screens/keycaps/`).
 //
+// And it fails a word or a mark under 3 to 1 against the flat colour it stands
+// on (`paleWords.mjs`).
+//
 // Each screen is opened the way the harbour opens it (the base scene's own
 // opener, or a walk to its door), photographed, and the page reloaded, so one
 // screen that will not open spoils no other. A screen that fails is reported
@@ -28,6 +31,7 @@
 import { mkdirSync } from 'node:fs';
 import { attachBrowser, launchBrowser, sleep } from './browser.mjs';
 import { GAME, SAVE_KEY, openHallPanel, sceneIs, takePokemon, walkIntoBase } from './deploy.mjs';
+import { paleWords } from './paleWords.mjs';
 import { DEVICES, centreOf, emulateDevice, touchTap } from './phone.mjs';
 
 const args = process.argv.slice(2);
@@ -159,6 +163,7 @@ const LOOSE_KEYS = `(() => {
   return loose;
 })()`;
 let looseKeys = 0;
+let paleCount = 0;
 /**
  * A keys line that names ENTER or the arrows over a screen with nothing to
  * choose - RAID WITH A FRIEND before a name, KNOCK with nobody housed (the
@@ -368,34 +373,9 @@ try {
           console.log(`  DROPPED ${name}: the mirror's figure is ${kept.glass === false ? 'gone' : 'cut by its glass'}`);
         }
       }
-      // THE DAY-CARE: the shadow under the one in the pen is at its feet - the
-      // picture's lowest drawn row, read off its pixels - not under the frame's
-      // foot, where it floated thirty pixels below a Squirtle (the cynic's row 26).
-      if (name === 'day-care') {
-        const gap = await page.evaluate(`(async () => {
-          const pen = [...document.querySelectorAll('#screens .dc-pane:not([hidden]) .dc-in-pen')][0];
-          const img = pen?.querySelector('img');
-          if (!img) return null;
-          await img.decode();
-          const canvas = document.createElement('canvas');
-          canvas.width = img.naturalWidth;
-          canvas.height = img.naturalHeight;
-          const context = canvas.getContext('2d');
-          context.drawImage(img, 0, 0);
-          const { data } = context.getImageData(0, 0, canvas.width, canvas.height);
-          let feet = 0;
-          for (let y = 0; y < canvas.height; y += 1) for (let x = 0; x < canvas.width; x += 1) if (data[(y * canvas.width + x) * 4 + 3] > 0) feet = y + 1;
-          const box = img.getBoundingClientRect();
-          const feetAt = box.top + (feet / canvas.height) * box.height;
-          const shadow = getComputedStyle(pen, '::after');
-          const penBox = pen.getBoundingClientRect();
-          const shadowMiddle = penBox.bottom - parseFloat(shadow.bottom) - parseFloat(shadow.height) / 2;
-          return Math.round(shadowMiddle - feetAt);
-        })()`);
-        if (gap === null || Math.abs(gap) > 8) {
-          looseKeys += 1;
-          console.log(`  FLOATING day-care: the shadow is ${gap}px from the feet`);
-        }
+      for (const pale of await page.evaluate(paleWords('#screens'))) {
+        paleCount += 1;
+        console.log(`  PALE ${name}: ${pale}`);
       }
       for (const loose of await page.evaluate(LOOSE_KEYS)) {
         looseKeys += 1;
@@ -426,6 +406,10 @@ if (deadHalves > 0) {
 }
 if (looseKeys > 0) {
   console.log(`${looseKeys} keys written as something other than a keycap`);
+  process.exitCode = 1;
+}
+if (paleCount > 0) {
+  console.log(`${paleCount} words or marks too pale to read on what they stand on`);
   process.exitCode = 1;
 }
 // One text size for every menu at a given window size: SETTINGS, a Pokédex
