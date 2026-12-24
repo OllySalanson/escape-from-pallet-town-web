@@ -1,6 +1,6 @@
 # You hang the CHAMPION BELT up yourself (24 Dec 2026)
 
-Mission 12 brings THE BATTLE ARENA's CHAMPION BELT home. "Back on its hook, where it belongs!" they said, and the light came down on a shut door. The belt turned up later on a pillar indoors, and nobody had seen who put it there.
+Mission 13 brings THE BATTLE ARENA's CHAMPION BELT home. "Back on its hook, where it belongs!" they said, and the light came down on a shut door. The belt turned up later on a pillar indoors, and nobody had seen who put it there.
 
 Now they say "Put it back on its hook, champ!" and the black belts pick you up and throw you at it. Once. Twice, and so nearly. The third time you go right over the top, head over heels, and the belt is on its hook over the door. It hangs there from then on, for the whole harbour to see.
 
