@@ -15,7 +15,13 @@ Now they say "Put it back on its hook, champ!" and the black belts pick you up a
 | Small phone, 375x667 | ![](small-before.png) | ![](small-after.png) |
 | The door, from then on | ![](door-before.png) | ![](door-after.png) |
 
-TIMES
+From the ride home to walking about again took 21.4 seconds, and takes 18.6 now (18.5 on the small phone), with one press fewer: their thanks is one line, and the FOCUS BAND says what it is in its own box.
+
+The tree behind the arena was cut square by the cloud, with a crown and nothing under it, for as long as THE GAME CORNER is still shut. So was the one behind the pier's benches, a mission later. Both are whole now:
+
+| Before | After |
+| --- | --- |
+| ![](tree-before.png) | ![](tree-after.png) |
 
 ## How these were made
 
