@@ -14,9 +14,9 @@ const HEAD_ALONG = 9;
 /** Its stars over the ground, its head being on it. */
 const STARS_UP = 13;
 /**
- * What goes about on its belly is as long as the ground already, and laid flat it
- * was stood on its tail: it is turned over instead, its feet in the air. By the
- * row of its picture its back is on.
+ * Laid flat it is face up: from the side, an ONIX was a coil sat upright. But what
+ * goes about on its belly is as long as the ground already, and is turned over
+ * instead, its feet in the air. By the row of its picture its back is on.
  */
 const TURNS_OVER: Readonly<Partial<Record<FollowerSpeciesId, number>>> = { meowth: 14, weedle: 14, gastly: 7 };
 /** Its legs going round where it stands, it kicks the ground up behind it this often. */
@@ -118,8 +118,8 @@ export class SentPackingView {
     const isFlat = now.onItsBack && back === undefined;
     const over = isFlat ? BACK_UP : back !== undefined ? PARTNER_FRAME / 2 - 1 - back : PARTNER_FEET_PIXEL_Y - PARTNER_FRAME / 2;
     this.sprite
-      // Its head to the left either way: laid flat, that is the picture of it looking right.
-      .setFrame(partnerFrame(isFlat ? 'right' : back !== undefined ? 'left' : heads, now.pose))
+      // Its head to the left either way.
+      .setFrame(partnerFrame(isFlat ? 'down' : back !== undefined ? 'left' : heads, now.pose))
       .setAngle(isFlat ? -90 : 0)
       .setFlipY(back !== undefined)
       .setPosition(middle, ground - over)

@@ -16,15 +16,15 @@
  */
 export const SENT_PACKING: boolean = true;
 
-/** The first of it is under the last of the fade back to the map. */
-export const FLAT_MS = 520;
-export const UP_MS = 170;
-export const SEES_MS = 220;
-export const WHIRS_MS = 260;
+/** The first of it is under the last of the fade back to the map. Each part has time to be got: at two thirds of these, the joke was lost. */
+export const FLAT_MS = 830;
+export const UP_MS = 270;
+export const SEES_MS = 350;
+export const WHIRS_MS = 420;
 /** When it is off, left to itself: by then "gone!" has been read. */
 export const OFF_AT_MS = FLAT_MS + UP_MS + SEES_MS + WHIRS_MS;
-/** A tile of the way out: three to the player's one. */
-export const PACKING_TILE_MS = 48;
+/** A tile of the way out: more than two to the player's one. */
+export const PACKING_TILE_MS = 60;
 /** Gone with nowhere to run to, it goes where it stands. */
 export const NOWHERE_MS = 160;
 const BOUNCES_PIXELS = 9;
