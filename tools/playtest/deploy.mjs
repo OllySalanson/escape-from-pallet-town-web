@@ -578,6 +578,13 @@ export async function deploy(page, url, { press, click, until, wait, paused = fa
     `window.__escapeFromPalletTownGame__.scene.getScene('base')?.takeStarterForDriver?.(${JSON.stringify(starter.toLowerCase())}) === true`,
     `the picker to offer ${starter}`,
   );
+  // The harbour starts again on the frame after. Asked before then, it is the old
+  // hall with a partner still to choose, and the raid was gone for by a rail that
+  // is not in the yard, until the driver gave up.
+  await until(
+    `(() => { const b = window.__escapeFromPalletTownGame__.scene.getScene('base'); return b.sys.isActive() && b.ready && !b.choosing; })()`,
+    'the harbour, with a partner',
+  );
   if (insertion || missions !== undefined || beaten.length > 0 || opened.length > 0 || completed.length > 0 || resting.length > 0 || banked !== undefined || raids !== undefined || debt !== undefined || hp !== undefined || level !== undefined || team.length > 0 || stash.length > 0 || errands.length > 0 || owned.length > 0 || hunt.length > 0 || heard.length > 0 || told.length > 0 || look.length > 0) {
     await until(`localStorage.getItem('${SAVE_KEY}') !== null`, 'the game to write its save');
     // Every other map's front door is what banking the first contract pays, and a
