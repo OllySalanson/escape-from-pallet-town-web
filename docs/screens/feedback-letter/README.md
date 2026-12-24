@@ -27,7 +27,7 @@ waiting. SEND folds the letter up, and off it goes across the game with it.
   Pressed, each is left out and goes pale; pressed again, it is back.
 - The receipt is everything else that goes, every line, before it goes.
 - Nothing it says has changed but who carries it, and nothing it does: the same letter reaches the same lab.
-- Where it cannot go yet, PIDGEY is still there, holding it.
+- Where it cannot go yet, PIDGEY is still stood there, with a corner of it in its beak.
 
 Made on GitHub's machines from this branch, the before pictures from the `main` it was started on:
 

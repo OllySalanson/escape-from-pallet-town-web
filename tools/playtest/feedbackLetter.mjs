@@ -186,7 +186,7 @@ try {
     await run(400);
     await page.evaluate(`document.querySelector('[data-send]').click()`);
     // The page's own clock is held, and sending is not: a picture either way.
-    for (let still = 0; still < 60; still += 1) await run(40);
+    for (let still = 0; still < 95; still += 1) await run(40);
     check(shots > 100, 'it was filmed', `${shots} pictures`);
   } else if (before) {
     await open();

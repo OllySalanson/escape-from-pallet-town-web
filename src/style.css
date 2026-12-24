@@ -6793,6 +6793,7 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
 }
 /* Along the foot of the desk: what else goes, and whoever is taking it. */
 .pixel-ui .letter-foot {
+  grid-row: 4;
   display: flex;
   align-items: flex-end;
   /* Where the two do not go side by side, whoever is taking it stands under what goes. */
@@ -6955,6 +6956,7 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
 }
 /* The strip along the foot, as tall as the most it says. */
 .pixel-ui .letter-desk > .letter-help {
+  grid-row: 5;
   box-sizing: border-box;
   height: calc(var(--u) * 28);
   margin: 0 calc(var(--u) * -7);
@@ -7013,11 +7015,11 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
 }
 .pixel-ui.feedback-panel[data-wide] .letter-paper {
   grid-area: 1 / 1 / 4 / 2;
-  margin-top: calc(var(--u) * 15);
+  margin-top: calc(var(--u) * 25);
 }
 .pixel-ui.feedback-panel[data-wide] .letter-desk > .feedback-all {
   grid-area: 1 / 1 / 4 / 2;
-  inset: calc(var(--u) * 19) calc(var(--u) * 5) calc(var(--u) * 4);
+  inset: calc(var(--u) * 29) calc(var(--u) * 5) calc(var(--u) * 4);
 }
 /* The way out is a fingertip square, and stands over the paper rather than on it. */
 .pixel-ui.feedback-panel[data-wide] .is-touch .letter-paper {
