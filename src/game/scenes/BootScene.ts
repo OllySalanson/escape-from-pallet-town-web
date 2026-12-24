@@ -71,7 +71,7 @@ import {
 
 import { PLANET_FISHING_CELL, PLANET_FISHING_PATH, PLANET_FISHING_TEXTURE } from '../world/planetFishingView';
 import { PLANET_NET_CELL, PLANET_NET_PATH, PLANET_NET_TEXTURE } from '../world/planetNet';
-import { PLANET_TUG_CELL, PLANET_TUG_PATH, PLANET_TUG_TEXTURE } from '../world/planetTugView';
+import { PLANET_TUG_CELL, PLANET_TUG_PATH, PLANET_TUG_TEXTURE } from '../world/planetTug';
 import { PLANET_GRANNY_CELL, PLANET_GRANNY_PATH, PLANET_GRANNY_TEXTURE } from '../world/planetGranny';
 import { HERMIT_HUT_CELL, HERMIT_HUT_PATH, HERMIT_HUT_TEXTURE } from '../world/hermitHut';
 import { PLANET_HAT_CELL, PLANET_HAT_PATH, PLANET_HAT_TEXTURE } from '../world/planetHat';

@@ -14,7 +14,7 @@ import { BASE_DOORS, PLACES_TO_GO } from './doors';
 import { BASE_FIXTURES, standingFixtures } from './fixtures';
 import { HARBOUR_LANDMARKS, landmarkFaced, OUTDOOR_GAME_LANDMARKS } from './landmarks';
 import { BASE_TILESET } from './baseTileset';
-import { DAY_CARE_KEEPER, PEN_HOME, PEN_RESIDENTS, nextPenTile, penTiles } from './dayCarePen';
+import { DAY_CARE_KEEPER, FEED_SACK_TILES, PEN_HOME, PEN_RESIDENTS, backToTheSack, nextPenTile, penTiles } from './dayCarePen';
 import { stepsFrom as walkFrom, stepsTo } from './baseWalks';
 
 const EVERY_RUNG = WORKSHOP_UPGRADES.map((upgrade) => upgrade.id);
@@ -321,10 +321,30 @@ describe('the Day-Care', () => {
     for (let step = 0; step < 600; step += 1) {
       const mover = step % standing.length;
       const others = standing.filter((_tile, index) => index !== mover);
-      const next = nextPenTile(standing[mover], (step * 0.618) % 1, others);
+      const next = nextPenTile(standing[mover], (step * 0.618) % 1, others, mover > 0);
       expect(inside(next)).toBe(true);
+      expect(FEED_SACK_TILES.map(key)).not.toContain(key(next));
       standing = standing.map((tile, index) => (index === mover ? next : tile));
       expect(new Set(standing.map(key)).size).toBe(standing.length);
+    }
+  });
+
+  it('stands them either side of the FEED SACK, looking at it, and gets them back to it from anywhere in the pen', () => {
+    const [left, right] = [FEED_SACK_TILES[0], FEED_SACK_TILES[FEED_SACK_TILES.length - 1]];
+    for (const { home, facing } of PEN_RESIDENTS) {
+      expect(home).toEqual(facing === 'right' ? { x: left.x - 1, y: left.y } : { x: right.x + 1, y: right.y });
+      for (const from of penTiles().filter((tile) => !FEED_SACK_TILES.some((sack) => sack.x === tile.x && sack.y === tile.y))) {
+        let at = from;
+        for (let step = 0; step < 6 && (at.x !== home.x || at.y !== home.y); step += 1) {
+          at = backToTheSack(at, home, []);
+          expect(FEED_SACK_TILES).not.toContainEqual(at);
+          expect(penTiles()).toContainEqual(at);
+        }
+        expect(at, `from ${from.x},${from.y}`).toEqual(home);
+        // Whoever is in the way is waited for.
+        const next = backToTheSack(from, home, []);
+        expect(backToTheSack(from, home, [next])).toEqual(from);
+      }
     }
   });
 });

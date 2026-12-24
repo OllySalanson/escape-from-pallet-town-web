@@ -1028,8 +1028,9 @@ map maker as possible" (the palette board, 2026-10-10).
 
 ### `planet-tug.png` - the feed sack TEAM PLANET have an end each of
 
-- **What it is.** Two cells of 32x32 for the raids out for the DAY-CARE MAN's feed
-  sack (`world/planetTug.ts`): the sack as it is, and heaved at.
+- **What it is.** Three cells of 32x32 of the DAY-CARE MAN's feed sack: as it is and
+  heaved at, for the raids out for it (`world/planetTug.ts`), and stood open with the
+  feed heaped in it, for his pen once it is home (`base/dayCarePen.ts`).
 - **Who made it.** Drawn for this game, every pixel, by `scripts/draw-planet-tug.mjs`.
   Nothing is taken from any other source. Edit the script and run it again; never the picture.
 - **Licence.** This project's own work. The poster MEOWTH holds up is painted at run
