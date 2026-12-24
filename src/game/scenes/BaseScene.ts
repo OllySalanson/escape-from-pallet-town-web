@@ -364,6 +364,7 @@ import { REPLAY_MS } from '../world/raidMemory';
 import { facingToward } from '../world/guards';
 import { HarbourBird } from '../base/harbourBird';
 import { isDawn, windowLight } from '../base/homeClock';
+import { partnerRug } from '../base/homeLines';
 import { TILE_ANIMATIONS_BY_TILE, animatedTileAt } from '../world/tileAnimation';
 import type { Material } from '../world/tileset/materials';
 import {
@@ -14705,7 +14706,7 @@ export class BaseScene extends Phaser.Scene {
   }
 
   /**
-   * The console's GAMES menu, over the house rather than instead of it: the
+   * The console and its telly, over the house rather than instead of it: the
    * house pauses where it stands and carries on from there when the player
    * comes back, facing the telly.
    */
@@ -14740,7 +14741,7 @@ export class BaseScene extends Phaser.Scene {
     this.scene.pause();
     // The games on it have sounds of their own, on a set in the corner of a bedroom.
     audioManager.stopTheme();
-    this.scene.launch('console', { pausedBase: true } satisfies ConsoleSceneData);
+    this.scene.launch('console', { pausedBase: true, place: { ...this.hereWithYou(), rug: partnerRug(this.savedGame) } } satisfies ConsoleSceneData);
   }
 
   /** What a keeper or somebody about the harbour has to say about their favour, if anything (`hub/errands.ts`). */

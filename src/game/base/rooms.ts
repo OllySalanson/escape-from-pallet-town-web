@@ -629,7 +629,7 @@ export interface RoomThing {
   /**
    * A screen it opens when faced and spoken to, in place of saying its line:
    * the wall map is read on a screen, drawn as big as the window allows, the
-   * console upstairs opens its GAMES menu (`scenes/ConsoleScene.ts`), the
+   * console upstairs is sat down at (`scenes/ConsoleScene.ts`), the
    * Center's PC opens the boxes, and Brock's tally and Bill's PC open the whole
    * ladder and the whole list, for reading them side by side and counting.
    * THE RAID ARENA's `friend` board asks about raiding with a friend instead.

@@ -7,15 +7,14 @@ vi.mock('phaser', () => ({
   },
 }));
 
-/** A stand-in element: what the scene reads off the menu's markup. */
+/** A stand-in element: what the page reads off the room's markup. */
 interface FakeElement {
   onclick?: () => void;
-  dataset: Record<string, string>;
 }
 
 /**
- * The menu as the scene sees it: its markup, and every button the scene wires
- * by what it is for. A destroyed menu is drawn nowhere, which is what a menu
+ * The room as the page sees it: its markup, and everything the page wires by
+ * what it is for. A destroyed one is drawn nowhere, which is what a room
  * reused from an earlier visit would be.
  */
 class FakeMenu {
@@ -23,19 +22,13 @@ class FakeMenu {
   public destroyed = false;
   public html = '';
   public readonly buttons = new Map<string, FakeElement>();
-  /** The name box, while the name form is up: where its caret was put. */
+  /** The line a name is written on, while there is one: where its caret was put. */
   public readonly nameField = { value: 'BREAKER', select: vi.fn(), setSelectionRange: vi.fn() };
   public readonly root = {
     setAttribute: () => undefined,
-    set innerHTML(value: string) {
-      this.owner.html = value;
-    },
-    get innerHTML(): string {
-      return this.owner.html;
-    },
-    owner: this as FakeMenu,
-    querySelector: (selector: string) => (selector === '[data-name-form] .px-field' ? this.nameField : this.button(selector)),
-    querySelectorAll: (selector: string) => (selector === '[data-play]' ? [this.button('[data-play]', { play: 'pallet-blocks' })] : []),
+    addEventListener: () => undefined,
+    querySelector: (selector: string) => (selector === '[data-name-form] .px-field' ? this.nameField : this.found(selector)),
+    querySelectorAll: () => [],
   };
 
   public readonly onKey: (event: KeyboardEvent) => void;
@@ -45,22 +38,27 @@ class FakeMenu {
     FakeMenu.made.push(this);
   }
 
+  public redraw(html: string): void {
+    this.html = html;
+    this.buttons.clear();
+  }
+
   public destroy(): void {
     this.destroyed = true;
   }
 
   public focus(): void {}
-  public refocus(): void {}
   public moveCursor(): boolean {
     return false;
   }
 
-  private button(selector: string, dataset: Record<string, string> = {}): FakeElement | null {
-    if (selector.includes('shown-by') || selector === '[data-name-form]') {
+  /** One of them, if the markup has it. */
+  private found(selector: string): FakeElement | null {
+    if (!/^\[[a-z-]+\]$/.test(selector) || !this.html.includes(selector.slice(1, -1))) {
       return null;
     }
     if (!this.buttons.has(selector)) {
-      this.buttons.set(selector, { dataset });
+      this.buttons.set(selector, {});
     }
     return this.buttons.get(selector)!;
   }
@@ -113,11 +111,10 @@ describe('the console in the player\'s room', () => {
     FakeMenu.made = [];
   });
 
-  it('opens the GAMES menu over the paused house, listing Pallet Blocks', () => {
+  it('opens over the paused house with PALLET BLOCKS on the telly', () => {
     const { open } = consoleScene();
     open();
     expect(FakeMenu.made).toHaveLength(1);
-    expect(FakeMenu.made[0].html).toContain('PALLET BLOCKS');
     expect(FakeMenu.made[0].html).toContain('data-play="pallet-blocks"');
   });
 
@@ -129,7 +126,7 @@ describe('the console in the player\'s room', () => {
     expect(state.resumed).toBe(1);
   });
 
-  it('draws a fresh menu every time the console is sat down at again', () => {
+  it('stands a fresh room every time the console is sat down at again', () => {
     const { open } = consoleScene();
     open();
     FakeMenu.made[0].onKey(escape);
@@ -141,7 +138,7 @@ describe('the console in the player\'s room', () => {
 
   // Break-it test, 23 Nov 2026: the box opened with the caret at the start of
   // the old name, so 'SAM' pasted over BREAKER made 'SAMBREAKER'.
-  it('selects the name when CHANGE NAME opens, so what is typed or pasted replaces it', () => {
+  it('selects the name when it is opened to be changed, so what is typed or pasted replaces it', () => {
     const { scene, open } = consoleScene();
     open();
     (scene as unknown as { playerName: string }).playerName = 'BREAKER';

@@ -631,7 +631,7 @@ describe('THE BOLTHOLE, the player\'s own house', () => {
     expect(colours.size).toBe(3);
   });
 
-  it('sleeps in the bed and opens the GAMES menu at the console, and nothing else in the house does anything', () => {
+  it('sleeps in the bed and sits down at the console, and nothing else in the house does anything', () => {
     const things = [downstairs, upstairs].flatMap((each) => buildRoom(each, baseGame()).things);
     expect(things.filter((thing) => thing.does === 'sleep').map((thing) => thing.name)).toEqual(['YOUR BED']);
     expect(things.filter((thing) => thing.opens === 'games').map((thing) => thing.name)).toEqual(['THE CONSOLE']);

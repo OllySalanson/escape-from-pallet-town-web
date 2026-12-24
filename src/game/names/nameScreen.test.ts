@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CONSOLE_GAMES } from '../console/consoleGames';
-import { gamesMenuMarkup } from '../console/gamesMenu';
+import { nameSlip } from '../console/gamesMenu';
 import { PLAYER_NAME_MAX_LENGTH, typedPlayerName } from '../console/playerName';
 import {
   PLATE_LINE,
@@ -32,9 +31,7 @@ describe('YOUR NAME?', () => {
     expect(typedPlayerName('A A')).toBe('A A');
 
     const help = /data-name-field[^>]*data-help="([^"]*)"/.exec(nameScreenMarkup({ where: 'continue', value: '' }))?.[1];
-    const consoleLine = /Up to ten:[^<]*/.exec(
-      gamesMenuMarkup({ games: CONSOLE_GAMES, helpFor: (game) => game.help, boards: new Map(), playerName: null, naming: { value: '' } }),
-    )?.[0];
+    const consoleLine = /Up to ten:[^<]*/.exec(nameSlip({ value: '' }, false))?.[0];
     for (const line of [help, consoleLine]) {
       expect(line).toBeDefined();
       // Listed last, so nothing after the dash makes it read as a break in the sentence.

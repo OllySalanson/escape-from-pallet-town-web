@@ -1196,6 +1196,13 @@ SPACE throws its lid back and opens the bag's screen headed CHEST, B opens
 the same screen headed BAG, and decorating moves it while X is refused -
 `docs/screens/vault-makeover/`.
 
+`consoleRoom.mjs <test-mode build url> <dir> [--window=WxH | --device=small] [--starter=charmander] [--before | --moves]`
+sits down at the console in THE BOLTHOLE, writes a name on the sheet, goes in
+through the telly's glass and comes home, and fails when anything is off the
+glass, cut off, over another or too small for a finger. `--moves` films the
+telly playing to itself and the way in, `--before` a build from before 23 Dec
+2026, when it was a page of rows.
+
 `consoleFilm.mjs <test-mode build url> <live build url> <dir> [--phone] [--only-film]`
 films a go on the console in THE BOLTHOLE as it happens, with its sound: walks up
 to the machine, plays PALLET BLOCKS, turns its sound off and on, leaves by QUIT

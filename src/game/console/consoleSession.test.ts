@@ -9,8 +9,6 @@ function fakeGame(options: { fails?: boolean } = {}) {
   const game: ConsoleGame = {
     id: 'pallet-blocks',
     name: 'PALLET BLOCKS',
-    blurb: '',
-    help: '',
     touchKeys: [],
     mount: (element, host) => {
       if (options.fails) {
