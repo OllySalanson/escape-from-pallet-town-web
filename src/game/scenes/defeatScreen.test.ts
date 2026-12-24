@@ -827,6 +827,9 @@ describe('the loss card\'s piles on a phone', () => {
     // green tile from the red one it is the only thing that says kept.
     const corner = ruleOf(':where(.pixel-ui) .loss-cell.is-in::before');
     expect(corner).toContain('background: var(--bar);');
+    // Over the picture, and off the corner of the smallest tile, where it hid half of "+2".
+    expect(corner).toContain('z-index: 1;');
+    expect(ruleOf(':where(.pixel-ui) .moment-stage.is-tighter .loss-cell')).toContain('--hang: 2;');
     expect(ruleOf(':where(.pixel-ui) .loss-cell.is-in::after')).toContain('background: var(--bar-text);');
     expect(ruleOf(':where(.pixel-ui) .loss-pile.is-gone .loss-cell.is-in::after')).toContain('background: var(--red);');
     expect(ruleOf(':where(.pixel-ui) .moment-pack.is-lost::after')).toContain('background: var(--bar) var(--px-cross-red)');

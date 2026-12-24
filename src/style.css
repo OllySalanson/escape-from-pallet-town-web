@@ -5190,12 +5190,21 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   clip-path: inset(calc(var(--u) * 10) calc(var(--u) * 6) calc(var(--u) * 2));
 }
 /* Kept or gone, on the dark corner its count is written on: a tile's green and
-   its red are one colour to some, and a mark in the tile's own colour is none. */
+   its red are one colour to some, and a mark in the tile's own colour is none.
+   Over the picture, never under it; and where the tiles are at their smallest it
+   hangs off the corner, as the count does, clear of what is written there. */
+:where(.pixel-ui) .moment-stage.is-tighter .loss-cell {
+  --hang: 2;
+}
+:where(.pixel-ui) .moment-stage.is-tighter .loss-pile .is-more > i {
+  translate: 0 calc(var(--u) * 2);
+}
 :where(.pixel-ui) .loss-cell.is-in::before {
   content: '';
   position: absolute;
-  top: 0;
-  right: 0;
+  z-index: 1;
+  top: calc(var(--u) * (0 - var(--hang, 0)));
+  right: calc(var(--u) * (0 - var(--hang, 0)));
   width: calc(var(--u) * 11);
   height: calc(var(--u) * 9);
   background: var(--bar);
@@ -5203,8 +5212,9 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
 :where(.pixel-ui) .loss-cell.is-in::after {
   content: '';
   position: absolute;
-  top: calc(var(--u) * 2);
-  right: calc(var(--u) * 2);
+  z-index: 1;
+  top: calc(var(--u) * (2 - var(--hang, 0)));
+  right: calc(var(--u) * (2 - var(--hang, 0)));
   width: calc(var(--u) * 7);
   height: calc(var(--u) * 5);
   background: var(--bar-text);
@@ -5230,7 +5240,7 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   filter: saturate(0.45);
 }
 :where(.pixel-ui) .loss-pile.is-gone .loss-cell.is-in::after {
-  right: calc(var(--u) * 3);
+  right: calc(var(--u) * (3 - var(--hang, 0)));
   width: calc(var(--u) * 5);
   background: var(--red);
   mask-image: var(--px-cross);
@@ -6716,7 +6726,7 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   display: grid;
   place-items: center;
   padding: calc(var(--u) * 4);
-  color: #8a8272;
+  color: #6a6252;
   text-align: center;
   background: #e8e0cc;
 }
