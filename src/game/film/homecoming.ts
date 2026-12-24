@@ -12,11 +12,13 @@ import { DUSK_CLOUD, GOLD_CLOUD, pour } from './cloud';
 import { drawStars, duskSky } from './duskSky';
 import { COMES_BACK_FROM, shotInSteps, type Film, type FilmPainter, type FilmSetting, type Shot, type Stretch } from './film';
 import { standFollower, standPerson, stepping } from './figures';
+import { goIn } from './goIn';
 import { letterbox } from './letters';
 import { PIKACHU_SHEET, pikachuRiding, RING_SHEETS, ringLoad } from './loot';
 import { bar, blank, chance, clamp, DITHER, easeIn, easeOut, flash, glow, ink, lay, layTurned, lerp, share, shake, smooth, wash, type Picture } from './pixels';
 import { chunkOf, drawShip, holdsWith, RING_CHUNKS, ringChunk, sparkle, type Riding } from './planetShip';
-import { FEED_SACK_SHEET, SACK_HOME_SHEETS, nearThePen, sackHome } from './sackHome';
+import { FEED_SACK_SHEET, SACK_GOES_IN, SACK_HOME_SHEETS, SACK_LOOKS_AT, sackHome } from './sackHome';
+import { JACKPOT_GOES_IN, JACKPOT_LOOKS_AT, jackpot } from './jackpot';
 import { drawTiles, TILE } from './tiles';
 import { PINCHED_AT, pinchedLetter } from './titleShot';
 
@@ -386,6 +388,7 @@ function placeOf({ width, height, sheet }: FilmSetting, { bank, progress }: Home
 
   yield;
   const towed = bank === cloudBankIndex(BAY_SHADOW_BANK) ? towedIn(sheet) : null;
+  const paid = bank === cloudBankIndex('game-corner') ? jackpot(sheet, { dark: SLATE, evening: EVENING }) : null;
   const fed = bank === cloudBankIndex(DAY_CARE_BANK) ? sackHome(sheet, { dark: SLATE, evening: EVENING }) : null;
   for (const { x, y } of lamps) {
     glow(lit, x, y, 26, LAMP, 0.8);
@@ -460,7 +463,9 @@ function placeOf({ width, height, sheet }: FilmSetting, { bank, progress }: Home
       }
     }
     towed?.(screen, ms, left, top + eyeY);
-    fed?.(screen, ms, left, top + eyeY, (x, y) => now >= (wakes[((y - top) >> 1) * across + ((x - left) >> 1)] ?? Infinity));
+    const isLit = (x: number, y: number): boolean => now >= (wakes[((y - top) >> 1) * across + ((x - left) >> 1)] ?? Infinity);
+    fed?.(screen, ms, left, top + eyeY, isLit);
+    paid?.(screen, ms, left, top + eyeY, isLit);
     pour(screen, { ms, eye: { x: left, y: top + eyeY }, cover: (x, y) => after(x, y + eyeY), colours: DUSK_CLOUD });
     for (const [index, { x, y, at, stays }] of lands.entries()) {
       const since = now - at;
@@ -495,7 +500,10 @@ function placeOf({ width, height, sheet }: FilmSetting, { bank, progress }: Home
       }
     }
     if (fed) {
-      nearThePen(screen, ms, left, top + eyeY);
+      goIn(screen, ms, left, top + eyeY, SACK_GOES_IN, SACK_LOOKS_AT);
+    }
+    if (paid) {
+      goIn(screen, ms, left, top + eyeY, JACKPOT_GOES_IN, JACKPOT_LOOKS_AT);
     }
     flash(screen, DEEP, 0.85 * (1 - share(ms, FALLS_AFTER[1], FALLS_AFTER[1] + 120)));
   };
