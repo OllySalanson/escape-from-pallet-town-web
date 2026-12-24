@@ -22,7 +22,16 @@ export default async ({ page, GAME, press, until, sceneIs, film, wait, set }) =>
     return 1;
   })()`);
   await base(`(b.scene.start('base', { arrival: 'raid', room: 'raid-arena' }), 1)`);
-  await until(`${GAME}.scene.getScene('base').dialogBox?.linesLeft?.[0]?.startsWith('JOY')`, 'JOY');
+  // Whatever else the hall has to say first is read past; hers is not.
+  const there = `(() => { const b = ${GAME}.scene.getScene('base'); return b.ready && b.dialogBox?.linesLeft?.[0]?.startsWith('JOY') === true; })()`;
+  for (let at = 0; !(await page.evaluate(there)); at += 100) {
+    if (at > 40_000) {
+      const why = await base(`({ room: b.place?.room?.room.id, said: b.dialogBox?.linesLeft, beat: b.pidgeyBeat, out: Boolean(b.pidgeyOut), due: b.somebodyIsDue, crowd: b.crowdLookMs, closeUp: Boolean(b.closeUp), walkers: b.walkers?.length })`);
+      throw new Error(`joyWasRobbed: never saw JOY: ${JSON.stringify(why)}`);
+    }
+    if (at % 600 === 0 && (await base('b.ready && b.dialogBox?.visible && b.dialogBox.isCurrentMessageComplete'))) await press('Space', 0);
+    await wait(100);
+  }
   const said = () => base('({ up: b.dialogBox.visible, done: b.dialogBox.isCurrentMessageComplete, left: b.dialogBox.linesLeft?.length ?? 0 })');
   const hurry = set?.includes('__hurry') === true;
   if (!hurry) {
