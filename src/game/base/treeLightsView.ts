@@ -43,6 +43,8 @@ export class TreeLightsView {
   private readonly top: Phaser.GameObjects.Graphics;
   private readonly left: number;
   private readonly crown: number;
+  private readonly still: boolean;
+  private readonly starIsOut: () => void;
   private ms = 0;
   /** Since this press, and since the lights first came on: a second press has them on already, and starts at the ball. */
   private pressedMs = 0;
@@ -53,9 +55,11 @@ export class TreeLightsView {
   public constructor(
     scene: Phaser.Scene,
     tree: GridPosition,
-    private readonly still: boolean,
-    private readonly starIsOut: () => void,
+    still: boolean,
+    starIsOut: () => void,
   ) {
+    this.still = still;
+    this.starIsOut = starIsOut;
     this.left = tree.x * TILE_SIZE;
     this.crown = tree.y * TILE_SIZE;
     this.dim = scene.add
