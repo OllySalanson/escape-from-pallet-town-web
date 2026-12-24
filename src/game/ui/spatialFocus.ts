@@ -102,9 +102,26 @@ function aheadBy(from: FocusRect, to: FocusRect, direction: FocusDirection): num
   }
 }
 
-/** A control counts as "that way" only if it starts past where this one ends. */
-const isAhead = (from: FocusRect, to: FocusRect, direction: FocusDirection): boolean =>
-  aheadBy(from, to, direction) >= 0;
+/**
+ * How much of the narrower of two neighbours may lie over the other and leave
+ * them neighbours. Cards that lean, and a card that grows when it is picked,
+ * stand in boxes that overlap by a few pixels: from the rental ball just taken,
+ * RIGHT went over the next one to the third (24 Dec 2026).
+ */
+const LEAN = 0.25;
+
+/** A control counts as "that way" only if it starts past where this one ends, or leans over that end beside it. */
+function isAhead(from: FocusRect, to: FocusRect, direction: FocusDirection): boolean {
+  const ahead = aheadBy(from, to, direction);
+  if (ahead >= 0) {
+    return true;
+  }
+  const vertical = direction === 'up' || direction === 'down';
+  const [beside, narrower] = vertical
+    ? [gap(from.left, from.right, to.left, to.right), Math.min(from.bottom - from.top, to.bottom - to.top)]
+    : [gap(from.top, from.bottom, to.top, to.bottom), Math.min(from.right - from.left, to.right - to.left)];
+  return beside === 0 && -ahead <= narrower * LEAN;
+}
 
 /**
  * The index of the control the cursor moves to, or `current` when there is
@@ -140,10 +157,10 @@ export function nextFocusIndex(
     if (stayInGroup && to.group !== from.group) {
       return;
     }
-    const ahead = aheadBy(from, to, direction);
-    if (ahead < 0) {
+    if (!isAhead(from, to, direction)) {
       return;
     }
+    const ahead = Math.max(0, aheadBy(from, to, direction));
     const offAxis = vertical
       ? gap(from.left, from.right, to.left, to.right)
       : gap(from.top, from.bottom, to.top, to.bottom);

@@ -63,6 +63,18 @@ describe('nextFocusIndex', () => {
     expect(nextFocusIndex(LOADOUT, LEFT_ROWS[0], 'left')).toBe(LEFT_ROWS[0]);
   });
 
+  // The daily rentals on a phone: cards that lean, and the one just taken is bigger.
+  it('goes to the next card when the two lean over each other, and never to what a card holds', () => {
+    const cards = [rect(50, 160, 92, 86), rect(139, 166, 90, 80), rect(227, 166, 90, 80), rect(56, 260, 90, 80)];
+    expect(nextFocusIndex(cards, 0, 'right')).toBe(1);
+    expect(nextFocusIndex(cards, 1, 'left')).toBe(0);
+    expect(nextFocusIndex(cards, 1, 'right')).toBe(2);
+    expect(nextFocusIndex(cards, 0, 'down')).toBe(3);
+    const holds = [rect(0, 0, 100, 40), rect(60, 5, 38, 30), rect(0, 60, 100, 40)];
+    expect(nextFocusIndex(holds, 0, 'right')).toBe(0);
+    expect(nextFocusIndex(holds, 0, 'down')).toBe(2);
+  });
+
   it('starts on the first control when nothing has the cursor yet', () => {
     expect(nextFocusIndex(LOADOUT, -1, 'down')).toBe(0);
     expect(nextFocusIndex([], -1, 'down')).toBe(-1);

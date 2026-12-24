@@ -32,16 +32,9 @@ try {
   await sleep(700);
   const state = () => page.evaluate(`JSON.stringify({ on: document.activeElement?.dataset?.rental ?? (document.activeElement?.matches('[data-fight]') ? 'FIGHT' : document.activeElement?.className), team: ${GAME}.scene.getScene('dojo-counter')?.rentalTeam, says: document.querySelector('.dojo-counter .px-keys, .dojo-counter footer')?.innerText ?? null, touch: document.body.classList.contains('touch-play') })`);
   const right = async () => { const [x, y] = await at('.touch-pad .tp-dpad'); const width = await page.evaluate(`document.querySelector('.touch-pad .tp-dpad').getBoundingClientRect().width`); await touchTap(page, x + width * 0.34, y); await sleep(400); };
+  const team = async () => JSON.parse(await state()).team;
   // Every arrow the pad sends, and whether it is a held one's repeat: on a slow machine a tap's end can come late.
   await page.evaluate(`window.__arrows = []; window.addEventListener('keydown', (event) => { if (event.key.startsWith('Arrow')) window.__arrows.push(event.repeat ? 'held' : 'press'); }, true)`);
-  const next = async (ball) => {
-    for (let presses = 0; presses < 6; presses += 1) {
-      const { on, team } = JSON.parse(await state());
-      if (/^[a-z]+$/.test(on ?? '') && !team.includes(on)) return;
-      await right();
-    }
-    throw new Error(`never reached ball ${ball}: ${await state()}, ${await page.evaluate('window.__arrows.join(" ")')}`);
-  };
   console.log('opened', await state());
   await page.screenshot(`${out}/0-opened.png`);
   for (let ball = 1; ball <= 3; ball += 1) {
@@ -49,7 +42,8 @@ try {
     console.log(`OK ${ball}`, await state());
     await page.screenshot(`${out}/${ball}-ok.png`);
     console.log('     arrows', await page.evaluate('window.__arrows.splice(0).join(" ")'));
-    if (ball < 3) await next(ball + 1);
+    if ((await team()).length !== ball) { console.log(`FAIL OK ${ball} took no ball`); process.exitCode = 1; }
+    if (ball < 3) await right();
   }
   await ok();
   await sleep(2500);
