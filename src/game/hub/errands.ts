@@ -770,10 +770,10 @@ export const ERRANDS: readonly Errand[] = [
       party: [['mankey', 6]],
       pic: 'rufus',
       again: { says: "That one didn't count!", health: 0.2 },
-      says: "This belt's MINE! The ref blinked, so that final doesn't count!",
+      says: "It's MINE! That final didn't count!",
       beaten: "That one doesn't count either!",
     },
-    thanks: ['Back on its hook, where it belongs!', 'Take this FOCUS BAND. It keeps a fighter on their feet.'],
+    thanks: ['Put it back on its hook, champ!'],
     lost: ['You had the belt, and lost it? That stings.', "That sore loser's back up at THE GREY STONES."],
     reward: {
       items: [{ itemId: 'focus-band', quantity: 1 }],

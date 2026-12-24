@@ -203,7 +203,7 @@ import {
 import { chartLeads } from '../treasure/chartTable';
 import { courseOnBoard, loosePiece } from '../treasure/chartWall';
 import { BASE_TILESET, type BasePropName } from '../base/baseTileset';
-import { BASE_DOORS, HOUSE_DOOR_ID, doorAt, doorFace, doorNamed, doorstep, isHouseDoor, type BaseDoor, type BaseScreen } from '../base/doors';
+import { BASE_DOORS, BATTLE_ARENA_LOT, HOUSE_DOOR_ID, doorAt, doorFace, doorNamed, doorstep, isHouseDoor, type BaseDoor, type BaseScreen } from '../base/doors';
 import type { SceneDescription } from '../dev/testDescribe';
 import { describeBag, describeTeam, inView, tileOf, viewTiles } from '../dev/describeParts';
 import { doorStatusLine } from '../base/doorStatus';
@@ -243,6 +243,7 @@ import { COURSE_GATE_FRONT, HARBOUR_LANDMARKS, landmarkFaced, landmarkHint, OUTD
 import { BagComesHomeView } from '../base/bagComesHomeView';
 import { BAY_SHADOW_BANK } from '../base/bayShadow';
 import { BayShadowView } from '../base/bayShadowView';
+import { BELT_BANK, BELT_HOOK, beltIsHome } from '../base/championBelt';
 import { IVYS_SCARECROW_BANK } from '../base/ivysScarecrow';
 import { IvysScarecrowView } from '../base/ivysScarecrowView';
 import { PLANET_SCARECROWS_TEXTURE } from '../world/planetScarecrows';
@@ -1488,6 +1489,8 @@ export class BaseScene extends Phaser.Scene {
   private bayShadow: BayShadowView | undefined;
   /** What TEAM PLANET left standing by her beans, once her cloud has gone (`base/ivysScarecrow.ts`). */
   private ivysScarecrow: IvysScarecrowView | undefined;
+  /** The CHAMPION BELT, on its hook over THE BATTLE ARENA's door (`base/championBelt.ts`). */
+  private championBelt: Phaser.GameObjects.Image | undefined;
   /** The Pokémon walking about THE BOLTHOLE's garden (`base/homeGarden.ts`), outdoors only. */
   private garden: HomeGardenFigures | null = null;
   /** The plate across the PLAYTEST BOARD, in the explorer run's yard only. */
@@ -2195,6 +2198,7 @@ export class BaseScene extends Phaser.Scene {
     this.harbourLife = null;
     this.bayShadow = undefined;
     this.ivysScarecrow = undefined;
+    this.championBelt = undefined;
     this.fishing = null;
     this.theCast = undefined;
     this.reeledIn = undefined;
@@ -5219,7 +5223,7 @@ export class BaseScene extends Phaser.Scene {
       this.playHome();
       this.showTheBoss(broughtHome, then);
     };
-    if (!this.showFilm('homecoming', { bank: earned - 1, progress: raidProgress }, woken)) {
+    if (!this.showFilm('homecoming', { bank: earned - 1, progress: raidProgress, player: this.playerTexture }, woken)) {
       audioManager.play('cloudBreath');
       woken();
     }
@@ -10646,6 +10650,7 @@ export class BaseScene extends Phaser.Scene {
         this.bayShadow = undefined;
         this.ivysScarecrow?.destroy();
         this.ivysScarecrow = undefined;
+        this.championBelt = undefined;
         this.dropShoreKeeper();
         this.garden?.destroy();
         this.garden = null;
@@ -11887,7 +11892,7 @@ export class BaseScene extends Phaser.Scene {
         this.wakeTheCloudedPlace(woken);
         goOn();
       };
-      if (this.showFilm('homecoming', { bank: last, progress }, () => cloud.clear(banks, { opened, awake: seen }))) {
+      if (this.showFilm('homecoming', { bank: last, progress, player: this.playerTexture }, () => cloud.clear(banks, { opened, awake: seen }))) {
         return;
       }
       audioManager.play('cloudBreath');
@@ -12049,6 +12054,16 @@ export class BaseScene extends Phaser.Scene {
     if (!this.ivysScarecrow && this.textures?.exists(PLANET_SCARECROWS_TEXTURE) && hasLifted(IVYS_SCARECROW_BANK, this.cloudOpen)) {
       this.ivysScarecrow = new IvysScarecrowView(this, this.still);
     }
+    this.hangTheBelt();
+  }
+
+  /** Over the door, and over the building it is on: nobody walks behind it, so it never has to go behind anybody. */
+  private hangTheBelt(): void {
+    const texture = iconTextureKey(itemIconName('champion-belt'));
+    if (this.championBelt || !this.textures?.exists(texture) || !hasLifted(BELT_BANK, this.cloudOpen) || !beltIsHome(this.savedGame.raidProgress)) {
+      return;
+    }
+    this.championBelt = this.add.image(BELT_HOOK.x, BELT_HOOK.y, texture).setDepth(atRow(FIGURE_BAND, BATTLE_ARENA_LOT.door.y - 1));
   }
 
   /**
