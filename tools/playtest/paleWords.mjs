@@ -1,6 +1,6 @@
-// Words and marks too near the colour they stand on to be read: HAVE in pale
-// green on a pale green tag, the tick that says a thing was kept in the green
-// of its own tile (24 Dec 2026). A colour is named once and means another thing
+// Words and marks too near the colour they stand on to be read: a price in
+// white on its gold tag, the tick that says a thing was kept in the green of
+// its own tile (24 Dec 2026). A colour is named once and means another thing
 // on the wood floor than on paper, so a pair that read well can stop reading
 // with nobody touching it.
 //
@@ -9,8 +9,10 @@
 // `::after` with a mask), inside the first element `selector` matches, finds
 // the flat colour behind it, and names each pair under 3 to 1 - the least the
 // accessibility guidelines ask of large letters and of a mark that means
-// something. What it cannot know it leaves out rather than guess: words with an
-// outline or a shadow, words over a picture, and a control that is switched off.
+// something. The colour behind may be a sheet a `::before` or `::after` lays
+// under them. What it cannot know it leaves out rather than guess: words with an
+// outline or a shadow, words over a picture or a canvas, and a control that is
+// switched off.
 export const LEAST_CONTRAST = 3;
 export const paleWords = (selector) => `(() => {
   const root = document.querySelector(${JSON.stringify(selector)});
@@ -31,11 +33,25 @@ export const paleWords = (selector) => `(() => {
   // The flat colour behind what an element holds, or nothing when there is a picture there or no colour at all.
   const behind = (element) => {
     const veils = [];
+    const words = element.getBoundingClientRect();
+    const under = (box) => words.left >= box.left - 1 && words.right <= box.right + 1 && words.top >= box.top - 1 && words.bottom <= box.bottom + 1;
     for (let box = element; box; box = box.parentElement) {
       const style = getComputedStyle(box);
+      // A canvas or a picture laid under the words: a key's face, a card's art.
+      if ([...box.children].some((child) => child !== element && !child.contains(element) && /^(CANVAS|IMG|SVG)$/i.test(child.tagName) && getComputedStyle(child).position === 'absolute' && under(child.getBoundingClientRect()))) return undefined;
+      // A sheet of the box's own, as large as most of it: a note's paper.
+      const size = box.getBoundingClientRect();
+      for (const part of ['::before', '::after']) {
+        const sheet = getComputedStyle(box, part);
+        if (sheet.content === 'none' || sheet.position !== 'absolute' || (sheet.maskImage ?? 'none') !== 'none') continue;
+        if (parseFloat(sheet.width) < size.width * 0.8 || parseFloat(sheet.height) < size.height * 0.6) continue;
+        if (sheet.backgroundImage !== 'none') return undefined;
+        const laid = rgba(sheet.backgroundColor);
+        if (laid.a >= 1) return veils.reduceRight((below, veil) => over(veil, below), laid);
+      }
       if (style.backgroundImage !== 'none') return undefined;
       const colour = rgba(style.backgroundColor);
-      if (colour.a >= 1) return veils.reduceRight((under, veil) => over(veil, under), colour);
+      if (colour.a >= 1) return veils.reduceRight((below, veil) => over(veil, below), colour);
       if (colour.a > 0) veils.push(colour);
     }
     return undefined;

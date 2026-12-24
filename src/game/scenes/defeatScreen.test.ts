@@ -829,6 +829,9 @@ describe('the loss card\'s piles on a phone', () => {
     expect(corner).toContain('background: var(--bar);');
     expect(ruleOf(':where(.pixel-ui) .loss-cell.is-in::after')).toContain('background: var(--bar-text);');
     expect(ruleOf(':where(.pixel-ui) .loss-pile.is-gone .loss-cell.is-in::after')).toContain('background: var(--red);');
+    expect(ruleOf(':where(.pixel-ui) .moment-pack.is-lost::after')).toContain('background: var(--bar) var(--px-cross-red)');
+    // "+2" more is written on the tile itself.
+    expect(ruleOf(':where(.pixel-ui) .loss-pile .is-more > i')).toContain('color: var(--plate-ink);');
   });
 
   it('draws a Pokémon at the same size as the items in its pile: one game pixel to a pixel of its art', () => {
