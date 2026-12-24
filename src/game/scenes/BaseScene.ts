@@ -77,6 +77,7 @@ import { TheOtherTwo } from '../ui/TheOtherTwo';
 import { standsAt } from '../feel/partnerWaits';
 import { JOYS_BALL, ON_THE_MACHINE_MS, OPENS_MS } from '../feel/joysBall';
 import { JOY_WAS_ROBBED } from '../feel/joyWasRobbed';
+import { MEOWTH_HAS_YOUR_KEY, thiefsWay } from '../feel/meowthHasYourKey';
 import { GOES_DOWN_MS, LINE_AFTER_MS, PARTNER_ARRIVES } from '../feel/partnerArrives';
 import { PartnerArrival } from '../ui/PartnerArrival';
 import { HANDED_OVER, HELD_OVER_HEAD, HELD_OVER_PARTNER, PUT_AWAY_MS } from '../feel/handedOver';
@@ -166,7 +167,7 @@ import {
 } from '../world/depths';
 import type { TileSource } from '../world/tileset/catalogue';
 import { brimRuns, type MapLayers } from '../world/tiles';
-import { BASE_PLACE_NAME, BASE_SIGNS, BASE_SPAWN, COIN_TELESCOPE, HOME_SIGN, MOORED_ROWING_BOATS, NOTICE_BOARD, SQUARE_MAP, getBaseMapFor, squareMapLines } from '../base/baseMap';
+import { ARENA_RUNNER, BASE_PLACE_NAME, BASE_SIGNS, BASE_SPAWN, COIN_TELESCOPE, HOME_SIGN, MOORED_ROWING_BOATS, NOTICE_BOARD, SQUARE_MAP, getBaseMapFor, squareMapLines } from '../base/baseMap';
 import { noticeFor } from '../base/harbourNotices';
 import { dayNumber, rumourFrom, type RumourSource } from '../world/rumours';
 import { amberWeeps, fossilAwake, fossilMachineLines, fossilsForTheMachine } from '../hub/fossils';
@@ -307,6 +308,7 @@ import { MEET_HOP_MS, besideYouAtTheRail, whoMeetsYouAtTheRail } from '../base/r
 import { closestZoom, closeUpFrame, closeUpView, COMES_IN_MS, type CloseUp, type CloseView } from '../base/closeUp';
 import { JOY_STEP_MS, OAK_WANTS_A_PIDGEY, joysWords, outOfTheCloseUp, type PidgeyFlight } from '../base/pidgeyFindsJoy';
 import { JoyWasRobbedView } from '../base/joyWasRobbedView';
+import { MeowthHasYourKeyView } from '../base/meowthHasYourKeyView';
 import { PidgeyFindsJoyView } from '../base/pidgeyFindsJoyView';
 import { oneBall } from '../base/pidgeyFigure';
 import { PIDGEY_DEX, PIDGEY_MISSION, isPidgeyRaid, pidgeyStep } from '../hub/pidgeyMission';
@@ -1629,6 +1631,8 @@ export class BaseScene extends Phaser.Scene {
   private pidgeyOut: PidgeyFindsJoyView | null = null;
   /** What was done to JOY, for as long as she is telling it (`feel/joyWasRobbed.ts`). */
   private joyTells: JoyWasRobbedView | null = null;
+  /** MEOWTH going by with the player's key, as the POLICEMAN says so (`feel/meowthHasYourKey.ts`). */
+  private meowth: MeowthHasYourKeyView | null = null;
   /** The hall's view in close (`base/closeUp.ts`), and what on, in hall pixels: nothing, and it steps back. */
   private closeUp: CloseUp | null = null;
   private closeUpOn: { readonly x: number; readonly y: number } | null = null;
@@ -2889,6 +2893,9 @@ export class BaseScene extends Phaser.Scene {
     }
     if (this.joyTells && !this.joyTells.update(deltaMs)) {
       this.joyTells = null;
+    }
+    if (this.meowth && !this.meowth.update(deltaMs)) {
+      this.meowth = null;
     }
     this.newFriend?.update(deltaMs);
     this.tradedAcross?.update(deltaMs);
@@ -5100,6 +5107,7 @@ export class BaseScene extends Phaser.Scene {
     this.pidgeyBeat = undefined;
     this.pidgeyOut = null;
     this.joyTells = null;
+    this.meowth = null;
     this.closeUp = null;
     this.closeUpOn = null;
     this.filmEndedIn = 'black';
@@ -7404,10 +7412,48 @@ export class BaseScene extends Phaser.Scene {
     const appearance = getWorldCharacterAppearance('npc', errand.speaker);
     keeper?.sprite.setFrame(worldCharacterIdleFrame(appearance, directionBetween(shore, this.currentTile) ?? escort.mission.facing));
     const name = (errand.called ?? errand.name).toUpperCase();
-    this.say(errand.asks.map((line) => saidBy(name, line)), [shore, oak.tile], () => {
-      this.tellMission(errand.id);
-      keeper?.sprite.setFrame(worldCharacterIdleFrame(appearance, escort.mission.facing));
-      this.stampTheMission(escort, () => this.oakGoesBack(escort, oak), true);
+    this.say(
+      errand.asks.map((line) => saidBy(name, line)),
+      [shore, oak.tile],
+      () => {
+        this.tellMission(errand.id);
+        keeper?.sprite.setFrame(worldCharacterIdleFrame(appearance, escort.mission.facing));
+        this.stampTheMission(escort, () => this.oakGoesBack(escort, oak), true);
+      },
+      (index) => {
+        if (errand.id !== 'bolthole-key') {
+          return;
+        }
+        if (index === 0) {
+          this.meowthHasYourKey(shore, (tile) => {
+            oak.face(facingToward(oak.tile, tile));
+            keeper?.sprite.setFrame(worldCharacterIdleFrame(appearance, facingToward(shore, tile)));
+          });
+        } else if (index === errand.asks.length - 1) {
+          this.meowth?.legsIt();
+        }
+      },
+    );
+  }
+
+  /** What the POLICEMAN is on about goes by with it (`feel/meowthHasYourKey.ts`): everybody there watches it, and so do `they`. */
+  private meowthHasYourKey(keeper: GridPosition, they: (tile: GridPosition) => void): void {
+    const way = MEOWTH_HAS_YOUR_KEY && !this.still && this.textures.exists(followerTextureKey('meowth')) ? thiefsWay(keeper, ARENA_RUNNER, (tile) => !this.isBlocked(tile) && !this.someoneElseOn(tile)) : null;
+    if (!way) {
+      return;
+    }
+    this.partner?.hush();
+    let caughtOut = false;
+    this.meowth = new MeowthHasYourKeyView(this, way, (tile, stopped) => {
+      this.facing = facingToward(this.currentTile, tile);
+      this.player.setFrame(getIdleFrame(this.facing));
+      they(tile);
+      this.partner?.lookAt(tile);
+      if (stopped && !caughtOut) {
+        caughtOut = true;
+        this.partner?.showBubble('exclaim');
+        this.partner?.hop(true);
+      }
     });
   }
 
