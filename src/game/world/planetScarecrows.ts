@@ -10,14 +10,21 @@ import type { StandoffGround } from './planetStandoff';
  *
  * There is nowhere to hide by GARDENER IVY's watering can, so they are scarecrows.
  * They are leaning on their poles when somebody comes; then their arms go out, their
- * faces go blank, and only their eyes move. Birds sit on them. The can taken, they are
- * found out, and they hop off over whatever is in the way, still on their poles, with
- * the birds still sat on them.
+ * faces go blank, and only their eyes move. Birds sit on them. Once the can is taken they
+ * come after whoever has it, a hop at a time whenever nobody is looking (`planetCreep.ts`),
+ * until they are nose to nose with somebody who has turned round, and run for it. Their
+ * poles are left standing where they were, in their hats, with the birds still sat on
+ * them; and GARDENER IVY has one of them for her beds (`base/ivysScarecrow.ts`).
  *
  * Nobody is fought, and they are a step out of anybody's way. Where they stand and
- * what moves when is here; `planetScarecrowsView.ts` draws it.
+ * what they do until then is here; `planetScarecrowsView.ts` draws it.
  */
 export const PLANET_SCARECROWS_ERRAND = 'watering-can';
+
+/** The two of them on their poles, hers over his, and the poles with nobody on them (`scripts/draw-planet-scarecrows.mjs`). */
+export const PLANET_SCARECROWS_TEXTURE = 'planetScarecrows';
+export const PLANET_SCARECROWS_PATH = 'assets/planet-scarecrows.png';
+export const PLANET_SCARECROWS_CELL = { frameWidth: 32, frameHeight: 48 } as const;
 
 /** The tiles they and their arms take up: two each, side by side. */
 export const CROWS_WIDE = 4;
@@ -39,6 +46,12 @@ export const CROWS_SAY = ['VENUS: "We are scarecrows."', 'PLUTO: "...Caw."'] as 
 
 export type CrowPose = 'lean' | 'scratch' | 'left' | 'you' | 'right' | 'aghast';
 
+export const CROW_POSES: readonly CrowPose[] = ['lean', 'scratch', 'left', 'you', 'right', 'aghast'];
+/** A row of the sheet to each of them, and one of the poles: a pole in a hat, and the same with GARDENER IVY's flour sack on it. */
+export const PLANET_SCARECROWS_ROW = CROW_POSES.length;
+export const LEFT_BEHIND_FRAME = PLANET_SCARECROWS_ROW * 2;
+export const IVYS_SCARECROW_FRAME = LEFT_BEHIND_FRAME + 1;
+
 const LEANS_MS = 1500;
 const SCRATCHES_MS = 320;
 /** Nobody looking: each has a lean on the pole, and a scratch now and then, not both at once. */
@@ -55,32 +68,6 @@ export const startOf = (ms: number, who: 0 | 1): number => {
   const share = (ms - FREEZES_AT_MS[who]) / STRETCH_MS;
   return share <= 0 || share >= 1 ? 0 : Math.round(4 * Math.sin(Math.PI * share));
 };
-
-/** From the can being taken: a look at each other, and then a hop at a time, he never quite in step. */
-export const FOUND_OUT_MS = 620;
-const HE_IS_BEHIND_MS = 130;
-export const HOP_MS = 250;
-export const HOP_PIXELS = 26;
-export const HOP_HIGH = 13;
-/** By then the slower of them is off the widest screen there is from anywhere on it. */
-export const HOPPED_OFF_MS = FOUND_OUT_MS + HE_IS_BEHIND_MS + HOP_MS * 14;
-
-export interface Hopping {
-  /** How far they have gone, in pixels along, and how high they are off the ground. */
-  readonly along: number;
-  readonly high: number;
-  /** Which hop this is, from 0, or -1 before the first. */
-  readonly hop: number;
-}
-export function hopping(ms: number, who: 0 | 1): Hopping {
-  const since = ms - FOUND_OUT_MS - who * HE_IS_BEHIND_MS;
-  if (since < 0) {
-    return { along: 0, high: 0, hop: -1 };
-  }
-  const hop = Math.floor(since / HOP_MS);
-  const share = (since % HOP_MS) / HOP_MS;
-  return { along: Math.round((hop + share) * HOP_PIXELS), high: Math.round(HOP_HIGH * Math.sin(Math.PI * share)), hop };
-}
 
 /** Where the birds sit, on the picture of whoever they are on: the crown of his hat, his glove, and hers. */
 export const PERCHES = [

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { getErrand } from '../hub/errands';
-import { JOY_STEP_MS, LOOKS_UP_MS, QUIET_MS, goneAtMs, joyComesAtMs, joysWords, landsAtMs, outOfTheCloseUp, pidgeyAt, watchedAt, type PidgeyFlight } from './pidgeyFindsJoy';
+import { JOY_STEP_MS, LOOKS_UP_MS, QUIET_MS, goneAtMs, joyComesAtMs, joysWords, landsAtMs, outOfTheCloseUp, pidgeyAt, startledAt, watchedAt, type PidgeyFlight } from './pidgeyFindsJoy';
 import { SEND_OUT_OPEN_MS } from './partnerSendOut';
 
 const FLIGHT: PidgeyFlight = { from: { x: 34, y: 54 }, looks: 'right', outOfSightY: 63, joyRunsMs: 10 * JOY_STEP_MS };
@@ -50,6 +50,14 @@ describe('the PIDGEY that finds JOY', () => {
     }
   });
 
+  it('jumps when it is startled, and is back on the same spot', () => {
+    const standing = pidgeyAt(FLIGHT, landsAtMs(FLIGHT))!;
+    const lifts = Array.from({ length: 60 }, (_, tenth) => startledAt(standing, tenth * 10).lift);
+    expect(Math.max(...lifts)).toBe(9);
+    expect(startledAt(standing, -1)).toEqual(standing);
+    expect(startledAt(standing, 590)).toEqual(standing);
+  });
+
   it('is followed a little of the way, let go, and followed back up to where they stand', () => {
     const player = { x: 35, y: 53 };
     const start = watchedAt(FLIGHT, player, 0);
@@ -88,12 +96,17 @@ describe('what JOY says', () => {
         ...asks.map((line) => `JOY: "${line}"`),
       ],
       potionAt: 1,
+      takenAt: 2,
+      wentAt: 3,
     });
   });
 
   it('is no POTION for a team that is well, and no PIDGEY where there was none', () => {
-    const { lines, potionAt } = joysWords({ foundByPidgey: false, hurt: false, asks });
+    const { lines, potionAt, takenAt, wentAt } = joysWords({ foundByPidgey: false, hurt: false, asks });
     expect(potionAt).toBeNull();
+    // Whatever else she says, what was taken and where it went are the words they are shown with.
+    expect(lines[takenAt]).toContain('took our MEDICINE BAG');
+    expect(lines[wentAt]).toContain('MILLBROOK');
     expect(lines).toHaveLength(1 + asks.length);
     expect(lines.join(' ')).not.toMatch(/PIDGEY|POTION/);
   });

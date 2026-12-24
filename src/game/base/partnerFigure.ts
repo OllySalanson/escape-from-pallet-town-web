@@ -8,12 +8,13 @@ import type { Pokemon } from '../pokemon/Pokemon';
 import { wearOf, type Wear } from '../pokemon/wear';
 import { PLAYER_MARKER_DEPTH } from '../world/characterPresentation';
 import { FIGURE_BAND, SPEECH_DEPTH, atRow } from '../world/depths';
+import { facingToward } from '../world/guards';
 import type { Rect } from '../ui/labelPlacement';
 import { MovePictures } from '../feel/MovePictures';
 import { JOY_AFTER_MS, type PartnerJoyShown } from '../feel/partnerJoy';
 import { looksTowards, PARTNER_TRICKS, trickBits, TRICK_HEARD, TRICK_LANDS_MS, TRICK_MS, trickOf, trickPose, type Trick, type TrickPose } from '../feel/partnerTrick';
 import { BASKET_INKS, basketOn, fitsTheBasket, LEAP_MS, leapingAt, RIDES_ALONG, seatOn, sunkInSeat, type Seat, type Spot } from '../feel/ridesAlong';
-import { FLYING_LEAP_PIXELS, ZOOM_TILE_MS } from '../feel/zoomies';
+import { FLYING_LEAP_MS, FLYING_LEAP_PIXELS, ZOOM_TILE_MS } from '../feel/zoomies';
 import { prefersReducedMotion } from '../ui/reducedMotion';
 import { THOUGHT_HEIGHT, THOUGHT_WIDTH, thoughtBubble } from '../ui/thoughtBubble';
 import { TILE_SIZE } from '../worldMap';
@@ -28,6 +29,7 @@ import {
   IDLE_BEAT_MIN_MS,
   IDLE_BEAT_SPREAD_MS,
   LOOK_AT_PLAYER_AFTER_MS,
+  LOOKS_FOR_MS,
   PARTNER_FEET_PIXEL_Y,
   directionBetween,
   facingTowards,
@@ -45,6 +47,7 @@ import {
 import { JUMP_ON_MS, TROT_STEP_MS, cushionLift, jumpOnLift, settleFacing } from './partnerBed';
 import { PartnerTrail, SweatBeads, beadsAt, pantSunk, sunkTexture, type TrailPlace } from './partnerWear';
 import { GLINT_OVER, ShinyGlints } from './shinyGlint';
+import type { FlyingLeap } from './zoomiesView';
 
 /**
  * The partner on screen: one Pokemon walking at the player's heel, drawn from
@@ -79,6 +82,8 @@ const PLAYER_SPRITE_Y_OFFSET = TILE_SIZE - CHARACTER_FEET_PIXEL_Y;
 const HEAL_SHINES = 4;
 const HEAL_CHIME_MS = 220;
 const HEAL_SHINE_MS = 100;
+/** From the first of its shines to its hop, mended. */
+export const HEALS_MS = HEAL_SHINES * HEAL_CHIME_MS;
 /** Top of the partner's frame relative to its tile, so its feet land where the player's soles do. */
 export const PARTNER_SPRITE_Y_OFFSET = PLAYER_SPRITE_Y_OFFSET + CHARACTER_FEET_PIXEL_Y - PARTNER_FEET_PIXEL_Y;
 const FIGURE_HEIGHT = CHARACTER_FEET_PIXEL_Y - CHARACTER_HEAD_PIXEL_Y + 1;
@@ -528,15 +533,16 @@ export class PartnerFigure {
   /** Turns it to look at the player, and keeps it looking. */
   public lookAtPlayer(): void {
     this.lookAt(this.host.playerTile());
+    this.glanceMs = 0;
   }
 
-  /** The same, at whatever there is to look at. */
+  /** The same, at whatever there is to look at, near or far: a good look, and then back to them. */
   public lookAt(tile: GridPosition): void {
-    this.placeValue = {
-      ...this.placeValue,
-      facing: facingTowards(this.placeValue.tile, tile) ?? this.placeValue.facing,
-    };
-    this.glanceMs = 0;
+    const { tile: from } = this.placeValue;
+    if (!sameTile(from, tile)) {
+      this.placeValue = { ...this.placeValue, facing: facingToward(from, tile) };
+    }
+    this.glanceMs = LOOKS_FOR_MS;
     this.stillMs = LOOK_AT_PLAYER_AFTER_MS;
   }
 
@@ -734,7 +740,7 @@ export class PartnerFigure {
     }
     if (this.healMs !== null) {
       this.healMs += deltaMs;
-      if (this.healMs >= HEAL_SHINES * HEAL_CHIME_MS) {
+      if (this.healMs >= HEALS_MS) {
         this.healMs = null;
         this.hop();
         this.showBubble('happy');
@@ -809,10 +815,11 @@ export class PartnerFigure {
     this.sprite.setVisible(false);
   }
 
-  /** Says nothing for now, and does not say hello after: somebody else is being looked at. */
+  /** Says nothing for now, and does not say hello after, nor grin over what it was just given: somebody else is being looked at. */
   public hush(): void {
     this.stopTrick();
     this.greeting = null;
+    this.healMs = null;
     this.dropBubble();
   }
 
@@ -913,7 +920,25 @@ export class PartnerFigure {
 
   /** How long the step of its trot it is on takes: a trot step, or the jump up onto its bed (`JUMP_ON_MS`). */
   private trotStepMs(): number {
-    return this.jumpingOn() ? JUMP_ON_MS : this.trot?.zooming ? ZOOM_TILE_MS : TROT_STEP_MS;
+    if (this.jumpingOn()) {
+      return this.trot?.zooming ? FLYING_LEAP_MS : JUMP_ON_MS;
+    }
+    return this.trot?.zooming ? ZOOM_TILE_MS : TROT_STEP_MS;
+  }
+
+  /** In the air on its way onto its bed, the first time it is let in: how high, and the ground right under it, for its shadow (`base/zoomiesView.ts`). */
+  public get flyingLeap(): FlyingLeap | null {
+    const { trot } = this;
+    if (!trot?.zooming || !trot.started || !this.jumpingOn()) {
+      return null;
+    }
+    const at = this.position();
+    return {
+      x: (at.x + 0.5) * TILE_SIZE,
+      y: (at.y + 1) * TILE_SIZE - 3 - cushionLift(at, this.cushion),
+      lift: jumpOnLift(Math.min(1, trot.elapsedMs / FLYING_LEAP_MS), FLYING_LEAP_PIXELS),
+      depth: this.sprite.depth - 0.0001,
+    };
   }
 
   /** A tile of the trot at a time, and once on the bed, round once and settled. */

@@ -2,6 +2,7 @@ import type Phaser from 'phaser';
 import { followerTextureKey, type FollowerSpeciesId } from '../base/partner';
 import { iconTextureKey } from '../ui/icons';
 import { characterDesignTextureKey, type CharacterDesignId } from '../world/characterDesigns';
+import { PLANET_SCARECROWS_TEXTURE } from '../world/planetScarecrows';
 import type { FilmSheet } from './film';
 import { blank, type Picture } from './pixels';
 
@@ -17,6 +18,8 @@ function textureKeyOf(sheet: FilmSheet): string {
       return characterDesignTextureKey(sheet.design as CharacterDesignId);
     case 'follower':
       return followerTextureKey(sheet.species as FollowerSpeciesId);
+    case 'scarecrows':
+      return PLANET_SCARECROWS_TEXTURE;
     case 'tiles':
     case 'player':
       return sheet.textureKey;

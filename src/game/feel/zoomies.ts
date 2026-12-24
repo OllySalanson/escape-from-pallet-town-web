@@ -16,12 +16,13 @@ import type { GridPosition } from '../movement/gridMovement';
  */
 export const ZOOMIES: boolean = true;
 
-/** A tile of it: more than twice as quick as the player walks one. */
+/** A tile of it: more than twice as quick as the player walks one. Tried at 45, where the eye loses it, and at 80. */
 export const ZOOM_TILE_MS = 60;
 /** Whole times round, before the way round to its bed. */
 const LAPS = 1;
-/** How high the leap onto its bed goes at its top, in pixels: `JUMP_ON_PIXELS` is its everyday one. */
-export const FLYING_LEAP_PIXELS = 13;
+/** How high the leap onto its bed goes at its top, in pixels, and how long it is in the air: `JUMP_ON_PIXELS` and `JUMP_ON_MS` are its everyday one. */
+export const FLYING_LEAP_PIXELS = 20;
+export const FLYING_LEAP_MS = 340;
 
 const same = (a: GridPosition, b: GridPosition): boolean => a.x === b.x && a.y === b.y;
 

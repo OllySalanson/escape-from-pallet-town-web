@@ -24,6 +24,7 @@ import {
   pathToHeel,
   settleFacing,
 } from './partnerBed';
+import { FLYING_LEAP_MS, FLYING_LEAP_PIXELS, ZOOM_TILE_MS } from '../feel/zoomies';
 import { PARTNER_SPRITE_X_OFFSET, PartnerFigure, type PartnerHost } from './partnerFigure';
 
 const piece = (placement: Omit<Placement, 'room' | 'facing'> & { facing?: number }): PlacedPiece =>
@@ -240,6 +241,27 @@ describe('the partner going to its bed', () => {
     expect(jumpOnLift(0)).toBe(0);
     expect(jumpOnLift(0.5)).toBe(JUMP_ON_PIXELS);
     expect(jumpOnLift(1)).toBe(0);
+  });
+
+  it('takes a flying leap at it the first time it is let in, far over its everyday jump, with its shadow left on the floor', () => {
+    const { partner, sprite } = home();
+    partner.goToBed(BED, PATH, true);
+    partner.update(ZOOM_TILE_MS * (PATH.length - 1) - 1);
+    expect(partner.flyingLeap).toBeNull();
+    partner.update(1);
+    const before = sprite.y;
+    partner.update(FLYING_LEAP_MS / 2);
+    const leap = partner.flyingLeap!;
+    expect(leap.lift).toBe(FLYING_LEAP_PIXELS);
+    expect(leap.lift).toBeGreaterThan(JUMP_ON_PIXELS * 3);
+    expect(before - sprite.y).toBeGreaterThanOrEqual(FLYING_LEAP_PIXELS);
+    expect(leap.x).toBeCloseTo(((PATH[PATH.length - 2].x + BED.x) / 2 + 0.5) * TILE_SIZE);
+    // On the ground it left, or up on the cushion's edge, and never up with it.
+    expect((BED.y + 1) * TILE_SIZE - leap.y).toBeLessThanOrEqual(3 + CUSHION_LIFT);
+    partner.update(FLYING_LEAP_MS / 2);
+    expect(partner.flyingLeap).toBeNull();
+    expect(drawnAt(sprite)).toBe(BED.x);
+    expect(before - sprite.y).toBe(CUSHION_LIFT);
   });
 
   it('turns round on it, then settles with its happy bubble and a hop, facing out into the room', () => {

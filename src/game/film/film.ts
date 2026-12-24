@@ -51,6 +51,8 @@ export type FilmSheet =
   | { readonly kind: 'person'; readonly design: string }
   | { readonly kind: 'follower'; readonly species: string }
   | { readonly kind: 'tiles'; readonly textureKey: string }
+  /** TEAM PLANET's scarecrows, and GARDENER IVY's (`base/ivysScarecrow.ts`). */
+  | { readonly kind: 'scarecrows' }
   /** The player, in whatever they are wearing: the texture the game is drawing them from (`look/lookTexture.ts`). */
   | { readonly kind: 'player'; readonly textureKey: string };
 
