@@ -22,11 +22,10 @@ export class MeowthHasYourKeyView {
   private readonly key: Phaser.GameObjects.Image;
   private readonly marks: Phaser.GameObjects.Graphics;
   private readonly seenAt: (tile: GridPosition, stopped: boolean) => void;
-  private watched: string | null = null;
   private ms = 0;
   private goneMs: number | null = null;
 
-  /** `seenAt` is told each time it is somewhere else, for whoever is watching it. */
+  /** `seenAt` is told where it is for as long as it is there, for whoever is watching it. */
   public constructor(scene: Phaser.Scene, way: ThiefsWay, seenAt: (tile: GridPosition, stopped: boolean) => void) {
     this.way = way;
     this.seenAt = seenAt;
@@ -66,12 +65,7 @@ export class MeowthHasYourKeyView {
       }
       return true;
     }
-    const tile = { x: Math.round(now.x), y: Math.round(now.y) };
-    const at = `${tile.x},${tile.y},${now.stopped}`;
-    if (at !== this.watched) {
-      this.watched = at;
-      this.seenAt(tile, now.stopped);
-    }
+    this.seenAt({ x: Math.round(now.x), y: Math.round(now.y) }, now.stopped);
     const [middle, feet] = [Math.round(now.x * TILE_SIZE) + TILE_SIZE / 2, Math.round((now.y + 1) * TILE_SIZE)];
     const depth = atRow(FIGURE_BAND, now.y);
     const top = feet - PARTNER_FEET_PIXEL_Y - now.lift;

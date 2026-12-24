@@ -7445,10 +7445,15 @@ export class BaseScene extends Phaser.Scene {
     this.partner?.hush();
     let caughtOut = false;
     this.meowth = new MeowthHasYourKeyView(this, way, (tile, stopped) => {
-      this.facing = facingToward(this.currentTile, tile);
-      this.player.setFrame(getIdleFrame(this.facing));
-      they(tile);
-      this.partner?.lookAt(tile);
+      // Told where it went and off already, they are looking where they are going.
+      if (!this.targetTile) {
+        this.facing = facingToward(this.currentTile, tile);
+        this.player.setFrame(getIdleFrame(this.facing));
+        this.partner?.lookAt(tile);
+      }
+      if (this.dialogBox?.visible) {
+        they(tile);
+      }
       if (stopped && !caughtOut) {
         caughtOut = true;
         this.partner?.showBubble('exclaim');
