@@ -1938,6 +1938,19 @@ Creatures / Game Freak, no licence from them.
   colour 0 clear, every other colour the palette's on the GBA's `<< 3`
   footing, nothing scaled or moved. The game draws the shadow translucent.
 
+### `letter-pidgey.png` - the PIDGEY that takes a letter to the lab: FireRed's own
+
+**RIPPED FROM A COMMERCIAL POKEMON GAME, accepted knowingly** on the same ruling
+as `pokemon/front/` and `pokemon/back/`, which it is made of.
+
+- **What it is.** Five pictures in a row, 40x60 each: PIDGEY stood on the desk
+  FEEDBACK is written at, the same breathing in, and its wings up, folded and
+  down (`src/game/feedback/letterDesk.ts`).
+- **How it was made.** `scripts/draw-letter-pidgey.mjs` is the whole method:
+  `pokemon/front/16.png` as it is, with the raised wing of `pokemon/back/16.png`
+  put at its shoulder and turned over for the way down, and its far wing the same
+  in shade. Nothing is scaled, and no pixel is drawn that is not one of theirs.
+
 ### FireRed's Pokédex entries - words, not a file under `assets/`
 
 **TAKEN FROM A COMMERCIAL POKEMON GAME.** The Pokédex screen

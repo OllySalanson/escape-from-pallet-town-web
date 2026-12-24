@@ -10,7 +10,10 @@ import { LETTER_THINGS, type LetterThing } from './letterArt';
  * handed to the stylesheet once, and the PIDGEY that flies off with it.
  */
 
-const PIDGEY = 'assets/followers/pidgey.png';
+/** Stood there, breathing in, and its wings up, folded and down: `scripts/draw-letter-pidgey.mjs`. */
+const PIDGEY = 'assets/letter-pidgey.png';
+/** How much of the picture is over it for its wings to go up in, in game pixels. */
+const OVER_IT = 10;
 
 /** Every picture the stylesheet draws the desk with, as `--letter-<name>`. */
 export function dressTheDesk(root: HTMLElement): void {
@@ -49,7 +52,7 @@ export function flyAway(from: Element | null, unit: number): void {
   const flier = document.createElement('i');
   flier.className = 'letter-flier';
   flier.setAttribute('aria-hidden', 'true');
-  flier.style.cssText = `--u:${unit}px;--letter-pidgey:${wears.getPropertyValue('--letter-pidgey')};--letter-envelope:${wears.getPropertyValue('--letter-envelope')};left:${start.left}px;top:${start.top}px`;
+  flier.style.cssText = `--u:${unit}px;--letter-pidgey:${wears.getPropertyValue('--letter-pidgey')};--letter-envelope:${wears.getPropertyValue('--letter-envelope')};left:${start.left}px;top:${start.top - OVER_IT * unit}px`;
   document.body.append(flier);
   let beat = 0;
   const flying = setInterval(() => {

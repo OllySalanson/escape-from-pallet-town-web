@@ -125,6 +125,20 @@ const fits = async (when) => {
     const ask = root.querySelector('.letter-ask');
     const snap = root.querySelector('.letter-snap');
     if (ask && snap && Math.min(said(ask).right, snap.getBoundingClientRect().right) - Math.max(said(ask).left, snap.getBoundingClientRect().left) > 1 && said(ask).top < snap.getBoundingClientRect().bottom) faults.push('the question is under the picture');
+    // The strip along the foot has room for whatever any of them says there.
+    const strip = root.querySelector('.px-help');
+    const line = strip.querySelector('[data-help-text]');
+    const now = line.textContent;
+    for (const el of [strip, ...root.querySelectorAll('[data-help]')].filter(shown)) {
+      line.textContent = el.dataset.help ?? line.dataset.helpDefault;
+      if (said(line).bottom > strip.getBoundingClientRect().bottom + 0.5) faults.push('the strip has no room for "' + line.textContent + '"');
+    }
+    line.textContent = now;
+    // Run out, the receipt is clear of the way out, of what puts it away and of the strip.
+    for (const each of receipt ? ['.kit-close', '.letter-foot', '.px-help'] : []) {
+      const [a, b] = [receipt.getBoundingClientRect(), root.querySelector(each).getBoundingClientRect()];
+      if (Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1) faults.push('the receipt is over ' + each);
+    }
     const box = root.querySelector('textarea');
     if (box && !receipt && box.getBoundingClientRect().height < parseFloat(getComputedStyle(root).getPropertyValue('--px')) * 24 - 1) faults.push('there is not room for two lines');
     return { faults: [...new Set(faults)], unit: getComputedStyle(root).getPropertyValue('--px') + (root.dataset.layout ? ', ' + root.dataset.layout : '') + (root.hasAttribute('data-wide') ? ' wide' : '') };
@@ -225,6 +239,7 @@ try {
     // Every line that goes.
     await tap('[data-see-all]', 700);
     await shot('every-line');
+    await fits('with the receipt run out');
     check(await page.evaluate(`(() => { const all = document.querySelector('[data-all]'); return !all.hidden && all.querySelectorAll('.feedback-line').length > 4; })()`), 'the receipt lists every line');
     if (!phone) {
       await press('ArrowUp');

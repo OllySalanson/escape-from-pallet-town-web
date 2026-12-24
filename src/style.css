@@ -134,17 +134,17 @@ body {
 .letter-flier {
   position: fixed;
   z-index: 1000;
-  width: calc(var(--u) * 32);
-  height: calc(var(--u) * 32);
+  width: calc(var(--u) * 40);
+  height: calc(var(--u) * 60);
   pointer-events: none;
-  background: var(--letter-pidgey) 0 calc(var(--u) * -64) / calc(var(--u) * 64) auto no-repeat;
-  animation: letter-pidgey 160ms steps(2, jump-none) infinite;
+  background: var(--letter-pidgey) 0 0 / calc(var(--u) * 200) auto no-repeat;
+  animation: letter-wings 320ms steps(1) infinite;
 }
 .letter-flier::after {
   content: '';
   position: absolute;
-  left: calc(var(--u) * -9);
-  top: calc(var(--u) * 14);
+  left: calc(var(--u) * -16);
+  top: calc(var(--u) * 22);
   width: calc(var(--u) * 24);
   height: calc(var(--u) * 16);
   background: var(--letter-envelope) 0 0 / 100% 100% no-repeat;
@@ -1410,7 +1410,20 @@ button {
     background-position-x: 0;
   }
   to {
-    background-position-x: calc(var(--u) * -32);
+    background-position-x: calc(var(--u) * -40);
+  }
+}
+/* Up, folded, down, and folded again. */
+@keyframes letter-wings {
+  from {
+    background-position-x: calc(var(--u) * -80);
+  }
+  25%,
+  75% {
+    background-position-x: calc(var(--u) * -120);
+  }
+  50% {
+    background-position-x: calc(var(--u) * -160);
   }
 }
 
@@ -6892,28 +6905,24 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   height: calc(var(--u) * 16);
   background-image: var(--letter-envelope);
 }
-/* PIDGEY: one picture and then the other of whichever way it is turned. */
+/* PIDGEY, stood on the desk and breathing (`scripts/draw-letter-pidgey.mjs`): its
+   sheet has room over it and under it for its wings. Given the letter, it has a
+   corner of it in its beak. */
 .pixel-ui .letter-pidgey {
   flex: none;
   position: relative;
   display: block;
-  width: calc(var(--u) * 32);
-  height: calc(var(--u) * 32);
+  width: calc(var(--u) * 40);
+  height: calc(var(--u) * 37);
   image-rendering: pixelated;
-  background: var(--letter-pidgey) 0 calc(var(--u) * var(--row, 0) * -32) / calc(var(--u) * 64) auto no-repeat;
-  animation: letter-pidgey 1s steps(2, jump-none) infinite;
-}
-.pixel-ui .letter-pidgey {
-  margin: 0 calc(var(--u) * -4) calc(var(--u) * -4) 0;
-}
-.pixel-ui .letter-pidgey.is-holding {
-  --row: 2;
+  background: var(--letter-pidgey) 0 calc(var(--u) * -10) / calc(var(--u) * 200) auto no-repeat;
+  animation: letter-pidgey 1.2s steps(2, jump-none) infinite;
 }
 .pixel-ui .letter-pidgey.is-holding::after {
   content: '';
   position: absolute;
-  left: calc(var(--u) * -9);
-  top: calc(var(--u) * 14);
+  left: calc(var(--u) * -16);
+  top: calc(var(--u) * 12);
   width: calc(var(--u) * 24);
   height: calc(var(--u) * 16);
   background: var(--letter-envelope) 0 0 / 100% 100% no-repeat;
@@ -6922,12 +6931,11 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
 .pixel-ui .letter-desk > .feedback-all {
   --ink: #2c2630;
   --ink-soft: #7c7464;
+  /* Over the letter and the tape, and never over the way out or what puts it away. */
   position: absolute;
   z-index: 2;
-  left: calc(var(--u) * 16);
-  right: calc(var(--u) * 16);
-  top: calc(var(--u) * 6);
-  bottom: calc(var(--u) * 72);
+  grid-area: 2 / 1 / 4 / 2;
+  inset: 0 calc(var(--u) * 9);
   color: var(--ink);
   user-select: text;
   background: #faf6e4;
@@ -6947,7 +6955,8 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
 }
 /* The strip along the foot, as tall as the most it says. */
 .pixel-ui .letter-desk > .letter-help {
-  height: calc(var(--u) * 24);
+  box-sizing: border-box;
+  height: calc(var(--u) * 28);
   margin: 0 calc(var(--u) * -7);
   padding: calc(var(--u) * 2) calc(var(--u) * 7);
   color: #f8f7dd;
@@ -7006,9 +7015,16 @@ body.touch-play .pixel-ui[data-room='tight'] .cork-talk .cork-says {
   grid-area: 1 / 1 / 4 / 2;
   margin-top: calc(var(--u) * 15);
 }
+.pixel-ui.feedback-panel[data-wide] .letter-desk > .feedback-all {
+  grid-area: 1 / 1 / 4 / 2;
+  inset: calc(var(--u) * 19) calc(var(--u) * 5) calc(var(--u) * 4);
+}
 /* The way out is a fingertip square, and stands over the paper rather than on it. */
 .pixel-ui.feedback-panel[data-wide] .is-touch .letter-paper {
   margin-top: calc(var(--u) * (var(--tip) + 5));
+}
+.pixel-ui.feedback-panel[data-wide] .is-touch .letter-desk > .feedback-all {
+  top: calc(var(--u) * (var(--tip) + 9));
 }
 .pixel-ui.feedback-panel[data-wide] .letter-paused {
   grid-area: 1 / 2;
