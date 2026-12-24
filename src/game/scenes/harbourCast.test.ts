@@ -27,7 +27,7 @@ vi.mock('../ui/TheCast', () => ({
     }
     public update = (): boolean => true;
     public bites = (species: string): void => void seen.push(`${species} on it`);
-    public comesIn = (): void => void seen.push('wound in');
+    public comesIn = (missedBy?: string): void => void seen.push(missedBy ? `wound in, and a ${missedBy} down there` : 'wound in');
     public destroy = (): void => undefined;
   },
 }));
@@ -130,7 +130,7 @@ describe('fishing off the quay', () => {
 
   it('is wound in on nothing', () => {
     cast({ bites: false });
-    expect(seen).toEqual(['old-rod cast 2 out', 'wound in', NOT_EVEN_A_NIBBLE]);
+    expect(seen).toEqual(['old-rod cast 2 out', 'wound in, and a magikarp down there', NOT_EVEN_A_NIBBLE]);
   });
 
   it('is the words alone when there is no picture of it to hold up', () => {

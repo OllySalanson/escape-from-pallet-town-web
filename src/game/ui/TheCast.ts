@@ -1,6 +1,9 @@
 import type Phaser from 'phaser';
 import { audioManager } from '../audio/AudioManager';
-import { followerTextureKey, isFollowerSpecies, partnerFrame } from '../base/partner';
+import { FOLLOWER_ART } from '../base/generated/followerArt';
+import { followerTextureKey, isFollowerSpecies, partnerFrame, PARTNER_FRAME } from '../base/partner';
+import { BUBBLE_HEIGHT, BUBBLE_WIDTH, drawEmoteBubble } from '../base/partnerFigure';
+import { DUCKS_AT_MS, isItsTurn, LOOKS_UP, looksBack, looksUp, UP_AT_MS } from '../feel/looksUp';
 import { along, castOut, comesIn, floatAt, keptIn, landsAt, leapAt, LEAP_MS, LEAPS_AFTER_MS, LEAPS_EVERY_MS, LETS_GO_MS, lineAt, onTheHook, rodAt, type CastNow, type Point, type Room } from '../feel/theCast';
 import type { Direction, GridPosition } from '../movement/gridMovement';
 import { atRow, FIGURE_BAND } from '../world/depths';
@@ -24,6 +27,10 @@ const RING_FLAT = 0.42;
 /** A dark shape against the water, lit along its back so it is seen on dark water too. */
 const SHAPE = 0x18284c;
 const SHAPE_LIT = 0xb8dcf8;
+/** Where the water is over the middle of where the float came down: the line its rings lie on. */
+const WATERLINE = 3;
+/** How many casts nothing has taken, since the game was opened: what comes up to look is not there every time. */
+let missed = 0;
 /** From the top of its picture to the middle of the Pokemon in it. */
 const SHAPE_MIDDLE = 20 / 32;
 
@@ -76,6 +83,8 @@ export class TheCast {
   /** Where the float lands, from the corner of the tile they stand on. */
   private readonly lands: Point;
   private shape: { readonly dark: Phaser.GameObjects.Image; readonly lit: Phaser.GameObjects.Image; readonly species: string } | null = null;
+  /** What nobody caught, up for a look at them (`feel/looksUp.ts`). */
+  private look: { readonly head: Phaser.GameObjects.Image; readonly grin: Phaser.GameObjects.Graphics; readonly top: number; readAt: number | null } | null = null;
   private doing: 'out' | 'hook' | 'in' = 'out';
   private ms = 0;
   private isUnder = false;
@@ -119,19 +128,34 @@ export class TheCast {
     this.draw();
   }
 
-  /** Nothing has, or something else has come up: it is wound in, behind whatever is said. */
-  comesIn(): void {
+  /** Nothing has, or something else has come up: it is wound in, behind whatever is said. `missedBy` is what was down there and would not have it. */
+  comesIn(missedBy?: string): void {
     if (this.doing === 'in') {
       return;
     }
     this.doing = 'in';
     this.ms = 0;
+    if (missedBy !== undefined && LOOKS_UP && !this.still && isFollowerSpecies(missedBy) && this.scene.textures.exists(followerTextureKey(missedBy))) {
+      if (isItsTurn(missed)) {
+        const depth = atRow(FIGURE_BAND, this.from.stands.y) + 0.0001;
+        this.look = {
+          head: this.scene.add.image(0, 0, followerTextureKey(missedBy), 0).setOrigin(0.5, 0).setDepth(depth).setVisible(false),
+          grin: drawEmoteBubble(this.scene, 'happy').setVisible(false),
+          top: FOLLOWER_ART[missedBy].topPixelY,
+          readAt: null,
+        };
+      }
+      missed += 1;
+    }
   }
 
-  /** False once it is put away and nothing of it is left. */
-  update(deltaMs: number): boolean {
+  /** False once it is put away and nothing of it is left. `isRead` is whether what was said of it has been. */
+  update(deltaMs: number, isRead = false): boolean {
     const was = this.ms;
     this.ms += deltaMs;
+    if (this.look && isRead) {
+      this.look.readAt ??= this.ms;
+    }
     if (!this.still) {
       this.hear(was);
     }
@@ -139,9 +163,10 @@ export class TheCast {
   }
 
   destroy(): void {
-    for (const each of [this.rod, this.water, this.float, this.shape?.dark, this.shape?.lit]) {
+    for (const each of [this.rod, this.water, this.float, this.shape?.dark, this.shape?.lit, this.look?.head, this.look?.grin]) {
       each?.destroy();
     }
+    this.look = null;
   }
 
   private hear(was: number): void {
@@ -164,6 +189,13 @@ export class TheCast {
       if (nth >= 0 && passed(leaps + LEAP_MS)) {
         audioManager.play('fishDives', { loudness });
       }
+    } else if (this.look) {
+      if (passed(UP_AT_MS)) {
+        audioManager.play('floatLands');
+      }
+      if (this.ms > UP_AT_MS && passed(Math.min(DUCKS_AT_MS, this.look.readAt ?? DUCKS_AT_MS))) {
+        audioManager.play('fishDives', { loudness: 0.4 });
+      }
     }
   }
 
@@ -178,6 +210,9 @@ export class TheCast {
   private draw(): boolean {
     const now = this.now();
     if (!now) {
+      if (this.look && this.drawTheLook(this.look)) {
+        return true;
+      }
       this.destroy();
       return false;
     }
@@ -216,6 +251,30 @@ export class TheCast {
         image.setFrame(partnerFrame(now.leap!.way, 0)).setPosition(corner.x + leap.x, corner.y + leap.y - up).setAngle(leap.angle);
       }
     }
+    return true;
+  }
+
+  /** The rod put away, and what it did not catch looking at whoever held it. False once it has gone back down. */
+  private drawTheLook({ head, grin, top, readAt }: NonNullable<TheCast['look']>): boolean {
+    const now = looksUp(this.ms, readAt);
+    this.rod.clear();
+    this.float.setVisible(false);
+    this.water.clear();
+    if (!now) {
+      return false;
+    }
+    const { lands, landed } = this;
+    const water = landed.y + WATERLINE;
+    head
+      .setVisible(now.shown > 0)
+      .setFrame(partnerFrame(looksBack(this.from.facing), now.pose))
+      .setCrop(0, 0, PARTNER_FRAME, top + now.shown)
+      .setPosition(landed.x, water - top - now.shown);
+    grin.setVisible(now.grins).setPosition(landed.x - Math.floor(BUBBLE_WIDTH / 2), water - now.shown - BUBBLE_HEIGHT - 1);
+    for (const { spread } of now.rings) {
+      drawRing(this.water, lands, spread);
+    }
+    drawDrops(this.water, { x: lands.x, y: lands.y + WATERLINE }, now.drops);
     return true;
   }
 

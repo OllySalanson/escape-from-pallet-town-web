@@ -3001,7 +3001,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     }
     this.walkMarker?.update(deltaMs);
     this.holdUpWhatIsSaid(deltaMs);
-    if (this.theCast && !this.theCast.update(deltaMs)) {
+    if (this.theCast && !this.theCast.update(deltaMs, !this.dialogBox.visible)) {
       this.theCast = undefined;
     }
     this.reactions?.update(deltaMs);
@@ -9652,7 +9652,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       return;
     }
     if (!cast.plan.bites) {
-      this.stopFishing('wound in');
+      this.stopFishing('wound in', fishingTable(cast.water, cast.rod).entries[0].speciesId);
       this.dialogBox.showMessages([NOT_EVEN_A_NIBBLE]);
       return;
     }
@@ -9699,15 +9699,18 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     this.dialogBox.showMessages(cast.secret ? [secretById(cast.secret.id)!.foundLine] : [ON_THE_HOOK]);
   }
 
-  /** Puts a cast away unanswered: the float out of the water and the box down. */
-  /** The rod is wound in behind what is said next, or gone at once where something else has the screen. */
-  private stopFishing(rod: 'wound in' | 'gone' = 'gone'): void {
+  /**
+   * Puts a cast away unanswered: the float out of the water and the box down. The
+   * rod is wound in behind what is said next, with what there is most of down there
+   * up for a look at them, or gone at once where something else has the screen.
+   */
+  private stopFishing(rod: 'wound in' | 'gone' = 'gone', missedBy?: string): void {
     if (!this.fishing) {
       return;
     }
     this.fishing.float?.destroy();
     if (rod === 'wound in') {
-      this.theCast?.comesIn();
+      this.theCast?.comesIn(missedBy);
     } else {
       this.theCast?.destroy();
       this.theCast = undefined;
