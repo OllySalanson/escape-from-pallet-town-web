@@ -66,6 +66,9 @@ const NO_OWN_KEYS: ReadonlySet<string> = new Set();
 const claims: OverlayClaim[] = [];
 let host: OverlayKeyboardHost | undefined;
 
+/** Whether the screen on top keeps this key as itself: a letter of a code being typed there, say, with no field to type it in. */
+export const overlayKeeps = (key: string): boolean => claims[claims.length - 1]?.ownKeys().has(key) ?? false;
+
 function onKeyDown(event: KeyboardEvent): void {
   const owner = claims[claims.length - 1];
   if (!owner) {
