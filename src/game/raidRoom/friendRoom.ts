@@ -18,6 +18,7 @@ import { encodeWon, readWon } from './roomBosses';
 import { BlockBoard, encodeHop, readHop } from './blockHops';
 import { ALONE_FOR_MS, GO_AGAIN_EVERY_MS, GO_AGAIN_TRIES, SAID_FOR_MS, encodeNextRoom, goesWithTheirs, readNextRoom, type NextRoomSignal } from './nextRoom';
 import { liveRaidWire, localRaidWire } from './raidWire';
+import { KEPT_NOWHERE, keptByTheTab, type RoomKept } from './roomKept';
 import {
   liveRoomService,
   localRoomService,
@@ -139,8 +140,8 @@ export class FriendRoom {
   private readonly goings = new FriendGoings();
   /** How whoever has gone since the world last asked went (`takeWent`). */
   private wentLately: GoneHow[] = [];
-  /** Who is asleep, by name. */
-  private readonly asleep = new Map<string, string>();
+  /** Who is asleep, by name, and since when, by page time. */
+  private readonly asleep = new Map<string, { readonly name: string; readonly since: number }>();
   /** Who has been down and is home again. */
   private readonly home = new Set<string>();
   /** The name this player opened or joined the room under. */
@@ -211,10 +212,12 @@ export class FriendRoom {
 
   private readonly service: RaidRoomService;
   private readonly wireFor: (code: string) => HarbourWire<RaidPlace>;
+  private readonly kept: RoomKept;
 
-  public constructor(service: RaidRoomService, wireFor: (code: string) => HarbourWire<RaidPlace>) {
+  public constructor(service: RaidRoomService, wireFor: (code: string) => HarbourWire<RaidPlace>, kept: RoomKept = KEPT_NOWHERE) {
     this.service = service;
     this.wireFor = wireFor;
+    this.kept = kept;
   }
 
   /** The room held, if any. */
@@ -262,6 +265,18 @@ export class FriendRoom {
     this.lookingSince = null;
   }
 
+  /**
+   * Back at the lab in the room this tab was holding when its page went
+   * (`roomKept.ts`), said to whoever is in it as the room was made or joined.
+   */
+  public fromBefore(): void {
+    const room = this.held ? null : this.kept.read();
+    if (room) {
+      this.hold(room);
+      this.name = raidName();
+    }
+  }
+
   /** Who this player is looking for, back in the room with nobody seen there yet: a name, if they were let in by one. */
   public get lookingFor(): string | null {
     return this.looking ? (this.held?.hostName ?? 'YOUR FRIEND') : null;
@@ -302,11 +317,17 @@ export class FriendRoom {
     return (this.link?.othersPresent().size ?? 0) > 0 || this.quiet.size > 0;
   }
 
-  /** Whether everybody else is home too: nobody down there, and nobody asleep there. */
+  /**
+   * Whether everybody else is home too: nobody down there, and nobody asleep
+   * there. Somebody asleep is waited for as long as a room is kept for them
+   * (`ALONE_FOR_MS`) and no longer: with three in a room, one phone put away in
+   * a pocket kept the other two from ever going again together.
+   */
   private get everybodyHome(): boolean {
     const others = [...(this.link?.othersPresent() ?? [])];
+    const waitingOnASleeper = [...this.asleep.values()].some(({ since }) => this.now - since < ALONE_FOR_MS);
     return (
-      others.length > 0 && this.asleep.size === 0 && this.quiet.size === 0 && others.every(([id, { place }]) => place === 'lab' || this.ended.has(id))
+      others.length > 0 && !waitingOnASleeper && this.quiet.size === 0 && others.every(([id, { place }]) => place === 'lab' || this.ended.has(id))
     );
   }
 
@@ -449,6 +470,7 @@ export class FriendRoom {
       return;
     }
     this.held = null;
+    this.kept.keep(null);
     this.place = null;
     this.link?.leave();
     this.link = null;
@@ -696,7 +718,7 @@ export class FriendRoom {
   public nodding(): readonly { readonly id: string; readonly name: string; readonly asleep: boolean }[] {
     return [
       ...[...this.quiet.keys()].map((id) => ({ id, name: this.known.get(id) ?? '', asleep: false })),
-      ...[...this.asleep].map(([id, name]) => ({ id, name, asleep: true })),
+      ...[...this.asleep].map(([id, { name }]) => ({ id, name, asleep: true })),
     ].filter(({ name }) => name !== '');
   }
 
@@ -988,6 +1010,8 @@ export class FriendRoom {
     }
     this.tile = { ...tile };
     this.place = place;
+    // A raid keeps its own room, so one given up has none to come back to (`BaseScene.create`).
+    this.kept.keep(place === 'lab' ? held : null);
     if (!this.link) {
       const link = new HarbourLink<RaidPlace>(this.wireFor(held.code));
       this.link = link;
@@ -1129,7 +1153,7 @@ export class FriendRoom {
 
   /** Somebody this player knew of has gone, and how: said, and drawn (`friendGoing.ts`). */
   private wentAs(id: string, how: GoneHow, nowMs: number): void {
-    const name = this.known.get(id) ?? this.asleep.get(id);
+    const name = this.known.get(id) ?? this.asleep.get(id)?.name;
     if (name === undefined) {
       return;
     }
@@ -1143,7 +1167,7 @@ export class FriendRoom {
     this.blocks.forget(id);
     this.goings.went(id, how, nowMs);
     if (how === 'asleep') {
-      this.asleep.set(id, name);
+      this.asleep.set(id, { name, since: nowMs });
     } else {
       this.aims.delete(id);
     }
@@ -1200,12 +1224,13 @@ export function friendRoom(): FriendRoom | null {
   }
   const mode = pageHarbourMode();
   if (mode === 'live') {
-    session = new FriendRoom(liveRoomService(), (code) => liveRaidWire(code));
+    session = new FriendRoom(liveRoomService(), (code) => liveRaidWire(code), keptByTheTab());
   } else if (mode === 'local') {
     const identity = localIdentity();
     session = new FriendRoom(
       localRoomService(async () => (await identity.seenAs('')) ?? ''),
       (code) => localRaidWire(code, localName),
+      keptByTheTab(),
     );
   } else {
     session = null;

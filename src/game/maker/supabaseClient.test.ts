@@ -1,6 +1,27 @@
 import { readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { playerClientOptions, reviewClientOptions } from './supabaseClient';
+
+describe("the player's client", () => {
+  it('is asked for again after its code would not load, and kept once it has', async () => {
+    const CLIENT = { from: 'the second try' };
+    let loads = 0;
+    vi.resetModules();
+    vi.doMock('@supabase/supabase-js', () => {
+      loads += 1;
+      if (loads === 1) {
+        throw new Error('Failed to fetch dynamically imported module');
+      }
+      return { createClient: () => CLIENT };
+    });
+    const { supabase } = await import('./supabaseClient');
+    await expect(supabase()).rejects.toThrow();
+    await expect(supabase()).resolves.toBe(CLIENT);
+    await expect(supabase()).resolves.toBe(CLIENT);
+    expect(loads).toBe(2);
+    vi.doUnmock('@supabase/supabase-js');
+  });
+});
 
 describe('two sessions, kept apart', () => {
   it("keeps the player's anonymous session across visits, and never reads a sign-in from the address", () => {

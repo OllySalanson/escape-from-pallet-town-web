@@ -26,6 +26,8 @@ import {
   createBattleState,
   createTrainerBattleState,
   lockedMove,
+  replacePlayerPokemon,
+  resolveEnemyTurn,
   resolveTurn,
   rollHitCount,
   type BattleEvent,
@@ -438,13 +440,14 @@ describe('flinch', () => {
   });
 });
 
-describe('a move that asks how things stand', () => {
-  const move = (id: string): MoveBase => {
-    const found = Object.values(MOVE_CATALOGUE).find((one) => one.name.toUpperCase() === id);
-    expect(found, id).toBeDefined();
-    return found!;
-  };
+/** A move of the game's own, by the name it is written with in a fight. */
+const move = (name: string): MoveBase => {
+  const found = Object.values(MOVE_CATALOGUE).find((one) => one.name.toUpperCase() === name);
+  expect(found, name).toBeDefined();
+  return found!;
+};
 
+describe('a move that asks how things stand', () => {
   it('False Swipe leaves one HP, however strong, and never knocks out', () => {
     const state = createBattleState(armed(CHARMANDER, 60, move('FALSE SWIPE')), armed(PIDGEY, 5));
     const first = resolveTurn(state, 0, at({}));
@@ -470,6 +473,118 @@ describe('a move that asks how things stand', () => {
     const awake = resolveTurn(opening, 0, at({}));
     expect(awake.state.enemy.currentHp).toBe(opening.enemy.currentHp);
     expect(awake.events.map((event) => eventToMessage(event))).toContain('But it failed!');
+  });
+});
+
+describe('moves that turn on how the fight has gone', () => {
+  const sturdy = (...moves: readonly MoveBase[]): Pokemon => armed(getSpeciesById('snorlax')!, 60, ...moves);
+
+  it('Fake Out works in the first turn, and only fails after it', () => {
+    const opening = createBattleState(armed(PIKACHU, 20, move('FAKE OUT')), sturdy(TACKLE));
+    const first = resolveTurn(opening, 0, at({}));
+    expect(first.state.enemy.currentHp).toBeLessThan(opening.enemy.currentHp);
+    expect(types(first.events)).toContain('flinched');
+
+    const second = resolveTurn(first.state, 0, at({}));
+    expect(second.state.enemy.currentHp).toBe(first.state.enemy.currentHp);
+    expect(second.events.map((event) => eventToMessage(event))).toContain('But it failed!');
+    expect(types(second.events)).not.toContain('flinched');
+  });
+
+  it('Fake Out works again for one that has just come out', () => {
+    const opening = createBattleState(armed(PIKACHU, 20, move('FAKE OUT')), sturdy());
+    const played = resolveTurn(resolveTurn(opening, 0, at({})).state, 0, at({})).state;
+    // Sent in as the turn's own action: the foe still acts, and the next turn is its first.
+    const cameIn = replacePlayerPokemon(played, armed(PIKACHU, 20, move('FAKE OUT'))).state;
+    const afterTheSwitch = resolveEnemyTurn(cameIn, at({})).state;
+    const swung = resolveTurn(afterTheSwitch, 0, at({}));
+    expect(swung.state.enemy.currentHp).toBeLessThan(afterTheSwitch.enemy.currentHp);
+
+    const late = resolveTurn(swung.state, 0, at({}));
+    expect(late.state.enemy.currentHp).toBe(swung.state.enemy.currentHp);
+  });
+
+  it('a kick that misses costs its user, and one a Ghost lets by costs nothing', () => {
+    const kick = move('HIGH JUMP KICK');
+    const opening = createBattleState(armed(SQUIRTLE, 30, kick), sturdy());
+    const missed = resolveTurn(opening, 0, at({ 0: 0.999 }));
+    const crash = find(missed.events, 'recoil');
+    expect(types(missed.events)).toContain('missed');
+    expect(crash?.crashed).toBe(true);
+    expect(missed.state.player.currentHp).toBe(opening.player.currentHp - crash!.damage);
+    expect(eventToMessage(crash!)).toBe('Your SQUIRTLE kept going and crashed!');
+
+    const landed = resolveTurn(opening, 0, at({}));
+    expect(find(landed.events, 'recoil')).toBeUndefined();
+
+    const ghost = createBattleState(armed(SQUIRTLE, 30, kick), armed(getSpeciesById('gastly')!, 30));
+    const through = resolveTurn(ghost, 0, at({ 0: 0.999 }));
+    expect(through.state.player.currentHp).toBe(ghost.player.currentHp);
+  });
+
+  it('a kick that misses can be its user’s last', () => {
+    const opening = createBattleState(armed(SQUIRTLE, 30, move('HIGH JUMP KICK')), sturdy());
+    const frail = { ...opening, player: { ...opening.player, currentHp: 1 } };
+    const missed = resolveTurn(frail, 0, at({ 0: 0.999 }));
+    expect(missed.state.player.currentHp).toBe(0);
+    expect(types(missed.events)).toContain('fainted');
+  });
+
+  it('a Pokemon in a rage grows angrier with every hit, until it does something else', () => {
+    const opening = createBattleState(armed(PIKACHU, 60, TACKLE), sturdy(move('RAGE')));
+    const first = resolveTurn(opening, 0, at({}));
+    // Hit before it had raged at all: nothing builds.
+    expect(first.state.enemy.statStages.attack).toBe(0);
+    const second = resolveTurn(first.state, 0, at({}));
+    expect(second.state.enemy.statStages.attack).toBe(1);
+    expect(second.events.map((event) => eventToMessage(event))).toContain('Wild SNORLAX\'s RAGE is building!');
+    expect(resolveTurn(second.state, 0, at({})).state.enemy.statStages.attack).toBe(2);
+
+    const calm = createBattleState(armed(PIKACHU, 60, TACKLE), sturdy(TACKLE));
+    const calmer = resolveTurn(resolveTurn(calm, 0, at({})).state, 0, at({}));
+    expect(calmer.state.enemy.statStages.attack).toBe(0);
+  });
+
+  it('Fury Cutter doubles with each hit running, up to the fifth, and starts again after a miss', () => {
+    const opening = createBattleState(armed(PIDGEY, 20, move('FURY CUTTER'), TACKLE), sturdy());
+    let state = opening;
+    const dealt: number[] = [];
+    for (let turn = 0; turn < 6; turn += 1) {
+      const before = state.enemy.currentHp;
+      state = resolveTurn(state, 0, at({})).state;
+      dealt.push(before - state.enemy.currentHp);
+    }
+    expect(dealt[1]).toBeGreaterThan(dealt[0]! * 1.4);
+    expect(dealt[4]).toBeGreaterThan(dealt[3]! * 1.7);
+    expect(dealt[5]).toBe(dealt[4]);
+
+    const twice = resolveTurn(resolveTurn(opening, 0, at({})).state, 0, at({})).state;
+    const whiffed = resolveTurn(twice, 0, at({ 0: 0.999 })).state;
+    expect(whiffed.enemy.currentHp - resolveTurn(whiffed, 0, at({})).state.enemy.currentHp).toBe(dealt[0]);
+    const asleep = { ...twice, player: { ...twice.player, primaryStatus: PrimaryStatus.Sleep, sleepTurns: 2 } };
+    const slept = resolveTurn(asleep, 0, at({})).state;
+    const woken = { ...slept, player: { ...slept.player, primaryStatus: null, sleepTurns: 0 } };
+    expect(woken.enemy.currentHp - resolveTurn(woken, 0, at({})).state.enemy.currentHp).toBe(dealt[0]);
+    const elsewhere = resolveTurn(twice, 1, at({})).state;
+    expect(elsewhere.enemy.currentHp - resolveTurn(elsewhere, 0, at({})).state.enemy.currentHp).toBe(dealt[0]);
+  });
+
+  it('Revenge hits twice as hard on whoever has hurt its user this turn', () => {
+    const revenge = move('REVENGE');
+    const hurtFirst = createBattleState(sturdy(revenge), sturdy(TACKLE));
+    const leftAlone = createBattleState(sturdy(revenge), sturdy());
+    const answered = hurtFirst.enemy.currentHp - resolveTurn(hurtFirst, 0, at({})).state.enemy.currentHp;
+    const plain = leftAlone.enemy.currentHp - resolveTurn(leftAlone, 0, at({})).state.enemy.currentHp;
+    expect(answered).toBeGreaterThan(plain * 1.8);
+  });
+
+  it('is judged by a trainer too: a Fake Out that can only fail is never chosen', () => {
+    const fakeOut = move('FAKE OUT');
+    const opening = createBattleState(sturdy(), armed(PIKACHU, 20, TACKLE, fakeOut));
+    const chosenIn = (state: typeof opening): string[] =>
+      [0.01, 0.3, 0.6, 0.99].flatMap((roll) => movesUsedBy(resolveTurn(state, 0, () => roll).events, 'enemy'));
+    expect(chosenIn(opening)).toContain(fakeOut.name);
+    expect(chosenIn({ ...opening, turnsPlayed: 3 })).not.toContain(fakeOut.name);
   });
 });
 

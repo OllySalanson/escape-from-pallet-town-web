@@ -1,4 +1,5 @@
 import type { RealtimeChannel } from '@supabase/supabase-js';
+import { joinAndStand } from '../harbour/channelJoin';
 import type { HarbourHeard, HarbourWire } from '../harbour/harbourLink';
 import { HARBOUR_MOVE_EVENT, isPlayerId } from '../harbour/harbourProtocol';
 
@@ -34,9 +35,12 @@ import {
 /** The live wire: the game's Supabase project. */
 export function liveRaidWire(code: string): HarbourWire<RaidPlace> {
   let channel: RealtimeChannel | null = null;
+  /** Where the player last said they stand, said again at every join (`joinAndStand`). */
+  let standing: RaidPlace | null = null;
   return {
     async join(as, place, heard) {
       const db = await supabase();
+      standing = as ? place : null;
       const joining = db.channel(raidTopic(code), {
         config: {
           private: true,
@@ -57,25 +61,13 @@ export function liveRaidWire(code: string): HarbourWire<RaidPlace> {
       joining.on('presence', { event: 'sync' }, () => {
         heard.present(raidMembersOf(joining.presenceState()));
       });
-      const joined = await new Promise<boolean>((resolve) => {
-        joining.subscribe((status) => {
-          // Read as words: the enum lives in the client, which is loaded only on first use.
-          const said: string = status;
-          if (said === 'SUBSCRIBED') {
-            resolve(true);
-          } else if (said === 'CHANNEL_ERROR' || said === 'TIMED_OUT' || said === 'CLOSED') {
-            resolve(false);
-          }
-        });
-      });
+      const joined = await joinAndStand(joining, () => standing && encodeRaidPresence(standing));
       if (!joined) {
         // Taken down, or the client hands this same dead channel back to the next try (`FriendRoom.tick`).
         if (channel === joining) {
           channel = null;
         }
         await db.removeChannel(joining);
-      } else if (as && place) {
-        await joining.track(encodeRaidPresence(place));
       }
       return joined;
     },
@@ -83,6 +75,7 @@ export function liveRaidWire(code: string): HarbourWire<RaidPlace> {
       if (!channel) {
         return;
       }
+      standing = place;
       void (place ? channel.track(encodeRaidPresence(place)) : channel.untrack());
     },
     send(move) {

@@ -15,6 +15,7 @@ import {
 } from './friendRoom';
 import { encodeRaidMove, isRaidPlace, mapPlace, raidMembersOf, readRaidMove, readRaidPresence, type RaidMove, type RaidPlace } from './raidProtocol';
 import { ALONE_FOR_MS, encodeNextRoom, readNextRoom } from './nextRoom';
+import { keptByTheTab } from './roomKept';
 import { isRoomCode, raidTopic, typedRoomCode } from './roomCode';
 import { joinAnswer, ROOM_FULL, ROOM_NOT_FOUND, ROOM_UNREACHABLE, readHeldRoom, worded, type HeldRoom, type LootClaim, type RaidRoomService, type RoomAnswer } from './roomService';
 
@@ -171,8 +172,10 @@ class FakeWire implements HarbourWire<RaidPlace> {
     this.heardBefore?.signal?.(payload);
   }
   public nudge(): void {}
+  /** The name on each player's door. */
+  public readonly doors = new Map([[ASH, 'ASH']]);
   public names(ids: readonly string[]): Promise<ReadonlyMap<string, string>> {
-    return Promise.resolve(new Map(ids.filter((id) => id === ASH).map((id) => [id, 'ASH'] as const)));
+    return Promise.resolve(new Map([...this.doors].filter(([id]) => ids.includes(id))));
   }
   public leave(): Promise<void> {
     this.left += 1;
@@ -669,6 +672,28 @@ describe('raiding with a friend', () => {
       expect(room.room).toBeNull();
     });
 
+    it('goes again with whoever is home once a third has slept as long as a room is kept', async () => {
+      const BEA = '33333333-3333-4333-8333-333333333333';
+      const { room, wire } = await down();
+      wire.doors.set(BEA, 'BEA');
+      wire.present([[ME, DOWN], [ASH, DOWN], [BEA, DOWN]]);
+      await settle();
+      room.tick(1_500, 16);
+      // BEA's phone goes into a pocket down there, and the other two get home.
+      wire.present([[ME, DOWN], [ASH, DOWN]]);
+      room.tick(2_000, 16);
+      const asleepAt = 2_000 + QUIET_FOR_MS;
+      room.tick(asleepAt, 16);
+      room.raidDone();
+      wire.present([[ME, 'lab'], [ASH, 'lab']]);
+      room.tick(asleepAt + ALONE_FOR_MS - 1, 16);
+      await settle();
+      expect(room.room?.code).toBe('BHRK');
+      room.tick(asleepAt + ALONE_FOR_MS, 16);
+      await settle();
+      expect(room.room?.code).toBe('CDFG');
+    });
+
     it('says a friend who got home is home, and never that they are back', async () => {
       const { room, wire } = await down();
       wire.signalFromFriend({ k: 'o', u: ASH, h: 'home' });
@@ -882,6 +907,70 @@ describe('raiding with a friend', () => {
       answer!({ outcome: 'yours' });
       await settle();
       expect(room.loot.holder('poke-ball')).toBeUndefined();
+    });
+  });
+
+  describe('a page that went while its player was getting ready', () => {
+    /** A tab's own storage, which a reload leaves as it was. */
+    const tab = () => {
+      const items = new Map<string, string>();
+      let now = 0;
+      const storage = {
+        getItem: (key: string) => items.get(key) ?? null,
+        setItem: (key: string, value: string) => void items.set(key, value),
+        removeItem: (key: string) => void items.delete(key),
+      } as unknown as Storage;
+      const page = () => {
+        const wire = new FakeWire();
+        const service = new FakeService();
+        return { room: new FriendRoom(service, () => wire, keptByTheTab(() => storage, () => now)), wire, service };
+      };
+      return { page, later: (ms: number) => void (now += ms) };
+    };
+
+    it('is in the same room when it comes back, at the lab, and the friend who typed the code in is not alone', async () => {
+      const { page } = tab();
+      const before = page();
+      await before.room.open('route-1', 'ME');
+      await settle();
+      expect(before.room.room?.code).toBe('BHRK');
+
+      const after = page();
+      expect(after.room.room).toBeNull();
+      after.room.fromBefore();
+      await settle();
+      expect(after.room.room).toEqual(before.room.room);
+      expect(after.wire.stood).toEqual(['lab']);
+      expect(after.service.left).toEqual([]);
+      after.wire.present([[ME, 'lab'], [ASH, 'lab']]);
+      await settle();
+      after.room.tick(1_000, 100);
+      expect(after.room.friends().map(({ id }) => id)).toEqual([ASH]);
+    });
+
+    it('is in none it left, none a raid was going on in, and none past its hour', async () => {
+      const left = tab();
+      const one = left.page();
+      await one.room.open('route-1', 'ME');
+      one.room.leave();
+      const afterLeaving = left.page();
+      afterLeaving.room.fromBefore();
+      expect(afterLeaving.room.room).toBeNull();
+
+      const raiding = tab();
+      const two = raiding.page();
+      await two.room.open('route-1', 'ME');
+      two.room.inRaid('route-1', { x: 1, y: 1 }, 'down');
+      const afterTheRaid = raiding.page();
+      afterTheRaid.room.fromBefore();
+      expect(afterTheRaid.room.room).toBeNull();
+
+      const old = tab();
+      await old.page().room.open('route-1', 'ME');
+      old.later(60 * 60 * 1_000);
+      const tooLate = old.page();
+      tooLate.room.fromBefore();
+      expect(tooLate.room.room).toBeNull();
     });
   });
 

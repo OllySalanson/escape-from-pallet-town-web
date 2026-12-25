@@ -190,6 +190,11 @@ export function nearestQuarry<T extends { readonly id: string; readonly tile: Gr
   return best;
 }
 
+/** Whether a hunter has come out in this raid, whatever became of it since. */
+export function hunterHasCome(hunter: { readonly spawned: boolean; readonly defeated: boolean; readonly returned?: boolean }): boolean {
+  return hunter.spawned || hunter.defeated || hunter.returned === true;
+}
+
 /** What a browser has heard of the room's hunter: its latest state, and who is in a fight. */
 export class HunterBoard {
   private latestHeard: { readonly hunter: SharedHunter; readonly from: string; readonly at: number; readonly after: boolean } | null =
@@ -200,6 +205,8 @@ export class HunterBoard {
   private count = 0;
   /** The lives of the hunter somebody has beaten this raid: its first, and the enrage's return (`asBeaten`). */
   private readonly beatenLives = new Set<boolean>();
+  /** Whether anybody else has said a hunter that has come (`hasCome`). */
+  private heardItCame = false;
 
   public hear(signal: HunterSignal): void {
     if (signal.kind === 'busy') {
@@ -224,6 +231,7 @@ export class HunterBoard {
       this.fights.delete(signal.from);
     }
     this.count += 1;
+    this.heardItCame ||= hunterHasCome(signal.hunter);
     this.latestHeard = { hunter: this.asBeaten(signal.hunter), from: signal.from, at: this.count, after: signal.kind === 'after' };
   }
 
@@ -261,6 +269,15 @@ export class HunterBoard {
     return this.latestHeard;
   }
 
+  /**
+   * Whether anybody else in the room has ever said the hunter has come. Until
+   * one has, a hunter this raid holds is the only one there is
+   * (`WorldScene.handOverHunter`).
+   */
+  public get hasCome(): boolean {
+    return this.heardItCame;
+  }
+
   /** Everybody in a fight now, or away in a menu: nobody's keeper and nobody's quarry. */
   public get busy(): ReadonlySet<string> {
     return new Set(this.fights.keys());
@@ -279,6 +296,7 @@ export class HunterBoard {
 
   public clear(): void {
     this.latestHeard = null;
+    this.heardItCame = false;
     this.fights.clear();
     this.beatenLives.clear();
   }

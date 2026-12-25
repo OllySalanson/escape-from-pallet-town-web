@@ -32,7 +32,7 @@ import { WorldScene } from './WorldScene';
 const PIECE = { id: 'shared-potion', itemId: 'potion', quantity: 1, position: { x: 13, y: 12 } } as WorldLoot;
 
 /** A world on the floodplain with one piece of room loot on it, settled frame by frame. */
-function worldWith(piece: WorldLoot) {
+function worldWith(piece: WorldLoot, packHasRoom = true) {
   const collected: string[] = [];
   const dialogBox = { visible: false, showMessages: vi.fn() };
   const scene = Object.create(WorldScene.prototype) as WorldScene;
@@ -46,6 +46,7 @@ function worldWith(piece: WorldLoot) {
     isLootAvailable: () => true,
     lootForCurrentMap: () => [piece],
     lootAt: () => undefined,
+    bag: { wouldTakeFind: () => packHasRoom },
     takeLootMarksOff: () => undefined,
     collectLootHere: (loot: WorldLoot | undefined) => {
       if (!loot) {
@@ -160,6 +161,29 @@ describe('a room joined again for another raid', () => {
       await answered();
       world.settle();
       expect(world.collected).toEqual([PIECE.id]);
+    } finally {
+      room.real = null;
+    }
+  });
+
+  it('leaves a piece the pack has no room for on the ground, for whoever has', async () => {
+    // Claimed first and refused after, it was gone from every friend's map and in nobody's pack.
+    const taken = new Map<string, string>();
+    const rooms = roomWithTaken(taken);
+    room.real = rooms;
+    try {
+      await rooms.join('BCDF', 'ME');
+      rooms.askWhatWasTaken();
+      await answered();
+      const world = worldWith(PIECE, false);
+      const refused = vi.fn(() => null);
+      Object.assign(world.scene as object, { collectLootHere: refused });
+      world.stepOn();
+      await answered();
+      expect([...taken]).toEqual([]);
+      expect(rooms.loot.holder(PIECE.id)).toBeUndefined();
+      // And the refusal is said, as it is for any find.
+      expect(refused).toHaveBeenCalledTimes(1);
     } finally {
       room.real = null;
     }

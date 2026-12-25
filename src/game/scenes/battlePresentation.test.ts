@@ -666,6 +666,15 @@ describe('what a status condition reads like', () => {
     ).toBe('Wild RATTATA is hit with recoil!');
   });
 
+  it('says a kick that missed came down on its user, and a rage that is building, as FireRed does', () => {
+    expect(eventToMessage({ type: 'recoil', user: 'player', name: 'Hitmonlee', damage: 20, crashed: true })).toBe(
+      'Your HITMONLEE kept going and crashed!',
+    );
+    expect(eventToMessage({ type: 'rage-building', user: 'enemy', name: 'Tauros' }, 'Wild')).toBe(
+      "Wild TAUROS's RAGE is building!",
+    );
+  });
+
   it('says what a two-turn move is doing on its first turn, as FireRed does', () => {
     const charging = (move: string, user: 'player' | 'enemy' = 'player') =>
       eventToMessage({ type: 'charging', user, name: 'Bulbasaur', move }, 'Wild');

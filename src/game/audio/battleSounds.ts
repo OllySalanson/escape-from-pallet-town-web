@@ -146,6 +146,8 @@ export function battleEventSound(event: BattleEvent): BattleSoundCue | null {
       return withLine('denied');
     case 'recoil':
       return withLine('statusDamage');
+    case 'rage-building':
+      return withLine('statUp');
     case 'charging':
       return withLine('statusMove');
     // Weather. Setting it is a status move by any other name; the chip it takes

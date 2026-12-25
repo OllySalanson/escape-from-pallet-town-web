@@ -282,10 +282,18 @@ function tabStorage(): SessionStore | undefined {
 let client: Promise<SupabaseClient<GameDatabase>> | undefined;
 let reviewClient: Promise<SupabaseClient<GameDatabase>> | undefined;
 
-/** The player's client. See `playerClientOptions`. */
+/**
+ * The player's client. See `playerClientOptions`. One whose code would not load
+ * is let go of, so the next to ask tries again: kept, one lost request on a
+ * train shut every friend, name and room out until the page was loaded again.
+ */
 export function supabase(): Promise<SupabaseClient<GameDatabase>> {
-  client ??= import('@supabase/supabase-js').then(({ createClient }) =>
-    createClient<GameDatabase>(SUBMISSIONS_URL, SUBMISSIONS_PUBLISHABLE_KEY, playerClientOptions()),
+  client ??= import('@supabase/supabase-js').then(
+    ({ createClient }) => createClient<GameDatabase>(SUBMISSIONS_URL, SUBMISSIONS_PUBLISHABLE_KEY, playerClientOptions()),
+    (reason: unknown) => {
+      client = undefined;
+      throw reason;
+    },
   );
   return client;
 }
