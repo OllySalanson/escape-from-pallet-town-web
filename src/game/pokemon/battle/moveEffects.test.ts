@@ -531,13 +531,15 @@ describe('moves that turn on how the fight has gone', () => {
   });
 
   it('a Pokemon in a rage grows angrier with every hit, until it does something else', () => {
-    const opening = createBattleState(armed(PIKACHU, 60, TACKLE), sturdy(move('RAGE')));
+    // Faster than it, and sturdy enough to be hit three times.
+    const opening = createBattleState(armed(PIKACHU, 100, TACKLE), sturdy(move('RAGE')));
     const first = resolveTurn(opening, 0, at({}));
     // Hit before it had raged at all: nothing builds.
     expect(first.state.enemy.statStages.attack).toBe(0);
     const second = resolveTurn(first.state, 0, at({}));
     expect(second.state.enemy.statStages.attack).toBe(1);
-    expect(second.events.map((event) => eventToMessage(event))).toContain('Wild SNORLAX\'s RAGE is building!');
+    expect(second.events.map((event) => eventToMessage(event, 'Wild'))).toContain("Wild SNORLAX's RAGE is building!");
+    expect(second.state.outcome).toBe('active');
     expect(resolveTurn(second.state, 0, at({})).state.enemy.statStages.attack).toBe(2);
 
     const calm = createBattleState(armed(PIKACHU, 60, TACKLE), sturdy(TACKLE));
@@ -546,7 +548,8 @@ describe('moves that turn on how the fight has gone', () => {
   });
 
   it('Fury Cutter doubles with each hit running, up to the fifth, and starts again after a miss', () => {
-    const opening = createBattleState(armed(PIDGEY, 20, move('FURY CUTTER'), TACKLE), sturdy());
+    // A Bug type, so the first and smallest hit is big enough to see doubled.
+    const opening = createBattleState(armed(getSpeciesById('scyther')!, 30, move('FURY CUTTER'), TACKLE), sturdy());
     let state = opening;
     const dealt: number[] = [];
     for (let turn = 0; turn < 6; turn += 1) {
@@ -554,7 +557,8 @@ describe('moves that turn on how the fight has gone', () => {
       state = resolveTurn(state, 0, at({})).state;
       dealt.push(before - state.enemy.currentHp);
     }
-    expect(dealt[1]).toBeGreaterThan(dealt[0] * 1.4);
+    // Not quite double at the bottom: every hit has the formula's own two on top.
+    expect(dealt[1]).toBeGreaterThan(dealt[0] * 1.2);
     expect(dealt[4]).toBeGreaterThan(dealt[3] * 1.7);
     expect(dealt[5]).toBe(dealt[4]);
 
@@ -580,7 +584,7 @@ describe('moves that turn on how the fight has gone', () => {
 
   it('is judged by a trainer too: a Fake Out that can only fail is never chosen', () => {
     const fakeOut = move('FAKE OUT');
-    const opening = createBattleState(sturdy(), armed(PIKACHU, 20, TACKLE, fakeOut));
+    const opening = createBattleState(sturdy(move('GROWL')), armed(PIKACHU, 20, TACKLE, fakeOut));
     const chosenIn = (state: typeof opening): string[] =>
       [0.01, 0.3, 0.6, 0.99].flatMap((roll) => movesUsedBy(resolveTurn(state, 0, () => roll).events, 'enemy'));
     expect(chosenIn(opening)).toContain(fakeOut.name);
