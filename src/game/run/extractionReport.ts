@@ -1072,7 +1072,7 @@ function gearSummary(gear: readonly ReportGear[], escaped: boolean): string | nu
     const secured = kept.filter((piece) => !piece.onPartner);
     return [
       lost.length > 0
-        ? `${listNames(lost)} went down with the raid. Gear is carried by the trainers holding the gates, and each of them has it once.`
+        ? `${listNames(lost)} went down with the raid.`
         : '',
       onPartner.length > 0 ? `${listNames(onPartner)} came home with your partner, in its own place.` : '',
       secured.length > 0 ? `${listNames(secured)} came home with RESCUE.` : '',

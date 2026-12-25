@@ -118,9 +118,9 @@ describe('THE PROMENADE DERBY, a level at a time', () => {
     const again = payGame(grand.record, derbySource(4), derbyScore(2), EVENING);
     expect(again.tickets).toBe(0);
     expect(payoutWords(again, [])).toBe('Nothing more today: THE GRAND DERBY has paid this tier.');
-    // Worse than today's best there: beat that course's best, not THE FRONT's win.
+    // Worse than today's best there: the line says that course's best stands, not THE FRONT's win.
     const worse = payGame(again.record, derbySource(4), derbyScore(3), EVENING);
-    expect(payoutWords(worse, [])).toBe('Beat today’s best on THE GRAND DERBY to win more.');
+    expect(payoutWords(worse, [])).toBe('Nothing more: you did better on THE GRAND DERBY earlier today.');
     // Each level keeps its own best, today and ever.
     expect(today(worse.record, EVENING).best).toMatchObject({ derby: 6, 'derby-4': 5 });
     expect(worse.record.best).toMatchObject({ derby: 6, 'derby-4': 5 });

@@ -337,6 +337,7 @@ describe('the barter table', () => {
       expect(of('barter-fire-stone')).toContain('he is the only way to one');
       expect(of('barter-pickaxe')).toContain('None of the maps you can raid');
       expect(of('barter-hm03')).toContain('No crossing on any map you can raid asks for it yet');
+      expect(of('barter-hm06')).toContain('No cracked rock bars your way on any map you can raid yet');
       // What it is still worth with no crossing to open: the move itself.
       expect(of('barter-hm03')).toContain(`Surf is a ${SURF.power}-power Water move`);
     } finally {

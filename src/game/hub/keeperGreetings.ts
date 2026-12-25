@@ -33,7 +33,7 @@ export const KEEPER_GREETINGS: Readonly<Record<BaseScreen, string>> = {
   boutique: 'Welcome to THE HARBOUR BOUTIQUE! Have a good look round.',
   'game-corner': 'Welcome to the GAME CORNER! The cabinets in here pay out in TICKETS.',
   prizes: 'Welcome to the PRIZE WINDOW! We swap TICKETS for prizes here.',
-  'battle-arena': 'Welcome to the BATTLE ARENA! Bouts here are for the fun of it.',
+  'battle-arena': 'Welcome to the BATTLE ARENA! Wins in here pay out in TICKETS.',
   arena: 'Welcome to the RAID ARENA! The vale is down the pit, through the doors.',
 };
 

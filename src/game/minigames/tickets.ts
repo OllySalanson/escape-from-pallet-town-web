@@ -396,7 +396,7 @@ export function payoutWords(payout: GamePayout, won: readonly string[]): string 
   const course = payout.course;
   const unpaid = payout.bestToday
     ? `Nothing more today: ${course ?? 'the day'} has paid this tier.`
-    : `Beat today’s best${course ? ` on ${course}` : ''} to win more.`;
+    : `Nothing more: you did better${course ? ` on ${course}` : ''} earlier today.`;
   return `${payout.newBest ? 'A new best! ' : ''}${unpaid}`;
 }
 

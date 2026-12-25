@@ -18,6 +18,7 @@ vi.mock('phaser', () => ({
 
 /** What the compass asks of the real scene near a gym. */
 interface Driven {
+  nextGymHere(): { readonly levels?: Readonly<Record<string, number>> } | undefined;
   gymDoorNear(): { readonly cue: string; readonly tile: { readonly x: number; readonly y: number } } | undefined;
   leaderHere(): { readonly cue: string; readonly tile: { x: number; y: number } } | undefined;
 }
@@ -56,6 +57,16 @@ function standingAt(
   });
   return scene as unknown as Driven;
 }
+
+describe("the wireless's word on the next gym", () => {
+  it('hands on the two best still standing, and how many its leader sends out at once', () => {
+    const scene = standingAt({ x: 173, y: 217 });
+    const fainted = new Pokemon(BULBASAUR, 40);
+    fainted.takeDamage(fainted.maxHp);
+    (scene as unknown as { party: object }).party = { pokemon: [new Pokemon(BULBASAUR, 5), fainted, new Pokemon(BULBASAUR, 21), new Pokemon(BULBASAUR, 9)] };
+    expect(scene.nextGymHere()?.levels).toMatchObject({ yours: 21, second: 9, atOnce: 2 });
+  });
+});
 
 describe('the compass at the next gym', () => {
   it('turns to the door once it is a few steps off, and leads to the doorstep', () => {

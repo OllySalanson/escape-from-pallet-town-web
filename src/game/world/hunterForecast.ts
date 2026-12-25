@@ -27,19 +27,30 @@ export interface HunterForecastFacts {
   readonly rivalName: string;
   /** How long until the spawn is due; zero or less once it is. */
   readonly msUntilSpawn: number;
+  /** Several hunters, each on a patch of its own (`HunterPack`), who come after only whom they see. */
+  readonly onPatches?: boolean;
 }
 
 export function hunterForecastLine(facts: HunterForecastFacts): string {
+  if (facts.defeated && facts.onPatches) {
+    return facts.returnsForEnrage
+      ? 'HUNTER FORECAST: every hunter out here is beaten, but one will be back if the clock runs out.'
+      : 'HUNTER FORECAST: every hunter out here is beaten. Nobody else is on your trail this raid.';
+  }
   if (facts.defeated) {
     return facts.returnsForEnrage
       ? `HUNTER FORECAST: ${facts.rivalName} is beaten, but will be back if the clock runs out.`
       : `HUNTER FORECAST: ${facts.rivalName} is beaten. Nobody else is on your trail this raid.`;
   }
+  if (facts.onPatches && facts.spawned) {
+    return 'HUNTER FORECAST: hunters are out, each on a patch of its own. Keep out of their sight.';
+  }
   if (facts.spawned) {
     return 'HUNTER FORECAST: active in this area. It closes in as you walk, and standing still will not hide you.';
   }
+  const trail = facts.onPatches ? 'hunters come out' : 'trail enters this area';
   const seconds = Math.ceil(facts.msUntilSpawn / 1_000);
   return seconds > 0
-    ? `HUNTER FORECAST: trail enters this area in about ${seconds}s. Waiting for a timed exit may cost you.`
-    : 'HUNTER FORECAST: trail enters this area any moment now. Waiting for a timed exit may cost you.';
+    ? `HUNTER FORECAST: ${trail} in about ${seconds}s. Waiting for a timed exit may cost you.`
+    : `HUNTER FORECAST: ${trail} any moment now. Waiting for a timed exit may cost you.`;
 }

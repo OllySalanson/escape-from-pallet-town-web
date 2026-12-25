@@ -1399,7 +1399,7 @@ Written by `npm run vale -- --report=docs/ai-feel/uncontracted-lines.md` (Vale 3
 
 ## Charcoal Burner (emberIsle.ts) (1)
 
-- `tools/mapcraft/worlds/greystoneVale/emberIsle.ts:204` [There is] Our boat takes the charcoal off at twenty past three. There is room for one more.
+- `tools/mapcraft/worlds/greystoneVale/emberIsle.ts:204` [There is] Our boat comes for the charcoal when your clock reads 1:40. There is room for one more.
 
 ## Volcanologist (emberIsle.ts) (1)
 

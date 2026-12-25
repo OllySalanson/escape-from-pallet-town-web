@@ -468,6 +468,10 @@ export const TRADER_BARTERS: readonly TraderBarter[] = [
     id: 'barter-hm06',
     name: 'HM06 Rock Smash',
     detail: 'Seventy-four of the 151 can read it, including every starter.',
+    detailOnOffer: (offered) =>
+      WORLD_GATES.some((gate) => gate.fieldMove === 'rock-smash' && offered(gate.mapId))
+        ? 'Seventy-four of the 151 can read it, including every starter.'
+        : 'No cracked rock bars your way on any map you can raid yet, but it is a Fighting move, and an HM is never used up. Seventy-four of the 151 can read it, including every starter.',
     icon: 'hm06-rock-smash',
     gives: { itemId: 'hm06-rock-smash', quantity: 1 },
     takes: [

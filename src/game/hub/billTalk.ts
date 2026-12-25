@@ -112,7 +112,9 @@ function barterQuote(counter: TraderCounter, barterId: string): BillQuote {
   }
   const { barter } = offer;
   const item = getItemById(barter.gives.itemId);
-  const what = `${barter.name}. ${item?.description ?? barterDetail(barter)}`;
+  // A deal that knows which maps are on offer says so before the goods are
+  // gone: SURF was sold as crossing deep water with no crossing to raid.
+  const what = `${barter.name}. ${barter.detailOnOffer ? barterDetail(barter) : (item?.description ?? barterDetail(barter))}`;
   const takes = itemAmountsSaid(barter.takes);
   switch (offer.refusal) {
     case 'already-taken':

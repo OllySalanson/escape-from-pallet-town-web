@@ -301,6 +301,24 @@ describe('what a cache says when it opens', () => {
   });
 });
 
+describe("the ranger station's forecast", () => {
+  // Read off the lone hunter's state, it counted down to a pack that had been
+  // out on its patches for minutes (25 Dec 2026).
+  it('says what the pack that keeps the map is doing, and nothing on a raid nobody hunts on', () => {
+    const mast = WORLD_POIS.find((poi) => poi.effect === 'unlock-extraction')!;
+    const worked = (modes: readonly string[], cameOut = true, plan = {}): string => {
+      const raid = inARaid(mast.mapId as BuiltInMapId);
+      const pack = { cameOut, enrageAnswered: false, hunters: modes.map((mode) => ({ mode })) };
+      Object.assign(raid.runSession, { hunterPacks: new Map([[mast.mapId, pack]]), plan: { hunter: { spawnDelayMs: 90_000 }, ...plan } });
+      return raid.scene.tryActivatePoiAt(mast.position)!.join(' ');
+    };
+    expect(worked(['waiting', 'waiting'], false)).toContain('hunters come out in about 60s');
+    expect(worked(['patrol', 'beaten'])).toContain('hunters are out, each on a patch of its own');
+    expect(worked(['beaten', 'beaten'])).toContain('every hunter out here is beaten');
+    expect(worked(['waiting'], false, { pidgeyMission: true })).toMatch(/ is open\.$/);
+  });
+});
+
 describe('the flash a landmark is worked with', () => {
   // Playtest 6: every pickup and every cache flashed the whole screen to solid
   // colour for a frame, because Phaser's flash starts fully opaque. It is a
