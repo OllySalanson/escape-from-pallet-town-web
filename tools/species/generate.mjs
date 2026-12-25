@@ -192,6 +192,7 @@ const renderMove = (move) => {
   if (ONLY_ASLEEP.has(move.name)) lines.push('  onlyAsleep: true,');
   if (move.while_asleep) lines.push('  whileAsleep: true,');
   if (move.leaves_one_hp) lines.push('  leavesOneHp: true,');
+  if (move.rule) lines.push(`  rule: '${move.rule}',`);
   if (move.by_weight) lines.push('  powerByWeight: true,');
   if (effects.guaranteed) {
     const parts = [];

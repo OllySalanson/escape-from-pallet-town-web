@@ -140,6 +140,10 @@ function badMoveScore(
   if (move.whileAsleep && self.primaryStatus !== PrimaryStatus.Sleep) {
     return -8;
   }
+  // So does Fake Out once its first turn is over.
+  if (move.rule === 'first-turn' && (state.turnsPlayed ?? 0) > (self.newUntil ?? 0)) {
+    return -8;
+  }
   const types = getCombatantTypes(foe);
   const carrier = abilityCarrier(foe);
   const damaging = move.category !== MoveCategory.Status && move.power > 0;
