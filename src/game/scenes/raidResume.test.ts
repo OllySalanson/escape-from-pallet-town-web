@@ -995,7 +995,7 @@ describe('an evolution a won fight set going, its page gone before it was seen t
     vi.stubGlobal('window', { localStorage: storage, addEventListener: vi.fn(), removeEventListener: vi.fn() });
     seedSave(storage, 15);
     const raid = deploy(storage);
-    raid.party.pokemon.push(new Pokemon(PIDGEY, 12));
+    raid.party.addPokemon(new Pokemon(PIDGEY, 12));
     const { battle } = startBattle({ ...raid, wild: { speciesId: 'tauros', level: 20, shiny: false }, teachingBattle: false, weather: null });
     const live = battle as unknown as LiveFight;
     // TAUROS's INTIMIDATE has cut the CHARMANDER once, as it opened.

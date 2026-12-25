@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MoveBase, MoveCategory } from '../MoveBase';
+import { MoveBase, MoveCategory, MoveCharge } from '../MoveBase';
 import { Move } from '../Move';
 import { Pokemon, experienceForLevel } from '../Pokemon';
 import { PokemonType } from '../PokemonType';
