@@ -1808,6 +1808,36 @@ describe('a lost raid resolved inside a battle', () => {
     expect(report.ledger.pokemon).toEqual([]);
   });
 
+  it('leaves a catch where the fight was lost, and a gift with whoever gave it', () => {
+    const manager = new RunManager();
+    manager.startRun({ party: [new Pokemon(CHARMANDER, 5)], items: [] }, { mapId: 'floodplain-relay', durationMs: 300_000 });
+    const runSession = createActiveRunSession(manager, {}, {}, ['charmander-1'], []);
+    const gift = new Pokemon(getSpeciesById('machamp')!, 40);
+    manager.registerGiftedPokemon('foreman-machamp', gift);
+    // The first catch is kept safe (`run/catchKeptSafe.ts`), so it is the second that waits.
+    manager.registerCaughtPokemon(new Pokemon(BULBASAUR, 5));
+    manager.registerCaughtPokemon(new Pokemon(PIDGEY, 4));
+    const settled = vi.spyOn(SaveManager.prototype, 'settleWipe');
+    const start = vi.fn();
+    const { scene } = createBattleSceneHarness({ runSession, bag: new Bag() });
+    Object.assign(scene as unknown as Record<string, unknown>, {
+      returnLocation: { mapId: 'greystone-vale', position: { x: 3, y: 4 }, facing: 'up' },
+      scene: { manager: { keys: { world: {}, base: {}, extraction: {} } }, start },
+    });
+
+    (scene as unknown as { resolveRunWipe(): void }).resolveRunWipe();
+
+    const haul = settled.mock.calls[0][8] as { pokemon: readonly { speciesId: string }[] };
+    settled.mockRestore();
+    expect(haul.pokemon.map(({ speciesId }) => speciesId)).toEqual(['pidgey']);
+    // The card says the same: one waits where they fell, and the other is lost.
+    const { report } = start.mock.calls[0][1] as { report: ExtractionReport };
+    expect(report.waiting?.pokemon.map(({ name }) => name)).toEqual(['Pidgey']);
+    const gone = report.ledger.pokemon.map(({ name }) => name);
+    expect(gone).toContain('Machamp');
+    expect(gone).not.toContain('Pidgey');
+  });
+
   /**
    * The loss card stands the Pokémon that was out on the other side over what
    * beat the player (`run/lossMoment.ts`), in a wild fight, a trainer's and a
@@ -4706,6 +4736,24 @@ describe('an evolution B can stop, as FireRed lets you', () => {
     expect(lines).not.toContain('stale');
     // A foe of the kind it was keeps its own name.
     expect(lines).toContain('kept');
+  });
+
+  it('leaves the bar where the turn has been read to, so the poison after it comes off once', () => {
+    const { driven, renderedTexts, dialog, charmander, evolutionTimers } = evolvingBattle();
+    driven.state = { ...driven.state, player: { ...driven.state.player, primaryStatus: 'poison' } };
+    charmander.primaryStatus = 'poison';
+    const shown = (): number | undefined => (driven as unknown as { displayedHp: Map<string, number> }).displayedHp.get('player0');
+    driven.onMessagesComplete();
+    scratch(renderedTexts);
+    readUntil(driven, dialog, 'evolving');
+    // The state is at the end of the turn, and the poison has still to be read.
+    evolutionTimers.at(-1)!();
+    expect(charmander.base.id).toBe('charmeleon');
+    expect(shown()).toBeGreaterThan(driven.state.player.currentHp);
+
+    readUntil(driven, dialog, 'main');
+    expect(dialog.shownMessages.some((line) => line.includes('hurt by poison'))).toBe(true);
+    expect(shown()).toBe(driven.state.player.currentHp);
   });
 
   it('is never asked of a Pokemon that did not level', () => {

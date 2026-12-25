@@ -152,7 +152,7 @@ import { lookTexture } from '../look/lookTexture';
 import type { RoomPlace } from '../ui/roomFigures';
 import { getWorldMap } from '../worldMap';
 import { DEFAULT_RAID_PROGRESS, SaveManager, serializePokemon } from '../save/SaveManager';
-import { lostHaulOf } from '../run/lostHaul';
+import { lostHaulOf, pokemonThatWait } from '../run/lostHaul';
 import { isSkipKey } from '../cutscene/skipPresses';
 import type { RaidMoment } from '../moments/raidMoment';
 import { goUp, type WayUp } from '../moments/riseView';
@@ -1455,15 +1455,16 @@ export class BattleScene extends Phaser.Scene {
       this.state = { ...this.state, outcome: 'victory' };
       this.victoryRewardsGranted = data.resumed?.rewarded === true;
       this.foesFacedBy.set(this.state.enemy.pokemon, new Set([playerPokemon]));
-      // The evolutions the win set going that the page went before seeing
-      // through: asked again, or each was put off a whole level, because
-      // FireRed asks only on a level gained and this one is paid.
-      if (this.victoryRewardsGranted) {
-        this.evolutionsOwed = [...new Set(data.resumed?.evolving ?? [])].flatMap((index) => {
-          const pokemon = this.party.pokemon[index];
-          return pokemon?.levelEvolutionDue ? [pokemon] : [];
-        });
-      }
+    }
+    // The evolutions a level set going that the page went before seeing
+    // through: asked again, or each was put off a whole level, because FireRed
+    // asks only on a level gained and this one is paid. A trainer's first
+    // Pokemon pays as the win does, with the fight still on.
+    if (!lostAlready) {
+      this.evolutionsOwed = [...new Set(data.resumed?.evolving ?? [])].flatMap((index) => {
+        const pokemon = this.party.pokemon[index];
+        return pokemon?.levelEvolutionDue ? [pokemon] : [];
+      });
     }
     this.fight = {
       ...(data.wild ? { wild: data.wild } : {}),
@@ -1665,10 +1666,10 @@ export class BattleScene extends Phaser.Scene {
       this.events?.once?.(Phaser.Scenes.Events.SHUTDOWN, () => clearRaidResumeWriter(this.resumeWriter));
       this.writeFight();
     }
-    if (wonAlready && this.evolutionsOwed.length > 0) {
+    if (this.evolutionsOwed.length > 0) {
       this.showCombatEvents(
         [],
-        [{ message: FIGHT_ALREADY_WON_LINE }, ...this.evolutionsOwed.map((pokemon) => ({ message: evolvingLine(pokemon.name), evolve: pokemon }))],
+        [{ message: wonAlready ? FIGHT_ALREADY_WON_LINE : FIGHT_TAKEN_UP_LINE }, ...this.evolutionsOwed.map((pokemon) => ({ message: evolvingLine(pokemon.name), evolve: pokemon }))],
       );
       return;
     }
@@ -5311,6 +5312,7 @@ export class BattleScene extends Phaser.Scene {
     this.legendThrow = 'thrown';
     this.mode = 'events';
     this.commandContainer.setVisible(false);
+    this.writeFightOver();
     this.showCombatEvents([], before, [this.legendFleesNote()]);
   }
 
@@ -5339,7 +5341,9 @@ export class BattleScene extends Phaser.Scene {
       [
         {
           message: legendOneThrowLine(this.state.enemy.pokemon.name),
-          onShow: () => this.standOnSpot(slotRef('enemy', 0)),
+          // Taken up after a reload it had not been drawn at all (`create`, a
+          // fight already won), and the throw was made at empty grass.
+          onShow: () => this.standOnSpot(slotRef('enemy', 0))?.setVisible(true),
         },
       ],
     );
@@ -5901,8 +5905,11 @@ export class BattleScene extends Phaser.Scene {
     if (!this.runSession?.raidId || this.exhibition || this.pendingResultScreen || this.isTransitioning || this.pendingBattleExit) {
       return;
     }
-    // A catch is written as the world it hands back to (`writeFightOver`).
-    if (this.state.outcome === 'caught') {
+    // A catch, and a legend whose one throw is spent, are written as the world
+    // they hand back to (`writeFightOver`). Written as a fight again, a legend
+    // that had got away was at its ball list after a reload, to be thrown at
+    // for as long as there were balls.
+    if (this.state.outcome === 'caught' || this.legendThrow === 'thrown') {
       return;
     }
     const foes = this.foesAsTheyStand();
@@ -6837,7 +6844,15 @@ export class BattleScene extends Phaser.Scene {
       // moves the new species learns reach the combatant, then the plate and
       // sprite are rebuilt from it.
       this.applyMidBattleLevelUp(slot, maxHpBefore);
+      // The new plate is drawn from the state, which is the end of the turn;
+      // the turn's own words are still to be read. The bar stays where they
+      // have got to, or the poison read after them came off it twice.
+      const key = plateKey(slot.side, slot.slot);
+      const shown = this.displayedHp.get(key);
       this.refreshPlayerCombatant(slot);
+      if (shown !== undefined) {
+        this.showHpAs(slot, shown);
+      }
     }
     const name = pokemon.name.toUpperCase();
     this.renameQueuedLines(result.evolution.from.name, pokemon.name);
@@ -7000,9 +7015,19 @@ export class BattleScene extends Phaser.Scene {
     if (currentHp > 0) {
       this.displayedHp.set(key, Math.min(pokemon.maxHp, (this.displayedHp.get(key) ?? 0) + gainedHp));
     }
-    const shown = this.displayedHp.get(key) ?? currentHp;
     plate.levelText.setText(levelLabel(pokemon.level));
     this.seatStatusTag(plate);
+    this.showHpAs(ref, this.displayedHp.get(key) ?? currentHp);
+  }
+
+  /** Draws a slot's bar and number at `shown`, which is where the turn's words have got to rather than where they end. */
+  private showHpAs(ref: SlotRef, shown: number): void {
+    const plate = this.plateFor(ref);
+    const pokemon = unitAt(this.state, ref)?.pokemon;
+    if (!plate || !pokemon) {
+      return;
+    }
+    this.displayedHp.set(plateKey(ref.side, ref.slot), shown);
     this.drawHpBar(plate.hpBar, plate.barX, plate.barY, shown / pokemon.maxHp, plate.barWidth);
     plate.hpText?.setText(`${shown}/${pokemon.maxHp}`);
   }
@@ -8262,6 +8287,7 @@ export class BattleScene extends Phaser.Scene {
     const session = this.runSession;
     // Caught this raid and not secured: what was secured comes home anyway.
     const caughtAndLost = snapshot.caughtPokemon.filter((pokemon) => !result.bankedPokemon.includes(pokemon));
+    const waiting = pokemonThatWait(caughtAndLost, snapshot);
     // What the raid had found waits where the fight was, for the next raid
     // only (`run/lostHaul.ts`).
     const lostHaul = this.returnLocation
@@ -8270,7 +8296,7 @@ export class BattleScene extends Phaser.Scene {
           this.returnLocation.position,
           wipe.destroyedItems,
           session.broughtItems,
-          caughtAndLost.map(serializePokemon),
+          waiting.map(serializePokemon),
         )
       : undefined;
     const settle = () =>
@@ -8325,7 +8351,7 @@ export class BattleScene extends Phaser.Scene {
       favoursInHand: favoursInHand(new SaveManager().load()?.raidProgress),
       lost: { pokemon: result.lostPokemon, items: wipe.destroyedItems },
       // What of it waits where the fight was, one raid: the haul this raid wrote.
-      ...(lostHaul && !settledElsewhere ? { waiting: { pokemon: caughtAndLost, items: lostHaul.items, at: { mapId: lostHaul.mapId, tile: lostHaul.position } } } : {}),
+      ...(lostHaul && !settledElsewhere ? { waiting: { pokemon: waiting, items: lostHaul.items, at: { mapId: lostHaul.mapId, tile: lostHaul.position } } } : {}),
       carriedOut,
       // A keeper beaten earlier in the raid stays beaten, and their badge won.
       bossesBeaten: bossesBeatenOnRaid(
