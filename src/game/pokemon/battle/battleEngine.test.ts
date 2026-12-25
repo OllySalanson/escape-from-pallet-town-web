@@ -1432,6 +1432,17 @@ describe('a combatant refreshed after a level-up', () => {
     expect(refreshCombatantAfterLevelUp({ ...combatant, currentHp: 0 }, previousMaxHp).currentHp).toBe(0);
   });
 
+  it('gives up a move forgotten while it was gathering, and keeps one that was not', () => {
+    const { squirtle, combatant, previousMaxHp } = levelledSquirtle();
+    const gathering = { ...combatant, pendingMove: { moveIndex: 1, kind: MoveCharge.Charge } };
+
+    expect(refreshCombatantAfterLevelUp(gathering, previousMaxHp).pendingMove).toEqual(gathering.pendingMove);
+    squirtle.moves.splice(1, 1, new Move(TACKLE));
+    expect(refreshCombatantAfterLevelUp(gathering, previousMaxHp).pendingMove).toBeNull();
+    const resting = { ...combatant, pendingMove: { moveIndex: 1, kind: MoveCharge.Recharge } };
+    expect(refreshCombatantAfterLevelUp(resting, previousMaxHp).pendingMove).toEqual(resting.pendingMove);
+  });
+
   it('follows the Pokemon when a fifth move pushes the oldest one out', () => {
     const { squirtle, combatant, previousMaxHp } = levelledSquirtle();
     // What `learnMovesAtLevel` does when a new move arrives on a full set of

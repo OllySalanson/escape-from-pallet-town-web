@@ -37,7 +37,7 @@ describe('the field of a fight, written down', () => {
   it('comes back as it was: stages, confusion, a seed, a spent band, a rest owed and the weather', () => {
     const party = [pokemonOf('snorlax', 40)];
     const foes = [pokemonOf('tauros', 40)];
-    const opened = createBattleState(party[0]!, foes[0]!, WeatherId.Rain);
+    const opened = createBattleState(party[0], foes[0], WeatherId.Rain);
     const fought: BattleState = {
       ...opened,
       turnsPlayed: 6,
@@ -49,12 +49,12 @@ describe('the field of a fight, written down', () => {
         seededBy: { side: 'enemy', slot: 0 },
         statStages: { ...opened.player.statStages, attack: -2, accuracy: -1 },
         pendingMove: { moveIndex: 1, kind: MOVE_CATALOGUE['hyper-beam'].charge! },
-        lastMove: party[0]!.moves[1]!.base,
+        lastMove: party[0].moves[1].base,
       },
       enemy: { ...opened.enemy, statStages: { ...opened.enemy.statStages, attack: 4 }, abilityAnnounced: true },
     };
     const whoIs = among(party, foes);
-    const again = takeUpField(createBattleState(party[0]!, foes[0]!, WeatherId.Rain), stored(writeField(fought, whoIs)), whoIs);
+    const again = takeUpField(createBattleState(party[0], foes[0], WeatherId.Rain), stored(writeField(fought, whoIs)), whoIs);
     expect(again.state).toEqual(fought);
     // Tauros has INTIMIDATE, and it has already cowed whoever is in front of it.
     expect(again.events).toEqual([]);
@@ -63,12 +63,12 @@ describe('the field of a fight, written down', () => {
   it('writes every field a fight puts on a combatant, whatever is added to one later', () => {
     const party = [pokemonOf('hitmonchan', 40, MOVE_CATALOGUE.rage, MOVE_CATALOGUE.tackle)];
     const foes = [pokemonOf('scyther', 40, MOVE_CATALOGUE['fury-cutter'])];
-    const turned = resolveTurn(createBattleState(party[0]!, foes[0]!), 0, () => 0.5).state;
+    const turned = resolveTurn(createBattleState(party[0], foes[0]), 0, () => 0.5).state;
     expect(turned.player.raging).toBe(true);
     expect(turned.enemy.hitsRunning).toBe(1);
     [turned.player, turned.enemy].forEach(persistCombatantToPokemon);
     const whoIs = among(party, foes);
-    const again = takeUpField(createBattleState(party[0]!, foes[0]!), stored(writeField(turned, whoIs)), whoIs).state;
+    const again = takeUpField(createBattleState(party[0], foes[0]), stored(writeField(turned, whoIs)), whoIs).state;
     expect(asItStands(again.player)).toEqual(asItStands(turned.player));
     expect(asItStands(again.enemy)).toEqual(asItStands(turned.enemy));
     expect(again.turnsPlayed).toBe(1);
@@ -77,7 +77,7 @@ describe('the field of a fight, written down', () => {
   it('lets one who comes out for a fallen one arrive, and does it once', () => {
     const party = [pokemonOf('pidgey', 20), pokemonOf('arcanine', 40)];
     const foes = [pokemonOf('snorlax', 40)];
-    const opened = createBattleState(party[0]!, foes[0]!);
+    const opened = createBattleState(party[0], foes[0]);
     const fallen: BattleState = {
       ...opened,
       turnsPlayed: 3,
@@ -87,7 +87,7 @@ describe('the field of a fight, written down', () => {
     const whoIs = among(party, foes);
     const written = stored(writeField(fallen, whoIs));
     expect(written.units.map((unit) => unit.side)).toEqual(['enemy']);
-    const again = takeUpField(createBattleState(party[1]!, foes[0]!), written, whoIs);
+    const again = takeUpField(createBattleState(party[1], foes[0]), written, whoIs);
     // Its INTIMIDATE takes one stage off the two the foe had, and says so.
     expect(again.state.enemy.statStages.attack).toBe(1);
     expect(again.events.map((event) => event.type)).toEqual(['ability']);
@@ -97,7 +97,7 @@ describe('the field of a fight, written down', () => {
     const party = [pokemonOf('snorlax', 40), pokemonOf('scyther', 40)];
     const foes = [pokemonOf('golem', 40), pokemonOf('hitmonlee', 40)];
     const trainer = { id: 'two', name: 'TWO', party: foes, unitCount: 2 };
-    const opened = createTrainerBattleState(party[0]!, trainer, null, party[1]);
+    const opened = createTrainerBattleState(party[0], trainer, null, party[1]);
     const fought: BattleState = {
       ...opened,
       turnsPlayed: 2,
@@ -105,7 +105,7 @@ describe('the field of a fight, written down', () => {
       enemyPartner: { ...opened.enemyPartner!, confusionTurns: 3 },
     };
     const whoIs = among(party, foes);
-    const again = takeUpField(createTrainerBattleState(party[0]!, trainer, null, party[1]), stored(writeField(fought, whoIs)), whoIs);
+    const again = takeUpField(createTrainerBattleState(party[0], trainer, null, party[1]), stored(writeField(fought, whoIs)), whoIs);
     expect(again.state).toEqual(fought);
   });
 });

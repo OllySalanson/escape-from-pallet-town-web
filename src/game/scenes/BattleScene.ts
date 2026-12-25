@@ -584,21 +584,20 @@ function takeUpFoe(pokemon: Pokemon, foe: FoeState | undefined): void {
  * written by their new one.
  */
 function takeUpFight(data: BattleSceneData): BattleSceneData {
-  const { resumed } = data;
+  const { resumed, trainer } = data;
   const foes = resumed?.foes;
-  if (!foes || !data.trainer) {
+  if (!foes || !trainer) {
     return data;
   }
-  data.trainer.party.forEach((pokemon, index) => takeUpFoe(pokemon, foes[index]));
+  trainer.party.forEach((pokemon, index) => takeUpFoe(pokemon, foes[index]));
   const out = (resumed.field?.units ?? []).filter((unit) => unit.side === 'enemy').map((unit) => unit.who);
-  const place = (index: number): number =>
-    data.trainer!.party[index]!.isFainted ? 2 : out.includes(index) ? 0 : 1;
-  const order = data.trainer.party
+  const place = (index: number): number => (trainer.party[index].isFainted ? 2 : out.includes(index) ? 0 : 1);
+  const order = trainer.party
     .map((_, index) => index)
     .sort((left, right) => place(left) - place(right) || (place(left) === 0 ? out.indexOf(left) - out.indexOf(right) : left - right));
   return {
     ...data,
-    trainer: { ...data.trainer, party: order.map((index) => data.trainer!.party[index]!) },
+    trainer: { ...trainer, party: order.map((index) => trainer.party[index]) },
     resumed: {
       ...resumed,
       ...(resumed.field

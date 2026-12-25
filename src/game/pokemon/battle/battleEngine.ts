@@ -1452,8 +1452,15 @@ export const refreshCombatantAfterLevelUp = (
   previousMaxHp: number,
 ): BattleCombatant => {
   const gainedHp = Math.max(0, combatant.pokemon.maxHp - previousMaxHp);
+  const { pendingMove } = combatant;
+  // A move forgotten while it was still gathering goes with what it was
+  // gathering: the one learned over it went off at once, for no PP.
+  const forgotten =
+    pendingMove?.kind === MoveCharge.Charge &&
+    combatant.pokemon.moves[pendingMove.moveIndex]?.base !== combatant.moves[pendingMove.moveIndex]?.base;
   return {
     ...combatant,
+    pendingMove: forgotten ? null : pendingMove,
     currentHp:
       combatant.currentHp === 0
         ? 0
