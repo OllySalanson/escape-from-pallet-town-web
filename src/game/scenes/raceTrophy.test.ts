@@ -75,13 +75,13 @@ describe('what a raid that got home writes down for the race', () => {
     const scene = Object.create(WorldScene.prototype) as WorldScene;
     Object.assign(scene as object, { runSession: { race }, bag: { count: (itemId: string) => (pack.includes(itemId) ? 1 : 0) } });
     (scene as unknown as { bankRace(): void }).bankRace();
-    return written.mock.calls.map(([, bank]) => bank);
+    return written.mock.lastCall?.[1];
   };
 
   it('is a trophy only while it is in the pack: one handed to a hunter is still to be won', () => {
-    expect(home(dash.trophy, dash.perfectTrophy)).toEqual([{ purseDay: '2026-12-25', trophy: true, perfectTrophy: true }]);
-    expect(home(dash.perfectTrophy)).toEqual([{ purseDay: '2026-12-25', perfectTrophy: true }]);
-    expect(home()).toEqual([{ purseDay: '2026-12-25' }]);
+    expect(home(dash.trophy, dash.perfectTrophy)).toEqual({ purseDay: '2026-12-25', trophy: true, perfectTrophy: true });
+    expect(home(dash.perfectTrophy)).toEqual({ purseDay: '2026-12-25', perfectTrophy: true });
+    expect(home()).toEqual({ purseDay: '2026-12-25' });
   });
 });
 

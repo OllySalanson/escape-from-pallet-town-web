@@ -215,22 +215,22 @@ describe('the prize window', () => {
     expect(buyPrize(had, 'porygon', NOON, NOTHING_HELD)).not.toBeNull();
   });
 
-  /**
-   * The one shiny on sale is a second route to what waits on a shiny lead -
-   * THE LIGHT THAT ANSWERS - for a save that never had the one-in-500 luck
-   * (the AI playtest, #35, #96, #152). It is for being seen, not for fighting.
-   */
   it('remembers what it has sold through every game played after', () => {
     const week = buyPrize({ ...NO_GAME_CORNER, tickets: 9000 }, 'tm11-sunny-day', NOON, NOTHING_HELD)!;
     const had = buyPrize(week, 'dratini', NOON, NOTHING_HELD)!;
     // The record goes through the save between one and the next, as it does in play.
-    const played = readGameCorner(JSON.parse(JSON.stringify(payGame(had, 'berry-picking', 500, NOON).record)));
+    const played = readGameCorner(JSON.parse(JSON.stringify(payGame(had, 'berry-picking', 99_999, NOON).record)))!;
     expect(prizeRefusal(prizeById('dratini')!, played, NOON, NOTHING_HELD)).toBe('Already yours: one to a trainer.');
     expect(prizeRefusal(prizeById('tm11-sunny-day')!, played, NOON, NOTHING_HELD)).toMatch(/a week/);
     // And the day's own counts are the day's, and stay.
     expect(played.tickets).toBeGreaterThan(had.tickets);
   });
 
+  /**
+   * The one shiny on sale is a second route to what waits on a shiny lead -
+   * THE LIGHT THAT ANSWERS - for a save that never had the one-in-500 luck
+   * (the AI playtest, #35, #96, #152). It is for being seen, not for fighting.
+   */
   it('sells one shiny, once a save, for days of tickets rather than a lucky afternoon', () => {
     const shiny = TICKET_PRIZES.filter((prize) => prize.gives.kind === 'pokemon' && prize.gives.shiny);
     expect(shiny.map((prize) => [prize.id, prizeName(prize), prize.once, prize.tickets])).toEqual([
