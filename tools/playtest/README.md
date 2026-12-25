@@ -1109,7 +1109,8 @@ back, and until 2 Dec 2026 the walk stood under his words pressing arrows, so
 talk, and Oak's wireless, as a player meets it; `workshopBill.mjs` plays Brock's chalk
 and Bill's shelves, by keys and by mouse; `billShelf.mjs <url> <dir> [--port=N]
 [--before]` presses twice, three frames apart, at the Potion on Bill's cottage
-shelves, and fails on anything bought by the double press (`docs/screens/midgame-hunt-fixes/`).
+shelves, and fails on anything bought by the double press (`docs/screens/midgame-hunt-fixes/`). `--reads=barter-hm03,..` only
+reads out what he says of those trades, a picture a box (`docs/screens/told-what-is-so/`).
 
     await walkIntoBase(page, 'pokemon-centre');   // brocks-workshop | bills-cottage | raid-arena
 

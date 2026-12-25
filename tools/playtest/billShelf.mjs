@@ -7,6 +7,11 @@
 // `billShop.mjs`'s, which presses twice there too.
 //
 //   node tools/playtest/billShelf.mjs <test-mode build url> <out dir> [--port=N] [--before]
+//        [--reads=barter-hm03,barter-pickaxe]
+//
+// `--reads` only walks up to each of those deals (`TRADER_BARTERS`' ids) and
+// photographs every box of what he says of it, buying nothing: what a trade is
+// said to be for (`docs/screens/told-what-is-so/`).
 //
 // It steps a paused loop, so it wants a test-mode page (`?testmode=pixels` for
 // pictures worth judging; `tools/playtest/README.md`, "Memory"). `--before` only
@@ -19,6 +24,7 @@ const args = process.argv.slice(2);
 const [url = 'http://localhost:5173/?testmode=pixels', out = 'shots'] = args.filter((arg) => !arg.startsWith('--'));
 const option = (name) => args.find((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3);
 const before = args.includes('--before');
+const reads = (option('reads') ?? '').split(',').filter(Boolean);
 const FRAME_MS = 1000 / 60;
 mkdirSync(out, { recursive: true });
 
@@ -89,6 +95,8 @@ try {
   // A PARTNER with him (three a trip), ₽1000 and no Potions yet.
   await page.evaluate(`(() => { const save = JSON.parse(localStorage.getItem('${SAVE_KEY}'));
     save.raidProgress.traderMoneySpent = 5200; save.stash.items.money = 1000; delete save.stash.items.potion;
+    // A trade is on his shelves for whoever holds what he wants for it: SURF's, ROCK SMASH's and the Pickaxe's.
+    if (${reads.length > 0}) Object.assign(save.stash.items, { 'mooring-rope': 2, 'lamp-oil': 1, 'parts-crate': 1, 'cable-coil': 1, 'radio-valve': 1 });
     save.raidProgress.raidRecord = { 'greystone-vale': { deployed: 1, extracted: 1, wiped: 0 } };
     localStorage.setItem('${SAVE_KEY}', JSON.stringify(save)); })()`);
   await page.send('Page.navigate', { url });
@@ -126,61 +134,86 @@ try {
   };
   await walkTo(`b.room ? [] : b.doors.find((each) => each.id === 'bills-cottage').tiles`, `(() => { const b = ${GAME}.scene.getScene('base'); return b.ready && !b.leaving && b.room?.id === 'bills-cottage'; })()`);
   await wait(400);
-  const potion = await base(`b.place.room.things.find((each) => each.good?.itemId === 'potion')`);
-  if (!potion) throw new Error('no Potion on his shelves');
-  const front = { x: potion.tiles[0].x, y: potion.tiles[0].y + 1 };
-  await walkTo(JSON.stringify([front]), `(() => { const b = ${GAME}.scene.getScene('base'); return b.ready && !b.targetTile && b.currentTile.x === ${front.x} && b.currentTile.y === ${front.y}; })()`);
-  if ((await base('b.facing')) !== 'up') await press('ArrowUp');
-  await wait(300);
-
-  // His shelf: read what he says, and press twice on the last line.
-  const start = await purse();
-  await press('Space');
-  await until(`${GAME}.scene.getScene('base').dialogBox.visible`, 'Bill on the Potion');
-  const lastLine = `(() => { const d = ${GAME}.scene.getScene('base').dialogBox; return d.visible && d.isCurrentMessageComplete && /₽\\d+ each/.test(d.textObject.text); })()`;
-  for (let guard = 0; guard < 8 && !(await page.evaluate(lastLine)); guard += 1) {
-    if (await page.evaluate(`${GAME}.scene.getScene('base').dialogBox.isCurrentMessageComplete`)) await press('Space');
-    else await wait(200);
-  }
-  await until(lastLine, 'his price, typed out');
-  await shoot('1-cottage-last-line');
-  await doublePress('Space');
-  await shoot('2-cottage-after-double-press');
-  const cottage = await purse();
-  const reply = await base(`b.dialogBox.visible ? b.dialogBox.textObject.text : ''`);
-  console.log(`  cottage: ${JSON.stringify(start)} -> ${JSON.stringify(cottage)}; he says "${reply}"`);
-  // The first press raised his question and the second answered it: on NOT NOW.
-  expect('a double press on his last line buys nothing', cottage.money === start.money && cottage.potions === start.potions);
-  if (!before) expect('and is answered NOT NOW', /It'll be here/.test(reply), reply);
-  const readOut = async () => {
-    for (let guard = 0; guard < 8 && (await base('b.dialogBox.visible')) && !(await base('Boolean(b.boxQuestion)')); guard += 1) {
+  const standBefore = async (thing) => {
+    const front = { x: thing.tiles[0].x, y: thing.tiles[0].y + 1 };
+    await walkTo(JSON.stringify([front]), `(() => { const b = ${GAME}.scene.getScene('base'); return b.ready && !b.targetTile && b.currentTile.x === ${front.x} && b.currentTile.y === ${front.y}; })()`);
+    if ((await base('b.facing')) !== 'up') await press('ArrowUp');
+    await wait(300);
+  };
+  for (const barterId of reads) {
+    const deal = await base(`b.place.room.things.find((each) => each.good?.barterId === ${JSON.stringify(barterId)})`);
+    if (!deal) throw new Error(`no ${barterId} on his shelves`);
+    await standBefore(deal);
+    await press('Space');
+    await until(`${GAME}.scene.getScene('base').dialogBox.visible`, `Bill on ${barterId}`);
+    const typed = `${GAME}.scene.getScene('base').dialogBox.isCurrentMessageComplete`;
+    for (let box = 1; box <= 8 && (await base('b.dialogBox.visible')) && !(await base('Boolean(b.boxQuestion)')); box += 1) {
+      await until(typed, 'a box typed out');
+      console.log(`  ${barterId} ${box}: ${JSON.stringify(await base('b.dialogBox.textObject.text'))}`);
+      await shoot(`${barterId}-${box}`);
       await press('Space');
       await wait(250);
     }
-  };
-  await readOut();
-  if (!before) {
-    // Asked again and answered YES on purpose: the question opens on NOT NOW, so Left, then the key.
-    // Words just put away do not come straight back to somebody still tapping (`input/pressedAgain.ts`).
+    if (await base('Boolean(b.boxQuestion)')) await press('KeyX');
     await wait(2500);
-    await press('Space');
-    await until(`${GAME}.scene.getScene('base').dialogBox.visible`, 'Bill on the Potion again');
-    await readOut();
-    expect('his question opens on NOT NOW', (await base('b.boxQuestion?.prompt.selected')) === 1);
-    await shoot('2b-cottage-asks-on-not-now');
-    await press('ArrowLeft');
-    await wait(300);
-    await press('Space');
-    await wait(400);
-    const bought = await purse();
-    console.log(`  cottage, YES on purpose: ${JSON.stringify(bought)}`);
-    expect('YES on purpose buys one', bought.money === cottage.money - 120 && bought.potions === cottage.potions + 1);
-    await readOut();
   }
+  const potion = reads.length > 0 ? undefined : await base(`b.place.room.things.find((each) => each.good?.itemId === 'potion')`);
+  if (reads.length > 0) {
+    if (errors > 0) process.exitCode = 1;
+    console.log(errors === 0 ? 'read' : `${errors} page errors`);
+  } else {
+    if (!potion) throw new Error('no Potion on his shelves');
+    await standBefore(potion);
 
-  expect('no page errors', errors === 0, String(errors));
-  if (problems.length && !before) process.exitCode = 1;
-  console.log(problems.length ? `${problems.length} not ok${before ? ' (recorded, --before)' : ''}` : 'ok');
+    // His shelf: read what he says, and press twice on the last line.
+    const start = await purse();
+    await press('Space');
+    await until(`${GAME}.scene.getScene('base').dialogBox.visible`, 'Bill on the Potion');
+    const lastLine = `(() => { const d = ${GAME}.scene.getScene('base').dialogBox; return d.visible && d.isCurrentMessageComplete && /₽\\d+ each/.test(d.textObject.text); })()`;
+    for (let guard = 0; guard < 8 && !(await page.evaluate(lastLine)); guard += 1) {
+      if (await page.evaluate(`${GAME}.scene.getScene('base').dialogBox.isCurrentMessageComplete`)) await press('Space');
+      else await wait(200);
+    }
+    await until(lastLine, 'his price, typed out');
+    await shoot('1-cottage-last-line');
+    await doublePress('Space');
+    await shoot('2-cottage-after-double-press');
+    const cottage = await purse();
+    const reply = await base(`b.dialogBox.visible ? b.dialogBox.textObject.text : ''`);
+    console.log(`  cottage: ${JSON.stringify(start)} -> ${JSON.stringify(cottage)}; he says "${reply}"`);
+    // The first press raised his question and the second answered it: on NOT NOW.
+    expect('a double press on his last line buys nothing', cottage.money === start.money && cottage.potions === start.potions);
+    if (!before) expect('and is answered NOT NOW', /It'll be here/.test(reply), reply);
+    const readOut = async () => {
+      for (let guard = 0; guard < 8 && (await base('b.dialogBox.visible')) && !(await base('Boolean(b.boxQuestion)')); guard += 1) {
+        await press('Space');
+        await wait(250);
+      }
+    };
+    await readOut();
+    if (!before) {
+      // Asked again and answered YES on purpose: the question opens on NOT NOW, so Left, then the key.
+      // Words just put away do not come straight back to somebody still tapping (`input/pressedAgain.ts`).
+      await wait(2500);
+      await press('Space');
+      await until(`${GAME}.scene.getScene('base').dialogBox.visible`, 'Bill on the Potion again');
+      await readOut();
+      expect('his question opens on NOT NOW', (await base('b.boxQuestion?.prompt.selected')) === 1);
+      await shoot('2b-cottage-asks-on-not-now');
+      await press('ArrowLeft');
+      await wait(300);
+      await press('Space');
+      await wait(400);
+      const bought = await purse();
+      console.log(`  cottage, YES on purpose: ${JSON.stringify(bought)}`);
+      expect('YES on purpose buys one', bought.money === cottage.money - 120 && bought.potions === cottage.potions + 1);
+      await readOut();
+    }
+
+    expect('no page errors', errors === 0, String(errors));
+    if (problems.length && !before) process.exitCode = 1;
+    console.log(problems.length ? `${problems.length} not ok${before ? ' (recorded, --before)' : ''}` : 'ok');
+  }
 } catch (error) {
   console.error(error);
   await page?.screenshot(`${out}/zz-failed.png`).catch(() => {});
