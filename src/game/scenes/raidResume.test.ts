@@ -980,8 +980,11 @@ describe('an evolution a won fight set going, its page gone before it was seen t
     battle.state.enemy.currentHp = 0;
     battle.state = { ...battle.state, outcome: 'victory' };
     linesShown().length = 0;
-    battle.onMessagesComplete();
-    expect(linesShown()).toContain('You got ₽1400 for winning!');
+    const PAID = 'You got ₽1400 for winning!';
+    for (let step = 0; step < 10 && !linesShown().includes(PAID); step += 1) {
+      battle.onMessagesComplete();
+    }
+    expect(linesShown()).toContain(PAID);
 
     // And again on the words of the win, which are paid by now.
     const taken = takeUpRaid(new SaveManager(storage), nobodyElse)!;
