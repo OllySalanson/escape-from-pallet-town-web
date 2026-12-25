@@ -943,6 +943,7 @@ describe('raiding with a friend', () => {
       expect(after.wire.stood).toEqual(['lab']);
       expect(after.service.left).toEqual([]);
       after.wire.present([[ME, 'lab'], [ASH, 'lab']]);
+      await settle();
       after.room.tick(1_000, 100);
       expect(after.room.friends().map(({ id }) => id)).toEqual([ASH]);
     });

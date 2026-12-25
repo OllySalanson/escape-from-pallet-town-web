@@ -1,3 +1,4 @@
+import { withoutMarkup } from '../save/storedText';
 import { readHeldRoom, type HeldRoom } from './roomService';
 
 /**
@@ -15,7 +16,7 @@ export interface RoomKept {
   read(): HeldRoom | null;
 }
 
-const KEPT_KEY = 'escape-from-pallet-town.raid-room.v1';
+export const KEPT_KEY = 'escape-from-pallet-town.raid-room.v1';
 
 /** How long a room lives with the service (`20261013003747_raid_rooms.sql`): one older than this is nobody's. */
 const ROOM_LIVES_MS = 60 * 60 * 1_000;
@@ -25,7 +26,8 @@ export const KEPT_NOWHERE: RoomKept = { keep: () => undefined, read: () => null 
 
 export function keptByTheTab(storage: () => Storage = () => window.sessionStorage, now: () => number = Date.now): RoomKept {
   const written = (): { readonly room: HeldRoom; readonly since: number } | null => {
-    const { room, since } = (JSON.parse(storage().getItem(KEPT_KEY) ?? 'null') ?? {}) as { room?: unknown; since?: unknown };
+    // The maker's name is drawn on the page, and other pages of the site write here too.
+    const { room, since } = (withoutMarkup(JSON.parse(storage().getItem(KEPT_KEY) ?? 'null')) ?? {}) as { room?: unknown; since?: unknown };
     const held = readHeldRoom(room);
     return held && typeof since === 'number' ? { room: held, since } : null;
   };
