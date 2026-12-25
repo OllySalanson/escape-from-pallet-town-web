@@ -13,6 +13,7 @@ import { PLAYTEST_SAVE_KEY, TRY_IT_SAVE_KEY } from '../dev/playtestMode';
 import { readHouseSnapshot } from '../home/houseSnapshot';
 import { loadMakerStore, MAKER_STORAGE_KEY } from '../maker/drafts';
 import { nameScreenMarkup } from '../names/nameScreen';
+import { KEPT_KEY, keptByTheTab } from '../raidRoom/roomKept';
 import { RAID_RESUME_PLAN_SUFFIX, RAID_RESUME_SUFFIX, SAVE_KEY, SaveManager, serializeGame, type StorageLike } from '../save/SaveManager';
 import { HOSTILE_TEXT, mutations, type Json, UNSAFE_CHARACTERS } from './hostileText.testkit';
 
@@ -132,6 +133,24 @@ const READ: readonly StoredValue[] = [
     ],
     json: true,
     read: (storage) => new WaitingScores(storage).all(),
+  },
+  {
+    key: KEPT_KEY,
+    samples: [
+      JSON.stringify({
+        room: {
+          code: 'BHRK',
+          mapId: 'greystone-vale',
+          role: 'guest',
+          me: '3f2b8c1e-4a5d-4e6f-8a7b-9c0d1e2f3a4b',
+          hostName: 'ASH',
+          seed: 7,
+        },
+        since: 1,
+      }),
+    ],
+    json: true,
+    read: (storage) => keptByTheTab(() => storage as unknown as Storage, () => 2).read(),
   },
   {
     key: MAKER_STORAGE_KEY,

@@ -582,7 +582,7 @@ import { corkBoard } from '../base/corkBoard';
 import { openCorkBoard } from '../ui/CorkBoardOverlay';
 import { friendRoom, friendRoomsOffered, raidName, type ReadyLook } from '../raidRoom/friendRoom';
 import { roomRefused } from '../raidRoom/roomRefused';
-import { backInTheRoom } from '../raidRoom/backInRoom';
+import { backAtTheLab, backInTheRoom } from '../raidRoom/backInRoom';
 import { abandonedRaidLines, awayOnRaid, boutHeartbeat, raidHeartbeat } from '../run/raidInFlight';
 import { retryUnsavedEnding, settleAtBase } from '../run/unsavedEnding';
 import { takenUpStart, takeUpRaid } from '../run/raidResume';
@@ -2107,6 +2107,8 @@ export class BaseScene extends Phaser.Scene {
       this.scene.start('extraction', { report: unread, again: true });
       return;
     }
+    // Nobody is left alone in a room whose page went while it was getting ready.
+    backAtTheLab();
     const abandoned = settleAtBase(() =>
       this.saveManager.settleAbandonedRaid((raidId) => raidHeartbeat.liveElsewhere(raidId)),
     );
