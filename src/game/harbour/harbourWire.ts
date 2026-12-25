@@ -1,5 +1,6 @@
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import { supabase } from '../maker/supabaseClient';
+import { joinAndStand } from './channelJoin';
 import type { HarbourHeard, HarbourWire } from './harbourLink';
 import {
   HARBOUR_MOVE_EVENT,
@@ -90,9 +91,12 @@ export function membersOf(state: Record<string, readonly unknown[]>): ReadonlyMa
 /** The live wire: the game's Supabase project. */
 export function liveHarbourWire(): HarbourWire {
   let channel: RealtimeChannel | null = null;
+  /** Where the player last said they stand, said again at every join (`joinAndStand`). */
+  let standing: HarbourPlace | null = null;
   return {
     async join(as, place, heard) {
       const db = await supabase();
+      standing = as ? place : null;
       const joining = db.channel(HARBOUR_TOPIC, {
         config: {
           private: true,
@@ -128,19 +132,13 @@ export function liveHarbourWire(): HarbourWire {
       joining.on('presence', { event: 'sync' }, () => {
         heard.present(membersOf(joining.presenceState()));
       });
-      const joined = await new Promise<boolean>((resolve) => {
-        joining.subscribe((status) => {
-          // Read as words: the enum lives in the client, which is loaded only on first use.
-          const said: string = status;
-          if (said === 'SUBSCRIBED') {
-            resolve(true);
-          } else if (said === 'CHANNEL_ERROR' || said === 'TIMED_OUT' || said === 'CLOSED') {
-            resolve(false);
-          }
-        });
-      });
-      if (joined && as && place) {
-        await joining.track(encodeHarbourPresence(place));
+      const joined = await joinAndStand(joining, () => standing && encodeHarbourPresence(standing));
+      if (!joined) {
+        // Taken down, or the client hands this same dead channel back to the next try, as in `raidWire.ts`.
+        if (channel === joining) {
+          channel = null;
+        }
+        await db.removeChannel(joining);
       }
       return joined;
     },
@@ -148,6 +146,7 @@ export function liveHarbourWire(): HarbourWire {
       if (!channel) {
         return;
       }
+      standing = place;
       void (place ? channel.track(encodeHarbourPresence(place)) : channel.untrack());
     },
     send(move) {

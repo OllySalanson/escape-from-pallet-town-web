@@ -11,15 +11,15 @@ vi.mock('phaser', () => ({
 const OLLY = '11111111-1111-4111-8111-111111111111';
 const AMY = '22222222-2222-4222-8222-222222222222';
 
-const room = vi.hoisted((): { me: string; hunters: unknown; said: unknown[] } => ({ me: '', hunters: null, said: [] }));
+const room = vi.hoisted((): { me: string; hunters: unknown; said: unknown[]; alone: boolean } => ({ me: '', hunters: null, said: [], alone: false }));
 
 vi.mock('../raidRoom/friendRoom', () => ({
   friendRoom: () => ({
     room: { code: 'BCDF', mapId: 'floodplain-relay', me: room.me },
-    othersOn: () => [{ id: room.me === OLLY ? AMY : OLLY }],
+    othersOn: () => (room.alone ? [] : [{ id: room.me === OLLY ? AMY : OLLY }]),
     figuresOn: () => [],
     hunters: room.hunters,
-    sayHunter: (signal: unknown) => room.said.push(signal),
+    sayHunter: (signal: unknown) => room.said.push(signal) > 0,
   }),
 }));
 
@@ -42,6 +42,8 @@ function worldOf(me: string, hunterState: HunterState, board: HunterBoard) {
     hunterState,
     hunterFacing: 'down',
     hunterHeardAt: 0,
+    hunterSaidAt: Number.NEGATIVE_INFINITY,
+    time: { now: 0 },
     huntRoleWas: 'solo',
     drawSharedHunter: () => undefined,
     hunterArrives: () => undefined,
@@ -94,6 +96,84 @@ describe('the room’s hunter, beaten by one friend and fled by the other', () =
     const amy = worldOf(AMY, { spawned: true, defeated: true }, board);
     amy.frame();
     expect(amy.hunter().defeated).toBe(false);
+  });
+});
+
+/**
+ * AMY has been in the room's raid alone for minutes, and hunted, when OLLY
+ * drops in. His id is the lower, so the keeping is his - and he has seen no
+ * hunter. His "not come yet" took the one at AMY's heels off her map, or set
+ * one she had beaten on him alone.
+ */
+describe('a friend dropping in to a raid already hunted', () => {
+  const before = (state: HunterState, sharedAs: Partial<SharedHunter>) => {
+    room.said.length = 0;
+    room.alone = true;
+    const board = new HunterBoard();
+    const amy = worldOf(AMY, state, board);
+    Object.assign(amy.scene as object, { sharedHunterNow: () => ({ ...hunting, ...sharedAs }) });
+    const at = (now: number) => {
+      room.me = AMY;
+      room.hunters = board;
+      (amy.scene as unknown as { time: { now: number } }).time.now = now;
+      amy.frame();
+    };
+    return { amy, board, at };
+  };
+  const hers: HunterState = { spawned: true, defeated: false, mapId: 'floodplain-relay', position: { x: 94, y: 154 } };
+  const none: SharedHunter = { ...hunting, spawned: false, position: null };
+
+  it('keeps the hunter, and hands it to the friend who is to keep it', () => {
+    const { amy, board, at } = before(hers, {});
+    at(0);
+    at(60_000);
+    room.alone = false;
+    board.hear({ kind: 'hunter', from: OLLY, hunter: none });
+    at(60_100);
+    // Still hers, still coming, and OLLY is told of it.
+    expect(amy.hunter()).toEqual(hers);
+    expect((amy.scene as unknown as { huntRoleWas: string }).huntRoleWas).toBe('solo');
+    expect(room.said).toEqual([{ kind: 'after', from: AMY, hunter: hunting }]);
+    // Said again if nothing comes back, and not on every frame.
+    at(60_200);
+    expect(room.said).toHaveLength(1);
+    at(63_100);
+    expect(room.said).toHaveLength(2);
+
+    // OLLY's world takes it over and says so, and from then on AMY draws his.
+    const his = new HunterBoard();
+    his.hear({ kind: 'after', from: AMY, hunter: hunting });
+    const olly = worldOf(OLLY, { spawned: false, defeated: false }, his);
+    olly.frame();
+    expect(olly.hunter()).toMatchObject({ spawned: true, position: { x: 94, y: 154 } });
+    board.hear({ kind: 'hunter', from: OLLY, hunter: { ...hunting, position: { x: 94, y: 155 } } });
+    at(63_200);
+    expect(amy.hunter().position).toEqual({ x: 94, y: 155 });
+    expect((amy.scene as unknown as { huntRoleWas: string }).huntRoleWas).toBe('follower');
+    room.alone = false;
+  });
+
+  it('says one she beat before he came is beaten, so it does not come for him alone', () => {
+    const { board, at } = before({ spawned: true, defeated: true }, { defeated: true, position: null });
+    at(0);
+    at(60_000);
+    room.alone = false;
+    board.hear({ kind: 'hunter', from: OLLY, hunter: none });
+    at(60_100);
+    expect(room.said).toEqual([{ kind: 'after', from: AMY, hunter: { ...hunting, defeated: true, position: null } }]);
+  });
+
+  it('says nothing from a world just up again, whose hunter may be out of date, before the keeper has had time to speak', () => {
+    const { amy, board, at } = before(hers, {});
+    room.alone = false;
+    at(100);
+    at(3_100);
+    expect(room.said).toEqual([]);
+    // The keeper's own word comes within three seconds, and is taken.
+    board.hear({ kind: 'hunter', from: OLLY, hunter: { ...hunting, position: { x: 80, y: 150 } } });
+    at(3_200);
+    expect(room.said).toEqual([]);
+    expect(amy.hunter().position).toEqual({ x: 80, y: 150 });
   });
 });
 

@@ -32,13 +32,15 @@ class FakeWire implements HarbourWire {
   public said: HarbourSay[] = [];
   public stood: (HarbourPlace | null)[] = [];
   public left = 0;
+  /** The connection's own code will not load. */
+  public broken = false;
   public known = new Map<string, string>([[AMY, 'AMY']]);
   private heard: HarbourHeard | null = null;
 
   public join(as: string | null, _place: HarbourPlace | null, heard: HarbourHeard): Promise<boolean> {
     this.joinedAs.push(as);
     this.heard = heard;
-    return Promise.resolve(true);
+    return this.broken ? Promise.reject(new Error('Failed to fetch')) : Promise.resolve(true);
   }
   public standIn(place: HarbourPlace | null): void {
     this.stood.push(place);
@@ -90,6 +92,23 @@ async function joined(me: string | null = ME): Promise<{ link: HarbourLink; wire
 }
 
 describe("this browser's place in the shared harbour", () => {
+  it('joins again at the next door when the connection could not be made at all', async () => {
+    const wire = new FakeWire();
+    const link = new HarbourLink(wire);
+    wire.broken = true;
+    link.enter(ME, 'yard', { x: 16, y: 13 }, 'up');
+    await settle();
+    wire.broken = false;
+    link.enter(ME, 'pokemon-centre', { x: 5, y: 8 }, 'up');
+    await settle();
+    expect(wire.joinedAs).toEqual([ME, ME]);
+    // And is on it: somebody there is told each step.
+    wire.present([[AMY, 'pokemon-centre']]);
+    link.stepped({ x: 5, y: 7 }, 'up');
+    link.tick(1_000, 16);
+    expect(wire.sent).not.toEqual([]);
+  });
+
   it('watches without being seen until it has a named house', async () => {
     const { link, wire } = await joined(null);
     expect(wire.joinedAs).toEqual([null]);

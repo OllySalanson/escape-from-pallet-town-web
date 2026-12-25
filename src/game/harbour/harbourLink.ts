@@ -508,6 +508,9 @@ export class HarbourLink<P extends string = HarbourPlace> {
           }
         },
       })
+      // The connection's own code would not load: no more than a refusal, or
+      // the link stood at 'joining' and never asked again.
+      .catch(() => false)
       .then((ok) => {
         if (generation !== this.generation) {
           // Left while the join was on its way.

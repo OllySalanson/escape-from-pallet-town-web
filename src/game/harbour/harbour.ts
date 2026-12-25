@@ -113,6 +113,12 @@ export class HarbourSession {
         if (this.named !== name) {
           return;
         }
+        if (me === null) {
+          // Nobody answered, or they are not signed in yet: asked again at the
+          // next door. Kept as asked, one dropped answer left them watching a
+          // harbour nobody saw them in until the page was loaded again.
+          this.named = null;
+        }
         if (me !== this.me) {
           this.me = me;
           this.link.enter(me, placeFor(this.where, me), this.tile, this.facing);

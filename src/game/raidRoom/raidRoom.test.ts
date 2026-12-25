@@ -171,8 +171,10 @@ class FakeWire implements HarbourWire<RaidPlace> {
     this.heardBefore?.signal?.(payload);
   }
   public nudge(): void {}
+  /** The name on each player's door. */
+  public readonly doors = new Map([[ASH, 'ASH']]);
   public names(ids: readonly string[]): Promise<ReadonlyMap<string, string>> {
-    return Promise.resolve(new Map(ids.filter((id) => id === ASH).map((id) => [id, 'ASH'] as const)));
+    return Promise.resolve(new Map([...this.doors].filter(([id]) => ids.includes(id))));
   }
   public leave(): Promise<void> {
     this.left += 1;
@@ -667,6 +669,28 @@ describe('raiding with a friend', () => {
       expect(room.room?.code).toBe('BHRK');
       room.tick(asleepAt + ALONE_FOR_MS, 16);
       expect(room.room).toBeNull();
+    });
+
+    it('goes again with whoever is home once a third has slept as long as a room is kept', async () => {
+      const BEA = '33333333-3333-4333-8333-333333333333';
+      const { room, wire } = await down();
+      wire.doors.set(BEA, 'BEA');
+      wire.present([[ME, DOWN], [ASH, DOWN], [BEA, DOWN]]);
+      await settle();
+      room.tick(1_500, 16);
+      // BEA's phone goes into a pocket down there, and the other two get home.
+      wire.present([[ME, DOWN], [ASH, DOWN]]);
+      room.tick(2_000, 16);
+      const asleepAt = 2_000 + QUIET_FOR_MS;
+      room.tick(asleepAt, 16);
+      room.raidDone();
+      wire.present([[ME, 'lab'], [ASH, 'lab']]);
+      room.tick(asleepAt + ALONE_FOR_MS - 1, 16);
+      await settle();
+      expect(room.room?.code).toBe('BHRK');
+      room.tick(asleepAt + ALONE_FOR_MS, 16);
+      await settle();
+      expect(room.room?.code).toBe('CDFG');
     });
 
     it('says a friend who got home is home, and never that they are back', async () => {
