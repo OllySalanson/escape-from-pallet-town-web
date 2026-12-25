@@ -332,7 +332,7 @@ export const GENERATED_MOVES: Readonly<Record<string, MoveBase>> = {
   }),
   'covet': new MoveBase({
     name: 'Covet',
-    description: 'A cutely executed attack that also steals the foe\'s hold item.',
+    description: 'A cutely executed attack.',
     type: PokemonType.Normal,
     power: 40,
     accuracy: 100,
@@ -387,7 +387,7 @@ export const GENERATED_MOVES: Readonly<Record<string, MoveBase>> = {
   }),
   'dig': new MoveBase({
     name: 'Dig',
-    description: 'An attack that hits on the 2nd turn. Can also be used to exit dungeons.',
+    description: 'An attack that hits on the 2nd turn.',
     type: PokemonType.Ground,
     power: 60,
     accuracy: 100,
@@ -941,7 +941,7 @@ export const GENERATED_MOVES: Readonly<Record<string, MoveBase>> = {
   }),
   'knock-off': new MoveBase({
     name: 'Knock Off',
-    description: 'Knocks down the foe\'s held item to prevent its use during the battle.',
+    description: 'Slaps hard at the foe\'s hands.',
     type: PokemonType.Dark,
     power: 20,
     accuracy: 100,
@@ -1165,7 +1165,7 @@ export const GENERATED_MOVES: Readonly<Record<string, MoveBase>> = {
   }),
   'pay-day': new MoveBase({
     name: 'Pay Day',
-    description: 'Numerous coins are hurled at the foe. Money is earned after battle.',
+    description: 'Numerous coins are hurled at the foe.',
     type: PokemonType.Normal,
     power: 40,
     accuracy: 100,
@@ -1319,7 +1319,7 @@ export const GENERATED_MOVES: Readonly<Record<string, MoveBase>> = {
   }),
   'rapid-spin': new MoveBase({
     name: 'Rapid Spin',
-    description: 'An attack that frees the user from BIND, WRAP, LEECH SEED, and SPIKES.',
+    description: 'A quick, spinning attack.',
     type: PokemonType.Normal,
     power: 20,
     accuracy: 100,
@@ -1786,7 +1786,7 @@ export const GENERATED_MOVES: Readonly<Record<string, MoveBase>> = {
   }),
   'sweet-scent': new MoveBase({
     name: 'Sweet Scent',
-    description: 'Allures the foe to reduce evasiveness. It also attracts wild POKéMON.',
+    description: 'Allures the foe to reduce evasiveness.',
     type: PokemonType.Normal,
     power: 0,
     accuracy: 100,

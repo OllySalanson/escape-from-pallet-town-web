@@ -102,7 +102,19 @@ const statName = (stat) => {
 // It was written here from the row ("Lowers the target's Attack by one
 // stage."), which read as a rules sheet (the churchyard critic, round 3,
 // 26 Nov 2026; Olly: the game says things its own way).
-const DESCRIPTIONS = read('tools/moves/frlg-move-descriptions.json').descriptions;
+//
+// Six of them promise what no fight here does: a foe holds no item to take or
+// to knock down, nothing binds or seeds a user to spin free of, and PAY DAY's
+// coins are never earned. Those six keep as much of his line as is true.
+const TRUE_HERE = {
+  covet: 'A cutely executed attack.',
+  dig: 'An attack that hits on the 2nd turn.',
+  'knock-off': "Slaps hard at the foe's hands.",
+  'pay-day': 'Numerous coins are hurled at the foe.',
+  'rapid-spin': 'A quick, spinning attack.',
+  'sweet-scent': 'Allures the foe to reduce evasiveness.',
+};
+const DESCRIPTIONS = { ...read('tools/moves/frlg-move-descriptions.json').descriptions, ...TRUE_HERE };
 const describe = (move) => {
   const text = DESCRIPTIONS[move.name];
   if (!text) throw new Error(`no FireRed description for ${move.name}: run node tools/moves/frlgMoveDescriptions.mjs`);

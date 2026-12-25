@@ -2788,12 +2788,25 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     }
     const boss = this.trainerEncounters.find((encounter) => encounter.trainer.id === gym.bossId);
     const leads = boss?.trainer.party[0]?.level;
-    const standing = (this.party?.pokemon ?? []).filter((pokemon) => !pokemon.isFainted).map((pokemon) => pokemon.level);
+    const [yours, second] = (this.party?.pokemon ?? [])
+      .filter((pokemon) => !pokemon.isFainted)
+      .map((pokemon) => pokemon.level)
+      .sort((a, b) => b - a);
+    const atOnce = boss?.trainer.unitCount;
     return {
       building: gym.building,
       ...(boss?.design ? { design: boss.design } : {}),
       inside: { x: room.rect.x + Math.floor(room.rect.width / 2), y: room.rect.y + Math.floor(room.rect.height / 2) },
-      ...(leads === undefined ? {} : { levels: { leads, ...(standing.length === 0 ? {} : { yours: Math.max(...standing) }) } }),
+      ...(leads === undefined
+        ? {}
+        : {
+            levels: {
+              leads,
+              ...(yours === undefined ? {} : { yours }),
+              ...(atOnce === undefined ? {} : { atOnce }),
+              ...(second === undefined ? {} : { second }),
+            },
+          }),
     };
   }
 
@@ -17005,7 +17018,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     if (poi!.effect === 'unlock-extraction') {
       const exit = poi!.unlockedExtractionLabel ?? 'A NEW EXIT';
       this.refreshExtractionMarkers();
-      return [`${poi!.label}: ${exit} is open.`, this.rangerForecast()];
+      // A raid nobody hunts on (`isHunterEligible`) has no forecast to give.
+      return [`${poi!.label}: ${exit} is open.`, ...(this.isHunterEligible() ? [this.rangerForecast()] : [])];
     }
     return welcomed;
   }
@@ -18420,10 +18434,15 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   private rangerForecast(): string {
     const elapsedMs = this.runSession?.manager.snapshot().elapsedMs ?? 0;
     const spawnDelayMs = this.runSession?.plan?.hunter.spawnDelayMs ?? HUNTER_SPAWN_MS;
+    // Where a pack keeps the map (`HunterPack`) the lone hunter's state is
+    // never touched, and read off it the radio counted down to hunters who
+    // had been out on their patches for minutes.
+    const pack = this.hunterPackHere();
     return hunterForecastLine({
-      spawned: this.hunterState.spawned,
-      defeated: this.hunterState.defeated,
-      returnsForEnrage: !this.hunterState.enrageAnswered,
+      spawned: pack ? pack.cameOut : this.hunterState.spawned,
+      defeated: pack ? pack.hunters.every((hunter) => hunter.mode === 'beaten') : this.hunterState.defeated,
+      returnsForEnrage: pack ? !pack.enrageAnswered : !this.hunterState.enrageAnswered,
+      ...(pack ? { onPatches: true } : {}),
       rivalName: this.hunterRival().name,
       msUntilSpawn: spawnDelayMs - elapsedMs,
     });

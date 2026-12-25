@@ -237,7 +237,7 @@ export function emberIsle(): MapcraftResult {
           look: 'hiker',
           facing: 'down',
           lines: [
-            'Our boat takes the charcoal off at twenty past three. There is room for one more.',
+            'Our boat comes for the charcoal when your clock reads 1:40. There is room for one more.',
             'The crater is ash all the way down, and something lives in every step of it.',
           ],
         },

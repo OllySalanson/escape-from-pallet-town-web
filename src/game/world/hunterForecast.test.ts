@@ -29,6 +29,23 @@ describe("the ranger station's hunter forecast", () => {
     expect(line).toBe('HUNTER FORECAST: MISTY is beaten. Nobody else is on your trail this raid.');
   });
 
+  // A reading of 25 Dec 2026: the radio counted down to hunters who had
+  // been out on their patches for minutes, because it read the lone hunter's
+  // state on a map a pack keeps.
+  it('says a pack is out on its patches, and beaten only once all of them are', () => {
+    const pack = { ...facts, onPatches: true };
+    expect(hunterForecastLine(pack)).toBe('HUNTER FORECAST: hunters come out in about 43s. Waiting for a timed exit may cost you.');
+    expect(hunterForecastLine({ ...pack, spawned: true })).toBe(
+      'HUNTER FORECAST: hunters are out, each on a patch of its own. Keep out of their sight.',
+    );
+    const beaten = { ...pack, spawned: true, defeated: true };
+    expect(hunterForecastLine(beaten)).toContain('one will be back if the clock runs out');
+    expect(hunterForecastLine({ ...beaten, returnsForEnrage: false })).toContain('Nobody else is on your trail');
+    for (const line of [hunterForecastLine(pack), hunterForecastLine({ ...pack, spawned: true }), hunterForecastLine(beaten)]) {
+      expect(line).not.toContain('MISTY');
+    }
+  });
+
   /** Playtest 33: the radio promised a line of sight the hunter has never had. */
   it('states only rules the hunter keeps', () => {
     const active = hunterForecastLine({ ...facts, spawned: true, msUntilSpawn: -5_000 });

@@ -261,6 +261,13 @@ describe("Oak's wireless", () => {
     });
     const met = thing(buildWireless(raid(VALE), standing({ nextGym: { ...next, met: true, levels: { leads: 12, yours: 12 } } })), 'gym');
     expect(met).toMatchObject({ name: gym.building.toUpperCase(), say: `${gym.possessive} best is Lv 12. Yours is Lv 12. You're ready!` });
+    // Two out at once are met by two: one strong partner is not ready for them.
+    const pair = (levels: { leads: number; yours: number; second?: number }): string | undefined =>
+      thing(buildWireless(raid(VALE), standing({ nextGym: { ...next, met: true, levels: { ...levels, atOnce: 2 } } })), 'gym')?.say;
+    expect(pair({ leads: 12, yours: 30 })).toBe(`${gym.possessive} best is Lv 12. Bring two at Lv 12 or more.`);
+    expect(pair({ leads: 12, yours: 30, second: 5 })).toBe(`${gym.possessive} best is Lv 12. Bring two at Lv 12 or more.`);
+    expect(pair({ leads: 12, yours: 30, second: 12 })).toContain("You're ready!");
+    expect(pair({ leads: 12, yours: 5, second: 5 })).toContain('Not yet!');
     // After the way home as a rule, and first while the compass is after it.
     const session = raid(VALE, job('dispatch', { x: HERE.x, y: HERE.y + 60 }));
     expect(keys(buildWireless(session, standing({ nextGym: next })))).toEqual(['job', 'home', 'gym', 'you']);
@@ -683,7 +690,7 @@ describe("what Oak says sits in the wireless's window", () => {
                   nearestOpenExit: { label: 'X', position: at },
                   ride: () => 'bird',
                   hardHunter: { name: rival.name, position: at, design: rival.design, possessive: rival.possessive, met },
-                  nextGym: { building: 'Cerulean Gym', inside: at, met, possessive: 'Her', ...(mast ? { levels: { leads: 100, yours: 100 } } : {}) },
+                  nextGym: { building: 'Cerulean Gym', inside: at, met, possessive: 'Her', ...(mast ? { levels: { leads: 100, yours: 100, ...(met ? { atOnce: 2 } : {}) } } : {}) },
                 });
                 // After the player, and about without having seen them.
                 for (const prowling of [false, true]) {

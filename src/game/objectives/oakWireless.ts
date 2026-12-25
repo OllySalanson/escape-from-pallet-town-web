@@ -97,8 +97,12 @@ export interface WirelessGym {
   /** Whether the player has stood in front of its leader (`raidProgress.gymsMet`). */
   readonly met: boolean;
   readonly possessive: Possessive;
-  /** The level the leader's team leads at, and the best of the player's. */
-  readonly levels?: { readonly leads: number; readonly yours?: number };
+  /**
+   * The level the leader's team leads at, and the best of the player's still
+   * standing. A leader who sends `atOnce` out together is met by as many, so
+   * the best is no answer by itself: `second` is the next best of them.
+   */
+  readonly levels?: { readonly leads: number; readonly yours?: number; readonly atOnce?: number; readonly second?: number };
 }
 
 /** Whoever is hunting the player this raid, as far as the raid knows. */
@@ -703,6 +707,19 @@ export function gymOutOfTheCloud<Gym extends { readonly inside: GridPosition }>(
   return gym && clouded && stepsTo(gym.inside) === undefined ? undefined : gym;
 }
 
+/**
+ * How a gym's leader stands against the player's team. MISTY and KOGA send two
+ * out at once, and one strong partner beside a Lv 5 PIDGEY was told "You're
+ * ready!" for it, so a pair is asked for in the words of their own door sign
+ * (`gymDoorGuide`) until two are up to it.
+ */
+function gymSays(whose: string, { leads, yours, atOnce = 1, second }: NonNullable<WirelessGym['levels']>): string {
+  if (atOnce > 1 && yours !== undefined && yours >= leads && (second === undefined || second < leads)) {
+    return `${whose} best is Lv ${leads}. Bring two at Lv ${leads} or more.`;
+  }
+  return levelsSay(whose, leads, yours, ["You're ready!", 'Nearly!', 'Not yet!']);
+}
+
 /** The next gym: how its leader's team stands against the player's. */
 function gymThing(gym: WirelessGym, context: WirelessContext): WirelessThing {
   const whose = gym.met ? gym.possessive : 'Their';
@@ -713,9 +730,7 @@ function gymThing(gym: WirelessGym, context: WirelessContext): WirelessThing {
     ...(gym.met ? {} : { unmet: true }),
     tone: 'orange',
     ...placed(context, gym.inside),
-    say: gym.levels
-      ? levelsSay(whose, gym.levels.leads, gym.levels.yours, ["You're ready!", 'Nearly!', 'Not yet!'])
-      : whereSay(context, gym.inside, 'Look for GYM on its front.'),
+    say: gym.levels ? gymSays(whose, gym.levels) : whereSay(context, gym.inside, 'Look for GYM on its front.'),
   };
 }
 

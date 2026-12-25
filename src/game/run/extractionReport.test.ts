@@ -679,7 +679,7 @@ describe('extraction report after a lost raid', () => {
     });
 
     expect(report.gearSummary).toBe(
-      "PIDGEY's Life Orb went down with the raid. Gear is carried by the trainers holding the gates, and each of them has it once. CHARMELEON's Charcoal came home with your partner, in its own place.",
+      "PIDGEY's Life Orb went down with the raid. CHARMELEON's Charcoal came home with your partner, in its own place.",
     );
   });
 
@@ -1282,7 +1282,7 @@ describe('what the result screen says about gear', () => {
     expect(report.gearSummary).toContain("CHARMANDER's Quick Claw");
   });
 
-  it('says a lost piece is gone, and that the way to another is a boss', () => {
+  it('says a lost piece is gone, and says nothing about where another is, as a cache may hold one', () => {
     const secured = new Pokemon(BULBASAUR, 5);
     const risked = new Pokemon(CHARMANDER, 5);
     secured.giveHeldItem('focus-band');
@@ -1310,7 +1310,7 @@ describe('what the result screen says about gear', () => {
       { itemId: 'life-orb', label: 'Life Orb', holder: 'Charmander', fate: 'lost' },
     ]);
     expect(report.gearSummary).toContain("CHARMANDER's Life Orb went down with the raid");
-    expect(report.gearSummary).toContain('trainers holding the gates');
+    expect(report.gearSummary).not.toContain('gates');
   });
 
   it('says nothing at all about gear when none was carried', () => {

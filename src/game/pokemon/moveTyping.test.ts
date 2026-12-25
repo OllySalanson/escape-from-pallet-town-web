@@ -38,12 +38,17 @@ describe('move typing', () => {
   });
 
   // The move chooser and the summary print a move's description under it, in
-  // FireRed's own words (the churchyard critic, round 3, 26 Nov 2026).
-  it("describes every move in FireRed's own words", () => {
+  // FireRed's own words (the churchyard critic, round 3, 26 Nov 2026) - but
+  // for the six whose words promise what no fight here does.
+  it("describes every move in FireRed's own words, and promises nothing that no fight here does", () => {
     const blank = Object.values(GENERATED_MOVES)
       .filter((move) => move.description.trim() === '')
       .map((move) => move.name);
     expect(blank).toEqual([]);
     expect(GENERATED_MOVES.blizzard.description).toBe('The foe is blasted with a blizzard. It may freeze the foe solid.');
+    const said = Object.values(GENERATED_MOVES).map((move) => `${move.name}: ${move.description}`).join('\n');
+    for (const promise of ['Money is earned', 'steals the foe', 'exit dungeons', 'LEECH SEED, and SPIKES', 'attracts wild']) {
+      expect(said).not.toContain(promise);
+    }
   });
 });
