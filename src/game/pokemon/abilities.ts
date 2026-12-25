@@ -94,7 +94,9 @@ export const ABILITIES: readonly AbilityBase[] = [
     id: 'levitate',
     name: 'Levitate',
     description: 'It floats clear of the ground, so Ground moves cannot reach it.',
-    absorbsMoveType: (type) => (type === PokemonType.Ground ? {} : null),
+    // Only a Ground move with power (`CheckWonderGuardAndLevitate`), so sand
+    // still gets in its eyes.
+    absorbsMoveType: (type, power) => (type === PokemonType.Ground && power > 0 ? {} : null),
   },
   {
     id: 'flash-fire',

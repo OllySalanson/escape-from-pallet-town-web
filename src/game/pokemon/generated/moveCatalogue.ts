@@ -585,6 +585,7 @@ export const GENERATED_MOVES: Readonly<Record<string, MoveBase>> = {
     accuracy: 100,
     pp: 40,
     category: MoveCategory.Physical,
+    leavesOneHp: true,
     flags: [MoveFlag.Contact],
   }),
   'feather-dance': new MoveBase({
@@ -1623,6 +1624,7 @@ export const GENERATED_MOVES: Readonly<Record<string, MoveBase>> = {
     accuracy: 100,
     pp: 15,
     category: MoveCategory.Physical,
+    whileAsleep: true,
     secondaries: [{ chance: 30, flinch: true }],
     flags: [MoveFlag.Sound],
   }),

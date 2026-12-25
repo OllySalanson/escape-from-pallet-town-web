@@ -101,6 +101,10 @@ export const withFireRedRules = (harvested) => {
   // Self-Destruct and Explosion: the user faints for the blow. PokeAPI's row
   // says nothing of it (its meta is a plain hit), so the effect id is the rule.
   if (row.effect === 'EFFECT_EXPLOSION') corrected.user_faints = true;
+  // PokeAPI says neither of these in a field: Snore needs its user asleep, and
+  // False Swipe leaves one HP.
+  if (row.effect === 'EFFECT_SNORE') corrected.while_asleep = true;
+  if (row.effect === 'EFFECT_FALSE_SWIPE') corrected.leaves_one_hp = true;
 
   const stats = statEffectOf(row.effect);
   if (stats) {

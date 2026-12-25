@@ -403,6 +403,8 @@ export type BattleEvent =
   | { readonly type: 'no-target'; readonly user: 'player' | 'enemy'; readonly slot?: number }
   // A move that does nothing at all - Splash - says so, as FireRed does.
   | { readonly type: 'nothing-happened'; readonly user: 'player' | 'enemy'; readonly slot?: number }
+  /** A move that could not be used as things stand: FireRed's "But it failed!". */
+  | { readonly type: 'move-failed'; readonly user: 'player' | 'enemy'; readonly slot?: number }
   | { readonly type: 'critical-hit' }
   // How well a hit landed. A move that does nothing at all to its target also
   // says *whose* target it was - FireRed's "It doesn't affect FOE GEODUDE..."
@@ -1712,20 +1714,26 @@ const applyMove = (
     };
   }
 
-  // 2. Flinch, before any of the ordinary status rolls: it is the other side's
-  // move that took this turn away, not this side's condition.
-  if (attacker.flinching) {
-    const shaken = withUnit(state, ref, { ...attacker, flinching: false, pendingMove: null });
-    return {
-      state: shaken,
-      events: [{ type: 'flinched', user, ...inSlot(ref), name: attacker.pokemon.name }],
-    };
+  // 2. Sleep and ice are asked before a flinch, and everything else after it:
+  // the order of FireRed's `AtkCanceller_UnableToUseMove`. A Pokemon fast
+  // asleep never "flinched!", and its sleep is counted down all the same.
+  const flinched = (from: BattleState, before: readonly BattleEvent[]): TurnResult => ({
+    state: withUnit(from, ref, { ...unitAt(from, ref)!, flinching: false, pendingMove: null }),
+    events: [...before, { type: 'flinched', user, ...inSlot(ref), name: attacker.pokemon.name }],
+  });
+  const heldStill =
+    attacker.primaryStatus === PrimaryStatus.Sleep || attacker.primaryStatus === PrimaryStatus.Freeze;
+  if (attacker.flinching && !heldStill) {
+    return flinched(state, []);
   }
 
   // 3.
-  const attempted = resolveStatusBeforeMove(state, ref, random);
+  const attempted = resolveStatusBeforeMove(state, ref, random, move.base);
   if (!attempted.canAct) {
     return { state: attempted.state, events: attempted.events };
+  }
+  if (attacker.flinching) {
+    return flinched(attempted.state, attempted.events);
   }
 
   let nextState = attempted.state;
@@ -1790,6 +1798,17 @@ const applyMove = (
     events.push(
       { type: 'used-move', user, ...inSlot(ref), name: attackerName, move: move.base.name },
       { type: 'nothing-happened', user, ...inSlot(ref) },
+    );
+    return { state: nextState, events };
+  }
+
+  // Snore out of its sleep fails, with its PP spent: FireRed's
+  // `BattleScript_EffectSnore`, which jumps past the failure only when the user
+  // is asleep.
+  if (move.base.whileAsleep && attackerAfterStatus.primaryStatus !== PrimaryStatus.Sleep) {
+    events.push(
+      { type: 'used-move', user, ...inSlot(ref), name: attackerName, move: move.base.name },
+      { type: 'move-failed', user, ...inSlot(ref) },
     );
     return { state: nextState, events };
   }
@@ -2015,17 +2034,18 @@ const applyMove = (
       if (result.damage <= 0 && move.base.category === MoveCategory.Status) {
         break;
       }
-      const survived = survivesKnockout(
-        defender.pokemon,
-        defender.currentHp,
-        result.damage,
-        defender.heldItemSpent,
-      );
+      // False Swipe leaves one HP, and asks nothing of what the foe holds:
+      // FireRed's `Cmd_adjustnormaldamage`.
+      const spares = move.base.leavesOneHp && result.damage >= defender.currentHp;
+      const survived =
+        !spares &&
+        survivesKnockout(defender.pokemon, defender.currentHp, result.damage, defender.heldItemSpent);
       endured = endured || survived;
       hungOn = hungOn || (targetRef.side === 'enemy' && foeCannotFaint() && result.damage >= defender.currentHp);
       const hurt: BattleCombatant = {
         ...defender,
-        currentHp: survived ? 1 : hpAfterDamage(targetRef.side, defender.currentHp, result.damage),
+        currentHp:
+          survived || spares ? 1 : hpAfterDamage(targetRef.side, defender.currentHp, result.damage),
         heldItemSpent: defender.heldItemSpent || survived,
       };
       damageHere += defender.currentHp - hurt.currentHp;
@@ -2274,15 +2294,6 @@ const applyMove = (
         if (nextState.outcome !== 'active') {
           break;
         }
-        if (dusted && secondary.target !== MoveTarget.Self) {
-          if (!dustSaid) {
-            dustSaid = true;
-            const said = announceAbility(nextState, targetRef, 'blocked-secondaries');
-            nextState = said.state;
-            events.push(...said.events);
-          }
-          continue;
-        }
         if (secondary.target === MoveTarget.Self) {
           if (selfRolled) {
             continue;
@@ -2298,6 +2309,17 @@ const applyMove = (
           clampRandom(random()) * 100 >=
           secondaryChance(abilityCarrier(attackerNow()), secondary.chance)
         ) {
+          continue;
+        }
+        // Said only when there was something to block: an extra effect that
+        // would not have come anyway was never blocked by anybody.
+        if (dusted && secondary.target !== MoveTarget.Self) {
+          if (!dustSaid) {
+            dustSaid = true;
+            const said = announceAbility(nextState, targetRef, 'blocked-secondaries');
+            nextState = said.state;
+            events.push(...said.events);
+          }
           continue;
         }
         const rolled = applyMoveEffects(
@@ -2622,6 +2644,7 @@ const resolveStatusBeforeMove = (
   state: BattleState,
   ref: SlotRef,
   random: RandomSource,
+  move: MoveBase,
 ): { readonly state: BattleState; readonly events: readonly BattleEvent[]; readonly canAct: boolean } => {
   const combatant = unitAt(state, ref)!;
   const user = ref.side;
@@ -2664,7 +2687,8 @@ const resolveStatusBeforeMove = (
       return {
         state: withUnit(state, ref, { ...combatant, sleepTurns: counter }),
         events: [{ type: 'status-prevented', user, ...slot, name, status: primary }],
-        canAct: false,
+        // Snore is said to be asleep like the rest, and goes ahead.
+        canAct: move.whileAsleep,
       };
     }
     state = withUnit(state, ref, { ...combatant, primaryStatus: null, sleepTurns: 0 });
@@ -3008,6 +3032,11 @@ const applyStatus = (
     // A counter of two to five, FireRed's `STATUS1_SLEEP_TURN(Random() & 3 + 2)`
     // - one to four turns asleep, since it is spent before each move.
     sleepTurns: status === PrimaryStatus.Sleep ? randomTurnCount(random, 4) + 1 : 0,
+    // Sleep and ice break off a move half way through, as FireRed's
+    // `CancelMultiTurnMoves` does. Kept, it chose for its user until it woke:
+    // no menu, no bag and no switch for as long as the ice held.
+    pendingMove:
+      status === PrimaryStatus.Sleep || status === PrimaryStatus.Freeze ? null : combatant.pendingMove,
   };
   const nextState = withUnit(state, ref, updated);
   const events: BattleEvent[] = [{ type: 'status-applied', user, ...slot, name, status, ...(by ? { by } : {}) }];

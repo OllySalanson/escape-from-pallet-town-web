@@ -136,6 +136,10 @@ function badMoveScore(
   if (!foe || foe.currentHp <= 0) {
     return 0;
   }
+  // Snore out of its sleep only fails.
+  if (move.whileAsleep && self.primaryStatus !== PrimaryStatus.Sleep) {
+    return -8;
+  }
   const types = getCombatantTypes(foe);
   const carrier = abilityCarrier(foe);
   const damaging = move.category !== MoveCategory.Status && move.power > 0;
