@@ -18,6 +18,7 @@ import { encodeWon, readWon } from './roomBosses';
 import { BlockBoard, encodeHop, readHop } from './blockHops';
 import { ALONE_FOR_MS, GO_AGAIN_EVERY_MS, GO_AGAIN_TRIES, SAID_FOR_MS, encodeNextRoom, goesWithTheirs, readNextRoom, type NextRoomSignal } from './nextRoom';
 import { liveRaidWire, localRaidWire } from './raidWire';
+import { KEPT_NOWHERE, keptByTheTab, type RoomKept } from './roomKept';
 import {
   liveRoomService,
   localRoomService,
@@ -211,10 +212,12 @@ export class FriendRoom {
 
   private readonly service: RaidRoomService;
   private readonly wireFor: (code: string) => HarbourWire<RaidPlace>;
+  private readonly kept: RoomKept;
 
-  public constructor(service: RaidRoomService, wireFor: (code: string) => HarbourWire<RaidPlace>) {
+  public constructor(service: RaidRoomService, wireFor: (code: string) => HarbourWire<RaidPlace>, kept: RoomKept = KEPT_NOWHERE) {
     this.service = service;
     this.wireFor = wireFor;
+    this.kept = kept;
   }
 
   /** The room held, if any. */
@@ -260,6 +263,18 @@ export class FriendRoom {
     this.name = raidName();
     this.looking = true;
     this.lookingSince = null;
+  }
+
+  /**
+   * Back at the lab in the room this tab was holding when its page went
+   * (`roomKept.ts`), said to whoever is in it as the room was made or joined.
+   */
+  public fromBefore(): void {
+    const room = this.held ? null : this.kept.read();
+    if (room) {
+      this.hold(room);
+      this.name = raidName();
+    }
   }
 
   /** Who this player is looking for, back in the room with nobody seen there yet: a name, if they were let in by one. */
@@ -455,6 +470,7 @@ export class FriendRoom {
       return;
     }
     this.held = null;
+    this.kept.keep(null);
     this.place = null;
     this.link?.leave();
     this.link = null;
@@ -994,6 +1010,8 @@ export class FriendRoom {
     }
     this.tile = { ...tile };
     this.place = place;
+    // A raid keeps its own room, so one given up has none to come back to (`BaseScene.create`).
+    this.kept.keep(place === 'lab' ? held : null);
     if (!this.link) {
       const link = new HarbourLink<RaidPlace>(this.wireFor(held.code));
       this.link = link;
@@ -1206,12 +1224,13 @@ export function friendRoom(): FriendRoom | null {
   }
   const mode = pageHarbourMode();
   if (mode === 'live') {
-    session = new FriendRoom(liveRoomService(), (code) => liveRaidWire(code));
+    session = new FriendRoom(liveRoomService(), (code) => liveRaidWire(code), keptByTheTab());
   } else if (mode === 'local') {
     const identity = localIdentity();
     session = new FriendRoom(
       localRoomService(async () => (await identity.seenAs('')) ?? ''),
       (code) => localRaidWire(code, localName),
+      keptByTheTab(),
     );
   } else {
     session = null;

@@ -27,3 +27,10 @@ export function backInTheRoom(taken: Pick<TakenUpRaid, 'scene' | 'data'>): void 
     rooms.inRaid(at.mapId, at.position, at.facing, readLook(session.look), isPackId(session.packItemId) ? session.packItemId : null, session.honours ?? []);
   }
 }
+
+/** At base with no raid to take up: still in the room this tab was getting ready in as its page went (`roomKept.ts`). */
+export function backAtTheLab(): void {
+  if (friendRoomsOffered()) {
+    friendRoom()?.fromBefore();
+  }
+}
