@@ -413,9 +413,89 @@ describe('flinch', () => {
 
     expect(first.state.enemy.flinching).toBe(false);
   });
+
+  // FireRed asks sleep and ice before a flinch (`AtkCanceller_UnableToUseMove`).
+  it('is never said of a Pokemon asleep, whose sleep is counted down all the same', () => {
+    const opening = createBattleState(armed(SQUIRTLE, 30, BITE), armed(BULBASAUR, 20, TACKLE));
+    const asleep = {
+      ...opening,
+      enemy: { ...opening.enemy, primaryStatus: PrimaryStatus.Sleep, sleepTurns: 3 },
+    };
+    const result = resolveTurn(asleep, 0, at({ 4: 0 }));
+
+    expect(types(result.events)).toContain('status-prevented');
+    expect(types(result.events)).not.toContain('flinched');
+    expect(result.state.enemy).toMatchObject({ sleepTurns: 2, flinching: false });
+  });
+
+  it('is never said of a Pokemon frozen through', () => {
+    const opening = createBattleState(armed(SQUIRTLE, 30, BITE), armed(BULBASAUR, 20, TACKLE));
+    const frozen = { ...opening, enemy: { ...opening.enemy, primaryStatus: PrimaryStatus.Freeze } };
+    const result = resolveTurn(frozen, 0, at({ 4: 0 }));
+
+    expect(types(result.events)).toContain('status-prevented');
+    expect(types(result.events)).not.toContain('flinched');
+  });
+});
+
+describe('a move that asks how things stand', () => {
+  const move = (id: string): MoveBase => {
+    const found = Object.values(MOVE_CATALOGUE).find((one) => one.name.toUpperCase() === id);
+    expect(found, id).toBeDefined();
+    return found!;
+  };
+
+  it('False Swipe leaves one HP, however strong, and never knocks out', () => {
+    const state = createBattleState(armed(CHARMANDER, 60, move('FALSE SWIPE')), armed(PIDGEY, 5));
+    const first = resolveTurn(state, 0, at({}));
+    expect(first.state.enemy.currentHp).toBe(1);
+    expect(types(first.events)).not.toContain('fainted');
+
+    const second = resolveTurn(first.state, 0, at({}));
+    expect(second.state.enemy.currentHp).toBe(1);
+    expect(second.state.outcome).toBe('active');
+  });
+
+  it('Snore goes ahead asleep, and fails awake', () => {
+    const opening = createBattleState(armed(JIGGLYPUFF, 40, move('SNORE')), armed(CHARMANDER, 20));
+    const asleep = {
+      ...opening,
+      player: { ...opening.player, primaryStatus: PrimaryStatus.Sleep, sleepTurns: 3 },
+    };
+    const snored = resolveTurn(asleep, 0, at({}));
+    expect(types(snored.events).slice(0, 2)).toEqual(['status-prevented', 'used-move']);
+    expect(snored.state.enemy.currentHp).toBeLessThan(opening.enemy.currentHp);
+    expect(snored.state.player.primaryStatus).toBe(PrimaryStatus.Sleep);
+
+    const awake = resolveTurn(opening, 0, at({}));
+    expect(awake.state.enemy.currentHp).toBe(opening.enemy.currentHp);
+    expect(awake.events.map((event) => eventToMessage(event))).toContain('But it failed!');
+  });
 });
 
 describe('two-turn moves', () => {
+  it.each([PrimaryStatus.Sleep, PrimaryStatus.Freeze])(
+    'are broken off by %s, so the fight is the player’s again',
+    (status) => {
+      const holds = new MoveBase({
+        name: 'Holds Them',
+        type: PokemonType.Normal,
+        power: 0,
+        accuracy: 100,
+        pp: 10,
+        category: MoveCategory.Status,
+        alwaysHits: true,
+        effects: { status },
+      });
+      // Pidgey is the slower, so the charge has begun when it is put under.
+      const player = armed(BULBASAUR, 50, SOLAR_BEAM, TACKLE);
+      const result = resolveTurn(createBattleState(player, armed(PIDGEY, 5, holds)), 0, at({}));
+
+      expect(result.state.player.primaryStatus).toBe(status);
+      expect(lockedMove(result.state, 'player')).toBeNull();
+    },
+  );
+
   it('spends a turn charging, then fires the same move without being asked', () => {
     const player = armed(BULBASAUR, 50, SOLAR_BEAM, TACKLE);
     const enemy = armed(PIDGEY, 50, TACKLE);

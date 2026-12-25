@@ -2009,6 +2009,8 @@ export const eventToMessage = (event: BattleEvent, foe: FoeWord = 'Foe'): string
       return 'But there was no target!';
     case 'nothing-happened':
       return 'But nothing happened!';
+    case 'move-failed':
+      return 'But it failed!';
     case 'critical-hit':
       return 'A critical hit!';
     case 'effectiveness':

@@ -190,6 +190,8 @@ const renderMove = (move) => {
   if (RECHARGE.has(move.name)) lines.push('  charge: MoveCharge.Recharge,');
   if (move.user_faints) lines.push('  userFaints: true,');
   if (ONLY_ASLEEP.has(move.name)) lines.push('  onlyAsleep: true,');
+  if (move.while_asleep) lines.push('  whileAsleep: true,');
+  if (move.leaves_one_hp) lines.push('  leavesOneHp: true,');
   if (move.by_weight) lines.push('  powerByWeight: true,');
   if (effects.guaranteed) {
     const parts = [];
