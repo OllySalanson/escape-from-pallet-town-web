@@ -1096,6 +1096,9 @@ export class FriendRoom {
       if (back) {
         this.tellAgain();
       }
+      if (back || (this.gone.has(id) && !this.known.has(id))) {
+        this.tellFightIsOver();
+      }
       if (!this.known.has(id)) {
         this.known.set(id, name);
         // Somebody home from the raid has not come back to it: that they got home was the news.
@@ -1148,6 +1151,17 @@ export class FriendRoom {
     this.tellAim();
     for (const bossId of this.myWins) {
       this.link?.signal(encodeWon({ from: this.held!.me, bossId }));
+    }
+  }
+
+  /**
+   * To somebody back from a moment off the channel, that this player is in no
+   * fight. It is said once as a fight ends, so a phone that slept through it had
+   * them fighting for good, and the hunter frozen there by a fight long over.
+   */
+  private tellFightIsOver(): void {
+    if (this.held && !this.fighting) {
+      this.sayHunter({ kind: 'busy', from: this.held.me, busy: false, withHunter: false });
     }
   }
 
