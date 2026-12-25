@@ -1068,6 +1068,32 @@ describe('raiding with a friend', () => {
       expect(room.news()?.line).toBe('BACK WITH ASH');
     });
 
+    it('tells a friend who slept through the end of a fight that it is over', async () => {
+      const { room, wire } = await inRoom();
+      room.inRaid('route-1', { x: 1, y: 1 }, 'down');
+      const ash = async (here: boolean, at: number): Promise<void> => {
+        wire.present([[ME, mapPlace('route-1')], ...(here ? [[ASH, mapPlace('route-1')] as [string, RaidPlace]] : [])]);
+        await settle();
+        room.tick(at, 16);
+      };
+      const over = { k: 'b', u: ME, b: 0, h: 0 };
+      await ash(true, 1_000);
+      await ash(false, 2_000);
+      wire.signals.length = 0;
+      await ash(true, 3_000);
+      expect(wire.signals).toContainEqual(over);
+      // Asleep long enough to be said so, and back.
+      await ash(false, 10_000);
+      await ash(false, 10_000 + QUIET_FOR_MS);
+      wire.signals.length = 0;
+      await ash(true, 10_000 + QUIET_FOR_MS + 1_000);
+      expect(wire.signals).toContainEqual(over);
+      // Once, and not with every frame after.
+      wire.signals.length = 0;
+      await ash(true, 10_000 + QUIET_FOR_MS + 1_016);
+      expect(wire.signals).not.toContainEqual(over);
+    });
+
     it('reads a room back only if it is one', () => {
       expect(readHeldRoom(JSON.parse(JSON.stringify(HELD)))).toEqual(HELD);
       for (const bad of [undefined, null, 'BHRK', { ...HELD, code: 'BARK' }, { ...HELD, me: 'ME' }, { ...HELD, seed: '7' }, { ...HELD, role: 'king' }, { ...HELD, mapId: 4 }]) {
