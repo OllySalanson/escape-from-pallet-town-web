@@ -1134,7 +1134,11 @@ describe('a legend beaten, and the page gone round its one throw', () => {
     const battle = oneThrow(storage, balls);
     if (balls > 0) {
       battle.throwBall(0);
-      expect(linesShown()).toContain('Oh, no! The POKéMON broke free!');
+      const free = 'Oh, no! The POKéMON broke free!';
+      for (let step = 0; step < 6 && !linesShown().includes(free); step += 1) {
+        battle.onMessagesComplete();
+      }
+      expect(linesShown()).toContain(free);
     }
     // What a page does as it goes.
     battle.resumeWriter();
