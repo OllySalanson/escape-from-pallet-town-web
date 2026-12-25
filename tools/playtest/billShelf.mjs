@@ -7,11 +7,13 @@
 // `billShop.mjs`'s, which presses twice there too.
 //
 //   node tools/playtest/billShelf.mjs <test-mode build url> <out dir> [--port=N] [--before]
-//        [--reads=barter-hm03,barter-pickaxe]
+//        [--reads=barter-hm03 --holds=mooring-rope:2,lamp-oil:1]
 //
 // `--reads` only walks up to each of those deals (`TRADER_BARTERS`' ids) and
 // photographs every box of what he says of it, buying nothing: what a trade is
-// said to be for (`docs/screens/told-what-is-so/`).
+// said to be for (`docs/screens/told-what-is-so/`). `--holds` is what the player
+// has brought home for them: a trade is on his shelves only for whoever holds a
+// part of it, and only the first few that fit.
 //
 // It steps a paused loop, so it wants a test-mode page (`?testmode=pixels` for
 // pictures worth judging; `tools/playtest/README.md`, "Memory"). `--before` only
@@ -25,6 +27,11 @@ const [url = 'http://localhost:5173/?testmode=pixels', out = 'shots'] = args.fil
 const option = (name) => args.find((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3);
 const before = args.includes('--before');
 const reads = (option('reads') ?? '').split(',').filter(Boolean);
+const holds = Object.fromEntries((option('holds') ?? '').split(',').filter(Boolean).map((each) => {
+  const [itemId, quantity = '1'] = each.split(':');
+  return [itemId, Number(quantity)];
+}));
+const window = reads.length > 0 ? { width: 1280, height: 720 } : PIXEL_WINDOW;
 const FRAME_MS = 1000 / 60;
 mkdirSync(out, { recursive: true });
 
@@ -35,7 +42,7 @@ const expect = (what, ok, detail = '') => {
 };
 
 const port = option('port');
-const browser = port ? attachBrowser(Number(port), { window: PIXEL_WINDOW }) : await launchBrowser({ window: PIXEL_WINDOW });
+const browser = port ? attachBrowser(Number(port), { window }) : await launchBrowser({ window });
 let page;
 try {
   page = await browser.openPage('about:blank');
@@ -95,8 +102,8 @@ try {
   // A PARTNER with him (three a trip), ₽1000 and no Potions yet.
   await page.evaluate(`(() => { const save = JSON.parse(localStorage.getItem('${SAVE_KEY}'));
     save.raidProgress.traderMoneySpent = 5200; save.stash.items.money = 1000; delete save.stash.items.potion;
-    // A trade is on his shelves for whoever holds what he wants for it: SURF's, ROCK SMASH's and the Pickaxe's.
-    if (${reads.length > 0}) Object.assign(save.stash.items, { 'mooring-rope': 2, 'lamp-oil': 1, 'parts-crate': 1, 'cable-coil': 1, 'radio-valve': 1 });
+    // TRUSTED for a reading: one thing fewer for money on his shelves, and room for one more trade.
+    if (${reads.length > 0}) { save.raidProgress.traderMoneySpent = 2800; Object.assign(save.stash.items, ${JSON.stringify(holds)}); }
     save.raidProgress.raidRecord = { 'greystone-vale': { deployed: 1, extracted: 1, wiped: 0 } };
     localStorage.setItem('${SAVE_KEY}', JSON.stringify(save)); })()`);
   await page.send('Page.navigate', { url });
