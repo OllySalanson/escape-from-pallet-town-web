@@ -39,7 +39,7 @@ import { Bag } from '../items';
 import { CHARMANDER, PIDGEY, Pokemon, PokemonParty, experienceForLevel } from '../pokemon';
 import { getSpeciesById } from '../pokemon/species';
 import { RELEASE_ARMING_MS } from '../ui/spatialFocus';
-import { createBattleState } from '../pokemon/battle/battleEngine';
+import { createBattleState, type BattleState } from '../pokemon/battle/battleEngine';
 import { createHunterState } from '../world/hunter';
 import { DialogBox } from '../ui/DialogBox';
 import { activeRunManager, RunPhase } from '../run';
@@ -874,6 +874,14 @@ interface DrivenBattle {
   party: PokemonParty;
 }
 
+/** What a test reaches into a fight for, past what it is driven by. */
+interface LiveFight {
+  state: BattleState;
+  wildEscapeAttempts: number;
+  foesFacedBy: Map<Pokemon, Set<Pokemon>>;
+  writeFight(): void;
+}
+
 const linesShown = (): string[] => (DialogBox as unknown as { shown: string[] }).shown;
 
 /**
@@ -980,6 +988,37 @@ describe('an evolution a won fight set going, its page gone before it was seen t
     const again = takeUpRaid(new SaveManager(storage), nobodyElse)!;
     expect(again.fight?.evolving).toBeUndefined();
     expect(again.data.party?.pokemon[0].base.id).toBe('charmeleon');
+  });
+
+  it('is the same fight when it is taken up: what was on the field, the getaways tried and who shares what it pays', () => {
+    const storage = new MemoryStorage();
+    vi.stubGlobal('window', { localStorage: storage, addEventListener: vi.fn(), removeEventListener: vi.fn() });
+    seedSave(storage, 15);
+    const raid = deploy(storage);
+    raid.party.addPokemon(new Pokemon(PIDGEY, 12));
+    const { battle } = startBattle({ ...raid, wild: { speciesId: 'tauros', level: 20, shiny: false }, teachingBattle: false, weather: null });
+    const live = battle as unknown as LiveFight;
+    // TAUROS's INTIMIDATE has cut the CHARMANDER once, as it opened.
+    expect(live.state.player.statStages.attack).toBe(-1);
+    live.state = {
+      ...live.state,
+      turnsPlayed: 4,
+      player: { ...live.state.player, heldItemSpent: true, confusionTurns: 2 },
+      enemy: { ...live.state.enemy, statStages: { ...live.state.enemy.statStages, attack: 2 } },
+    };
+    live.wildEscapeAttempts = 3;
+    live.foesFacedBy.get(live.state.enemy.pokemon)!.add(raid.party.pokemon[1]);
+    live.writeFight();
+
+    linesShown().length = 0;
+    const again = startBattle(takenUpStart(takeUpRaid(new SaveManager(storage), nobodyElse)!).data).battle as unknown as LiveFight;
+    expect(again.state.turnsPlayed).toBe(4);
+    expect(again.state.player.statStages.attack, 'cowed once, not twice').toBe(-1);
+    expect(again.state.player).toMatchObject({ heldItemSpent: true, confusionTurns: 2 });
+    expect(again.state.enemy.statStages.attack).toBe(2);
+    expect(again.wildEscapeAttempts).toBe(3);
+    expect([...again.foesFacedBy.get(again.state.enemy.pokemon)!].map((pokemon) => pokemon.base.id)).toEqual(['charmander', 'pidgey']);
+    expect(linesShown()).toEqual([FIGHT_TAKEN_UP_LINE]);
   });
 
   it('still pays a trainer’s prize once a fight taken up is won, and never twice', () => {
