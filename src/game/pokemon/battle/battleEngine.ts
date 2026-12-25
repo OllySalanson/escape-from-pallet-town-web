@@ -689,7 +689,7 @@ export const attemptCatch = (
   return { chance, caught, shakes: Math.min(3, passed) };
 };
 
-const toCombatant = (pokemon: Pokemon): BattleCombatant => ({
+export const toCombatant = (pokemon: Pokemon): BattleCombatant => ({
   pokemon,
   currentHp: pokemon.currentHp,
   moves: pokemon.moves.map((move) => ({ base: move.base, pp: move.pp })),
@@ -726,7 +726,7 @@ export const unitAt = (state: BattleState, ref: SlotRef): BattleCombatant | null
       ? state.enemy
       : state.enemyPartner;
 
-const withUnit = (state: BattleState, ref: SlotRef, combatant: BattleCombatant): BattleState => {
+export const withUnit = (state: BattleState, ref: SlotRef, combatant: BattleCombatant): BattleState => {
   if (ref.side === 'player') {
     return ref.slot === 0 ? { ...state, player: combatant } : { ...state, playerPartner: combatant };
   }
@@ -873,7 +873,7 @@ const announceAbility = (
  * also the only reading that makes sense: the Pokemon is glaring across the
  * field, not at one of the two things on it.
  */
-const applySendOut = (
+export const applySendOut = (
   state: BattleState,
   ref: SlotRef,
 ): { readonly state: BattleState; readonly events: readonly BattleEvent[] } => {

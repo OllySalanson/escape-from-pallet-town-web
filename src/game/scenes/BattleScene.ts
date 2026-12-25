@@ -58,6 +58,7 @@ import {
   type SlotRef,
   type TrainerBattle,
 } from '../pokemon/battle/battleEngine';
+import { takeUpField, writeField } from '../pokemon/battle/fieldWritten';
 import {
   battleOpeningMessages,
   itemLessonMessage,
@@ -576,19 +577,36 @@ function takeUpFoe(pokemon: Pokemon, foe: FoeState | undefined): void {
 }
 
 /**
- * A trainer fight taken up: each of the trainer's party as it was left, and
- * those already beaten sent to the back, so the fight opens on one still
- * standing as the engine opens on the first of the party.
+ * A trainer fight taken up: each of the trainer's party as it was left, those
+ * who were out first, in the slots they were in, and those already beaten sent
+ * to the back, so the fight opens on whoever was standing in it as the engine
+ * opens on the first of the party. What was written of them by place is
+ * written by their new one.
  */
 function takeUpFight(data: BattleSceneData): BattleSceneData {
-  const foes = data.resumed?.foes;
+  const { resumed } = data;
+  const foes = resumed?.foes;
   if (!foes || !data.trainer) {
     return data;
   }
   data.trainer.party.forEach((pokemon, index) => takeUpFoe(pokemon, foes[index]));
-  const standing = data.trainer.party.filter((pokemon) => !pokemon.isFainted);
-  const beaten = data.trainer.party.filter((pokemon) => pokemon.isFainted);
-  return { ...data, trainer: { ...data.trainer, party: [...standing, ...beaten] } };
+  const out = (resumed.field?.units ?? []).filter((unit) => unit.side === 'enemy').map((unit) => unit.who);
+  const place = (index: number): number =>
+    data.trainer!.party[index]!.isFainted ? 2 : out.includes(index) ? 0 : 1;
+  const order = data.trainer.party
+    .map((_, index) => index)
+    .sort((left, right) => place(left) - place(right) || (place(left) === 0 ? out.indexOf(left) - out.indexOf(right) : left - right));
+  return {
+    ...data,
+    trainer: { ...data.trainer, party: order.map((index) => data.trainer!.party[index]!) },
+    resumed: {
+      ...resumed,
+      ...(resumed.field
+        ? { field: { ...resumed.field, units: resumed.field.units.map((unit) => (unit.side === 'enemy' ? { ...unit, who: order.indexOf(unit.who) } : unit)) } }
+        : {}),
+      ...(resumed.faced ? { faced: order.map((index) => resumed.faced?.[index] ?? []) } : {}),
+    },
+  };
 }
 
 /** What a fight taken up says first. */
@@ -1363,7 +1381,7 @@ export class BattleScene extends Phaser.Scene {
     this.pendingBattleExit = false;
     this.legendThrow = data.wild?.legendary ? 'fighting' : null;
     this.legendMisses = data.wild?.legendary ? Math.max(0, data.wild.legendMisses ?? 0) : 0;
-    this.wildEscapeAttempts = 0;
+    this.wildEscapeAttempts = data.resumed?.getaways ?? 0;
     this.repeatsRead.clear();
     // Phaser reuses this scene instance after it returns to the overworld.
     // A completed first battle must not leave the return guard armed for the
@@ -1413,8 +1431,11 @@ export class BattleScene extends Phaser.Scene {
     // fell, only to be the wipe it already was.
     // And one taken up opens on whoever was out, if they still stand.
     const wasOut = data.resumed?.lead === undefined ? undefined : this.party.pokemon[data.resumed.lead];
+    const outBeside = data.resumed?.field?.units.find((unit) => unit.side === 'player' && unit.slot === 1);
+    const wasBeside = outBeside === undefined ? undefined : this.party.pokemon[outBeside.who];
     const playerPokemon =
       (wasOut && !wasOut.isFainted ? wasOut : undefined) ??
+      this.party.pokemon.find((pokemon) => !pokemon.isFainted && pokemon !== wasBeside) ??
       this.party.getHealthyPokemon() ??
       this.party.pokemon[0] ??
       new Pokemon(CHARMANDER, 10);
@@ -1422,7 +1443,9 @@ export class BattleScene extends Phaser.Scene {
     // trainer who asks for a double battle gets one. It is offered to the
     // engine whatever the trainer asked for, and the engine is what refuses it.
     const playerPartner =
-      this.party.pokemon.find((pokemon) => pokemon !== playerPokemon && !pokemon.isFainted) ?? null;
+      (wasBeside && wasBeside !== playerPokemon && !wasBeside.isFainted ? wasBeside : undefined) ??
+      this.party.pokemon.find((pokemon) => pokemon !== playerPokemon && !pokemon.isFainted) ??
+      null;
     const wildBase = data.wild ? getSpeciesById(data.wild.speciesId) : BULBASAUR;
     const wildPokemon = new Pokemon(wildBase ?? BULBASAUR, data.wild?.level ?? 10);
     wildPokemon.shiny = data.wild?.shiny === true;
@@ -1476,6 +1499,19 @@ export class BattleScene extends Phaser.Scene {
       ...(data.greyed ? { greyed: data.greyed } : {}),
     };
     this.foesFought = data.trainer ? [...data.trainer.party] : [wildPokemon];
+    // Taken up still being fought, it stands on the field it was written with.
+    let landed: readonly BattleEvent[] | null = null;
+    if (data.resumed?.field !== undefined && this.state.outcome === 'active') {
+      const field = takeUpField(this.state, data.resumed.field, (side, pokemon) => this.whoIs(side, pokemon));
+      this.state = field.state;
+      landed = field.events;
+    }
+    data.resumed?.faced?.forEach((faced, index) => {
+      const foe = this.foesFought[index];
+      if (foe && faced.length > 0) {
+        this.foesFacedBy.set(foe, new Set(faced.flatMap((who) => this.party.pokemon[who] ?? [])));
+      }
+    });
     // A fight in a wet place is in the rain from its first frame; the last
     // fight's overlay went down with the scene that drew it.
     this.rain = null;
@@ -1682,8 +1718,9 @@ export class BattleScene extends Phaser.Scene {
     // opening - no "would like to battle!", no send-outs, no lesson, no weather
     // said again - because all of that was said before the page went (the
     // veteran of the 10 Dec 2026 playtest heard LORELEI challenge them twice).
-    // What a send-out's ability did is still said, because the field taken up
-    // is a fresh one and it has done it again.
+    // What a send-out's ability did is said only of whoever has just come out,
+    // in place of one that fell; of a record from before the field was written
+    // down it is said again, because that field is a fresh one.
     const takenUp = data.resumed !== undefined;
     const opening = takenUp ? [] : [
       ...(this.catchLesson !== null
@@ -1713,7 +1750,7 @@ export class BattleScene extends Phaser.Scene {
     ];
     this.dialog.showMessages([
       ...(takenUp ? [FIGHT_TAKEN_UP_LINE] : opening),
-      ...this.noteOpening(openingAbilityEvents(this.state)).map((event) => eventToMessage(event, this.foeWord())),
+      ...this.noteOpening(landed ?? openingAbilityEvents(this.state)).map((event) => eventToMessage(event, this.foeWord())),
     ], (index) => {
       if (takenUp) {
         return;
@@ -5919,7 +5956,16 @@ export class BattleScene extends Phaser.Scene {
       ...(lead > 0 ? { lead } : {}),
       ...(this.victoryRewardsGranted ? { rewarded: true } : {}),
       ...((this.evolutionsOwed ?? []).length > 0 ? { evolving: this.evolutionsOwed.map((pokemon) => this.party.pokemon.indexOf(pokemon)) } : {}),
+      ...(this.state.outcome === 'active' ? { field: writeField(this.state, (side, pokemon) => this.whoIs(side, pokemon)) } : {}),
+      ...(this.wildEscapeAttempts > 0 ? { getaways: this.wildEscapeAttempts } : {}),
+      faced: this.foesFought.map((foe) =>
+        [...(this.foesFacedBy.get(foe) ?? [])].map((pokemon) => this.party.pokemon.indexOf(pokemon)).filter((who) => who >= 0)),
     });
+  }
+
+  /** Where a Pokemon stands on its side of this fight's record: the party's order, or the foes' as the fight holds them. */
+  private whoIs(side: BattleSide, pokemon: Pokemon): number {
+    return (side === 'player' ? this.party.pokemon : this.foesFought).indexOf(pokemon);
   }
 
   /**

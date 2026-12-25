@@ -1,5 +1,6 @@
 import type { SaveManager } from '../save/SaveManager';
 import { raidResumePlanPrefix } from '../save/SaveManager';
+import type { WrittenField } from '../pokemon/battle/fieldWritten';
 import type { PrimaryStatus } from '../pokemon/battle/status';
 import type { ActiveRunSession } from './RunSession';
 import type { RaidCarriage } from './raidCarriage';
@@ -59,11 +60,12 @@ import { decodeRaidSnapshot, encodeRaidSnapshot, type RaidSnapshotGraph } from '
  * abandoned, and cost a new player the pack on a raid they never set foot in
  * (the veteran of 22 Dec 2026). Taken up, they come down where they were falling to.
  *
- * What a fight taken up cannot keep is what lives only on the field: stat
- * stages, confusion, a seed sown, how many times a getaway was tried. Both
- * sides lose those alike, and both come back with the HP, status and PP the
- * last resolved turn left them. And time away from the page is not charged to
- * the clock, as time in the pack or the team screen is not.
+ * A fight taken up is the fight as its last resolved turn left it, the field
+ * included (`pokemon/battle/fieldWritten.ts`): stat stages, confusion, a seed
+ * sown, a FOCUS BAND spent, a turn owed to HYPER BEAM, how many getaways were
+ * tried and who has faced whom. It let those go until 25 Dec 2026, because both
+ * sides lost them alike; but whoever reloads picks when. And time away from the
+ * page is not charged to the clock, as time in the pack or the team screen is not.
  */
 
 /** The shape of the record. A record of any other shape is not taken up. */
@@ -95,6 +97,12 @@ export interface FightState {
    * (the reload hunt, 3 Dec 2026).
    */
   readonly evolving?: readonly number[];
+  /** Everything the fight had on its field, for one still being fought. */
+  readonly field?: WrittenField;
+  /** How many times getting away from it has failed. */
+  readonly getaways?: number;
+  /** For each of the other side, which of the party had faced it and so shares what it pays. */
+  readonly faced?: readonly (readonly number[])[];
 }
 
 /** Which screen the raid was on, and so which one it is taken up on. */
