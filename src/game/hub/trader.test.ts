@@ -337,7 +337,7 @@ describe('the barter table', () => {
       expect(of('barter-fire-stone')).toContain("I'm the only way to one");
       expect(of('barter-pickaxe')).toContain('None of the maps you can raid');
       expect(of('barter-hm03')).toContain('No crossing on any map you can raid asks for it yet');
-      expect(of('barter-hm06')).toContain('No cracked rock on any map you can raid asks for it yet');
+      expect(of('barter-hm06')).toContain('No map you can raid has a cracked rock yet');
       // He says these himself, over his own shelves.
       expect(said).not.toMatch(/\b(?:he|him|his)\b/i);
       // What it is still worth with no crossing to open: the move itself.

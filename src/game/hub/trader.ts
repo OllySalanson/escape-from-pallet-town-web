@@ -472,7 +472,7 @@ export const TRADER_BARTERS: readonly TraderBarter[] = [
     detailOnOffer: (offered) =>
       WORLD_GATES.some((gate) => gate.fieldMove === 'rock-smash' && offered(gate.mapId))
         ? 'Seventy-four of the 151 can read it, including every starter.'
-        : 'It is a Fighting move, and an HM is never used up. No cracked rock on any map you can raid asks for it yet.',
+        : 'It is a Fighting move, and an HM is never used up. No map you can raid has a cracked rock yet.',
     icon: 'hm06-rock-smash',
     gives: { itemId: 'hm06-rock-smash', quantity: 1 },
     takes: [
