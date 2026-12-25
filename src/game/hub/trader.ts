@@ -269,6 +269,7 @@ export interface TraderBarter {
    * the vale was offered told them about a place they could not go (the fresh
    * critic, 25 Nov 2026). `barterDetail` asks it; `detail` is the deal with
    * every map in play, which is what the suite runs with.
+   * Bill says it himself, over his shelves, so it is in his own voice.
    */
   readonly detailOnOffer?: (offered: (mapId: string) => boolean) => string;
   /** One of the shared 16x16 icons in `../ui/icons`, by file name. */
@@ -386,7 +387,7 @@ export const TRADER_BARTERS: readonly TraderBarter[] = [
       foundOnOffer(
         'Vulpix becomes Ninetales and Growlithe becomes Arcanine, on the spot and with no level asked for.',
         [{ mapId: 'route-1', text: 'Found in the charcoal burn at the bottom of Route 1, if you would rather walk.' }],
-        'None lies about anywhere you can raid: he is the only way to one.',
+        "None lies about anywhere you can raid. I'm the only way to one.",
         offered,
       ),
     icon: 'fire-stone',
@@ -471,7 +472,7 @@ export const TRADER_BARTERS: readonly TraderBarter[] = [
     detailOnOffer: (offered) =>
       WORLD_GATES.some((gate) => gate.fieldMove === 'rock-smash' && offered(gate.mapId))
         ? 'Seventy-four of the 151 can read it, including every starter.'
-        : 'No cracked rock bars your way on any map you can raid yet, but it is a Fighting move, and an HM is never used up. Seventy-four of the 151 can read it, including every starter.',
+        : 'It is a Fighting move, and an HM is never used up. No cracked rock on any map you can raid asks for it yet.',
     icon: 'hm06-rock-smash',
     gives: { itemId: 'hm06-rock-smash', quantity: 1 },
     takes: [
@@ -532,14 +533,14 @@ export const TRADER_BARTERS: readonly TraderBarter[] = [
     id: 'barter-pickaxe',
     name: 'Pickaxe',
     detail:
-      'Four of the maps out there have an exit fallen in under rubble, and a map maker can bury more. Lose it and he will find you another.',
+      "Four of the maps out there have an exit fallen in under rubble, and a map maker can bury more. Lose it and I'll find you another.",
     detailOnOffer: (offered) => {
       const maps = new Set(
         EXTRACTION_POINTS.filter((point) => point.requirement?.kind === 'dug' && offered(point.mapId)).map((point) => point.mapId),
       ).size;
       return maps === 0
-        ? 'None of the maps you can raid has an exit fallen in under rubble yet, but a map maker can bury one. Lose it and he will find you another.'
-        : `${COUNT_WORDS[maps] ?? String(maps)} of the maps out there ${maps === 1 ? 'has' : 'have'} an exit fallen in under rubble, and a map maker can bury more. Lose it and he will find you another.`;
+        ? "None of the maps you can raid has an exit fallen in under rubble yet, but a map maker can bury one. Lose it and I'll find you another."
+        : `${COUNT_WORDS[maps] ?? String(maps)} of the maps out there ${maps === 1 ? 'has' : 'have'} an exit fallen in under rubble, and a map maker can bury more. Lose it and I'll find you another.`;
     },
     icon: 'pickaxe',
     gives: { itemId: 'pickaxe', quantity: 1 },
@@ -587,7 +588,7 @@ export const TRADER_BARTERS: readonly TraderBarter[] = [
     id: 'barter-old-rod',
     name: 'Old Rod',
     detail:
-      'Cast it into any open water from the bank. It only ever hooks a Magikarp, but a Magikarp is a start. Lose it and he has another.',
+      'Cast it into any open water from the bank. It only ever hooks a Magikarp, but a Magikarp is a start. Lose it and I have another.',
     icon: 'old-rod',
     gives: { itemId: 'old-rod', quantity: 1 },
     takes: [{ itemId: 'mooring-rope', quantity: 1 }],
@@ -598,7 +599,7 @@ export const TRADER_BARTERS: readonly TraderBarter[] = [
     id: 'barter-good-rod',
     name: 'Good Rod',
     detail:
-      'It reaches what lives in the water: Poliwag and Goldeen in the rivers and ponds, Horsea and Krabby off the tide. Lose it and he will find you another.',
+      "It reaches what lives in the water: Poliwag and Goldeen in the rivers and ponds, Horsea and Krabby off the tide. Lose it and I'll find you another.",
     icon: 'good-rod',
     gives: { itemId: 'good-rod', quantity: 1 },
     takes: [
@@ -616,7 +617,7 @@ export const TRADER_BARTERS: readonly TraderBarter[] = [
     detailOnOffer: (offered) =>
       WORLD_GATES.some((gate) => gate.fieldMove === 'surf' && offered(gate.mapId))
         ? 'It opens the shoal crossing on the Floodplain for good. Forty-two of the 151 read it - the Water starter line, and the Psyduck and Poliwag that live in the reeds.'
-        : 'No crossing on any map you can raid asks for it yet, but in a fight Surf is a 95-power Water move, and an HM is never used up. Forty-two of the 151 read it - the Water starter line, and the Psyduck and Poliwag that live in the reeds.',
+        : 'It is a 95-power Water move, and an HM is never used up. No crossing on any map you can raid asks for it yet.',
     icon: 'hm03-surf',
     gives: { itemId: 'hm03-surf', quantity: 1 },
     takes: [
