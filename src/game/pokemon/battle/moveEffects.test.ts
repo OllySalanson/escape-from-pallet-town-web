@@ -440,13 +440,14 @@ describe('flinch', () => {
   });
 });
 
-describe('a move that asks how things stand', () => {
-  const move = (id: string): MoveBase => {
-    const found = Object.values(MOVE_CATALOGUE).find((one) => one.name.toUpperCase() === id);
-    expect(found, id).toBeDefined();
-    return found!;
-  };
+/** A move of the game's own, by the name it is written with in a fight. */
+const move = (name: string): MoveBase => {
+  const found = Object.values(MOVE_CATALOGUE).find((one) => one.name.toUpperCase() === name);
+  expect(found, name).toBeDefined();
+  return found!;
+};
 
+describe('a move that asks how things stand', () => {
   it('False Swipe leaves one HP, however strong, and never knocks out', () => {
     const state = createBattleState(armed(CHARMANDER, 60, move('FALSE SWIPE')), armed(PIDGEY, 5));
     const first = resolveTurn(state, 0, at({}));
