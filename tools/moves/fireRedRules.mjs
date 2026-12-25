@@ -84,6 +84,15 @@ export const statEffectOf = (effect) => {
 /** FireRed's own row for a move, or undefined for one it does not have. */
 export const fireRedRow = (name) => FIRERED.get(name);
 
+/** The effects that turn on how the fight has gone (`MoveRule` in `MoveBase.ts`). */
+const RULES = new Map([
+  ['EFFECT_FAKE_OUT', 'first-turn'],
+  ['EFFECT_RECOIL_IF_MISS', 'crash'],
+  ['EFFECT_RAGE', 'rage'],
+  ['EFFECT_FURY_CUTTER', 'again-stronger'],
+  ['EFFECT_REVENGE', 'answers'],
+]);
+
 /** A PokeAPI move row, corrected to what FireRed's own table says. */
 export const withFireRedRules = (harvested) => {
   const row = FIRERED.get(harvested.name);
@@ -105,6 +114,7 @@ export const withFireRedRules = (harvested) => {
   // False Swipe leaves one HP.
   if (row.effect === 'EFFECT_SNORE') corrected.while_asleep = true;
   if (row.effect === 'EFFECT_FALSE_SWIPE') corrected.leaves_one_hp = true;
+  if (RULES.has(row.effect)) corrected.rule = RULES.get(row.effect);
 
   const stats = statEffectOf(row.effect);
   if (stats) {
@@ -116,7 +126,7 @@ export const withFireRedRules = (harvested) => {
   }
   if (move.category !== 'Status') {
     // Fake Out's flinch is its whole effect, so FireRed gives it no chance field:
-    // it is certain (on the first turn, which this engine does not track).
+    // it is certain, in the one turn the move works (`RULES`).
     corrected.flinch_chance = FLINCH.has(row.effect) ? row.secondaryEffectChance || 100 : 0;
     // A status a hit can leave rolls at FireRed's own odds - Poison Fang is 30
     // there, 50 now.

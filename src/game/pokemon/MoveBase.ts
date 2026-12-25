@@ -181,6 +181,8 @@ export interface MoveBaseInit {
    * wild Pokemon down to catch it.
    */
   readonly leavesOneHp?: boolean;
+  /** A rule of its own that no other field says (`MoveRule`). */
+  readonly rule?: MoveRule;
   /**
    * Its power is how heavy the target is, and `power` is only FireRed's own
    * placeholder of 1: ask `movePower` (`movePower.ts`) wherever a number is
@@ -199,6 +201,21 @@ export interface MoveBaseInit {
    */
   readonly typeless?: boolean;
 }
+
+/**
+ * What a move does that depends on how the fight has gone, each FireRed's own:
+ * - `first-turn`: only in the turn its user comes out, and it fails after
+ *   (`EFFECT_FAKE_OUT`);
+ * - `crash`: a miss costs its user half of what it would have dealt
+ *   (`EFFECT_RECOIL_IF_MISS`: Jump Kick, High Jump Kick);
+ * - `rage`: while it goes on, every hit its user takes raises its Attack
+ *   (`EFFECT_RAGE`);
+ * - `again-stronger`: twice the power for each hit running, up to the fifth
+ *   (`EFFECT_FURY_CUTTER`);
+ * - `answers`: twice the power on whoever has hurt its user this turn
+ *   (`EFFECT_REVENGE`).
+ */
+export type MoveRule = 'first-turn' | 'crash' | 'rage' | 'again-stronger' | 'answers';
 
 /** `MoveEffects` with its optional list filled in, so nothing has to guard it. */
 export interface NormalizedMoveEffects {
@@ -243,6 +260,7 @@ export class MoveBase {
   public readonly onlyAsleep: boolean;
   public readonly whileAsleep: boolean;
   public readonly leavesOneHp: boolean;
+  public readonly rule: MoveRule | null;
   public readonly powerByWeight: boolean;
   public readonly effects: NormalizedMoveEffects;
   public readonly secondaries: readonly NormalizedSecondaryEffect[];
@@ -270,6 +288,7 @@ export class MoveBase {
     this.onlyAsleep = init.onlyAsleep ?? false;
     this.whileAsleep = init.whileAsleep ?? false;
     this.leavesOneHp = init.leavesOneHp ?? false;
+    this.rule = init.rule ?? null;
     this.powerByWeight = init.powerByWeight ?? false;
     this.effects = normalizeEffects(init.effects);
     // A secondary with no target of its own follows the move's, which is what

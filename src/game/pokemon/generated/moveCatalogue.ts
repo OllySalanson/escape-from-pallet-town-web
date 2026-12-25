@@ -564,6 +564,7 @@ export const GENERATED_MOVES: Readonly<Record<string, MoveBase>> = {
     pp: 10,
     category: MoveCategory.Physical,
     priority: 1,
+    rule: 'first-turn',
     secondaries: [{ chance: 100, flinch: true }],
     flags: [MoveFlag.Contact],
   }),
@@ -680,6 +681,7 @@ export const GENERATED_MOVES: Readonly<Record<string, MoveBase>> = {
     accuracy: 95,
     pp: 20,
     category: MoveCategory.Physical,
+    rule: 'again-stronger',
     flags: [MoveFlag.Contact],
   }),
   'fury-swipes': new MoveBase({
@@ -788,6 +790,7 @@ export const GENERATED_MOVES: Readonly<Record<string, MoveBase>> = {
     accuracy: 90,
     pp: 20,
     category: MoveCategory.Physical,
+    rule: 'crash',
     flags: [MoveFlag.Contact],
   }),
   'horn-attack': new MoveBase({
@@ -912,6 +915,7 @@ export const GENERATED_MOVES: Readonly<Record<string, MoveBase>> = {
     accuracy: 95,
     pp: 25,
     category: MoveCategory.Physical,
+    rule: 'crash',
     flags: [MoveFlag.Contact],
   }),
   'karate-chop': new MoveBase({
@@ -1299,6 +1303,7 @@ export const GENERATED_MOVES: Readonly<Record<string, MoveBase>> = {
     accuracy: 100,
     pp: 20,
     category: MoveCategory.Physical,
+    rule: 'rage',
     flags: [MoveFlag.Contact],
   }),
   'rain-dance': new MoveBase({
@@ -1354,6 +1359,7 @@ export const GENERATED_MOVES: Readonly<Record<string, MoveBase>> = {
     pp: 10,
     category: MoveCategory.Physical,
     priority: -4,
+    rule: 'answers',
     flags: [MoveFlag.Contact],
   }),
   'rock-blast': new MoveBase({

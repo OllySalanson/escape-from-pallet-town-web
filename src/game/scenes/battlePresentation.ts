@@ -2126,7 +2126,15 @@ export const eventToMessage = (event: BattleEvent, foe: FoeWord = 'Foe'): string
     // FireRed's sText_PkmnHitWithRecoil, Struggle's kick-back included, and
     // sText_ItSuckedLiquidOoze for a drain a Liquid Ooze turned round.
     case 'recoil':
-      return event.oozed ? 'It sucked up the LIQUID OOZE!' : `${combatantName(event, foe)} is hit with recoil!`;
+      // FireRed's sText_PkmnCrashed, for a kick that missed.
+      return event.oozed
+        ? 'It sucked up the LIQUID OOZE!'
+        : event.crashed
+          ? `${combatantName(event, foe)} kept going and crashed!`
+          : `${combatantName(event, foe)} is hit with recoil!`;
+    // FireRed's sText_PkmnRageBuilding.
+    case 'rage-building':
+      return `${combatantName(event, foe)}'s RAGE is building!`;
     // FireRed's sText_PkmnRegainedHealth: the HP bar says how much came back.
     case 'healed':
       return `${combatantName(event, foe)} regained health!`;

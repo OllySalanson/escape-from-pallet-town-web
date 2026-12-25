@@ -11,6 +11,10 @@ const HEAVIEST = 120;
 export const movePower = (move: MoveBase, target: { readonly weightHg: number }): number =>
   move.powerByWeight ? (POWER_BY_WEIGHT.find(([under]) => target.weightHg < under)?.[1] ?? HEAVIEST) : move.power;
 
+/** The same move hitting this hard for once, as a rule of its own has it (`MoveRule`). */
+export const withPower = (move: MoveBase, power: number): MoveBase =>
+  power === move.power ? move : (Object.assign(Object.create(Object.getPrototypeOf(move) as object), move, { power }) as MoveBase);
+
 /** The same with nobody in front of it yet, for ranking one move against another: the middle of the table, where most of Kanto weighs in. */
 export const typicalPower = (move: MoveBase): number => (move.powerByWeight ? 60 : move.power);
 

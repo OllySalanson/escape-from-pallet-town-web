@@ -42,6 +42,7 @@ import {
   rollsFirstStrike,
   survivesKnockout,
 } from './heldItems';
+import { withPower } from '../movePower';
 import { STRUGGLE } from '../moves';
 import {
   PrimaryStatus,
@@ -58,6 +59,7 @@ import {
   createStatStages,
   getStagedStat,
   stagedAccuracy,
+  STAT_STAGE_LIMIT,
   type StageStat,
   type StatBoost,
   type StatStages,
@@ -190,6 +192,18 @@ export interface BattleCombatant {
    * used no move and leaves this as it was.
    */
   readonly lastMove: MoveBase | null;
+  /**
+   * The last turn this Pokemon counts as just out, by `BattleState.turnsPlayed`:
+   * the turn it opened the fight in, or the one after it was sent in. Fake Out
+   * asks (FireRed's `gDisableStructs.isFirstTurn`). Absent is the fight's first.
+   */
+  readonly newUntil?: number;
+  /** How many hits running a Fury Cutter has landed: FireRed's `furyCutterCounter`. */
+  readonly hitsRunning?: number;
+  /** Its last action was a Rage that landed, so every hit it takes raises its Attack: `STATUS2_RAGE`. */
+  readonly raging?: boolean;
+  /** Who has taken HP off it this turn with a move. Cleared as each turn begins, with the flinch. */
+  readonly hurtBy?: readonly SlotRef[];
 }
 
 export interface PendingMove {
@@ -488,7 +502,12 @@ export type BattleEvent =
   | { readonly type: 'recoil'; readonly user: 'player' | 'enemy';
       readonly slot?: number; readonly name: string; readonly damage: number;
       /** A drain that met Liquid Ooze, rather than recoil. */
-      readonly oozed?: boolean }
+      readonly oozed?: boolean;
+      /** A kick that missed, and came down on its user. */
+      readonly crashed?: boolean }
+  /** A raging Pokemon was hit, and its Attack rose for it. */
+  | { readonly type: 'rage-building'; readonly user: 'player' | 'enemy';
+      readonly slot?: number; readonly name: string }
   | { readonly type: 'healed'; readonly user: 'player' | 'enemy';
       readonly slot?: number; readonly name: string; readonly amount: number }
   | { readonly type: 'heal-failed'; readonly user: 'player' | 'enemy';
@@ -1342,11 +1361,27 @@ const chooseTarget = (candidates: readonly SlotRef[], random: RandomSource): Slo
   return candidates[Math.floor(clampRandom(random()) * candidates.length)];
 };
 
+/** What lasts one turn and no longer: a flinch, and who has hurt whom. */
 const clearFlinching = (state: BattleState): BattleState =>
   occupiedSlots(state).reduce((carried, ref) => {
     const combatant = unitAt(carried, ref);
-    return combatant?.flinching ? withUnit(carried, ref, { ...combatant, flinching: false }) : carried;
+    return combatant && (combatant.flinching || combatant.hurtBy)
+      ? withUnit(carried, ref, { ...combatant, flinching: false, hurtBy: undefined })
+      : carried;
   }, state);
+
+/** The hits running that a Fury Cutter grows for: sixteen times its power at the fifth. */
+const MOST_HITS_RUNNING = 5;
+
+/**
+ * Sent in during the turn being played, or as it ends, and so just out until
+ * the next one is over. One sent in for a fallen Pokemon comes out between two
+ * turns, and has the coming one alone.
+ */
+const sentIn = (state: BattleState, pokemon: Pokemon, forTheFallen = false): BattleCombatant => ({
+  ...toCombatant(pokemon),
+  newUntil: (state.turnsPlayed ?? 0) + (forTheFallen ? 0 : 1),
+});
 
 /**
  * The player calls one back and sends another out, with everything that hangs
@@ -1382,7 +1417,7 @@ export const replacePlayerPokemon = (
   // (`SwitchInClearSetData`). What stays with the Pokemon is what stays in its
   // ball - HP, PP and a primary status - which `persistCombatantToPokemon`
   // wrote back before the switch was asked for.
-  const arriving = toCombatant(pokemon);
+  const arriving = sentIn(state, pokemon, !isEngaged(outgoing));
   const placed = withUnit(withdrawn, ref, arriving);
   // Won only if the foe has nobody left to send in either: a trainer whose
   // active fell in the same turn as the player's still has a bench.
@@ -1680,13 +1715,21 @@ export const resolveCatchAttempt = (
  * fact about the attacker and the move, so it is the same 1.5 against both.
  */
 const applyMove = (
-  state: BattleState,
+  asTheTurnHasIt: BattleState,
   ref: SlotRef,
   moveIndex: number,
   random: RandomSource,
   chosenTarget?: SlotRef,
 ): TurnResult => {
   const user = ref.side;
+  // What it had running is over unless this very action keeps it going: another
+  // move, a miss or a turn lost to sleep or a flinch starts it again, which is
+  // FireRed's `CancelMultiTurnMoves`.
+  const before = unitAt(asTheTurnHasIt, ref);
+  const state =
+    before?.hitsRunning || before?.raging
+      ? withUnit(asTheTurnHasIt, ref, { ...before, hitsRunning: 0, raging: false })
+      : asTheTurnHasIt;
   const attacker = unitAt(state, ref);
   if (!attacker) {
     return { state, events: [] };
@@ -1813,7 +1856,24 @@ const applyMove = (
     return { state: nextState, events };
   }
 
+  // Fake Out after its first turn fails the same way (`EFFECT_FAKE_OUT`).
+  if (move.base.rule === 'first-turn' && (state.turnsPlayed ?? 0) > (attacker.newUntil ?? 0)) {
+    events.push(
+      { type: 'used-move', user, ...inSlot(ref), name: attackerName, move: move.base.name },
+      { type: 'move-failed', user, ...inSlot(ref) },
+    );
+    return { state: nextState, events };
+  }
+
   const attackerNow = (): BattleCombatant => unitAt(nextState, ref)!;
+  const hitsRunning = move.base.rule === 'again-stronger' ? (before?.hitsRunning ?? 0) : 0;
+  /** The move as hard as it lands on this target now, for the two that grow. */
+  const swungAt = (targetRef: SlotRef): MoveBase =>
+    move.base.rule === 'again-stronger'
+      ? withPower(move.base, move.base.power * 2 ** Math.min(hitsRunning, MOST_HITS_RUNNING - 1))
+      : move.base.rule === 'answers' && attackerNow().hurtBy?.some((from) => sameSlot(from, targetRef))
+        ? withPower(move.base, move.base.power * 2)
+        : move.base;
   const spread = targets.length > 1;
   // The same-type bonus is the attacker's business and the move's, so it is the
   // same figure against every target and is known before a single roll.
@@ -1984,6 +2044,33 @@ const applyMove = (
           ? { type: 'seed-evaded', user: targetRef.side, ...inSlot(targetRef), name: defenderName }
           : { type: 'missed', user, ...inSlot(ref), name: attackerName },
       );
+      // A kick that misses comes down on whoever threw it, for half of what it
+      // would have dealt and never more than half of the target's HP: FireRed's
+      // `BattleScript_MoveMissedDoDamage`. A Ghost it could not touch costs
+      // nothing. Told through the same line a recoil is, so the bar goes down.
+      if (move.base.rule === 'crash') {
+        const wouldBe = calculateDamage(
+          attackerNow().pokemon,
+          defenderNow().pokemon,
+          move.base,
+          random,
+          attackerNow().statStages,
+          defenderNow().statStages,
+          effectiveWeather(nextState),
+          damageAbilities(attackerNow(), defenderNow()),
+          spread,
+        );
+        const thrower = attackerNow();
+        const most = Math.max(1, Math.floor(defenderNow().pokemon.maxHp / 2));
+        const owed = Math.min(most, Math.max(1, Math.floor(wouldBe.damage / 2)));
+        const left = hpAfterDamage(ref.side, thrower.currentHp, Math.min(thrower.currentHp, owed));
+        if (wouldBe.typeEffectiveness > 0) {
+          nextState = withUnit(nextState, ref, { ...thrower, currentHp: left });
+          events.push({
+            type: 'recoil', user, ...inSlot(ref), name: attackerName, damage: thrower.currentHp - left, crashed: true,
+          });
+        }
+      }
       struck.push({
         ref: targetRef,
         damage: 0,
@@ -2014,7 +2101,7 @@ const applyMove = (
       const result = calculateDamage(
         attackerNow().pokemon,
         defender.pokemon,
-        move.base,
+        swungAt(targetRef),
         random,
         attackerNow().statStages,
         defender.statStages,
@@ -2055,6 +2142,19 @@ const applyMove = (
     }
 
     totalDamage += damageHere;
+    if (damageHere > 0 && !defenderFainted && targetRef.side !== ref.side) {
+      const hit = defenderNow();
+      nextState = withUnit(nextState, targetRef, { ...hit, hurtBy: [...(hit.hurtBy ?? []), ref] });
+    }
+    if (damageHere > 0 && move.base.rule === 'again-stronger') {
+      nextState = withUnit(nextState, ref, {
+        ...attackerNow(),
+        hitsRunning: Math.min(MOST_HITS_RUNNING, hitsRunning + 1),
+      });
+    }
+    if (damageHere > 0 && move.base.rule === 'rage') {
+      nextState = withUnit(nextState, ref, { ...attackerNow(), raging: true });
+    }
     let thaw: BattleEvent | null = null;
     // A Fire move that hurts a frozen Pokemon thaws it - FireRed's
     // `MOVEEND_DEFROST`.
@@ -2120,6 +2220,17 @@ const applyMove = (
     }
     if (thaw) {
       events.push(thaw);
+    }
+
+    // A Pokemon in a rage takes each hit as a stage of Attack
+    // (`MOVEEND_RAGE`), for as long as RAGE is the move it goes on with.
+    if (damageHere > 0 && !defenderFainted && defenderNow().raging && targetRef.side !== ref.side) {
+      const angry = defenderNow();
+      const attack = Math.min(STAT_STAGE_LIMIT, angry.statStages.attack + landedHits);
+      if (attack > angry.statStages.attack) {
+        nextState = withUnit(nextState, targetRef, { ...angry, statStages: { ...angry.statStages, attack } });
+        events.push({ type: 'rage-building', user: targetRef.side, ...inSlot(targetRef), name: defenderName });
+      }
     }
 
     // 7b. What touching it cost. Static and the three like it need the move to
@@ -3143,7 +3254,7 @@ const sendOutReplacements = (state: BattleState): TurnResult => {
       continue;
     }
     const filled: BattleState = {
-      ...withUnit(nextState, ref, toCombatant(next)),
+      ...withUnit(nextState, ref, sentIn(nextState, next)),
       enemySentOut: index + 1,
       ...(ref.slot === 0 ? { enemyPartyIndex: index } : { enemyPartnerPartyIndex: index }),
     };
