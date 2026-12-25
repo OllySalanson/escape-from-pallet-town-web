@@ -554,8 +554,8 @@ describe('moves that turn on how the fight has gone', () => {
       state = resolveTurn(state, 0, at({})).state;
       dealt.push(before - state.enemy.currentHp);
     }
-    expect(dealt[1]).toBeGreaterThan(dealt[0]! * 1.4);
-    expect(dealt[4]).toBeGreaterThan(dealt[3]! * 1.7);
+    expect(dealt[1]).toBeGreaterThan(dealt[0] * 1.4);
+    expect(dealt[4]).toBeGreaterThan(dealt[3] * 1.7);
     expect(dealt[5]).toBe(dealt[4]);
 
     const twice = resolveTurn(resolveTurn(opening, 0, at({})).state, 0, at({})).state;
