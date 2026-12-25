@@ -339,13 +339,14 @@ describe('the abilities that refuse something', () => {
   });
 
   it('blocks a move’s extra effect with Shield Dust without touching its own user’s', () => {
+    // The foe knows no move, so nothing is rolled for its choice, and Bite's own roll is the fourth.
     const dusted = resolveTurn(
       createBattleState(
         armed(species({ abilityId: null }), 20, BITE),
         armed(species({ abilityId: 'shield-dust' }), 20),
       ),
       0,
-      at({ 4: 0 }),
+      at({ 3: 0 }),
     );
     expect(dusted.state.enemy.flinching).toBe(false);
     expect(didFire(dusted.events, 'blocked-secondaries')).toBe(true);
@@ -357,7 +358,7 @@ describe('the abilities that refuse something', () => {
         armed(species({ abilityId: 'shield-dust' }), 20),
       ),
       0,
-      at({ 4: 0.99 }),
+      at({ 3: 0.99 }),
     );
     expect(didFire(nothing.events, 'blocked-secondaries')).toBe(false);
 

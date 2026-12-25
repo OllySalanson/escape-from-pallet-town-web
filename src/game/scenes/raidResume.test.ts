@@ -967,6 +967,28 @@ describe('an evolution a won fight set going, its page gone before it was seen t
     expect(again.data.party?.pokemon[0].base.id).toBe('charmeleon');
   });
 
+  it('still pays a trainer’s prize once a fight taken up is won, and never twice', () => {
+    const storage = new MemoryStorage();
+    vi.stubGlobal('window', { localStorage: storage, addEventListener: vi.fn(), removeEventListener: vi.fn() });
+    seedSave(storage, 15);
+    const raid = deploy(storage);
+    const trainer = { id: 'brock', name: 'BROCK', party: [new Pokemon(PIDGEY, 3)] };
+    startBattle({ ...raid, trainer, prizeMoney: 1_400, weather: null });
+
+    // The page goes in the middle of it.
+    const { battle } = startBattle(takenUpStart(takeUpRaid(new SaveManager(storage), nobodyElse)!).data);
+    battle.state.enemy.currentHp = 0;
+    battle.state = { ...battle.state, outcome: 'victory' };
+    linesShown().length = 0;
+    battle.onMessagesComplete();
+    expect(linesShown()).toContain('You got ₽1400 for winning!');
+
+    // And again on the words of the win, which are paid by now.
+    const taken = takeUpRaid(new SaveManager(storage), nobodyElse)!;
+    expect(taken.data.bag?.count('money')).toBe(1_400);
+    expect(taken.data).not.toHaveProperty('prizeMoney');
+  });
+
   it('takes a fight up straight at the choice it stood at, without its opening said again (the veteran, 10 Dec 2026)', () => {
     const storage = new MemoryStorage();
     vi.stubGlobal('window', { localStorage: storage, addEventListener: vi.fn(), removeEventListener: vi.fn() });

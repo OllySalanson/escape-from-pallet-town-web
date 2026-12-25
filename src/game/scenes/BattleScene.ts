@@ -5907,12 +5907,25 @@ export class BattleScene extends Phaser.Scene {
     }
     const foes = this.foesAsTheyStand();
     const lead = this.party.pokemon.indexOf(this.state.player.pokemon);
-    writeRaidResume(new SaveManager(), 'battle', { ...this.raidCarriageNow(), ...this.fight }, {
+    writeRaidResume(new SaveManager(), 'battle', { ...this.raidCarriageNow(), ...this.fight, ...this.prizeStillOwed() }, {
       foes,
       ...(lead > 0 ? { lead } : {}),
       ...(this.victoryRewardsGranted ? { rewarded: true } : {}),
       ...((this.evolutionsOwed ?? []).length > 0 ? { evolving: this.evolutionsOwed.map((pokemon) => this.party.pokemon.indexOf(pokemon)) } : {}),
     });
+  }
+
+  /**
+   * What the win is still to pay, or why it pays nothing. Left out of what was
+   * written down, a page that went mid-fight took BROCK's 1,400 with it: the
+   * fight was taken up and won, and paid nothing. Once paid it is owed no more,
+   * so a reload after the win is never paid twice.
+   */
+  private prizeStillOwed(): Pick<BattleSceneData, 'prizeMoney' | 'prizePaidBefore'> {
+    return {
+      ...(this.prizeMoney > 0 ? { prizeMoney: this.prizeMoney } : {}),
+      ...(this.prizePaidBefore ? { prizePaidBefore: true } : {}),
+    };
   }
 
   /**
