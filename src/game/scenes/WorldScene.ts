@@ -211,6 +211,7 @@ import {
   raceOutcome,
   gaveUpWaitingLine,
   raceRunShape,
+  raceWinningsHome,
   callItOffQuestion,
   calledOffLine,
   offTheBikeLine,
@@ -8774,8 +8775,9 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   /** On the way out: what the race paid that is only won by getting it home. */
   private bankRace(): void {
     const race = this.runSession?.race;
-    if (race) {
-      new SaveManager().bankRaceWinnings(race.courseId, race.bank);
+    const course = race && courseById(race.courseId);
+    if (race && course) {
+      new SaveManager().bankRaceWinnings(race.courseId, raceWinningsHome(race.bank, course, (itemId) => this.bag.count(itemId) > 0));
     }
   }
 

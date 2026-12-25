@@ -67,6 +67,24 @@ function overTheLine({ timeMs, racerMs = 20_000, full = false }: { timeMs: numbe
 
 afterEach(() => vi.restoreAllMocks());
 
+describe('what a raid that got home writes down for the race', () => {
+  /** The way out taken with these in the pack, after a race that paid both trophies and the day's purse. */
+  const home = (...pack: string[]) => {
+    const written = vi.spyOn(SaveManager.prototype, 'bankRaceWinnings').mockReturnValue(undefined);
+    const race = { ...newRace(dash, []), bank: { purseDay: '2026-12-25', trophy: true, perfectTrophy: true } };
+    const scene = Object.create(WorldScene.prototype) as WorldScene;
+    Object.assign(scene as object, { runSession: { race }, bag: { count: (itemId: string) => (pack.includes(itemId) ? 1 : 0) } });
+    (scene as unknown as { bankRace(): void }).bankRace();
+    return written.mock.calls.map(([, bank]) => bank);
+  };
+
+  it('is a trophy only while it is in the pack: one handed to a hunter is still to be won', () => {
+    expect(home(dash.trophy, dash.perfectTrophy)).toEqual([{ purseDay: '2026-12-25', trophy: true, perfectTrophy: true }]);
+    expect(home(dash.perfectTrophy)).toEqual([{ purseDay: '2026-12-25', perfectTrophy: true }]);
+    expect(home()).toEqual([{ purseDay: '2026-12-25' }]);
+  });
+});
+
 describe("what LINNET's race pays, held up over your head", () => {
   it('is the winnings and then the trophy, each from the judge as the line that names it is read', () => {
     const { said, gladOf, words } = overTheLine({ timeMs: dash.silverMs - 500 });

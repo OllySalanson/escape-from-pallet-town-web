@@ -287,6 +287,24 @@ export const MEDAL_MONEY: Readonly<Record<RaceMedal, number>> = { bronze: 30, si
 /** The five stones the day's purse can be, in Bill's order. */
 export const PURSE_STONES: readonly ItemId[] = ['thunder-stone', 'fire-stone', 'water-stone', 'leaf-stone', 'moon-stone'];
 
+/**
+ * What a raid that got home writes down for a race. A trophy is won once a save,
+ * so it is down as won only where it came home in the pack: one handed to a
+ * hunter, or put down to make room, is still the judge's to give. The purse is
+ * the day's, and its stone may have gone into a Pokémon on the way.
+ */
+export function raceWinningsHome(
+  bank: RaceState['bank'],
+  course: Pick<RaceCourse, 'trophy' | 'perfectTrophy'>,
+  carries: (itemId: ItemId) => boolean,
+): RaceState['bank'] {
+  return {
+    ...(bank.purseDay ? { purseDay: bank.purseDay } : {}),
+    ...(bank.trophy && carries(course.trophy) ? { trophy: true } : {}),
+    ...(bank.perfectTrophy && carries(course.perfectTrophy) ? { perfectTrophy: true } : {}),
+  };
+}
+
 /** What a crossing pays, given what this save has already had. */
 export interface RacePrize {
   readonly money: number;

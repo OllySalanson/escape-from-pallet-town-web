@@ -425,7 +425,10 @@ export function payGame(record: GameCornerRecord, source: TicketSource, result: 
     // tickets" (the harbour critic tour, 26 Nov 2026).
     firstTier: rules.tickets(best) > 0 || rules.berries(best) > 0 ? null : rules.firstTier,
     course: rules.course ?? null,
+    // On top of the record it was given: the week's discs and the once-only
+    // Pokémon the PRIZE WINDOW has sold are in it, and a game takes neither away.
     record: {
+      ...record,
       tickets: record.tickets + tickets,
       best: { ...record.best, [source]: betterResult(source, result, everBest) },
       day: {
