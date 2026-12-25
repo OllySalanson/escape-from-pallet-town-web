@@ -116,6 +116,28 @@ describe('where the shared harbour has the player', () => {
     expect(session.seenAs).toBeNull();
     expect(wire.joins).toEqual([[null, null]]);
   });
+
+  it('asks again at the next door when nobody answered the first time', async () => {
+    const wire = new QuietWire();
+    const answers = [null, ME];
+    const asked: string[] = [];
+    const session = new HarbourSession(wire, {
+      seenAs: (name) => {
+        asked.push(name);
+        return Promise.resolve(answers.shift() ?? null);
+      },
+    });
+    session.stand('yard', { x: 16, y: 13 }, 'up', 'OLLY');
+    await settle();
+    expect(session.seenAs).toBeNull();
+    session.stand('pokemon-centre', { x: 5, y: 8 }, 'up', 'OLLY');
+    await settle();
+    expect(session.seenAs).toBe(ME);
+    // Answered, it is not asked again.
+    session.stand('yard', { x: 16, y: 13 }, 'up', 'OLLY');
+    await settle();
+    expect(asked).toEqual(['OLLY', 'OLLY']);
+  });
 });
 
 describe('a player whose scene has gone', () => {

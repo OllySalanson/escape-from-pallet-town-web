@@ -474,7 +474,7 @@ import { hiddenInArea, placedAreaAt, type PlacedArea } from '../world/mapAreas';
 import { isSeat, justLandedAt, seatAmongFriends } from '../raidRoom/friendLanding';
 import { FriendLandingView } from '../raidRoom/friendLandingView';
 import { friendRoom } from '../raidRoom/friendRoom';
-import { hunterKeeper, hunterLife, nearestQuarry, type SharedHunter } from '../raidRoom/groupHunter';
+import { hunterHasCome, hunterKeeper, hunterLife, nearestQuarry, type SharedHunter } from '../raidRoom/groupHunter';
 import { ROOM_PHRASES, TALK_LIST_OPEN_MS } from '../raidRoom/roomTalk';
 import { roomOpenedDoors } from '../raidRoom/roomBosses';
 import { HarbourFigures } from '../base/harbourFigures';
@@ -914,6 +914,8 @@ type HuntRole = 'solo' | 'keeper' | 'follower';
 
 /** How often a room's keeper says the hunter again when nothing about it has changed. */
 const HUNTER_RESAY_MS = 3_000;
+/** How long a world has its hunter to itself before it is the room's: longer than a keeper is ever silent (`handOverHunter`). */
+const HUNTER_ALONE_MS = HUNTER_RESAY_MS + 1_000;
 
 /** How long an obtained line is held before a key moves it on: its jingle, and never under a second. */
 const OBTAINED_HOLD_MS = Math.max(1_000, Math.ceil(soundEffectLength(SOUND_EFFECTS.itemObtained) * 1000));
@@ -2199,6 +2201,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
   private packCameOutAtMs = Number.NEGATIVE_INFINITY;
   /** The pack's view of the world, built once a frame. */
   private packWorldCache: { readonly frame: number; readonly world: PackWorld } | null = null;
+  /** Since when nobody else has been here to share the hunter with, by this scene's clock (`handOverHunter`). */
+  private huntedAloneSince: number | undefined = undefined;
   /** When the room's word on the hunter was last taken (`HunterBoard.latest.at`). */
   private hunterHeardAt = -1;
   /** What this browser last said of the hunter, and when, so it says it again only when it changes. */
@@ -2450,6 +2454,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     // The room's hunter is read afresh after every rebuild: the last word heard
     // is taken again, and nothing said before is assumed still said.
     this.huntRoleWas = 'solo';
+    this.huntedAloneSince = undefined;
     this.hunterHeardAt = -1;
     this.hunterSaidKey = '';
     this.hunterSaidAt = Number.NEGATIVE_INFINITY;
@@ -3849,10 +3854,19 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     const room = rooms?.room;
     const role = this.huntRole();
     const was = this.huntRoleWas;
-    this.huntRoleWas = role;
-    if (!rooms || !room || role === 'solo') {
+    // The only hunter there is, and somebody else is to keep it: it is this
+    // world's own until they have it.
+    if (rooms && room && role === 'follower' && hunterHasCome(this.hunterState) && !rooms.hunters.hasCome) {
+      this.huntRoleWas = 'solo';
+      this.handOverHunter();
       return;
     }
+    this.huntRoleWas = role;
+    if (!rooms || !room || role === 'solo') {
+      this.huntedAloneSince ??= this.time.now;
+      return;
+    }
+    this.huntedAloneSince = undefined;
     const latest = rooms.hunters.latest;
     // Beaten by somebody while this player was in a fight of their own with it
     // - two friends caught at once - it is beaten in this world too, whatever
@@ -3875,6 +3889,27 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     }
     this.stepForFriends(rooms.figuresOn(this.currentMap.id));
     this.sayHunterIfChanged();
+  }
+
+  /**
+   * A friend has dropped in to a raid that was hunted before they came, and the
+   * keeping falls to them, who has seen no hunter yet. Taken at their word, the
+   * hunter at this player's heels was gone, and a beaten one came again for the
+   * friend alone. So it is said, as a fight's end is, until they have it.
+   *
+   * A world only just up says nothing at first: it may be back from a reload or
+   * a fight, with its hunter out of date, and the keeper's word is on its way.
+   */
+  private handOverHunter(): void {
+    const rooms = friendRoom()!;
+    const now = this.time.now;
+    this.huntedAloneSince ??= now;
+    if (now - this.huntedAloneSince < HUNTER_ALONE_MS || now - this.hunterSaidAt < HUNTER_RESAY_MS || rooms.hunters.hunterHeld) {
+      return;
+    }
+    if (rooms.sayHunter({ kind: 'after', from: rooms.room!.me, hunter: this.sharedHunterNow() })) {
+      this.hunterSaidAt = now;
+    }
   }
 
   /** The hunter as the room shares it, from this raid's own state. */
@@ -3939,7 +3974,8 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     if (hunterLife(hunter.returned) < hunterLife(this.hunterState.returned)) {
       return;
     }
-    const arriving = role === 'follower' && hunter.spawned && !hunter.defeated && hunter.position !== null &&
+    // A keeper who takes one over that came before they did hears it arrive as well.
+    const arriving = (role === 'follower' || !this.hunterState.spawned) && hunter.spawned && !hunter.defeated && hunter.position !== null &&
       !(this.hunterState.spawned && !this.hunterState.defeated && this.hunterState.position);
     // A defeat is one-way for the life it was won against: no word turns a
     // hunter this world saw beaten back into one hunting (`HunterBoard.asBeaten`).
@@ -16454,6 +16490,12 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     if (this.isSharedLoot(loot) && this.isLootAvailable() && !this.collectedLootIds.has(loot.id)) {
       const rooms = friendRoom()!;
       if (rooms.loot.holder(loot.id) === undefined) {
+        // One the pack has no room for is refused where it lies and never
+        // claimed: a claim takes it off everybody's map, and a full pack
+        // walking a wood took every find in it from three friends and kept none.
+        if (this.packWouldRefuse(loot)) {
+          return this.collectLootHere(loot, stepped);
+        }
         rooms.claimLoot(loot.id);
       }
       // A room that has closed under this raid answers at once: the piece is
@@ -16564,6 +16606,14 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       this.tweens.add({ targets: mark, alpha: { from: 1, to: 0.3 }, duration: 500, yoyo: true, repeat: -1 });
       this.pingMarks.set(id, { tile: `${tile.x},${tile.y}`, mark });
     }
+  }
+
+  /** Whether the pack has no room for this find, however it is packed. Somebody's lost thing always goes in (`makeRoomForAnErrand`). */
+  private packWouldRefuse(loot: WorldLoot): boolean {
+    return (
+      !this.bag.wouldTakeFind(loot.itemId, loot.quantity) &&
+      openErrandForItem(loot.itemId, new SaveManager().load()?.raidProgress?.errands) === undefined
+    );
   }
 
   /** Whether a piece of loot is the room's shared ground rather than this raid's own. */

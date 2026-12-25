@@ -46,6 +46,7 @@ function sceneOn(collected: string[]) {
     collectedLootIds: new Set<string>(),
     dialogBox,
     pendingHubTransition: false,
+    bag: { wouldTakeFind: () => true },
     isLootAvailable: () => true,
     lootForCurrentMap: () => [PIECE],
     collectLootHere: (loot: WorldLoot) => {

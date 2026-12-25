@@ -139,8 +139,8 @@ export class FriendRoom {
   private readonly goings = new FriendGoings();
   /** How whoever has gone since the world last asked went (`takeWent`). */
   private wentLately: GoneHow[] = [];
-  /** Who is asleep, by name. */
-  private readonly asleep = new Map<string, string>();
+  /** Who is asleep, by name, and since when, by page time. */
+  private readonly asleep = new Map<string, { readonly name: string; readonly since: number }>();
   /** Who has been down and is home again. */
   private readonly home = new Set<string>();
   /** The name this player opened or joined the room under. */
@@ -302,11 +302,17 @@ export class FriendRoom {
     return (this.link?.othersPresent().size ?? 0) > 0 || this.quiet.size > 0;
   }
 
-  /** Whether everybody else is home too: nobody down there, and nobody asleep there. */
+  /**
+   * Whether everybody else is home too: nobody down there, and nobody asleep
+   * there. Somebody asleep is waited for as long as a room is kept for them
+   * (`ALONE_FOR_MS`) and no longer: with three in a room, one phone put away in
+   * a pocket kept the other two from ever going again together.
+   */
   private get everybodyHome(): boolean {
     const others = [...(this.link?.othersPresent() ?? [])];
+    const waitingOnASleeper = [...this.asleep.values()].some(({ since }) => this.now - since < ALONE_FOR_MS);
     return (
-      others.length > 0 && this.asleep.size === 0 && this.quiet.size === 0 && others.every(([id, { place }]) => place === 'lab' || this.ended.has(id))
+      others.length > 0 && !waitingOnASleeper && this.quiet.size === 0 && others.every(([id, { place }]) => place === 'lab' || this.ended.has(id))
     );
   }
 
@@ -696,7 +702,7 @@ export class FriendRoom {
   public nodding(): readonly { readonly id: string; readonly name: string; readonly asleep: boolean }[] {
     return [
       ...[...this.quiet.keys()].map((id) => ({ id, name: this.known.get(id) ?? '', asleep: false })),
-      ...[...this.asleep].map(([id, name]) => ({ id, name, asleep: true })),
+      ...[...this.asleep].map(([id, { name }]) => ({ id, name, asleep: true })),
     ].filter(({ name }) => name !== '');
   }
 
@@ -1129,7 +1135,7 @@ export class FriendRoom {
 
   /** Somebody this player knew of has gone, and how: said, and drawn (`friendGoing.ts`). */
   private wentAs(id: string, how: GoneHow, nowMs: number): void {
-    const name = this.known.get(id) ?? this.asleep.get(id);
+    const name = this.known.get(id) ?? this.asleep.get(id)?.name;
     if (name === undefined) {
       return;
     }
@@ -1143,7 +1149,7 @@ export class FriendRoom {
     this.blocks.forget(id);
     this.goings.went(id, how, nowMs);
     if (how === 'asleep') {
-      this.asleep.set(id, name);
+      this.asleep.set(id, { name, since: nowMs });
     } else {
       this.aims.delete(id);
     }
