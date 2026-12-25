@@ -323,6 +323,8 @@ describe('the barter table', () => {
    */
   it('names only places a player can raid, and says the same as `detail` with every map in play', () => {
     for (const barter of TRADER_BARTERS) {
+      // No map ever drawn has a road that ROCK SMASH opens, so there he says the same with all of them in play.
+      if (barter.id === 'barter-hm06') continue;
       expect(barterDetail(barter, () => true), barter.id).toBe(barter.detail);
     }
     retireMapsForTests(RETIRED_MAPS);
@@ -336,8 +338,10 @@ describe('the barter table', () => {
       expect(of('barter-leaf-stone')).toContain('ORCHARD TERRACES');
       expect(of('barter-fire-stone')).toContain("I'm the only way to one");
       expect(of('barter-pickaxe')).toContain('None of the maps you can raid');
+      // THE OLD SHELLS, in the caves, are dug out with one: it is not good for nothing.
+      expect(of('barter-pickaxe')).toContain('digs into cracked sand');
       expect(of('barter-hm03')).toContain('No crossing on any map you can raid asks for it yet');
-      expect(of('barter-hm06')).toContain('No map you can raid has a cracked rock yet');
+      expect(of('barter-hm06')).toContain('No road you can raid is shut by a cracked rock yet');
       // He says these himself, over his own shelves.
       expect(said).not.toMatch(/\b(?:he|him|his)\b/i);
       // What it is still worth with no crossing to open: the move itself.

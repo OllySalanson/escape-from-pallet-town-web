@@ -17,8 +17,8 @@ Bill read out the item's own words, which are about what it opens, and took hard
 that opens nothing on any map in play. He knew which maps those are and only his old list said so.
 
 - `bill-surf-before.png`: "Teaches SURF, and carries you over deep water." `bill-surf-after.png`: "No crossing on any map you can raid asks for it yet."
-- `bill-rock-smash-before.png`: "Teaches ROCK SMASH, and breaks cracked rocks in the field." `bill-rock-smash-after.png`: "No map you can raid has a cracked rock yet."
-- `bill-pickaxe-before.png`: "Digs out an exit buried under rubble." `bill-pickaxe-after.png`: "None of the maps you can raid has an exit fallen in under rubble yet, but a map maker can bury one."
+- `bill-rock-smash-before.png`: "Teaches ROCK SMASH, and breaks cracked rocks in the field." `bill-rock-smash-after.png`: "No road you can raid is shut by a cracked rock yet."
+- `bill-pickaxe-before.png`: "Digs out an exit buried under rubble." `bill-pickaxe-after.png`: "None of the maps you can raid has an exit fallen in under rubble yet, but it digs into cracked sand too."
 
 ## The rest, in words
 

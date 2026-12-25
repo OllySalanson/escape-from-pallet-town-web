@@ -469,10 +469,13 @@ export const TRADER_BARTERS: readonly TraderBarter[] = [
     id: 'barter-hm06',
     name: 'HM06 Rock Smash',
     detail: 'Seventy-four of the 151 can read it, including every starter.',
+    // No shipped map has a road shut by a cracked rock, the retired ones
+    // included. THE CRACKED CRAG (`world/secrets.ts`) is no road, and is a
+    // secret, so he does not say that ROCK SMASH is good for nothing out there.
     detailOnOffer: (offered) =>
       WORLD_GATES.some((gate) => gate.fieldMove === 'rock-smash' && offered(gate.mapId))
-        ? 'Seventy-four of the 151 can read it, including every starter.'
-        : 'It is a Fighting move, and an HM is never used up. No map you can raid has a cracked rock yet.',
+        ? 'It opens the roads that a cracked rock shuts, and an HM is never used up.'
+        : 'It is a Fighting move, and an HM is never used up. No road you can raid is shut by a cracked rock yet.',
     icon: 'hm06-rock-smash',
     gives: { itemId: 'hm06-rock-smash', quantity: 1 },
     takes: [
@@ -539,7 +542,7 @@ export const TRADER_BARTERS: readonly TraderBarter[] = [
         EXTRACTION_POINTS.filter((point) => point.requirement?.kind === 'dug' && offered(point.mapId)).map((point) => point.mapId),
       ).size;
       return maps === 0
-        ? "None of the maps you can raid has an exit fallen in under rubble yet, but a map maker can bury one. Lose it and I'll find you another."
+        ? "None of the maps you can raid has an exit fallen in under rubble yet, but it digs into cracked sand too. Lose it and I'll find you another."
         : `${COUNT_WORDS[maps] ?? String(maps)} of the maps out there ${maps === 1 ? 'has' : 'have'} an exit fallen in under rubble, and a map maker can bury more. Lose it and I'll find you another.`;
     },
     icon: 'pickaxe',
