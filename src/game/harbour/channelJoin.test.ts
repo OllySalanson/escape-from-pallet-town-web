@@ -54,7 +54,7 @@ describe.each(WIRES)('the live wire of $name', ({ open, first, next }) => {
 
   async function joined(as: string | null = ME) {
     const wire = open();
-    const join = wire.join(as, first as never, heard as never);
+    const join = wire.join(as, first as never, heard);
     await vi.waitFor(() => expect(lines).toHaveLength(1));
     lines[0].tell('SUBSCRIBED');
     expect(await join).toBe(true);
@@ -86,7 +86,7 @@ describe.each(WIRES)('the live wire of $name', ({ open, first, next }) => {
 
   it('lets a refused channel go, so the next try is a new one', async () => {
     const wire = open();
-    const join = wire.join(ME, first as never, heard as never);
+    const join = wire.join(ME, first as never, heard);
     await vi.waitFor(() => expect(lines).toHaveLength(1));
     lines[0].tell('CHANNEL_ERROR');
     expect(await join).toBe(false);
