@@ -5,7 +5,8 @@ have to make it true, and now says what happens. Nothing else about the game cha
 
 ## Oak's wireless on THE GYM
 
-SURGE sends two out together, and Oak looked only at the best Pokemon in the team. The save has one
+MISTY and KOGA send two out together, and Oak looked only at the best Pokemon in the team. A lone
+Charmander or Squirtle loses to MISTY at any level measured (`world/trainers.ts`). The save has one
 starter at Lv 20 and nobody beside it.
 
 - `oak-gym-before.png`: "Their best is Lv 12. Yours is Lv 20. You're ready!"
