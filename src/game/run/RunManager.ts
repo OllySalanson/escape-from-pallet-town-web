@@ -85,6 +85,13 @@ export interface RunSnapshot {
    */
   readonly giftIds: readonly string[];
   /**
+   * The gifts themselves, the same objects as in `caughtPokemon`: a raid that
+   * loses one leaves it with its giver, not where the player fell
+   * (`run/lostHaul.ts` `pokemonThatWait`). Absent on a raid written down before
+   * this was kept.
+   */
+  readonly giftedPokemon?: readonly Pokemon[];
+  /**
    * The Pokemon the last raid lost that came back this raid from where it fell
    * (`run/lostHaul.ts`). They are in `caughtPokemon` like any other, at exactly
    * the same risk; this says which were not caught, so the result calls them
@@ -188,6 +195,7 @@ export class RunManager {
   private caughtPokemonValue: Pokemon[] = [];
   private walkingCatchValue: Pokemon | null = null;
   private giftIdsValue: string[] = [];
+  private giftedPokemonValue: Pokemon[] = [];
   private returnedPokemonValue: Pokemon[] = [];
   private foundItemsValue: ItemStack[] = [];
   private droppedItemsValue: ItemStack[] = [];
@@ -256,6 +264,7 @@ export class RunManager {
     this.caughtPokemonValue = [];
     this.walkingCatchValue = null;
     this.giftIdsValue = [];
+    this.giftedPokemonValue = [];
     this.returnedPokemonValue = [];
     this.foundItemsValue = [];
     this.droppedItemsValue = [];
@@ -325,6 +334,7 @@ export class RunManager {
       return this.snapshot();
     }
     this.giftIdsValue.push(giftId);
+    this.giftedPokemonValue.push(pokemon);
     this.caughtPokemonValue.push(pokemon);
     return this.snapshot();
   }
@@ -585,6 +595,7 @@ export class RunManager {
       secureSlot: copySecureSlot(this.secureSlotValue),
       caughtPokemon: [...this.caughtPokemonValue],
       giftIds: [...this.giftIdsValue],
+      giftedPokemon: [...this.giftedPokemonValue],
       returnedPokemon: [...this.returnedPokemonValue],
       ...(this.walkingCatchValue ? { walkingCatch: this.walkingCatchValue } : {}),
       foundItems: [...this.foundItemsValue],

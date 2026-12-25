@@ -339,7 +339,7 @@ interface LosingWorld {
 }
 
 /** A raid with things found in it, taken up and lost where it stood: what the save holds after, and what its card is told. */
-function lostAs(cause: 'timer' | 'given-up') {
+function lostAs(cause: 'timer' | 'given-up', found: (raid: RaidCarriage) => void = () => undefined) {
   // The raid taken up is a copy, so the page that deployed the last one still has it out.
   if (activeRunManager.phase === RunPhase.InRun) {
     activeRunManager.resolveEscape();
@@ -349,6 +349,7 @@ function lostAs(cause: 'timer' | 'given-up') {
   const raid = deploy(storage);
   raid.bag.add('super-potion', 2);
   raid.party.pokemon[0].takeDamage(3);
+  found(raid);
   writeRaidResume(new SaveManager(storage), 'battle', raid, { foes: [] });
   const start = takenUpStart(takeUpRaid(new SaveManager(storage), nobodyElse)!, cause === 'given-up');
   vi.stubGlobal('window', { localStorage: storage, addEventListener: vi.fn(), removeEventListener: vi.fn() });
@@ -466,6 +467,20 @@ describe('a raid given up from the title', () => {
     expect(new SaveManager(givenUp.storage).raidInFlightId()).toBeNull();
     expect(givenUp.report.headline).toBe('You gave the raid up.');
     expect({ ...givenUp.report, cause: 'timer', headline: lost.report.headline }).toEqual(lost.report);
+  });
+
+  it('leaves what was caught where the player fell, and a gift with whoever gave it', () => {
+    // The foreman's MACHAMP waited in the lost things and was offered again as
+    // well: two for losing one.
+    const { saved, report } = lostAs('timer', ({ runSession }) => {
+      runSession!.manager.registerGiftedPokemon('foreman-machamp', new Pokemon(getSpeciesById('machamp')!, 40));
+      runSession!.manager.registerCaughtPokemon(new Pokemon(PIDGEY, 4));
+    });
+    const { lostHaul, giftsReceived } = saved.raidProgress as unknown as { lostHaul: { pokemon: { speciesId: string }[] }; giftsReceived?: string[] };
+    expect(lostHaul.pokemon.map(({ speciesId }) => speciesId)).toEqual(['pidgey']);
+    expect(giftsReceived ?? []).toEqual([]);
+    // The card says the same of what waits.
+    expect(JSON.stringify((report as { waiting?: unknown }).waiting ?? '')).not.toMatch(/machamp/i);
   });
 });
 
@@ -1029,5 +1044,104 @@ describe('an evolution a won fight set going, its page gone before it was seen t
     resumed.battle.onMessagesComplete();
     expect(resumed.battle.mode).not.toBe('evolving');
     expect(resumed.battle.party.pokemon[0].base.id).toBe('charmander');
+  });
+
+  it('is asked again with the fight still on, for a trainer’s first Pokemon pays its level too', () => {
+    const storage = new MemoryStorage();
+    vi.stubGlobal('window', { localStorage: storage, addEventListener: vi.fn(), removeEventListener: vi.fn() });
+    seedSave(storage, 15);
+    const raid = deploy(storage);
+    const trainer = { id: 'gary', name: 'BLUE', party: [new Pokemon(PIDGEY, 3), new Pokemon(PIDGEY, 3)] };
+    const { battle } = startBattle({ ...raid, trainer, weather: null });
+    // The first of theirs has paid the level, and the page goes on "is evolving!".
+    const [charmander] = battle.party.pokemon;
+    charmander.gainExperience(experienceForLevel(16, CHARMANDER.growthRate) - charmander.experience, { evolve: false });
+    Object.assign(battle as object, { evolutionsOwed: [charmander] });
+    (battle as unknown as { writeFight(): void }).writeFight();
+
+    linesShown().length = 0;
+    const resumed = startBattle(takenUpStart(takeUpRaid(new SaveManager(storage), nobodyElse)!).data);
+    expect(linesShown()).toEqual([FIGHT_TAKEN_UP_LINE]);
+    readOn(resumed.battle, 'evolving');
+    resumed.waits.forEach((wait) => wait());
+    expect(resumed.battle.party.pokemon[0].base.id).toBe('charmeleon');
+    // And the fight goes on from there.
+    const commands = vi.fn();
+    Object.assign(resumed.battle as object, { openTurnCommands: commands });
+    for (let step = 0; step < 6 && commands.mock.calls.length === 0; step += 1) {
+      resumed.battle.onMessagesComplete();
+    }
+    expect(commands).toHaveBeenCalled();
+    expect(takeUpRaid(new SaveManager(storage), nobodyElse)!.fight?.evolving).toBeUndefined();
+  });
+});
+
+interface ThrowingBattle extends DrivenBattle {
+  throwBall(ballIndex: number): void;
+  resumeWriter(): void;
+  sprites: Map<string, { setVisible: ReturnType<typeof vi.fn> }>;
+}
+
+describe('a legend beaten, and the page gone round its one throw', () => {
+  beforeEach(() => {
+    if (activeRunManager.phase === RunPhase.InRun) {
+      activeRunManager.resolveEscape();
+    }
+    linesShown().length = 0;
+  });
+
+  afterEach(() => {
+    raidHeartbeat.stop();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  /** ARTICUNO beaten and its ball list open, with this many balls in the pack. */
+  function oneThrow(storage: MemoryStorage, balls: number) {
+    vi.stubGlobal('window', { localStorage: storage, addEventListener: vi.fn(), removeEventListener: vi.fn() });
+    seedSave(storage, 50);
+    const raid = deploy(storage);
+    if (balls > 0) {
+      raid.bag.add('poke-ball', balls);
+    }
+    const battle = startBattle({ ...raid, wild: { speciesId: 'articuno', level: 50, shiny: false, legendary: true }, teachingBattle: false, weather: null }).battle as ThrowingBattle;
+    battle.state.enemy.currentHp = 0;
+    battle.state = { ...battle.state, outcome: 'victory' };
+    readOn(battle, balls > 0 ? 'balls' : 'finished');
+    return battle;
+  }
+
+  const takenUp = (storage: MemoryStorage) => takenUpStart(takeUpRaid(new SaveManager(storage), nobodyElse)!);
+
+  it('stands back up to be thrown at, rather than the ball going to empty grass', () => {
+    const storage = new MemoryStorage();
+    oneThrow(storage, 3);
+    const start = takenUp(storage);
+    expect(start.key).toBe('battle');
+    const battle = startBattle(start.data).battle as ThrowingBattle;
+    expect(battle.sprites.get('enemy0')!.setVisible).toHaveBeenLastCalledWith(false);
+    readOn(battle, 'balls');
+    expect(battle.sprites.get('enemy0')!.setVisible).toHaveBeenLastCalledWith(true);
+  });
+
+  it.each([
+    { how: 'a miss', balls: 3 },
+    { how: 'no ball to throw', balls: 0 },
+  ])('is gone after $how, however often the page is loaded again', ({ balls }) => {
+    // It was back at its ball list, to be thrown at again for as long as there were balls.
+    const storage = new MemoryStorage();
+    vi.spyOn(Math, 'random').mockReturnValue(0.99);
+    const battle = oneThrow(storage, balls);
+    if (balls > 0) {
+      battle.throwBall(0);
+      expect(linesShown()).toContain('Oh, no! The POKéMON broke free!');
+    }
+    // What a page does as it goes.
+    battle.resumeWriter();
+
+    const start = takenUp(storage);
+    expect(start.key).toBe('world');
+    expect(start.data).toMatchObject({ fightOver: true });
+    expect(start.data.bag?.count('poke-ball') ?? 0).toBe(Math.max(0, balls - 1));
   });
 });

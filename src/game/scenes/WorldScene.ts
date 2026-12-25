@@ -295,7 +295,7 @@ import {
   nextHunterProximity,
 } from '../audio/worldSounds';
 import { DEFAULT_RAID_PROGRESS, SaveManager, deserializePokemon, raidsDeployed, riddenHome, serializePokemon, spareAtBase, type RaidProgress, type RestoredGame } from '../save/SaveManager';
-import { haulLandingLine, LOST_HAUL_BAG_ID, lostHaulBag, lostHaulOf, lostHaulPoi, waitingLine } from '../run/lostHaul';
+import { haulLandingLine, LOST_HAUL_BAG_ID, lostHaulBag, lostHaulOf, lostHaulPoi, pokemonThatWait, waitingLine } from '../run/lostHaul';
 import { gymOf, nextGym } from '../world/valeQuarters';
 import { FIRST_WORDS } from '../hub/firstWords';
 import {
@@ -19755,6 +19755,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
     const session = this.runSession;
     // Caught this raid and not secured: what was secured comes home anyway.
     const caughtAndLost = snapshot.caughtPokemon.filter((pokemon) => !result.bankedPokemon.includes(pokemon));
+    const waiting = pokemonThatWait(caughtAndLost, snapshot);
     // What the raid had found waits where the clock ran out on it, for the
     // next raid only (`run/lostHaul.ts`).
     const lostHaul = lostHaulOf(
@@ -19762,7 +19763,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
       this.currentTile,
       wipe.destroyedItems,
       session.broughtItems,
-      caughtAndLost.map(serializePokemon),
+      waiting.map(serializePokemon),
     );
     const settle = () =>
       new SaveManager().settleWipe(
@@ -19803,7 +19804,7 @@ export class WorldScene extends Phaser.Scene implements PausesForWindow {
         bossesBeaten: this.bossesBeatenThisRaid(),
         lost: { pokemon: result.lostPokemon, items: wipe.destroyedItems },
         // What of it waits where the clock ran out, one raid: the haul this raid wrote.
-        ...(lostHaul && !settledElsewhere ? { waiting: { pokemon: caughtAndLost, items: lostHaul.items, at: { mapId: lostHaul.mapId, tile: lostHaul.position } } } : {}),
+        ...(lostHaul && !settledElsewhere ? { waiting: { pokemon: waiting, items: lostHaul.items, at: { mapId: lostHaul.mapId, tile: lostHaul.position } } } : {}),
         carriedOut,
         fitToRaid: fitToRaidOnceHome(new SaveManager().load()),
         restocked,

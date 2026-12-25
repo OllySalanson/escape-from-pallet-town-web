@@ -3,6 +3,8 @@ import { ITEMS, type ItemId } from '../items/items';
 import { bagAsPoi, bagIdFor, type BagPiece, type TrainerBag } from '../world/trainerBags';
 import type { WorldPoi } from '../world/pois';
 import type { WorldMapId } from '../worldMap';
+import type { Pokemon } from '../pokemon/Pokemon';
+import type { RunSnapshot } from './RunManager';
 
 /**
  * A lost haul is kept one raid (the first-hour plan Olly picked on 30 Nov 2026:
@@ -62,6 +64,16 @@ export function lostHaulOf(
     return undefined;
   }
   return { mapId, position: { x: position.x, y: position.y }, items, pokemon: [...pokemon] };
+}
+
+/**
+ * Which of the Pokemon a lost raid was bringing home wait where the player
+ * fell: every one but a gift, which goes back to whoever gave it and is offered
+ * again (`world/gifts.ts`). Left in the haul as well, the foreman's MACHAMP was
+ * had twice for losing it once.
+ */
+export function pokemonThatWait(lost: readonly Pokemon[], raid: Pick<RunSnapshot, 'giftedPokemon'>): Pokemon[] {
+  return lost.filter((pokemon) => !(raid.giftedPokemon ?? []).includes(pokemon));
 }
 
 /**
