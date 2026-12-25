@@ -79,8 +79,8 @@ export interface DojoClass {
  * The four Black Belts, measured (`tools/arena/ladder.mts`) to stand a step
  * above the regulars of their own class and below the next: against the
  * reference teams (`arenaReferences.ts`) the regulars of POKé BALL class are
- * won about 89% of the time, HIDEKI 71%, GREAT BALL's regulars 53%, MIKE 44%,
- * ULTRA BALL's 36%, HITOSHI 23% and AARON 12%. MASTER BALL's regulars are the
+ * won about 89% of the time, HIDEKI 71%, GREAT BALL's regulars 52%, MIKE 44%,
+ * ULTRA BALL's 34%, HITOSHI 22% and AARON 9%. MASTER BALL's regulars are the
  * end of every line, as ULTRA's are: what is harder there is AARON.
  *
  * The three above HIDEKI were re-chosen when this game took FireRed's own stat
@@ -88,8 +88,11 @@ export interface DojoClass {
  * Mankey-Machoke-Primeape measured easier than his own class's regulars, and
  * AARON's Machamp at Lv 30 left the best reference team 3%. Every lineup of
  * three different Fighting kinds the dojo has was measured, and these are the
- * ones that sit on the ladder with room either side: MIKE brings the Machop
- * line and a Poliwrath, and the two masters at the top lead with the prize
+ * ones that sit on the ladder with room either side. HIDEKI and MIKE were
+ * chosen again the same way when REVENGE came to be doubled on whoever hurt its
+ * user (25 Dec 2026), because the Machop line has it and both brought that line
+ * with a hitter behind it: HIDEKI fell to 56%, MIKE to 24%, under the class
+ * above him. The two masters at the top lead with the prize
  * each hands over - HITOSHI his Hitmonlee, AARON his Hitmonchan, with a
  * Primeape and a Poliwrath behind it, which the raid team beats 35% of the
  * time.
@@ -98,14 +101,14 @@ export const BLACK_BELTS: readonly BlackBelt[] = [
   {
     id: 'belt:hideki',
     name: 'HIDEKI',
-    team: ['machop', 'mankey', 'primeape'],
+    team: ['machop', 'machoke', 'mankey'],
     greeting: 'Three wins in a row? Then show me. Hiyah!',
     beaten: 'Ugh! You are ready for GREAT BALL class.',
   },
   {
     id: 'belt:mike',
     name: 'MIKE',
-    team: ['machop', 'machoke', 'poliwrath'],
+    team: ['poliwrath', 'machoke', 'mankey'],
     greeting: 'GREAT BALL class is mine to guard. Come on!',
     beaten: 'Whew! Go on up to ULTRA BALL.',
   },
