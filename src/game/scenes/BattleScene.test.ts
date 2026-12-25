@@ -1813,9 +1813,10 @@ describe('a lost raid resolved inside a battle', () => {
     manager.startRun({ party: [new Pokemon(CHARMANDER, 5)], items: [] }, { mapId: 'floodplain-relay', durationMs: 300_000 });
     const runSession = createActiveRunSession(manager, {}, {}, ['charmander-1'], []);
     const gift = new Pokemon(getSpeciesById('machamp')!, 40);
-    const pidgey = new Pokemon(PIDGEY, 4);
     manager.registerGiftedPokemon('foreman-machamp', gift);
-    manager.registerCaughtPokemon(pidgey);
+    // The first catch is kept safe (`run/catchKeptSafe.ts`), so it is the second that waits.
+    manager.registerCaughtPokemon(new Pokemon(BULBASAUR, 5));
+    manager.registerCaughtPokemon(new Pokemon(PIDGEY, 4));
     const settled = vi.spyOn(SaveManager.prototype, 'settleWipe');
     const start = vi.fn();
     const { scene } = createBattleSceneHarness({ runSession, bag: new Bag() });

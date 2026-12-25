@@ -849,7 +849,7 @@ const chainable = (): never => {
   const members: Record<string | symbol, unknown> = {};
   const proxy: unknown = new Proxy(members, {
     get: (target, property) => {
-      if (property === 'then') return undefined;
+      if (property === 'then' || property === 'parentContainer') return undefined;
       if (property === 'height' || property === 'width') return 10;
       if (property === 'text') return '';
       if (!(property in target)) {
