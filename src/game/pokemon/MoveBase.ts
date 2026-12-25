@@ -171,6 +171,17 @@ export interface MoveBaseInit {
    */
   readonly onlyAsleep?: boolean;
   /**
+   * Its user must be asleep: it goes ahead through the sleep, and fails awake -
+   * FireRed's `EFFECT_SNORE`. Snore alone.
+   */
+  readonly whileAsleep?: boolean;
+  /**
+   * It never knocks its target out, and leaves it one HP instead - FireRed's
+   * `EFFECT_FALSE_SWIPE`. False Swipe alone, which is what it is for: wearing a
+   * wild Pokemon down to catch it.
+   */
+  readonly leavesOneHp?: boolean;
+  /**
    * Its power is how heavy the target is, and `power` is only FireRed's own
    * placeholder of 1: ask `movePower` (`movePower.ts`) wherever a number is
    * wanted. Low Kick alone, FireRed's `EFFECT_LOW_KICK`.
@@ -230,6 +241,8 @@ export class MoveBase {
   public readonly charge: MoveCharge | null;
   public readonly userFaints: boolean;
   public readonly onlyAsleep: boolean;
+  public readonly whileAsleep: boolean;
+  public readonly leavesOneHp: boolean;
   public readonly powerByWeight: boolean;
   public readonly effects: NormalizedMoveEffects;
   public readonly secondaries: readonly NormalizedSecondaryEffect[];
@@ -255,6 +268,8 @@ export class MoveBase {
     this.charge = init.charge ?? null;
     this.userFaints = init.userFaints ?? false;
     this.onlyAsleep = init.onlyAsleep ?? false;
+    this.whileAsleep = init.whileAsleep ?? false;
+    this.leavesOneHp = init.leavesOneHp ?? false;
     this.powerByWeight = init.powerByWeight ?? false;
     this.effects = normalizeEffects(init.effects);
     // A secondary with no target of its own follows the move's, which is what

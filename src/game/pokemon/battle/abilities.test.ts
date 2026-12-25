@@ -339,16 +339,28 @@ describe('the abilities that refuse something', () => {
   });
 
   it('blocks a move’s extra effect with Shield Dust without touching its own user’s', () => {
+    // The foe knows no move, so nothing is rolled for its choice, and Bite's own roll is the fourth.
     const dusted = resolveTurn(
       createBattleState(
         armed(species({ abilityId: null }), 20, BITE),
         armed(species({ abilityId: 'shield-dust' }), 20),
       ),
       0,
-      at({ 4: 0 }),
+      at({ 3: 0 }),
     );
     expect(dusted.state.enemy.flinching).toBe(false);
     expect(didFire(dusted.events, 'blocked-secondaries')).toBe(true);
+
+    // Bite's roll was not going to land, so there was nothing to block.
+    const nothing = resolveTurn(
+      createBattleState(
+        armed(species({ abilityId: null }), 20, BITE),
+        armed(species({ abilityId: 'shield-dust' }), 20),
+      ),
+      0,
+      at({ 3: 0.99 }),
+    );
+    expect(didFire(nothing.events, 'blocked-secondaries')).toBe(false);
 
     const clawed = resolveTurn(
       createBattleState(
@@ -466,6 +478,26 @@ describe("a move an ability took, said in FireRed's own words", () => {
     expect(turn(GROUND_STOMP, armed(species({ abilityId: 'levitate', name: 'Gastly' }), 20))).toEqual([
       'Foe GASTLY makes GROUND moves miss with LEVITATE!',
     ]);
+  });
+
+  it('says nothing of Levitate where a Ground move does no damage, and lands it', () => {
+    const SAND_ATTACK = new MoveBase({
+      name: 'Sand-Attack',
+      type: PokemonType.Ground,
+      power: 0,
+      accuracy: 100,
+      pp: 15,
+      category: MoveCategory.Status,
+      effects: { boosts: [{ stat: 'accuracy', stages: -1 }] },
+    });
+    const opening = createBattleState(
+      armed(species({ abilityId: null }), 20, SAND_ATTACK),
+      armed(species({ abilityId: 'levitate', name: 'Gastly' }), 20),
+    );
+    const result = resolveTurn(opening, 0, at({}));
+
+    expect(abilityLines(result.events)).toEqual([]);
+    expect(result.state.enemy.statStages.accuracy).toBe(-1);
   });
 
   it('says a Soundproof blocks the move by name', () => {

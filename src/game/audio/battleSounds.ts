@@ -59,6 +59,7 @@ export function battleEventSound(event: BattleEvent): BattleSoundCue | null {
       return withLine('miss');
     // A move aimed at nobody is a turn refused, which is what `denied` says.
     case 'no-target':
+    case 'move-failed':
       return withLine('denied');
     // Splash is not refused, it simply does nothing, and nothing is silent.
     case 'nothing-happened':
